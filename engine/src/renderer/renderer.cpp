@@ -19,7 +19,8 @@ Renderer::Renderer()
     : shadowShader(std::make_unique<Shader>(SHADERS "mesh.vert", SHADERS "shadow.frag")),
       meshShader(std::make_unique<Shader>(SHADERS "mesh.vert", SHADERS "mesh.frag")),
       quadShader(std::make_unique<Shader>(SHADERS "quad.vert", SHADERS "quad.frag")),
-      edgeShader(std::make_unique<Shader>(SHADERS "edges.vert", SHADERS "edges.frag")) {
+      finishShader(std::make_unique<Shader>(SHADERS "finish.vert", SHADERS "finish.frag")) {
+    fog.strength = 0;
     picture = makeTarget(GL_RGBA8);
     normals = makeTarget(GL_RGBA8);
     depth = makeTarget(GL_DEPTH_COMPONENT24);
@@ -71,6 +72,8 @@ void Renderer::setCamera(const Camera& newCamera, glm::vec3 newTarget) {
 }
 
 void Renderer::setSun(const Sun& newSun) { sun = newSun; }
+
+void Renderer::setFog(const Fog& newFog) { fog = newFog; }
 
 void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, float angle, bool edgeLines) {
     glm::mat4 model = glm::translate(glm::mat4(1), camera.snap(position));
@@ -155,12 +158,17 @@ void Renderer::present(int windowWidth, int windowHeight) {
     shapes.clear();
     quadGroups.clear();
 
-    // 3. Add the edge lines, going over every pixel once.
+    // 3. Add the edge lines and the fog, going over every pixel once.
     glBindFramebuffer(GL_FRAMEBUFFER, finishedFramebuffer);
     glBindTextureUnit(0, picture);
     glBindTextureUnit(1, normals);
     glBindTextureUnit(2, depth);
-    edgeShader->use();
+    finishShader->set("fogColor", fog.color);
+    finishShader->set("fogStart", fog.start);
+    finishShader->set("fogEnd", fog.end);
+    finishShader->set("fogStrength", fog.strength);
+    fog.strength = 0; // the next scene may not have any
+    finishShader->use();
     glBindVertexArray(emptyVertexArray);
     glDrawArrays(GL_TRIANGLES, 0, 3);
 

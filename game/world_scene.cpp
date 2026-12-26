@@ -15,6 +15,9 @@ WorldScene::WorldScene() {
     entt::entity sun = registry.create();
     registry.emplace<Sun>(sun);
 
+    entt::entity fog = registry.create();
+    registry.emplace<Fog>(fog);
+
     add(windmill, {-4.5f, 0, -3.0f}, 0.35f);
 
     // Along the front of the path, with a gap to walk through.

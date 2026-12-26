@@ -1,5 +1,6 @@
 #pragma once
 #include "engine/renderer/camera.h"
+#include "engine/renderer/fog.h"
 #include "engine/renderer/mesh.h"
 #include "engine/renderer/sun.h"
 #include "engine/renderer/texture.h"
@@ -25,6 +26,7 @@ public:
     // Set these before drawing.
     void setCamera(const Camera& camera, glm::vec3 target);
     void setSun(const Sun& sun);
+    void setFog(const Fog& fog); // without it, there is none
 
     // A 3D shape. The angle turns it around y, in radians: 0 faces the camera.
     void drawMesh(const Mesh& mesh, glm::vec3 position, float angle, bool edgeLines = true);
@@ -64,15 +66,16 @@ private:
     Camera camera;
     glm::vec3 target{0};
     Sun sun;
+    Fog fog;
     std::vector<Shape> shapes;
     std::vector<QuadGroup> quadGroups;
 
     std::unique_ptr<Shader> shadowShader;
     std::unique_ptr<Shader> meshShader;
     std::unique_ptr<Shader> quadShader; // sprites and ground
-    std::unique_ptr<Shader> edgeShader;
+    std::unique_ptr<Shader> finishShader; // edge lines and fog
 
-    // The world is drawn into these three textures, then the edge lines are added to make the finished one.
+    // The world is drawn into these three textures, then the edge lines and the fog make the finished one.
     unsigned int picture = 0; // colors
     unsigned int normals = 0; // which way each pixel's surface faces
     unsigned int depth = 0;   // how far away each pixel is

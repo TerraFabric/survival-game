@@ -11,7 +11,7 @@ public:
     virtual ~Scene() = default;
 
     virtual void update(const Input& input, float seconds) = 0; // once per frame, with the time since the last one
-    virtual void render(Renderer& renderer); // uses the scene's Camera and Sun, and draws every Model and Sprite
+    virtual void render(Renderer& renderer); // uses the scene's Camera, Sun and Fog, and draws every Model and Sprite
 
 protected:
     entt::registry registry;        // holds the entities and their components
