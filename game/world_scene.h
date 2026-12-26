@@ -15,7 +15,9 @@ public:
 
 private:
     entt::entity add(const Mesh& mesh, glm::vec3 position, float angle = 0);
-    void addPlant(const Mesh& mesh, glm::vec3 position, float angle = 0); // without edge lines
+    entt::entity addPlant(const Mesh& mesh, glm::vec3 position, float angle = 0); // without edge lines
+    void addTree(glm::vec3 position, float angle = 0);
+    void addFence(glm::vec3 position, float angle = 0);
 
     AnimatedModel matt{ASSETS "matt/matt.glb", 1.3f}; // about 30 pixels tall
     Mesh windmill{makeWindmill()};

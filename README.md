@@ -13,7 +13,7 @@ To build only the engine: `cmake --build build --target engine`
 - `engine/include/engine/` is the engine's API, the only part the game can include.
 - `engine/src/` is how it works inside. SDL3 and OpenGL stay in here.
   `renderer/` is everything OpenGL draws, `platform/` is the window and keyboard,
-  `animation/` is characters with bones, `scene/` is scenes, entities and components.
+  `animation/` is characters with bones, `physics/` is what you can bump into, `scene/` is scenes, entities and components.
 - `engine/shaders/` holds the programs that run on the graphics card.
 - `game/` is the game.
 - `assets/` holds the images and models. `assets/matt/license.txt` says where the character is from.

@@ -1,0 +1,14 @@
+#pragma once
+#include <entt/entt.hpp>
+#include <glm/glm.hpp>
+
+// A component that stops others from walking through an entity. Seen from above, it is a box
+// that turns with the entity, or a circle when the box has no size. Height doesn't matter.
+struct Collider {
+    glm::vec2 halfSize{0}; // of the box: from the middle to its sides, in x and z
+    float radius = 0;      // of the circle. On a box, it makes it bigger and rounds the corners
+    bool moves = false;    // gets pushed out of the others. Only for circles
+};
+
+// A system: pushes everything that moves out of what it walked into.
+void collide(entt::registry& registry);

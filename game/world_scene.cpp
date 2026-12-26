@@ -1,6 +1,7 @@
 #include "world_scene.h"
 #include "components.h"
 #include <engine/animation/animator.h>
+#include <engine/physics/collider.h>
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/components.h>
@@ -11,6 +12,7 @@ WorldScene::WorldScene() {
     registry.emplace<Transform>(player);
     registry.emplace<Animator>(player, &matt).play("Idle");
     registry.emplace<Player>(player);
+    registry.emplace<Collider>(player, Collider{.radius = 0.3f, .moves = true});
 
     entt::entity camera = registry.create();
     registry.emplace<Transform>(camera); // the point it looks at
@@ -31,19 +33,20 @@ WorldScene::WorldScene() {
 
     glm::vec3 place(-4.5f, 0, -3.0f);
     float angle = 0.35f;
-    add(windmill, place, angle);
+    entt::entity tower = add(windmill, place, angle);
+    registry.emplace<Collider>(tower, Collider{.halfSize = {1.35f, 1.35f}});
     glm::mat4 turn = glm::rotate(glm::mat4(1), angle, glm::vec3(0, 1, 0)); // the tower is turned, so the hub is too
     entt::entity mill = add(wheel, place + glm::vec3(turn * glm::vec4(windmillHub, 1)), angle);
     registry.emplace<Spin>(mill, 0.8f);
 
     // Along the front of the path, with a gap to walk through.
-    add(fence, {4.0f, 0, 8.0f}, 0.15f);
-    add(fence, {7.9f, 0, 7.4f}, 0.15f);
-    add(fence, {-7.0f, 0, 12.0f}, 0.45f);
+    addFence( {4.0f, 0, 8.0f}, 0.15f);
+    addFence( {7.9f, 0, 7.4f}, 0.15f);
+    addFence( {-7.0f, 0, 12.0f}, 0.45f);
 
-    addPlant(tree, {-11.5f, 0, -4.5f});
-    addPlant(tree, {9.0f, 0, -7.5f}, 2.0f);
-    addPlant(tree, {12.5f, 0, -3.5f}, 4.0f);
+    addTree( {-11.5f, 0, -4.5f});
+    addTree( {9.0f, 0, -7.5f}, 2.0f);
+    addTree( {12.5f, 0, -3.5f}, 4.0f);
 
     addPlant(bush, {-7.8f, 0, 3.0f});
     addPlant(bush, {0.5f, 0, 7.0f}, 1.5f);
@@ -102,6 +105,7 @@ static void blowWind(entt::registry& registry, float seconds) {
 
 void WorldScene::update(const Input& input, float seconds) {
     movePlayer(registry, input, seconds);
+    collide(registry);
     followPlayer(registry); // after moving, or the camera is a frame behind
     animate(registry, seconds);
     spin(registry, seconds);
@@ -113,7 +117,18 @@ void WorldScene::render(Renderer& renderer) {
     renderer.drawGround(ground, 64, 64);
 }
 
-void WorldScene::addPlant(const Mesh& mesh, glm::vec3 position, float angle) {
+entt::entity WorldScene::addPlant(const Mesh& mesh, glm::vec3 position, float angle) {
     entt::entity plant = add(mesh, position, angle);
     registry.get<Model>(plant).edgeLines = false;
+    return plant;
+}
+
+void WorldScene::addTree(glm::vec3 position, float angle) {
+    entt::entity entity = addPlant(tree, position, angle);
+    registry.emplace<Collider>(entity, Collider{.radius = 0.25f}); // only the trunk, so you can walk under the leaves
+}
+
+void WorldScene::addFence(glm::vec3 position, float angle) {
+    entt::entity entity = add(fence, position, angle);
+    registry.emplace<Collider>(entity, Collider{.halfSize = {2.0f, 0.12f}});
 }
