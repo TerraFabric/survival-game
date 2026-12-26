@@ -1,9 +1,11 @@
 #pragma once
+#include "person.h"
+#include "props.h"
 #include <engine/renderer/mesh.h>
 #include <engine/renderer/texture.h>
 #include <engine/scene/scene.h>
 
-// Where you play.
+// Where you play: a field with a windmill and a dirt path.
 class WorldScene : public Scene {
 public:
     WorldScene();
@@ -11,6 +13,13 @@ public:
     void render(Renderer& renderer) override;
 
 private:
-    Mesh person;
-    Texture grass{ASSETS "grass.png"};
+    entt::entity add(const Mesh& mesh, glm::vec3 position, float angle = 0);
+
+    Mesh person{makePerson()};
+    Mesh windmill{makeWindmill()};
+    Mesh fence{makeFence()};
+    Mesh tree{makeTree({0.27f, 0.42f, 0.30f})};
+    Mesh bush{makeBush({0.36f, 0.50f, 0.27f})};
+    Mesh darkBush{makeBush({0.17f, 0.29f, 0.28f})};
+    Texture ground{ASSETS "ground.png"}; // painted in one piece, 64 x 64 units
 };

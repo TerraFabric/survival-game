@@ -1,0 +1,125 @@
+#include "props.h"
+#include <glm/gtc/constants.hpp>
+#include <random>
+
+// A flat triangle, facing away from the point "inside".
+static void addTriangle(std::vector<Vertex>& vertices, glm::vec3 a, glm::vec3 b, glm::vec3 c, glm::vec3 inside, glm::vec3 color) {
+    glm::vec3 normal = glm::normalize(glm::cross(b - a, c - a));
+    if (glm::dot(normal, a - inside) < 0) normal = -normal;
+    for (glm::vec3 corner : {a, b, c}) vertices.push_back({corner, normal, color});
+}
+
+// A long thin box between two points.
+static void addBeam(std::vector<Vertex>& vertices, glm::vec3 from, glm::vec3 to, float thickness, glm::vec3 color) {
+    glm::vec3 z = glm::normalize(to - from);
+    glm::vec3 x = glm::normalize(glm::cross(glm::abs(z.y) > 0.9f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0), z));
+    glm::mat3 turn(x, glm::cross(z, x), z);
+
+    std::vector<Vertex> box;
+    addBox(box, {0, 0, 0}, {thickness, thickness, glm::distance(from, to)}, color);
+    for (Vertex& vertex : box)
+        vertices.push_back({(from + to) * 0.5f + turn * vertex.position, turn * vertex.normal, vertex.color});
+}
+
+// A lumpy ball, for leaves. Its normals point outwards and a bit up, as if it was round,
+// or the edge lines would draw every triangle.
+static void addBlob(std::vector<Vertex>& vertices, glm::vec3 center, glm::vec3 radius, glm::vec3 color, std::mt19937& random) {
+    const int rings = 4, sides = 7;
+    std::uniform_real_distribution<float> lump(0.82f, 1.12f), tone(0.90f, 1.10f);
+
+    glm::vec3 points[rings + 1][sides];
+    for (int ring = 0; ring <= rings; ++ring) {
+        float down = glm::pi<float>() * ring / rings;
+        float size = lump(random); // the top and bottom are a single point
+        for (int side = 0; side < sides; ++side) {
+            float around = glm::two_pi<float>() * side / sides;
+            if (ring > 0 && ring < rings) size = lump(random);
+            points[ring][side] = center + radius * size * glm::vec3(glm::sin(down) * glm::cos(around), glm::cos(down), glm::sin(down) * glm::sin(around));
+        }
+    }
+    std::vector<Vertex> triangles;
+    for (int ring = 0; ring < rings; ++ring)
+        for (int side = 0; side < sides; ++side) {
+            int next = (side + 1) % sides;
+            glm::vec3 shade = color * tone(random);
+            if (ring > 0) triangles.insert(triangles.end(), {{points[ring][side], {}, shade}, {points[ring][next], {}, shade}, {points[ring + 1][side], {}, shade}});
+            if (ring < rings - 1) triangles.insert(triangles.end(), {{points[ring][next], {}, shade}, {points[ring + 1][next], {}, shade}, {points[ring + 1][side], {}, shade}});
+        }
+    for (Vertex& vertex : triangles) {
+        vertex.normal = glm::normalize(glm::normalize((vertex.position - center) / radius) + glm::vec3(0, 0.7f, 0));
+        vertices.push_back(vertex);
+    }
+}
+
+std::vector<Vertex> makeWindmill() {
+    const glm::vec3 wood(0.36f, 0.29f, 0.31f), orange(0.80f, 0.38f, 0.22f), cream(0.84f, 0.80f, 0.70f), iron(0.20f, 0.19f, 0.25f);
+    const float height = 4.8f;
+    std::vector<Vertex> windmill;
+
+    // The tower: 4 legs that lean together, with rings and crosses between them.
+    auto leg = [&](int corner, float up) { // up: 0 at the ground, 1 at the top
+        const glm::vec2 corners[] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+        glm::vec2 place = corners[corner % 4] * glm::mix(1.25f, 0.28f, up);
+        return glm::vec3(place.x, up * height, place.y);
+    };
+    const float levels[] = {0.0f, 0.36f, 0.68f, 1.0f};
+    for (int i = 0; i < 4; ++i) {
+        addBeam(windmill, leg(i, 0), leg(i, 1), 0.15f, wood);
+        for (int level = 0; level < 3; ++level) {
+            float low = levels[level], high = levels[level + 1];
+            addBeam(windmill, leg(i, high), leg(i + 1, high), 0.09f, wood);
+            addBeam(windmill, leg(i, low), leg(i + 1, high), 0.06f, wood);
+            addBeam(windmill, leg(i + 1, low), leg(i, high), 0.06f, wood);
+        }
+    }
+
+    // The wheel: blades that get wider towards the rim, each tilted a little.
+    const glm::vec3 hub(0, height + 0.1f, 0.55f);
+    const int blades = 12;
+    auto onWheel = [&](float turn, float radius, float forward) { // turn: in blades
+        float angle = glm::two_pi<float>() * turn / blades;
+        return hub + glm::vec3(glm::cos(angle) * radius, glm::sin(angle) * radius, forward);
+    };
+    for (int i = 0; i < blades; ++i) {
+        glm::vec3 a = onWheel(i + 0.0f, 0.40f, 0.0f), b = onWheel(i + 0.75f, 0.40f, 0.10f);
+        glm::vec3 c = onWheel(i + 0.75f, 1.65f, 0.25f), d = onWheel(i + 0.0f, 1.65f, 0.0f);
+        glm::vec3 behind = hub - glm::vec3(0, 0, 5), color = i % 2 ? cream : orange;
+        addTriangle(windmill, a, b, c, behind, color);
+        addTriangle(windmill, a, c, d, behind, color);
+        addBeam(windmill, onWheel(float(i), 1.10f, 0.22f), onWheel(i + 1.0f, 1.10f, 0.22f), 0.05f, iron);
+    }
+    addBox(windmill, hub, {0.36f, 0.36f, 0.40f}, orange);
+    addBeam(windmill, hub, hub - glm::vec3(0, 0, 1.6f), 0.14f, iron); // the axle
+    addBox(windmill, hub - glm::vec3(0, 0, 1.7f), {0.06f, 0.70f, 0.80f}, orange); // the tail
+    return windmill;
+}
+
+std::vector<Vertex> makeFence() {
+    const glm::vec3 wood(0.50f, 0.42f, 0.34f);
+    std::vector<Vertex> fence;
+    for (float x : {-2.0f, 0.0f})
+        addBox(fence, {x, 0.55f, 0}, {0.16f, 1.10f, 0.16f}, wood);
+    for (float y : {0.45f, 0.85f})
+        addBox(fence, {0, y, 0.10f}, {4.0f, 0.14f, 0.07f}, wood * 1.15f);
+    return fence;
+}
+
+std::vector<Vertex> makeTree(glm::vec3 leaves) {
+    std::mt19937 random(5);
+    std::vector<Vertex> tree;
+    addBeam(tree, {0, 0, 0}, {0.15f, 2.6f, 0}, 0.34f, {0.30f, 0.23f, 0.22f});
+    addBlob(tree, {0.1f, 3.3f, 0.0f}, {1.45f, 1.15f, 1.35f}, leaves, random);
+    addBlob(tree, {-0.8f, 2.7f, 0.4f}, {0.95f, 0.75f, 0.90f}, leaves * 0.92f, random);
+    addBlob(tree, {0.95f, 2.75f, 0.3f}, {0.90f, 0.75f, 0.90f}, leaves * 0.96f, random);
+    addBlob(tree, {0.15f, 4.3f, -0.1f}, {0.90f, 0.80f, 0.85f}, leaves * 1.05f, random);
+    return tree;
+}
+
+std::vector<Vertex> makeBush(glm::vec3 leaves) {
+    std::mt19937 random(8);
+    std::vector<Vertex> bush;
+    addBlob(bush, {0.0f, 0.45f, 0.0f}, {0.85f, 0.65f, 0.70f}, leaves, random);
+    addBlob(bush, {-0.7f, 0.30f, 0.2f}, {0.55f, 0.45f, 0.50f}, leaves * 0.92f, random);
+    addBlob(bush, {0.7f, 0.32f, 0.15f}, {0.60f, 0.50f, 0.50f}, leaves * 1.06f, random);
+    return bush;
+}
