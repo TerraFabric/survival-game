@@ -1,12 +1,15 @@
 #include "world_scene.h"
 #include "components.h"
+#include <engine/animation/animator.h>
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/components.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 WorldScene::WorldScene() {
-    entt::entity player = add(person, {0, 0, 0});
+    entt::entity player = registry.create();
+    registry.emplace<Transform>(player);
+    registry.emplace<Animator>(player, &matt).play("Idle");
     registry.emplace<Player>(player);
 
     entt::entity camera = registry.create();
@@ -65,12 +68,17 @@ entt::entity WorldScene::add(const Mesh& mesh, glm::vec3 position, float angle) 
 static void movePlayer(entt::registry& registry, const Input& input, float seconds) {
     glm::vec3 direction(input.isDown(Key::D) - input.isDown(Key::A), 0,
                         input.isDown(Key::S) - input.isDown(Key::W));
-    if (direction == glm::vec3(0)) return;
-    direction = glm::normalize(direction); // or diagonals would be faster
+    bool moving = direction != glm::vec3(0);
+    if (moving) direction = glm::normalize(direction); // or diagonals would be faster
 
-    for (auto [entity, transform, player] : registry.view<Transform, Player>().each()) {
-        transform.position += direction * player.speed * seconds;
-        transform.angles.y = glm::atan(direction.x, direction.z); // face the way we walk
+    for (auto [entity, transform, animator, player] : registry.view<Transform, Animator, Player>().each()) {
+        if (moving) {
+            transform.position += direction * player.speed * seconds;
+            transform.angles.y = glm::atan(direction.x, direction.z); // face the way we walk
+            animator.play("Walk", player.speed / player.walkClipSpeed); // steps as long as the way we move
+        } else {
+            animator.play("Idle");
+        }
     }
 }
 
@@ -95,13 +103,13 @@ static void blowWind(entt::registry& registry, float seconds) {
 void WorldScene::update(const Input& input, float seconds) {
     movePlayer(registry, input, seconds);
     followPlayer(registry); // after moving, or the camera is a frame behind
+    animate(registry, seconds);
     spin(registry, seconds);
     blowWind(registry, seconds);
 }
 
 void WorldScene::render(Renderer& renderer) {
     Scene::render(renderer); // the camera, the sun and the entities
-    renderer.drawAnimated(matt, matt.matrices(matt.restPose), {1.5f, 0, 0}, {0, 0, 0});
     renderer.drawGround(ground, 64, 64);
 }
 

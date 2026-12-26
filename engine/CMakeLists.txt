@@ -8,6 +8,7 @@ find_path(CGLTF_FOLDER cgltf.h REQUIRED)
 add_library(engine STATIC
     src/application.cpp
     src/animation/animated_model.cpp
+    src/animation/animator.cpp
     src/platform/input.cpp
     src/platform/window.cpp
     src/renderer/camera.cpp

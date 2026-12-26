@@ -1,6 +1,5 @@
 #pragma once
 #include "grass.h"
-#include "person.h"
 #include "props.h"
 #include <engine/animation/animated_model.h>
 #include <engine/renderer/mesh.h>
@@ -18,8 +17,7 @@ private:
     entt::entity add(const Mesh& mesh, glm::vec3 position, float angle = 0);
     void addPlant(const Mesh& mesh, glm::vec3 position, float angle = 0); // without edge lines
 
-    Mesh person{makePerson()};
-    AnimatedModel matt{ASSETS "matt/matt.glb", 1.3f};
+    AnimatedModel matt{ASSETS "matt/matt.glb", 1.3f}; // about 30 pixels tall
     Mesh windmill{makeWindmill()};
     Mesh wheel{makeWindmillWheel()};
     Mesh fence{makeFence()};

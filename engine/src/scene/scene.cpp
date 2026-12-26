@@ -1,4 +1,5 @@
 #include "engine/scene/scene.h"
+#include "engine/animation/animator.h"
 #include "engine/renderer/renderer.h"
 #include "engine/scene/components.h"
 
@@ -14,6 +15,8 @@ void Scene::render(Renderer& renderer) {
 
     for (auto [entity, transform, model] : registry.view<Transform, Model>().each())
         renderer.drawMesh(*model.mesh, transform.position, transform.angles, model.edgeLines, model.castsShadow);
+    for (auto [entity, transform, animator] : registry.view<Transform, Animator>().each())
+        if (!animator.matrices.empty()) renderer.drawAnimated(*animator.model, animator.matrices, transform.position, transform.angles);
     for (auto [entity, transform, sprite] : registry.view<Transform, Sprite>().each())
         renderer.drawSprite(*sprite.texture, transform.position);
 }
