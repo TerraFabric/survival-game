@@ -77,12 +77,16 @@ static void movePlayer(entt::registry& registry, const Input& input, float secon
                         input.isDown(Key::S) - input.isDown(Key::W));
     bool moving = direction != glm::vec3(0);
     if (moving) direction = glm::normalize(direction); // or diagonals would be faster
+    bool running = input.isDown(Key::Shift);
 
     for (auto [entity, transform, animator, player] : registry.view<Transform, Animator, Player>().each()) {
         if (moving) {
-            transform.position += direction * player.speed * seconds;
+            float speed = running ? player.runSpeed : player.walkSpeed;
+            transform.position += direction * speed * seconds;
             transform.angles.y = glm::atan(direction.x, direction.z); // face the way we walk
-            animator.play("Walk", player.speed / player.walkClipSpeed); // steps as long as the way we move
+            // Match the clip to the speed, so the feet slide less over the ground.
+            if (running) animator.play("Run", speed / player.runClipSpeed);
+            else animator.play("Walk", speed / player.walkClipSpeed);
         } else {
             animator.play("Idle");
         }

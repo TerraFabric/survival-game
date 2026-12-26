@@ -3,8 +3,11 @@
 // Components that only this game needs. Transform and Sprite come from the engine.
 
 struct Player {
-    float speed = 2;           // units per second
-    float walkClipSpeed = 1.6f; // how fast the Walk clip goes by itself. Other speeds play it faster or slower
+    float walkSpeed = 2; // units per second
+    float runSpeed = 4;
+    // How fast the clips go by themselves. Other speeds play them faster or slower.
+    float walkClipSpeed = 1.6f;
+    float runClipSpeed = 5;
 };
 
 // Keeps turning, like a wheel.
