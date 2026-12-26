@@ -1,9 +1,10 @@
 #pragma once
+#include "engine/renderer/image.h"
 
 // An image in the graphics card's memory.
 class Texture {
 public:
-    explicit Texture(const char* pngPath);
+    explicit Texture(const Image& image);
     ~Texture();
     Texture(const Texture&) = delete;
     Texture& operator=(const Texture&) = delete;

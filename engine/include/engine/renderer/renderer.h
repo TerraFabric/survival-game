@@ -29,7 +29,8 @@ public:
     void setFog(const Fog& fog); // without it, there is none
 
     // A 3D shape. The angle turns it around y, in radians: 0 faces the camera.
-    void drawMesh(const Mesh& mesh, glm::vec3 position, float angle, bool edgeLines = true);
+    void drawMesh(const Mesh& mesh, glm::vec3 position, float angle,
+                  bool edgeLines = true, bool castsShadow = true);
 
     // An upright image, standing with the middle of its bottom edge at position.
     void drawSprite(const Texture& texture, glm::vec3 position);
@@ -46,6 +47,7 @@ private:
         int vertexCount;
         glm::mat4 model;
         bool edgeLines;
+        bool castsShadow;
     };
 
     // A rectangle in the world: its top left corner and its two sides. Must match quad.vert.
@@ -60,7 +62,7 @@ private:
     };
 
     void addQuad(const Texture& texture, const Quad& quad);
-    void drawShapes(const Shader& shader);
+    void drawShapes(const Shader& shader, bool onlyShadowCasters);
     void drawQuads();
 
     Camera camera;

@@ -11,7 +11,7 @@ void Scene::render(Renderer& renderer) {
         renderer.setFog(fog);
 
     for (auto [entity, transform, model] : registry.view<Transform, Model>().each())
-        renderer.drawMesh(*model.mesh, transform.position, transform.angle, model.edgeLines);
+        renderer.drawMesh(*model.mesh, transform.position, transform.angle, model.edgeLines, model.castsShadow);
     for (auto [entity, transform, sprite] : registry.view<Transform, Sprite>().each())
         renderer.drawSprite(*sprite.texture, transform.position);
 }

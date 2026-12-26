@@ -17,6 +17,7 @@ struct Transform {
 struct Model {
     const Mesh* mesh = nullptr; // owned by the scene
     bool edgeLines = true;      // off for leaves, or every leaf gets an outline
+    bool castsShadow = true;
 };
 
 struct Sprite {

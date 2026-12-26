@@ -18,6 +18,10 @@ WorldScene::WorldScene() {
     entt::entity fog = registry.create();
     registry.emplace<Fog>(fog);
 
+    entt::entity field = add(grass, {0, 0, 0});
+    registry.get<Model>(field).edgeLines = false;
+    registry.get<Model>(field).castsShadow = false; // thousands of tiny shadows would only be noise
+
     add(windmill, {-4.5f, 0, -3.0f}, 0.35f);
 
     // Along the front of the path, with a gap to walk through.

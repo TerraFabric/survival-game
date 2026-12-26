@@ -75,10 +75,10 @@ void Renderer::setSun(const Sun& newSun) { sun = newSun; }
 
 void Renderer::setFog(const Fog& newFog) { fog = newFog; }
 
-void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, float angle, bool edgeLines) {
+void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, float angle, bool edgeLines, bool castsShadow) {
     glm::mat4 model = glm::translate(glm::mat4(1), camera.snap(position));
     model = glm::rotate(model, angle, glm::vec3(0, 1, 0));
-    shapes.push_back({mesh.vertexArray, mesh.vertexCount, model, edgeLines});
+    shapes.push_back({mesh.vertexArray, mesh.vertexCount, model, edgeLines, castsShadow});
 }
 
 void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
@@ -136,7 +136,7 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glViewport(0, 0, shadowMapSize, shadowMapSize);
     glClear(GL_DEPTH_BUFFER_BIT);
     shadowShader->set("camera", fromSun);
-    drawShapes(*shadowShader);
+    drawShapes(*shadowShader, true);
 
     // 2. Look from the camera, and draw the small picture.
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
@@ -153,7 +153,7 @@ void Renderer::present(int windowWidth, int windowHeight) {
         shader->set("sunShade", sun.shade);
     }
     glBindTextureUnit(1, shadowMap);
-    drawShapes(*meshShader);
+    drawShapes(*meshShader, false);
     drawQuads();
     shapes.clear();
     quadGroups.clear();
@@ -184,9 +184,10 @@ void Renderer::present(int windowWidth, int windowHeight) {
                            GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 
-void Renderer::drawShapes(const Shader& shader) {
+void Renderer::drawShapes(const Shader& shader, bool onlyShadowCasters) {
     shader.use();
     for (const Shape& shape : shapes) {
+        if (onlyShadowCasters && !shape.castsShadow) continue;
         shader.set("model", shape.model);
         shader.set("edgeLines", shape.edgeLines ? 1.0f : 0.0f);
         glBindVertexArray(shape.vertexArray);

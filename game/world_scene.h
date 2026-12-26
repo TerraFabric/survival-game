@@ -1,4 +1,5 @@
 #pragma once
+#include "grass.h"
 #include "person.h"
 #include "props.h"
 #include <engine/renderer/mesh.h>
@@ -22,5 +23,7 @@ private:
     Mesh tree{makeTree({0.27f, 0.42f, 0.30f})};
     Mesh bush{makeBush({0.36f, 0.50f, 0.27f})};
     Mesh darkBush{makeBush({0.17f, 0.29f, 0.28f})};
-    Texture ground{ASSETS "ground.png"}; // painted in one piece, 64 x 64 units
+    Image groundImage{ASSETS "ground.png"}; // painted in one piece, 64 x 64 units
+    Texture ground{groundImage};
+    Mesh grass{makeGrass(groundImage, 64)};
 };
