@@ -22,8 +22,14 @@ static void movePlayer(entt::registry& registry, const Input& input, float secon
         transform.position += direction * player.speed * seconds;
 }
 
+static void followPlayer(entt::registry& registry, Camera& camera) {
+    for (auto [entity, transform, player] : registry.view<Transform, Player>().each())
+        camera.target = transform.position;
+}
+
 void WorldScene::update(const Input& input, float seconds) {
     movePlayer(registry, input, seconds);
+    followPlayer(registry, camera); // after moving, or the camera is a frame behind
 }
 
 void WorldScene::render(Renderer& renderer) {
