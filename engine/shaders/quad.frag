@@ -7,7 +7,8 @@ uniform vec3 sunLight;
 uniform vec3 sunShade;
 in vec3 worldPosition;
 in vec2 uv;
-out vec4 color;
+layout(location = 0) out vec4 color;
+layout(location = 1) out vec4 normalOut; // for the edge lines
 
 // Is something closer to the sun than this place? The same function is in mesh.frag.
 bool inShadow(vec3 position) {
@@ -19,4 +20,5 @@ void main() {
     color = texture(image, uv);
     if (color.a < 0.5) discard; // otherwise the see-through parts would hide what is behind them
     color.rgb *= inShadow(worldPosition) ? sunShade : sunLight;
+    normalOut = vec4(0.0); // no lines inside the ground or a sprite
 }

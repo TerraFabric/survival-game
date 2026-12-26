@@ -69,10 +69,16 @@ private:
     std::unique_ptr<Shader> shadowShader;
     std::unique_ptr<Shader> meshShader;
     std::unique_ptr<Shader> quadShader; // sprites and ground
+    std::unique_ptr<Shader> edgeShader;
 
-    unsigned int picture = 0;     // the small picture, a texture
-    unsigned int depth = 0;       // how far away each of its pixels is
-    unsigned int framebuffer = 0; // lets us draw into those two
+    // The world is drawn into these three textures, then the edge lines are added to make the finished one.
+    unsigned int picture = 0; // colors
+    unsigned int normals = 0; // which way each pixel's surface faces
+    unsigned int depth = 0;   // how far away each pixel is
+    unsigned int framebuffer = 0;
+    unsigned int finished = 0;
+    unsigned int finishedFramebuffer = 0;
+
     unsigned int shadowMap = 0;   // how far the sunlight gets, a texture
     unsigned int shadowFramebuffer = 0;
     unsigned int quadBuffer = 0;

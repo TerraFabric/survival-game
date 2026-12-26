@@ -7,17 +7,32 @@
 static const int shadowMapSize = 2048; // pixels
 static const float shadowArea = 48;    // units of the world it covers, a bit more than the screen shows
 
+// A texture we draw into, the size of the small picture.
+static GLuint makeTarget(GLenum format) {
+    GLuint texture = 0;
+    glCreateTextures(GL_TEXTURE_2D, 1, &texture);
+    glTextureStorage2D(texture, 1, format, Renderer::width, Renderer::height);
+    return texture;
+}
+
 Renderer::Renderer()
     : shadowShader(std::make_unique<Shader>(SHADERS "mesh.vert", SHADERS "shadow.frag")),
       meshShader(std::make_unique<Shader>(SHADERS "mesh.vert", SHADERS "mesh.frag")),
-      quadShader(std::make_unique<Shader>(SHADERS "quad.vert", SHADERS "quad.frag")) {
-    glCreateTextures(GL_TEXTURE_2D, 1, &picture);
-    glTextureStorage2D(picture, 1, GL_RGBA8, width, height);
-    glCreateRenderbuffers(1, &depth);
-    glNamedRenderbufferStorage(depth, GL_DEPTH_COMPONENT24, width, height);
+      quadShader(std::make_unique<Shader>(SHADERS "quad.vert", SHADERS "quad.frag")),
+      edgeShader(std::make_unique<Shader>(SHADERS "edges.vert", SHADERS "edges.frag")) {
+    picture = makeTarget(GL_RGBA8);
+    normals = makeTarget(GL_RGBA8);
+    depth = makeTarget(GL_DEPTH_COMPONENT24);
     glCreateFramebuffers(1, &framebuffer);
     glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT0, picture, 0);
-    glNamedFramebufferRenderbuffer(framebuffer, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
+    glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT1, normals, 0);
+    glNamedFramebufferTexture(framebuffer, GL_DEPTH_ATTACHMENT, depth, 0);
+    const GLenum outputs[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
+    glNamedFramebufferDrawBuffers(framebuffer, 2, outputs);
+
+    finished = makeTarget(GL_RGBA8);
+    glCreateFramebuffers(1, &finishedFramebuffer);
+    glNamedFramebufferTexture(finishedFramebuffer, GL_COLOR_ATTACHMENT0, finished, 0);
 
     // The shadow map only has depth, no colors. Outside of it, everything is lit.
     glCreateTextures(GL_TEXTURE_2D, 1, &shadowMap);
@@ -33,14 +48,17 @@ Renderer::Renderer()
     glNamedFramebufferDrawBuffer(shadowFramebuffer, GL_NONE);
 
     glCreateBuffers(1, &quadBuffer);
-    glCreateVertexArrays(1, &emptyVertexArray); // OpenGL refuses to draw quads without one
+    glCreateVertexArrays(1, &emptyVertexArray); // OpenGL refuses to draw without one, even if it is empty
     glEnable(GL_DEPTH_TEST); // only draw a pixel if it is closer than what is already there
 }
 
 Renderer::~Renderer() {
     glDeleteFramebuffers(1, &framebuffer);
     glDeleteTextures(1, &picture);
-    glDeleteRenderbuffers(1, &depth);
+    glDeleteTextures(1, &normals);
+    glDeleteTextures(1, &depth);
+    glDeleteFramebuffers(1, &finishedFramebuffer);
+    glDeleteTextures(1, &finished);
     glDeleteFramebuffers(1, &shadowFramebuffer);
     glDeleteTextures(1, &shadowMap);
     glDeleteBuffers(1, &quadBuffer);
@@ -122,6 +140,8 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glViewport(0, 0, width, height);
     glClearColor(0.10f, 0.16f, 0.24f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    const float none[] = {0, 0, 0, 0};
+    glClearNamedFramebufferfv(framebuffer, GL_COLOR, 1, none); // the normals
     for (const Shader* shader : {meshShader.get(), quadShader.get()}) {
         shader->set("camera", camera.matrix(target));
         shader->set("sunMatrix", fromSun);
@@ -135,7 +155,16 @@ void Renderer::present(int windowWidth, int windowHeight) {
     shapes.clear();
     quadGroups.clear();
 
-    // 3. Enlarge it by a whole number, so every pixel becomes a square of the same size.
+    // 3. Add the edge lines, going over every pixel once.
+    glBindFramebuffer(GL_FRAMEBUFFER, finishedFramebuffer);
+    glBindTextureUnit(0, picture);
+    glBindTextureUnit(1, normals);
+    glBindTextureUnit(2, depth);
+    edgeShader->use();
+    glBindVertexArray(emptyVertexArray);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+
+    // 4. Enlarge it by a whole number, so every pixel becomes a square of the same size.
     int scale = std::max(1, std::min(windowWidth / width, windowHeight / height));
     int w = width * scale, h = height * scale;
     int x = (windowWidth - w) / 2, y = (windowHeight - h) / 2;
@@ -143,7 +172,7 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glBindFramebuffer(GL_FRAMEBUFFER, 0); // 0 is the window
     glClearColor(0, 0, 0, 1);             // black borders where the picture doesn't fit exactly
     glClear(GL_COLOR_BUFFER_BIT);
-    glBlitNamedFramebuffer(framebuffer, 0, 0, 0, width, height, x, y, x + w, y + h,
+    glBlitNamedFramebuffer(finishedFramebuffer, 0, 0, 0, width, height, x, y, x + w, y + h,
                            GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 

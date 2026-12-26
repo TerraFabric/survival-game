@@ -8,7 +8,8 @@ uniform vec3 sunShade;
 in vec3 worldPosition;
 in vec3 worldNormal;
 in vec3 surfaceColor;
-out vec4 color;
+layout(location = 0) out vec4 color;
+layout(location = 1) out vec4 normalOut; // for the edge lines
 
 // Is something closer to the sun than this place? The same function is in quad.frag.
 bool inShadow(vec3 position) {
@@ -27,4 +28,5 @@ void main() {
         light = facing > 0.6 ? sunLight : mix(sunShade, sunLight, 0.5);
 
     color = vec4(surfaceColor * light, 1.0);
+    normalOut = vec4(normal * 0.5 + 0.5, 1.0); // -1 to 1 becomes 0 to 1, so it fits in a texture
 }
