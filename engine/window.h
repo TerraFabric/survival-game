@@ -1,0 +1,17 @@
+#pragma once
+#include <SDL3/SDL.h>
+
+// A window with an OpenGL 4.5 context.
+class Window {
+public:
+    Window(const char* title, int width, int height);
+    ~Window();
+    Window(const Window&) = delete;
+    Window& operator=(const Window&) = delete;
+
+    void swap(); // show the finished frame
+
+private:
+    SDL_Window* window = nullptr;
+    SDL_GLContext context = nullptr;
+};
