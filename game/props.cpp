@@ -21,8 +21,34 @@ static void addBeam(std::vector<Vertex>& vertices, glm::vec3 from, glm::vec3 to,
         vertices.push_back({(from + to) * 0.5f + turn * vertex.position, turn * vertex.normal, vertex.color});
 }
 
-// A lumpy ball, for leaves. Its normals point outwards and a bit up, as if it was round,
-// or the edge lines would draw every triangle.
+// The normal of a round clump at this place. It points a bit up too. Leaves share it, so the light
+// falls on the clump as a whole, and the edge lines don't draw around every leaf.
+static glm::vec3 clumpNormal(glm::vec3 position, glm::vec3 center, glm::vec3 radius) {
+    return glm::normalize(glm::normalize((position - center) / radius) + glm::vec3(0, 0.7f, 0));
+}
+
+// Covers a clump with small square leaves, 2 to 4 pixels each, in several shades.
+// They stick out here and there, which makes the outline ragged.
+static void addLeaves(std::vector<Vertex>& vertices, glm::vec3 center, glm::vec3 radius, glm::vec3 color, std::mt19937& random) {
+    const glm::vec3 shades[] = {color * 0.70f, color * 0.85f, color,
+                                color * 1.12f, color * glm::vec3(1.32f, 1.25f, 1.0f)};
+    std::uniform_real_distribution<float> any(-1, 1), height(0.92f, 1.16f), size(0.07f, 0.13f);
+    std::discrete_distribution<int> shade({3, 4, 4, 3, 1});
+    auto direction = [&] { return glm::normalize(glm::vec3(any(random), any(random), any(random)) + 0.001f); };
+
+    float area = 4 * glm::pi<float>() * (radius.x * radius.y + radius.y * radius.z + radius.x * radius.z) / 3;
+    for (int i = 0; i < int(area * 28); ++i) {
+        glm::vec3 middle = center + radius * direction() * height(random);
+        glm::vec3 normal = clumpNormal(middle, center, radius);
+        glm::vec3 a = direction(), b = glm::normalize(glm::cross(a, direction()));
+        a *= size(random), b *= size(random);
+        glm::vec3 leaf = shades[shade(random)];
+        for (glm::vec3 corner : {-a - b, a - b, a + b, -a - b, a + b, b - a})
+            vertices.push_back({middle + corner, normal, leaf});
+    }
+}
+
+// A clump of leaves: a dark lumpy ball, with leaves all over it.
 static void addBlob(std::vector<Vertex>& vertices, glm::vec3 center, glm::vec3 radius, glm::vec3 color, std::mt19937& random) {
     const int rings = 4, sides = 7;
     std::uniform_real_distribution<float> lump(0.82f, 1.12f), tone(0.90f, 1.10f);
@@ -41,14 +67,15 @@ static void addBlob(std::vector<Vertex>& vertices, glm::vec3 center, glm::vec3 r
     for (int ring = 0; ring < rings; ++ring)
         for (int side = 0; side < sides; ++side) {
             int next = (side + 1) % sides;
-            glm::vec3 shade = color * tone(random);
+            glm::vec3 shade = color * 0.7f * tone(random);
             if (ring > 0) triangles.insert(triangles.end(), {{points[ring][side], {}, shade}, {points[ring][next], {}, shade}, {points[ring + 1][side], {}, shade}});
             if (ring < rings - 1) triangles.insert(triangles.end(), {{points[ring][next], {}, shade}, {points[ring + 1][next], {}, shade}, {points[ring + 1][side], {}, shade}});
         }
     for (Vertex& vertex : triangles) {
-        vertex.normal = glm::normalize(glm::normalize((vertex.position - center) / radius) + glm::vec3(0, 0.7f, 0));
+        vertex.normal = clumpNormal(vertex.position, center, radius);
         vertices.push_back(vertex);
     }
+    addLeaves(vertices, center, radius, color, random);
 }
 
 std::vector<Vertex> makeWindmill() {
