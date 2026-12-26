@@ -48,6 +48,6 @@ Shader::~Shader() { glDeleteProgram(id); }
 
 void Shader::use() const { glUseProgram(id); }
 
-void Shader::set(const char* name, float x, float y) const {
-    glProgramUniform2f(id, glGetUniformLocation(id, name), x, y);
+void Shader::set(const char* name, const glm::mat4& matrix) const {
+    glProgramUniformMatrix4fv(id, glGetUniformLocation(id, name), 1, GL_FALSE, &matrix[0][0]);
 }

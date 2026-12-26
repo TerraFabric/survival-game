@@ -1,4 +1,5 @@
 #include "engine/scene/scene_manager.h"
+#include "engine/renderer/renderer.h"
 
 void SceneManager::change(std::unique_ptr<Scene> scene) {
     next = std::move(scene);
@@ -11,5 +12,7 @@ void SceneManager::update(const Input& input, float seconds) {
 }
 
 void SceneManager::render(Renderer& renderer) {
-    if (current) current->render(renderer);
+    if (!current) return;
+    renderer.setCamera(current->camera);
+    current->render(renderer);
 }

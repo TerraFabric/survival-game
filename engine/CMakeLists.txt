@@ -2,20 +2,22 @@
 find_package(SDL3 CONFIG REQUIRED)
 find_package(glad CONFIG REQUIRED)
 find_path(ENTT_FOLDER entt/entt.hpp REQUIRED)
+find_path(GLM_FOLDER glm/glm.hpp REQUIRED)
 
 add_library(engine STATIC
     src/application.cpp
     src/platform/input.cpp
     src/platform/window.cpp
+    src/renderer/camera.cpp
     src/renderer/renderer.cpp
     src/renderer/shader.cpp
     src/renderer/texture.cpp
     src/scene/scene.cpp
     src/scene/scene_manager.cpp)
 
-# The API: what the game can include. EnTT is part of it, but it sits in the same folder as
-# SDL3 and glad, so copy it out on its own to keep those two private.
-file(COPY "${ENTT_FOLDER}/entt" DESTINATION "${CMAKE_BINARY_DIR}/api")
+# The API: what the game can include. EnTT and GLM are part of it, but they sit in the same folder as
+# SDL3 and glad, so copy them out on their own to keep those two private.
+file(COPY "${ENTT_FOLDER}/entt" "${GLM_FOLDER}/glm" DESTINATION "${CMAKE_BINARY_DIR}/api")
 target_include_directories(engine PUBLIC include)
 target_include_directories(engine SYSTEM PUBLIC "${CMAKE_BINARY_DIR}/api")
 

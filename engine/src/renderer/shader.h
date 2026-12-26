@@ -1,4 +1,5 @@
 #pragma once
+#include <glm/glm.hpp>
 
 // A program that runs on the graphics card.
 class Shader {
@@ -9,7 +10,7 @@ public:
     Shader& operator=(const Shader&) = delete;
 
     void use() const;
-    void set(const char* name, float x, float y) const; // a vec2 uniform
+    void set(const char* name, const glm::mat4& matrix) const;
 
 private:
     unsigned int id = 0;

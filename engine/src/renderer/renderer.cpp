@@ -2,26 +2,26 @@
 #include "shader.h"
 #include <glad/glad.h>
 #include <algorithm>
-#include <cmath>
 
-Renderer::Renderer() : shader(std::make_unique<Shader>(SHADERS "sprite.vert", SHADERS "sprite.frag")) {
-    shader->set("pictureSize", width, height);
-
+Renderer::Renderer() : shader(std::make_unique<Shader>(SHADERS "world.vert", SHADERS "world.frag")) {
     glCreateTextures(GL_TEXTURE_2D, 1, &picture);
     glTextureStorage2D(picture, 1, GL_RGBA8, width, height);
+    glCreateRenderbuffers(1, &depth);
+    glNamedRenderbufferStorage(depth, GL_DEPTH_COMPONENT24, width, height);
     glCreateFramebuffers(1, &framebuffer);
     glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT0, picture, 0);
+    glNamedFramebufferRenderbuffer(framebuffer, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
 
-    glCreateBuffers(1, &spriteBuffer);
+    glCreateBuffers(1, &quadBuffer);
     glCreateVertexArrays(1, &vertexArray); // stays empty, but OpenGL refuses to draw without one
-    glEnable(GL_BLEND); // lets transparent pixels show what is behind them
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glEnable(GL_DEPTH_TEST); // only draw a pixel if it is closer than what is already there
 }
 
 Renderer::~Renderer() {
     glDeleteFramebuffers(1, &framebuffer);
     glDeleteTextures(1, &picture);
-    glDeleteBuffers(1, &spriteBuffer);
+    glDeleteRenderbuffers(1, &depth);
+    glDeleteBuffers(1, &quadBuffer);
     glDeleteVertexArrays(1, &vertexArray);
 }
 
@@ -29,16 +29,58 @@ void Renderer::begin() {
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer); // draw into the small picture
     glViewport(0, 0, width, height);
     glClearColor(0.10f, 0.16f, 0.24f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 
-void Renderer::drawSprite(const Texture& texture, float x, float y) {
+void Renderer::setCamera(const Camera& camera) {
+    flush(); // what is waiting belongs to the previous camera
+    shader->set("camera", camera.matrix());
+}
+
+void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
+    // The tilted camera makes upright things look shorter, so make the sprite taller to
+    // cancel that out. Then each pixel of the image covers exactly one pixel of the picture.
+    float w = texture.width / Camera::pixelsPerUnit;
+    float h = texture.height / Camera::pixelsPerUnit / glm::cos(Camera::pitch);
+    float left = (texture.width / 2) / Camera::pixelsPerUnit; // whole pixels, also for odd widths
+
+    Quad quad;
+    quad.corner = Camera::snap(position) + glm::vec3(-left, h, 0);
+    quad.right = {w, 0, 0};
+    quad.down = {0, -h, 0};
+    draw(texture, quad);
+}
+
+void Renderer::drawGround(const Texture& texture, float sizeX, float sizeZ) {
+    Quad quad;
+    quad.corner = {-sizeX / 2, 0, -sizeZ / 2};
+    quad.right = {sizeX, 0, 0};
+    quad.down = {0, 0, sizeZ};
+    // Again one image pixel per picture pixel. The tilt makes the ground look shorter in z.
+    quad.repeatX = sizeX * Camera::pixelsPerUnit / texture.width;
+    quad.repeatY = sizeZ * Camera::pixelsPerUnit * glm::sin(Camera::pitch) / texture.height;
+    draw(texture, quad);
+}
+
+void Renderer::draw(const Texture& texture, const Quad& quad) {
     if (texture.id != currentTexture) {
-        flush(); // the waiting sprites use another texture, so draw them first
+        flush(); // the waiting quads use another texture, so draw them first
         currentTexture = texture.id;
     }
-    // Whole pixels only, or sprites shimmer when they move.
-    sprites.push_back({std::round(x), std::round(y), float(texture.width), float(texture.height)});
+    quads.push_back(quad);
+}
+
+// Sends the waiting quads to the graphics card and draws them all at once.
+void Renderer::flush() {
+    if (quads.empty()) return;
+    glNamedBufferData(quadBuffer, quads.size() * sizeof(Quad), quads.data(), GL_STREAM_DRAW);
+
+    shader->use();
+    glBindVertexArray(vertexArray);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, quadBuffer);
+    glBindTextureUnit(0, currentTexture);
+    glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, GLsizei(quads.size()));
+    quads.clear();
 }
 
 void Renderer::end(int windowWidth, int windowHeight) {
@@ -54,17 +96,4 @@ void Renderer::end(int windowWidth, int windowHeight) {
     glClear(GL_COLOR_BUFFER_BIT);
     glBlitNamedFramebuffer(framebuffer, 0, 0, 0, width, height, x, y, x + w, y + h,
                            GL_COLOR_BUFFER_BIT, GL_NEAREST);
-}
-
-// Sends the waiting sprites to the graphics card and draws them all at once.
-void Renderer::flush() {
-    if (sprites.empty()) return;
-    glNamedBufferData(spriteBuffer, sprites.size() * sizeof(Sprite), sprites.data(), GL_STREAM_DRAW);
-
-    shader->use();
-    glBindVertexArray(vertexArray);
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, spriteBuffer);
-    glBindTextureUnit(0, currentTexture);
-    glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, GLsizei(sprites.size()));
-    sprites.clear();
 }

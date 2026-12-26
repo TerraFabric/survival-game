@@ -1,4 +1,5 @@
 #pragma once
+#include "engine/renderer/camera.h"
 #include <entt/entt.hpp>
 
 class Input;
@@ -15,6 +16,7 @@ public:
 
 protected:
     entt::registry registry;        // holds the entities and their components
+    Camera camera;
     SceneManager* scenes = nullptr; // to switch to another scene, set by SceneManager
 
 private:

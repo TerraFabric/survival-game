@@ -7,7 +7,9 @@ class WorldScene : public Scene {
 public:
     WorldScene();
     void update(const Input& input, float seconds) override;
+    void render(Renderer& renderer) override;
 
 private:
     Texture zombie{ASSETS "zombie.png"};
+    Texture grass{ASSETS "grass.png"};
 };

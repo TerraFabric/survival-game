@@ -4,5 +4,5 @@
 
 void Scene::render(Renderer& renderer) {
     for (auto [entity, transform, sprite] : registry.view<Transform, Sprite>().each())
-        renderer.drawSprite(*sprite.texture, transform.x, transform.y);
+        renderer.drawSprite(*sprite.texture, transform.position);
 }
