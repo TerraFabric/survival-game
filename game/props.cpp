@@ -110,14 +110,15 @@ std::vector<Vertex> makeWindmillWheel() {
     const glm::vec3 orange(0.80f, 0.38f, 0.22f), cream(0.84f, 0.80f, 0.70f), iron(0.20f, 0.19f, 0.25f);
     std::vector<Vertex> wheel;
 
-    // Blades that get wider towards the rim, each tilted a little.
+    // Blades that get wider towards the rim, each tilted a little. The tilt grows with the radius,
+    // which keeps a blade flat, so its two triangles always have the same brightness.
     const int blades = 12;
     auto onWheel = [&](float turn, float radius, float forward) { // turn: in blades
         float angle = glm::two_pi<float>() * turn / blades;
         return glm::vec3(glm::cos(angle) * radius, glm::sin(angle) * radius, forward);
     };
     for (int i = 0; i < blades; ++i) {
-        glm::vec3 a = onWheel(i + 0.0f, 0.40f, 0.0f), b = onWheel(i + 0.75f, 0.40f, 0.10f);
+        glm::vec3 a = onWheel(i + 0.0f, 0.40f, 0.0f), b = onWheel(i + 0.75f, 0.40f, 0.06f);
         glm::vec3 c = onWheel(i + 0.75f, 1.65f, 0.25f), d = onWheel(i + 0.0f, 1.65f, 0.0f);
         glm::vec3 behind(0, 0, -5), color = i % 2 ? cream : orange;
         addTriangle(wheel, a, b, c, behind, color);

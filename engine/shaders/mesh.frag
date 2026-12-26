@@ -23,10 +23,11 @@ void main() {
     vec3 normal = normalize(worldNormal);
     float facing = dot(normal, toSun);
 
-    // Three fixed steps instead of a smooth change.
-    vec3 light = sunShade;
-    if (facing > 0.0 && !inShadow(worldPosition + normal * 0.05))
-        light = facing > 0.6 ? sunLight : mix(sunShade, sunLight, 0.5);
+    // Three steps: shade, half and full sun. smoothstep fades from one to the next over a short range,
+    // or a turning shape would flash each time it passes a step.
+    float sunlight = 0.5 * smoothstep(0.0, 0.15, facing) + 0.5 * smoothstep(0.5, 0.7, facing);
+    if (facing > 0.0 && inShadow(worldPosition + normal * 0.05)) sunlight = 0.0;
+    vec3 light = mix(sunShade, sunLight, sunlight);
 
     color = vec4(surfaceColor * light, 1.0);
     normalOut = vec4(normal * 0.5 + 0.5, edgeLines); // -1 to 1 becomes 0 to 1, so it fits in a texture
