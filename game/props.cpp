@@ -32,7 +32,7 @@ static glm::vec3 clumpNormal(glm::vec3 position, glm::vec3 center, glm::vec3 rad
 static void addLeaves(std::vector<Vertex>& vertices, glm::vec3 center, glm::vec3 radius, glm::vec3 color, std::mt19937& random) {
     const glm::vec3 shades[] = {color * 0.80f, color * 0.90f, color,
                                 color * 1.08f, color * glm::vec3(1.20f, 1.16f, 1.0f)};
-    std::uniform_real_distribution<float> any(-1, 1), height(0.90f, 1.20f), size(0.08f, 0.20f);
+    std::uniform_real_distribution<float> any(-1, 1), height(0.90f, 1.20f), size(0.08f, 0.20f), sway(0.6f, 1.8f);
     std::discrete_distribution<int> shade({3, 4, 4, 3, 1});
     auto direction = [&] { return glm::normalize(glm::vec3(any(random), any(random), any(random)) + 0.001f); };
 
@@ -43,8 +43,9 @@ static void addLeaves(std::vector<Vertex>& vertices, glm::vec3 center, glm::vec3
         glm::vec3 a = direction(), b = glm::normalize(glm::cross(a, direction()));
         a *= size(random), b *= size(random);
         glm::vec3 leaf = shades[shade(random)];
+        float leafSway = sway(random); // not all the same, or the whole clump jumps at once
         for (glm::vec3 corner : {-a - b, a - b, a + b, -a - b, a + b, b - a})
-            vertices.push_back({middle + corner, normal, leaf});
+            vertices.push_back({middle + corner, normal, leaf, leafSway, {middle.x, middle.z}});
     }
 }
 
@@ -79,8 +80,8 @@ static void addBlob(std::vector<Vertex>& vertices, glm::vec3 center, glm::vec3 r
 }
 
 std::vector<Vertex> makeWindmill() {
-    const glm::vec3 wood(0.36f, 0.29f, 0.31f), orange(0.80f, 0.38f, 0.22f), cream(0.84f, 0.80f, 0.70f), iron(0.20f, 0.19f, 0.25f);
-    const float height = 4.8f;
+    const glm::vec3 wood(0.36f, 0.29f, 0.31f), orange(0.80f, 0.38f, 0.22f), iron(0.20f, 0.19f, 0.25f);
+    const float height = windmillHub.y - 0.1f;
     std::vector<Vertex> windmill;
 
     // The tower: 4 legs that lean together, with rings and crosses between them.
@@ -100,25 +101,31 @@ std::vector<Vertex> makeWindmill() {
         }
     }
 
-    // The wheel: blades that get wider towards the rim, each tilted a little.
-    const glm::vec3 hub(0, height + 0.1f, 0.55f);
+    addBeam(windmill, windmillHub, windmillHub - glm::vec3(0, 0, 1.6f), 0.14f, iron); // the axle
+    addBox(windmill, windmillHub - glm::vec3(0, 0, 1.7f), {0.06f, 0.70f, 0.80f}, orange); // the tail
+    return windmill;
+}
+
+std::vector<Vertex> makeWindmillWheel() {
+    const glm::vec3 orange(0.80f, 0.38f, 0.22f), cream(0.84f, 0.80f, 0.70f), iron(0.20f, 0.19f, 0.25f);
+    std::vector<Vertex> wheel;
+
+    // Blades that get wider towards the rim, each tilted a little.
     const int blades = 12;
     auto onWheel = [&](float turn, float radius, float forward) { // turn: in blades
         float angle = glm::two_pi<float>() * turn / blades;
-        return hub + glm::vec3(glm::cos(angle) * radius, glm::sin(angle) * radius, forward);
+        return glm::vec3(glm::cos(angle) * radius, glm::sin(angle) * radius, forward);
     };
     for (int i = 0; i < blades; ++i) {
         glm::vec3 a = onWheel(i + 0.0f, 0.40f, 0.0f), b = onWheel(i + 0.75f, 0.40f, 0.10f);
         glm::vec3 c = onWheel(i + 0.75f, 1.65f, 0.25f), d = onWheel(i + 0.0f, 1.65f, 0.0f);
-        glm::vec3 behind = hub - glm::vec3(0, 0, 5), color = i % 2 ? cream : orange;
-        addTriangle(windmill, a, b, c, behind, color);
-        addTriangle(windmill, a, c, d, behind, color);
-        addBeam(windmill, onWheel(float(i), 1.10f, 0.22f), onWheel(i + 1.0f, 1.10f, 0.22f), 0.05f, iron);
+        glm::vec3 behind(0, 0, -5), color = i % 2 ? cream : orange;
+        addTriangle(wheel, a, b, c, behind, color);
+        addTriangle(wheel, a, c, d, behind, color);
+        addBeam(wheel, onWheel(float(i), 1.10f, 0.22f), onWheel(i + 1.0f, 1.10f, 0.22f), 0.05f, iron);
     }
-    addBox(windmill, hub, {0.36f, 0.36f, 0.40f}, orange);
-    addBeam(windmill, hub, hub - glm::vec3(0, 0, 1.6f), 0.14f, iron); // the axle
-    addBox(windmill, hub - glm::vec3(0, 0, 1.7f), {0.06f, 0.70f, 0.80f}, orange); // the tail
-    return windmill;
+    addBox(wheel, {0, 0, 0}, {0.36f, 0.36f, 0.40f}, orange);
+    return wheel;
 }
 
 std::vector<Vertex> makeFence() {

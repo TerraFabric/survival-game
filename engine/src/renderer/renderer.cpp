@@ -21,6 +21,7 @@ Renderer::Renderer()
       quadShader(std::make_unique<Shader>(SHADERS "quad.vert", SHADERS "quad.frag")),
       finishShader(std::make_unique<Shader>(SHADERS "finish.vert", SHADERS "finish.frag")) {
     fog.strength = 0;
+    wind.strength = 0;
     picture = makeTarget(GL_RGBA8);
     normals = makeTarget(GL_RGBA8);
     depth = makeTarget(GL_DEPTH_COMPONENT24);
@@ -75,9 +76,13 @@ void Renderer::setSun(const Sun& newSun) { sun = newSun; }
 
 void Renderer::setFog(const Fog& newFog) { fog = newFog; }
 
-void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, float angle, bool edgeLines, bool castsShadow) {
+void Renderer::setWind(const Wind& newWind) { wind = newWind; }
+
+void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, bool edgeLines, bool castsShadow) {
     glm::mat4 model = glm::translate(glm::mat4(1), camera.snap(position));
-    model = glm::rotate(model, angle, glm::vec3(0, 1, 0));
+    model = glm::rotate(model, angles.y, glm::vec3(0, 1, 0));
+    model = glm::rotate(model, angles.x, glm::vec3(1, 0, 0));
+    model = glm::rotate(model, angles.z, glm::vec3(0, 0, 1));
     shapes.push_back({mesh.vertexArray, mesh.vertexCount, model, edgeLines, castsShadow});
 }
 
@@ -131,6 +136,12 @@ static glm::mat4 sunMatrix(const Sun& sun, glm::vec3 target) {
 void Renderer::present(int windowWidth, int windowHeight) {
     glm::mat4 fromSun = sunMatrix(sun, target);
 
+    for (const Shader* shader : {shadowShader.get(), meshShader.get()}) { // both, so the shadows sway too
+        shader->set("windStrength", wind.strength);
+        shader->set("windTime", wind.time);
+        shader->set("pixel", 1 / camera.pixelsPerUnit);
+    }
+
     // 1. Look from the sun, and store how far its light gets.
     glBindFramebuffer(GL_FRAMEBUFFER, shadowFramebuffer);
     glViewport(0, 0, shadowMapSize, shadowMapSize);
@@ -167,7 +178,8 @@ void Renderer::present(int windowWidth, int windowHeight) {
     finishShader->set("fogStart", fog.start);
     finishShader->set("fogEnd", fog.end);
     finishShader->set("fogStrength", fog.strength);
-    fog.strength = 0; // the next scene may not have any
+    fog.strength = 0; // the next scene may not have fog or wind
+    wind.strength = 0;
     finishShader->use();
     glBindVertexArray(emptyVertexArray);
     glDrawArrays(GL_TRIANGLES, 0, 3);

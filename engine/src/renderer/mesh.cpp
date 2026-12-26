@@ -5,12 +5,15 @@ Mesh::Mesh(const std::vector<Vertex>& vertices) : vertexCount(int(vertices.size(
     glCreateBuffers(1, &buffer);
     glNamedBufferStorage(buffer, vertices.size() * sizeof(Vertex), vertices.data(), 0);
 
-    // Position, normal and color sit one after another, 3 floats each.
+    // How many floats each part of a Vertex has. They sit one after another in memory.
+    const GLint sizes[] = {3, 3, 3, 1, 2}; // position, normal, color, sway, windPoint
+    GLuint offset = 0;
     glCreateVertexArrays(1, &vertexArray);
     glVertexArrayVertexBuffer(vertexArray, 0, buffer, 0, sizeof(Vertex));
-    for (GLuint i = 0; i < 3; ++i) {
+    for (GLuint i = 0; i < 5; ++i) {
         glEnableVertexArrayAttrib(vertexArray, i);
-        glVertexArrayAttribFormat(vertexArray, i, 3, GL_FLOAT, GL_FALSE, i * sizeof(glm::vec3));
+        glVertexArrayAttribFormat(vertexArray, i, sizes[i], GL_FLOAT, GL_FALSE, offset);
+        offset += sizes[i] * sizeof(float);
         glVertexArrayAttribBinding(vertexArray, i, 0);
     }
 }

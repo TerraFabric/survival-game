@@ -4,6 +4,7 @@
 #include "engine/renderer/mesh.h"
 #include "engine/renderer/sun.h"
 #include "engine/renderer/texture.h"
+#include "engine/renderer/wind.h"
 #include <glm/glm.hpp>
 #include <memory>
 #include <vector>
@@ -26,10 +27,11 @@ public:
     // Set these before drawing.
     void setCamera(const Camera& camera, glm::vec3 target);
     void setSun(const Sun& sun);
-    void setFog(const Fog& fog); // without it, there is none
+    void setFog(const Fog& fog);    // without it, there is none
+    void setWind(const Wind& wind); // the same
 
-    // A 3D shape. The angle turns it around y, in radians: 0 faces the camera.
-    void drawMesh(const Mesh& mesh, glm::vec3 position, float angle,
+    // A 3D shape. The angles turn it around x, y and z, in radians.
+    void drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles,
                   bool edgeLines = true, bool castsShadow = true);
 
     // An upright image, standing with the middle of its bottom edge at position.
@@ -69,6 +71,7 @@ private:
     glm::vec3 target{0};
     Sun sun;
     Fog fog;
+    Wind wind;
     std::vector<Shape> shapes;
     std::vector<QuadGroup> quadGroups;
 

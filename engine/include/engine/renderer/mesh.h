@@ -7,6 +7,8 @@ struct Vertex {
     glm::vec3 position;
     glm::vec3 normal; // the direction the surface faces, for the light
     glm::vec3 color;
+    float sway = 0;          // how many pixels the wind can push this corner
+    glm::vec2 windPoint{0};  // the x and z where it feels the wind. Corners that share it move together
 };
 
 // Adds the 12 triangles of a box.

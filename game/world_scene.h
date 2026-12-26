@@ -19,6 +19,7 @@ private:
 
     Mesh person{makePerson()};
     Mesh windmill{makeWindmill()};
+    Mesh wheel{makeWindmillWheel()};
     Mesh fence{makeFence()};
     Mesh tree{makeTree({0.27f, 0.42f, 0.30f})};
     Mesh bush{makeBush({0.36f, 0.50f, 0.27f})};

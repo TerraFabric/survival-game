@@ -3,6 +3,7 @@
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/components.h>
+#include <glm/gtc/matrix_transform.hpp>
 
 WorldScene::WorldScene() {
     entt::entity player = add(person, {0, 0, 0});
@@ -18,11 +19,19 @@ WorldScene::WorldScene() {
     entt::entity fog = registry.create();
     registry.emplace<Fog>(fog);
 
+    entt::entity wind = registry.create();
+    registry.emplace<Wind>(wind);
+
     entt::entity field = add(grass, {0, 0, 0});
     registry.get<Model>(field).edgeLines = false;
     registry.get<Model>(field).castsShadow = false; // thousands of tiny shadows would only be noise
 
-    add(windmill, {-4.5f, 0, -3.0f}, 0.35f);
+    glm::vec3 place(-4.5f, 0, -3.0f);
+    float angle = 0.35f;
+    add(windmill, place, angle);
+    glm::mat4 turn = glm::rotate(glm::mat4(1), angle, glm::vec3(0, 1, 0)); // the tower is turned, so the hub is too
+    entt::entity mill = add(wheel, place + glm::vec3(turn * glm::vec4(windmillHub, 1)), angle);
+    registry.emplace<Spin>(mill, 0.8f);
 
     // Along the front of the path, with a gap to walk through.
     add(fence, {4.0f, 0, 8.0f}, 0.15f);
@@ -47,7 +56,7 @@ WorldScene::WorldScene() {
 
 entt::entity WorldScene::add(const Mesh& mesh, glm::vec3 position, float angle) {
     entt::entity entity = registry.create();
-    registry.emplace<Transform>(entity, position, angle);
+    registry.emplace<Transform>(entity, position, glm::vec3(0, angle, 0));
     registry.emplace<Model>(entity, &mesh);
     return entity;
 }
@@ -61,7 +70,7 @@ static void movePlayer(entt::registry& registry, const Input& input, float secon
 
     for (auto [entity, transform, player] : registry.view<Transform, Player>().each()) {
         transform.position += direction * player.speed * seconds;
-        transform.angle = glm::atan(direction.x, direction.z); // face the way we walk
+        transform.angles.y = glm::atan(direction.x, direction.z); // face the way we walk
     }
 }
 
@@ -71,9 +80,23 @@ static void followPlayer(entt::registry& registry) {
             cameraTransform.position = playerTransform.position;
 }
 
+// The simplest animation: change a value a little every frame. Multiplying by the seconds since
+// the last frame makes it turn at the same speed on a slow and a fast computer.
+static void spin(entt::registry& registry, float seconds) {
+    for (auto [entity, transform, spin] : registry.view<Transform, Spin>().each())
+        transform.angles.z += spin.speed * seconds;
+}
+
+static void blowWind(entt::registry& registry, float seconds) {
+    for (auto [entity, wind] : registry.view<Wind>().each())
+        wind.time += seconds; // the vertex shader does the rest
+}
+
 void WorldScene::update(const Input& input, float seconds) {
     movePlayer(registry, input, seconds);
     followPlayer(registry); // after moving, or the camera is a frame behind
+    spin(registry, seconds);
+    blowWind(registry, seconds);
 }
 
 void WorldScene::render(Renderer& renderer) {

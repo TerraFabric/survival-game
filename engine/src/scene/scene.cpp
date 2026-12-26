@@ -9,9 +9,11 @@ void Scene::render(Renderer& renderer) {
         renderer.setSun(sun);
     for (auto [entity, fog] : registry.view<Fog>().each())
         renderer.setFog(fog);
+    for (auto [entity, wind] : registry.view<Wind>().each())
+        renderer.setWind(wind);
 
     for (auto [entity, transform, model] : registry.view<Transform, Model>().each())
-        renderer.drawMesh(*model.mesh, transform.position, transform.angle, model.edgeLines, model.castsShadow);
+        renderer.drawMesh(*model.mesh, transform.position, transform.angles, model.edgeLines, model.castsShadow);
     for (auto [entity, transform, sprite] : registry.view<Transform, Sprite>().each())
         renderer.drawSprite(*sprite.texture, transform.position);
 }

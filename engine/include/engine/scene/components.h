@@ -2,6 +2,7 @@
 #include "engine/renderer/camera.h" // Camera
 #include "engine/renderer/fog.h"    // Fog
 #include "engine/renderer/sun.h"    // Sun
+#include "engine/renderer/wind.h"   // Wind
 #include <glm/glm.hpp>
 
 class Mesh;
@@ -11,7 +12,7 @@ class Texture;
 
 struct Transform {
     glm::vec3 position{0}; // x is right, y is up, z is towards the camera
-    float angle = 0;       // turned around y, in radians: 0 faces the camera
+    glm::vec3 angles{0};   // turned around x, y and z, in radians. All 0 faces the camera
 };
 
 struct Model {
