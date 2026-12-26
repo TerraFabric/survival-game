@@ -4,14 +4,13 @@
 
 class Game : public Application {
 public:
-    Game() : Application("Survival game", 1280, 720) {}
+    Game() : Application("Survival game", 1440, 810) {}
 
 private:
     void update() override {}
 
     void render(Renderer& renderer) override {
-        // Drawn 8 times bigger than the image, so you can see its pixels.
-        renderer.drawSprite(zombie, 576, 264, zombie.width * 8.0f, zombie.height * 8.0f);
+        renderer.drawSprite(zombie, 232, 123);
     }
 
     Texture zombie{ASSETS "zombie.png"};

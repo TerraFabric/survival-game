@@ -5,21 +5,24 @@
 
 class Shader; // private to the engine
 
-// Draws sprites. Positions are in pixels from the top left corner of the window.
+// Draws sprites into a small picture, then enlarges it to fill the window.
+// Positions are in pixels of the small picture, from its top left corner.
 class Renderer {
 public:
+    static constexpr int width = 480;
+    static constexpr int height = 270;
+
     Renderer();
     ~Renderer();
     Renderer(const Renderer&) = delete;
     Renderer& operator=(const Renderer&) = delete;
 
-    // Later sprites cover earlier ones. Sprites that share a texture and are drawn
-    // one after another cost a single draw call, however many there are.
-    void drawSprite(const Texture& texture, float x, float y, float width, float height);
+    // Later sprites cover earlier ones.
+    void drawSprite(const Texture& texture, float x, float y);
 
     // Application calls these around Game::render.
-    void begin(int windowWidth, int windowHeight);
-    void end();
+    void begin();
+    void end(int windowWidth, int windowHeight);
 
 private:
     struct Sprite { float x, y, width, height; }; // must match the vertex shader
@@ -27,6 +30,8 @@ private:
     void flush();
 
     std::unique_ptr<Shader> shader;
+    unsigned int picture = 0;     // the small picture, a texture
+    unsigned int framebuffer = 0; // lets us draw into that texture
     unsigned int spriteBuffer = 0;
     unsigned int vertexArray = 0;
     unsigned int currentTexture = 0;

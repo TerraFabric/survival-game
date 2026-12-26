@@ -11,9 +11,9 @@ void Application::run() {
         handleEvents();
         update();
 
-        renderer.begin(window->width(), window->height());
+        renderer.begin();
         render(renderer);
-        renderer.end();
+        renderer.end(window->width(), window->height());
         window->swap();
     }
 }
