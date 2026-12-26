@@ -4,38 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
-// Runs 4 times per sprite, once for each corner.
-static const char* vertexCode = R"(
-#version 450 core
-struct Sprite { vec2 position; vec2 size; };
-layout(std430, binding = 0) readonly buffer Sprites { Sprite sprites[]; };
-uniform vec2 pictureSize;
-out vec2 uv;
-
-void main() {
-    Sprite sprite = sprites[gl_InstanceID];
-    uv = vec2(gl_VertexID % 2, gl_VertexID / 2); // (0,0) (1,0) (0,1) (1,1)
-    vec2 pixel = sprite.position + uv * sprite.size;
-
-    // OpenGL wants -1 to 1 with y pointing up. We use pixels with y pointing down.
-    vec2 place = pixel / pictureSize * 2.0 - 1.0;
-    gl_Position = vec4(place.x, -place.y, 0.0, 1.0);
-}
-)";
-
-// Runs once for each pixel the sprite covers.
-static const char* fragmentCode = R"(
-#version 450 core
-layout(binding = 0) uniform sampler2D image;
-in vec2 uv;
-out vec4 color;
-
-void main() {
-    color = texture(image, uv);
-}
-)";
-
-Renderer::Renderer() : shader(std::make_unique<Shader>(vertexCode, fragmentCode)) {
+Renderer::Renderer() : shader(std::make_unique<Shader>(SHADERS "sprite.vert", SHADERS "sprite.frag")) {
     shader->set("pictureSize", width, height);
 
     glCreateTextures(GL_TEXTURE_2D, 1, &picture);

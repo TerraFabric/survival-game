@@ -11,3 +11,4 @@ add_library(engine STATIC
 
 target_include_directories(engine PUBLIC include)                 # the API: what the game can include
 target_link_libraries(engine PRIVATE SDL3::SDL3 glad::glad)       # only the engine can include these
+target_compile_definitions(engine PRIVATE SHADERS="${CMAKE_CURRENT_SOURCE_DIR}/shaders/") # read straight from the project folder

@@ -3,7 +3,7 @@
 // A program that runs on the graphics card.
 class Shader {
 public:
-    Shader(const char* vertexCode, const char* fragmentCode);
+    Shader(const char* vertexPath, const char* fragmentPath);
     ~Shader();
     Shader(const Shader&) = delete;
     Shader& operator=(const Shader&) = delete;

@@ -25,7 +25,7 @@ public:
     void end(int windowWidth, int windowHeight);
 
 private:
-    struct Sprite { float x, y, width, height; }; // must match the vertex shader
+    struct Sprite { float x, y, width, height; }; // must match sprite.vert
 
     void flush();
 
