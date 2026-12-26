@@ -18,9 +18,11 @@ static Key toKey(SDL_Scancode code) {
 
 void Input::newFrame() {
     std::fill(std::begin(pressed), std::end(pressed), false);
+    wheelSteps = 0;
 }
 
 void Input::handleEvent(const SDL_Event& event) {
+    if (event.type == SDL_EVENT_MOUSE_WHEEL) wheelSteps += event.wheel.integer_y;
     if (event.type != SDL_EVENT_KEY_DOWN && event.type != SDL_EVENT_KEY_UP) return;
     Key key = toKey(event.key.scancode);
     if (key == Key::Count) return;

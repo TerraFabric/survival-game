@@ -6,13 +6,13 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 static const int shadowMapSize = 2048; // pixels
-static const float shadowArea = 48;    // units of the world it covers, a bit more than the screen shows
+static const float shadowArea = 48;    // units of the world it covers without zoom, a bit more than the screen shows
 
 // A texture we draw into, the size of the small picture.
-static GLuint makeTarget(GLenum format) {
+static GLuint makeTarget(GLenum format, glm::ivec2 size) {
     GLuint texture = 0;
     glCreateTextures(GL_TEXTURE_2D, 1, &texture);
-    glTextureStorage2D(texture, 1, format, Renderer::width, Renderer::height);
+    glTextureStorage2D(texture, 1, format, size.x, size.y);
     return texture;
 }
 
@@ -26,19 +26,11 @@ Renderer::Renderer()
       finishShader(std::make_unique<Shader>(SHADERS "finish.vert", SHADERS "finish.frag")) {
     fog.strength = 0;
     wind.strength = 0;
-    picture = makeTarget(GL_RGBA8);
-    normals = makeTarget(GL_RGBA8);
-    depth = makeTarget(GL_DEPTH24_STENCIL8); // the stencil is a small number for each pixel, see drawSilhouettes
+    // present() makes the textures for these two, because it knows the size.
     glCreateFramebuffers(1, &framebuffer);
-    glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT0, picture, 0);
-    glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT1, normals, 0);
-    glNamedFramebufferTexture(framebuffer, GL_DEPTH_STENCIL_ATTACHMENT, depth, 0);
+    glCreateFramebuffers(1, &finishedFramebuffer);
     const GLenum outputs[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
     glNamedFramebufferDrawBuffers(framebuffer, 2, outputs);
-
-    finished = makeTarget(GL_RGBA8);
-    glCreateFramebuffers(1, &finishedFramebuffer);
-    glNamedFramebufferTexture(finishedFramebuffer, GL_COLOR_ATTACHMENT0, finished, 0);
 
     // The shadow map only has depth, no colors. Outside of it, everything is lit.
     glCreateTextures(GL_TEXTURE_2D, 1, &shadowMap);
@@ -71,6 +63,23 @@ Renderer::~Renderer() {
     glDeleteBuffers(1, &quadBuffer);
     glDeleteBuffers(1, &boneBuffer);
     glDeleteVertexArrays(1, &emptyVertexArray);
+}
+
+// The size of a texture can't change, so make new ones.
+void Renderer::resizePicture(glm::ivec2 size) {
+    if (size == pictureSize) return;
+    pictureSize = size;
+    for (unsigned int* texture : {&picture, &normals, &depth, &finished})
+        glDeleteTextures(1, texture);
+
+    picture = makeTarget(GL_RGBA8, size);
+    normals = makeTarget(GL_RGBA8, size);
+    depth = makeTarget(GL_DEPTH24_STENCIL8, size); // the stencil is a small number for each pixel, see drawSilhouettes
+    finished = makeTarget(GL_RGBA8, size);
+    glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT0, picture, 0);
+    glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT1, normals, 0);
+    glNamedFramebufferTexture(framebuffer, GL_DEPTH_STENCIL_ATTACHMENT, depth, 0);
+    glNamedFramebufferTexture(finishedFramebuffer, GL_COLOR_ATTACHMENT0, finished, 0);
 }
 
 void Renderer::setCamera(const Camera& newCamera, glm::vec3 newTarget) {
@@ -134,23 +143,35 @@ void Renderer::addQuad(const Texture& texture, const Quad& quad) {
 }
 
 // The world as the sun sees it: a camera without perspective, looking along the sunlight.
-static glm::mat4 sunMatrix(const Sun& sun, glm::vec3 target) {
+static glm::mat4 sunMatrix(const Sun& sun, glm::vec3 target, float area) {
     glm::mat4 view = glm::lookAt(sun.direction, glm::vec3(0), glm::vec3(0, 0, -1));
 
     // Keep the player in the middle, but move in whole shadow map pixels,
     // or the edges of the shadows flicker while walking.
     glm::vec3 center = glm::vec3(view * glm::vec4(target, 1));
-    float pixel = shadowArea / shadowMapSize;
+    float pixel = area / shadowMapSize;
     center.x = glm::round(center.x / pixel) * pixel;
     center.y = glm::round(center.y / pixel) * pixel;
 
-    float half = shadowArea / 2;
+    float half = area / 2;
     return glm::ortho(center.x - half, center.x + half, center.y - half, center.y + half,
                       -center.z - 50, -center.z + 50) * view;
 }
 
 void Renderer::present(int windowWidth, int windowHeight) {
-    glm::mat4 fromSun = sunMatrix(sun, target);
+    // How many pixels of the window one pixel of the picture covers. Always a whole number, so every
+    // pixel is a square of the same size. Zooming changes it one by one.
+    int scale = std::max(1, std::min(windowWidth / width, windowHeight / height));
+    scale = std::max(1, scale + camera.zoom);
+
+    // Enough pixels to fill the window. Rounded up to an even number, or the middle of the picture
+    // would be half a pixel off, and the grass would no longer land exactly on pixels.
+    glm::ivec2 half = (glm::ivec2(windowWidth, windowHeight) + 2 * scale - 1) / (2 * scale);
+    resizePicture(glm::max(half, 1) * 2);
+
+    // When the picture shows more of the world, the shadows have to cover more too.
+    float wider = std::max({1.0f, float(pictureSize.x) / width, float(pictureSize.y) / height});
+    glm::mat4 fromSun = sunMatrix(sun, target, shadowArea * wider);
 
     for (const Shader* shader : {shadowShader.get(), meshShader.get()}) { // both, so the shadows sway too
         shader->set("windStrength", wind.strength);
@@ -170,13 +191,13 @@ void Renderer::present(int windowWidth, int windowHeight) {
 
     // 2. Look from the camera, and draw the small picture.
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
-    glViewport(0, 0, width, height);
+    glViewport(0, 0, pictureSize.x, pictureSize.y);
     glClearColor(0.10f, 0.16f, 0.24f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     const float none[] = {0, 0, 0, 0};
     glClearNamedFramebufferfv(framebuffer, GL_COLOR, 1, none); // the normals
     for (const Shader* shader : {meshShader.get(), skinnedShader.get(), silhouetteShader.get(), quadShader.get()}) {
-        shader->set("camera", camera.matrix(target));
+        shader->set("camera", camera.matrix(target, pictureSize));
         shader->set("sunMatrix", fromSun);
         shader->set("toSun", glm::normalize(sun.direction));
         shader->set("sunLight", sun.light);
@@ -210,15 +231,12 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glBindVertexArray(emptyVertexArray);
     glDrawArrays(GL_TRIANGLES, 0, 3);
 
-    // 4. Enlarge it by a whole number, so every pixel becomes a square of the same size.
-    int scale = std::max(1, std::min(windowWidth / width, windowHeight / height));
-    int w = width * scale, h = height * scale;
+    // 4. Enlarge it to fill the window. Its edges may stick out a little, and those are cut off.
+    int w = pictureSize.x * scale, h = pictureSize.y * scale;
     int x = (windowWidth - w) / 2, y = (windowHeight - h) / 2;
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0); // 0 is the window
-    glClearColor(0, 0, 0, 1);             // black borders where the picture doesn't fit exactly
-    glClear(GL_COLOR_BUFFER_BIT);
-    glBlitNamedFramebuffer(finishedFramebuffer, 0, 0, 0, width, height, x, y, x + w, y + h,
+    glBlitNamedFramebuffer(finishedFramebuffer, 0, 0, 0, pictureSize.x, pictureSize.y, x, y, x + w, y + h,
                            GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 

@@ -6,6 +6,7 @@
 #include <engine/renderer/renderer.h>
 #include <engine/scene/components.h>
 #include <glm/gtc/matrix_transform.hpp>
+#include <algorithm>
 
 WorldScene::WorldScene() {
     entt::entity player = registry.create();
@@ -94,6 +95,12 @@ static void followPlayer(entt::registry& registry) {
             cameraTransform.position = playerTransform.position;
 }
 
+static void zoomCamera(entt::registry& registry, const Input& input) {
+    const int furthest = -1, closest = 3;
+    for (auto [entity, camera] : registry.view<Camera>().each())
+        camera.zoom = std::clamp(camera.zoom + input.wheel(), furthest, closest);
+}
+
 // The simplest animation: change a value a little every frame. Multiplying by the seconds since
 // the last frame makes it turn at the same speed on a slow and a fast computer.
 static void spin(entt::registry& registry, float seconds) {
@@ -110,6 +117,7 @@ void WorldScene::update(const Input& input, float seconds) {
     movePlayer(registry, input, seconds);
     collide(registry);
     followPlayer(registry); // after moving, or the camera is a frame behind
+    zoomCamera(registry, input);
     animate(registry, seconds);
     spin(registry, seconds);
     blowWind(registry, seconds);

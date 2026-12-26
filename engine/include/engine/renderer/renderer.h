@@ -17,6 +17,7 @@ class Shader; // private to the engine
 // can't be worked out before every shape is known.
 class Renderer {
 public:
+    // Without zoom, the picture shows at least this many pixels.
     static constexpr int width = 480;
     static constexpr int height = 270;
 
@@ -83,6 +84,7 @@ private:
     void drawAnimatedShapes(const Shader& shader, bool onlySilhouettes);
     void drawSilhouettes();
     void drawQuads();
+    void resizePicture(glm::ivec2 size);
 
     Camera camera;
     glm::vec3 target{0};
@@ -102,6 +104,7 @@ private:
     std::unique_ptr<Shader> finishShader; // edge lines and fog
 
     // The world is drawn into these three textures, then the edge lines and the fog make the finished one.
+    glm::ivec2 pictureSize{0}; // changes with the window and the zoom
     unsigned int picture = 0; // colors
     unsigned int normals = 0; // which way each pixel's surface faces
     unsigned int depth = 0;   // how far away each pixel is
