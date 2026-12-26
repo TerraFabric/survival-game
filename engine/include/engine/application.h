@@ -1,27 +1,27 @@
 #pragma once
 #include "engine/platform/input.h"
 #include "engine/renderer/renderer.h"
+#include "engine/scene/scene_manager.h"
 #include <memory>
 
 class Window; // private to the engine
 
-// Owns the window and runs the main loop. The game inherits from it.
+// Owns the window and runs the main loop.
 class Application {
 public:
     Application(const char* title, int width, int height);
-    virtual ~Application();
+    ~Application();
 
-    void run();
-
-protected:
-    virtual void update(const Input& input, float seconds) = 0; // once per frame, with the time since the last one
-    virtual void render(Renderer& renderer) = 0; // called after update, on a cleared screen
+    void run(std::unique_ptr<Scene> firstScene);
 
 private:
     void handleEvents();
 
-    std::unique_ptr<Window> window; // first, because the renderer needs its OpenGL context
+    // The order matters: the renderer needs the window's OpenGL context, and the
+    // scenes must be deleted before both, because their textures live in OpenGL.
+    std::unique_ptr<Window> window;
     Renderer renderer;
     Input input;
+    SceneManager scenes;
     bool running = true;
 };
