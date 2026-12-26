@@ -2,8 +2,11 @@
 #include "shader.h"
 #include <glad/glad.h>
 #include <algorithm>
+#include <glm/gtc/matrix_transform.hpp>
 
-Renderer::Renderer() : shader(std::make_unique<Shader>(SHADERS "world.vert", SHADERS "world.frag")) {
+Renderer::Renderer()
+    : quadShader(std::make_unique<Shader>(SHADERS "quad.vert", SHADERS "quad.frag")),
+      meshShader(std::make_unique<Shader>(SHADERS "mesh.vert", SHADERS "mesh.frag")) {
     glCreateTextures(GL_TEXTURE_2D, 1, &picture);
     glTextureStorage2D(picture, 1, GL_RGBA8, width, height);
     glCreateRenderbuffers(1, &depth);
@@ -34,7 +37,18 @@ void Renderer::begin() {
 
 void Renderer::setCamera(const Camera& camera) {
     flush(); // what is waiting belongs to the previous camera
-    shader->set("camera", camera.matrix());
+    quadShader->set("camera", camera.matrix());
+    meshShader->set("camera", camera.matrix());
+}
+
+void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, float angle) {
+    glm::mat4 model = glm::translate(glm::mat4(1), Camera::snap(position));
+    model = glm::rotate(model, angle, glm::vec3(0, 1, 0));
+    meshShader->set("model", model);
+
+    meshShader->use();
+    glBindVertexArray(mesh.vertexArray);
+    glDrawArrays(GL_TRIANGLES, 0, mesh.vertexCount);
 }
 
 void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
@@ -75,7 +89,7 @@ void Renderer::flush() {
     if (quads.empty()) return;
     glNamedBufferData(quadBuffer, quads.size() * sizeof(Quad), quads.data(), GL_STREAM_DRAW);
 
-    shader->use();
+    quadShader->use();
     glBindVertexArray(vertexArray);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, quadBuffer);
     glBindTextureUnit(0, currentTexture);

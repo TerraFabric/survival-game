@@ -1,13 +1,14 @@
 #include "world_scene.h"
 #include "components.h"
+#include "person.h"
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/components.h>
 
-WorldScene::WorldScene() {
+WorldScene::WorldScene() : person(makePerson()) {
     entt::entity player = registry.create();
     registry.emplace<Transform>(player);
-    registry.emplace<Sprite>(player, &zombie);
+    registry.emplace<Model>(player, &person);
     registry.emplace<Player>(player);
 }
 
@@ -18,8 +19,10 @@ static void movePlayer(entt::registry& registry, const Input& input, float secon
     if (direction == glm::vec3(0)) return;
     direction = glm::normalize(direction); // or diagonals would be faster
 
-    for (auto [entity, transform, player] : registry.view<Transform, Player>().each())
+    for (auto [entity, transform, player] : registry.view<Transform, Player>().each()) {
         transform.position += direction * player.speed * seconds;
+        transform.angle = glm::atan(direction.x, direction.z); // face the way we walk
+    }
 }
 
 static void followPlayer(entt::registry& registry, Camera& camera) {

@@ -1,5 +1,6 @@
 #pragma once
 #include "engine/renderer/camera.h"
+#include "engine/renderer/mesh.h"
 #include "engine/renderer/texture.h"
 #include <glm/glm.hpp>
 #include <memory>
@@ -20,6 +21,9 @@ public:
 
     void setCamera(const Camera& camera);
 
+    // A 3D shape. The angle turns it around y, in radians: 0 faces the camera.
+    void drawMesh(const Mesh& mesh, glm::vec3 position, float angle);
+
     // An upright image, standing with the middle of its bottom edge at position.
     void drawSprite(const Texture& texture, glm::vec3 position);
 
@@ -31,7 +35,7 @@ public:
     void end(int windowWidth, int windowHeight);
 
 private:
-    // A rectangle in the world: its top left corner and its two sides. Must match world.vert.
+    // A rectangle in the world: its top left corner and its two sides. Must match quad.vert.
     struct Quad {
         glm::vec3 corner; float unused = 0; // the graphics card wants groups of 4 floats
         glm::vec3 right;  float repeatX = 1;
@@ -41,7 +45,8 @@ private:
     void draw(const Texture& texture, const Quad& quad);
     void flush();
 
-    std::unique_ptr<Shader> shader;
+    std::unique_ptr<Shader> quadShader; // sprites and ground
+    std::unique_ptr<Shader> meshShader;
     unsigned int picture = 0;     // the small picture, a texture
     unsigned int depth = 0;       // how far away each of its pixels is
     unsigned int framebuffer = 0; // lets us draw into those two

@@ -12,7 +12,7 @@ public:
     virtual ~Scene() = default;
 
     virtual void update(const Input& input, float seconds) = 0; // once per frame, with the time since the last one
-    virtual void render(Renderer& renderer); // draws every entity that has a Transform and a Sprite
+    virtual void render(Renderer& renderer); // draws every entity that has a Transform and a Model or Sprite
 
 protected:
     entt::registry registry;        // holds the entities and their components

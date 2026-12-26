@@ -9,6 +9,7 @@ add_library(engine STATIC
     src/platform/input.cpp
     src/platform/window.cpp
     src/renderer/camera.cpp
+    src/renderer/mesh.cpp
     src/renderer/renderer.cpp
     src/renderer/shader.cpp
     src/renderer/texture.cpp

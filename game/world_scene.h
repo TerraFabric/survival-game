@@ -1,4 +1,5 @@
 #pragma once
+#include <engine/renderer/mesh.h>
 #include <engine/renderer/texture.h>
 #include <engine/scene/scene.h>
 
@@ -10,6 +11,6 @@ public:
     void render(Renderer& renderer) override;
 
 private:
-    Texture zombie{ASSETS "zombie.png"};
+    Mesh person;
     Texture grass{ASSETS "grass.png"};
 };
