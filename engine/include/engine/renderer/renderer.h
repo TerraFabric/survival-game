@@ -1,6 +1,7 @@
 #pragma once
 #include "engine/renderer/camera.h"
 #include "engine/renderer/mesh.h"
+#include "engine/renderer/sun.h"
 #include "engine/renderer/texture.h"
 #include <glm/glm.hpp>
 #include <memory>
@@ -9,6 +10,8 @@
 class Shader; // private to the engine
 
 // Draws the world into a small picture, then enlarges it to fill the window.
+// The draw functions only make a list. present() draws it, because the shadows
+// can't be worked out before every shape is known.
 class Renderer {
 public:
     static constexpr int width = 480;
@@ -19,7 +22,9 @@ public:
     Renderer(const Renderer&) = delete;
     Renderer& operator=(const Renderer&) = delete;
 
-    void setCamera(const Camera& camera);
+    // Set these before drawing.
+    void setCamera(const Camera& camera, glm::vec3 target);
+    void setSun(const Sun& sun);
 
     // A 3D shape. The angle turns it around y, in radians: 0 faces the camera.
     void drawMesh(const Mesh& mesh, glm::vec3 position, float angle);
@@ -30,28 +35,46 @@ public:
     // Flat ground around the middle of the world, with the image repeated over it.
     void drawGround(const Texture& texture, float sizeX, float sizeZ);
 
-    // Application calls these around the scene's render.
-    void begin();
-    void end(int windowWidth, int windowHeight);
+    // Application calls this after the scene's render.
+    void present(int windowWidth, int windowHeight);
 
 private:
+    struct Shape {
+        unsigned int vertexArray;
+        int vertexCount;
+        glm::mat4 model;
+    };
+
     // A rectangle in the world: its top left corner and its two sides. Must match quad.vert.
     struct Quad {
         glm::vec3 corner; float unused = 0; // the graphics card wants groups of 4 floats
         glm::vec3 right;  float repeatX = 1;
         glm::vec3 down;   float repeatY = 1;
     };
+    struct QuadGroup { // quads that share a texture are drawn together
+        unsigned int texture;
+        std::vector<Quad> quads;
+    };
 
-    void draw(const Texture& texture, const Quad& quad);
-    void flush();
+    void addQuad(const Texture& texture, const Quad& quad);
+    void drawShapes(const Shader& shader);
+    void drawQuads();
 
-    std::unique_ptr<Shader> quadShader; // sprites and ground
+    Camera camera;
+    glm::vec3 target{0};
+    Sun sun;
+    std::vector<Shape> shapes;
+    std::vector<QuadGroup> quadGroups;
+
+    std::unique_ptr<Shader> shadowShader;
     std::unique_ptr<Shader> meshShader;
+    std::unique_ptr<Shader> quadShader; // sprites and ground
+
     unsigned int picture = 0;     // the small picture, a texture
     unsigned int depth = 0;       // how far away each of its pixels is
     unsigned int framebuffer = 0; // lets us draw into those two
+    unsigned int shadowMap = 0;   // how far the sunlight gets, a texture
+    unsigned int shadowFramebuffer = 0;
     unsigned int quadBuffer = 0;
-    unsigned int vertexArray = 0;
-    unsigned int currentTexture = 0;
-    std::vector<Quad> quads; // waiting to be drawn with currentTexture
+    unsigned int emptyVertexArray = 0;
 };

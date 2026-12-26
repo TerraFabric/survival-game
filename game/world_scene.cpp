@@ -10,6 +10,13 @@ WorldScene::WorldScene() : person(makePerson()) {
     registry.emplace<Transform>(player);
     registry.emplace<Model>(player, &person);
     registry.emplace<Player>(player);
+
+    entt::entity camera = registry.create();
+    registry.emplace<Transform>(camera); // the point it looks at
+    registry.emplace<Camera>(camera);
+
+    entt::entity sun = registry.create();
+    registry.emplace<Sun>(sun);
 }
 
 // A system: a function that goes through every entity with certain components.
@@ -25,17 +32,18 @@ static void movePlayer(entt::registry& registry, const Input& input, float secon
     }
 }
 
-static void followPlayer(entt::registry& registry, Camera& camera) {
-    for (auto [entity, transform, player] : registry.view<Transform, Player>().each())
-        camera.target = transform.position;
+static void followPlayer(entt::registry& registry) {
+    for (auto [player, playerTransform, tag] : registry.view<Transform, Player>().each())
+        for (auto [camera, cameraTransform, settings] : registry.view<Transform, Camera>().each())
+            cameraTransform.position = playerTransform.position;
 }
 
 void WorldScene::update(const Input& input, float seconds) {
     movePlayer(registry, input, seconds);
-    followPlayer(registry, camera); // after moving, or the camera is a frame behind
+    followPlayer(registry); // after moving, or the camera is a frame behind
 }
 
 void WorldScene::render(Renderer& renderer) {
+    Scene::render(renderer); // the camera, the sun and the entities
     renderer.drawGround(grass, 64, 64);
-    Scene::render(renderer); // the entities
 }

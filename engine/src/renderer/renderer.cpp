@@ -4,9 +4,13 @@
 #include <algorithm>
 #include <glm/gtc/matrix_transform.hpp>
 
+static const int shadowMapSize = 2048; // pixels
+static const float shadowArea = 48;    // units of the world it covers, a bit more than the screen shows
+
 Renderer::Renderer()
-    : quadShader(std::make_unique<Shader>(SHADERS "quad.vert", SHADERS "quad.frag")),
-      meshShader(std::make_unique<Shader>(SHADERS "mesh.vert", SHADERS "mesh.frag")) {
+    : shadowShader(std::make_unique<Shader>(SHADERS "mesh.vert", SHADERS "shadow.frag")),
+      meshShader(std::make_unique<Shader>(SHADERS "mesh.vert", SHADERS "mesh.frag")),
+      quadShader(std::make_unique<Shader>(SHADERS "quad.vert", SHADERS "quad.frag")) {
     glCreateTextures(GL_TEXTURE_2D, 1, &picture);
     glTextureStorage2D(picture, 1, GL_RGBA8, width, height);
     glCreateRenderbuffers(1, &depth);
@@ -15,8 +19,21 @@ Renderer::Renderer()
     glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT0, picture, 0);
     glNamedFramebufferRenderbuffer(framebuffer, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
 
+    // The shadow map only has depth, no colors. Outside of it, everything is lit.
+    glCreateTextures(GL_TEXTURE_2D, 1, &shadowMap);
+    glTextureStorage2D(shadowMap, 1, GL_DEPTH_COMPONENT24, shadowMapSize, shadowMapSize);
+    glTextureParameteri(shadowMap, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTextureParameteri(shadowMap, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTextureParameteri(shadowMap, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+    glTextureParameteri(shadowMap, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+    const float farthest[] = {1, 1, 1, 1};
+    glTextureParameterfv(shadowMap, GL_TEXTURE_BORDER_COLOR, farthest);
+    glCreateFramebuffers(1, &shadowFramebuffer);
+    glNamedFramebufferTexture(shadowFramebuffer, GL_DEPTH_ATTACHMENT, shadowMap, 0);
+    glNamedFramebufferDrawBuffer(shadowFramebuffer, GL_NONE);
+
     glCreateBuffers(1, &quadBuffer);
-    glCreateVertexArrays(1, &vertexArray); // stays empty, but OpenGL refuses to draw without one
+    glCreateVertexArrays(1, &emptyVertexArray); // OpenGL refuses to draw quads without one
     glEnable(GL_DEPTH_TEST); // only draw a pixel if it is closer than what is already there
 }
 
@@ -24,45 +41,37 @@ Renderer::~Renderer() {
     glDeleteFramebuffers(1, &framebuffer);
     glDeleteTextures(1, &picture);
     glDeleteRenderbuffers(1, &depth);
+    glDeleteFramebuffers(1, &shadowFramebuffer);
+    glDeleteTextures(1, &shadowMap);
     glDeleteBuffers(1, &quadBuffer);
-    glDeleteVertexArrays(1, &vertexArray);
+    glDeleteVertexArrays(1, &emptyVertexArray);
 }
 
-void Renderer::begin() {
-    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer); // draw into the small picture
-    glViewport(0, 0, width, height);
-    glClearColor(0.10f, 0.16f, 0.24f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+void Renderer::setCamera(const Camera& newCamera, glm::vec3 newTarget) {
+    camera = newCamera;
+    target = newTarget;
 }
 
-void Renderer::setCamera(const Camera& camera) {
-    flush(); // what is waiting belongs to the previous camera
-    quadShader->set("camera", camera.matrix());
-    meshShader->set("camera", camera.matrix());
-}
+void Renderer::setSun(const Sun& newSun) { sun = newSun; }
 
 void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, float angle) {
-    glm::mat4 model = glm::translate(glm::mat4(1), Camera::snap(position));
+    glm::mat4 model = glm::translate(glm::mat4(1), camera.snap(position));
     model = glm::rotate(model, angle, glm::vec3(0, 1, 0));
-    meshShader->set("model", model);
-
-    meshShader->use();
-    glBindVertexArray(mesh.vertexArray);
-    glDrawArrays(GL_TRIANGLES, 0, mesh.vertexCount);
+    shapes.push_back({mesh.vertexArray, mesh.vertexCount, model});
 }
 
 void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
     // The tilted camera makes upright things look shorter, so make the sprite taller to
     // cancel that out. Then each pixel of the image covers exactly one pixel of the picture.
-    float w = texture.width / Camera::pixelsPerUnit;
-    float h = texture.height / Camera::pixelsPerUnit / glm::cos(Camera::pitch);
-    float left = (texture.width / 2) / Camera::pixelsPerUnit; // whole pixels, also for odd widths
+    float w = texture.width / camera.pixelsPerUnit;
+    float h = texture.height / camera.pixelsPerUnit / glm::cos(camera.pitch);
+    float left = (texture.width / 2) / camera.pixelsPerUnit; // whole pixels, also for odd widths
 
     Quad quad;
-    quad.corner = Camera::snap(position) + glm::vec3(-left, h, 0);
+    quad.corner = camera.snap(position) + glm::vec3(-left, h, 0);
     quad.right = {w, 0, 0};
     quad.down = {0, -h, 0};
-    draw(texture, quad);
+    addQuad(texture, quad);
 }
 
 void Renderer::drawGround(const Texture& texture, float sizeX, float sizeZ) {
@@ -71,36 +80,62 @@ void Renderer::drawGround(const Texture& texture, float sizeX, float sizeZ) {
     quad.right = {sizeX, 0, 0};
     quad.down = {0, 0, sizeZ};
     // Again one image pixel per picture pixel. The tilt makes the ground look shorter in z.
-    quad.repeatX = sizeX * Camera::pixelsPerUnit / texture.width;
-    quad.repeatY = sizeZ * Camera::pixelsPerUnit * glm::sin(Camera::pitch) / texture.height;
-    draw(texture, quad);
+    quad.repeatX = sizeX * camera.pixelsPerUnit / texture.width;
+    quad.repeatY = sizeZ * camera.pixelsPerUnit * glm::sin(camera.pitch) / texture.height;
+    addQuad(texture, quad);
 }
 
-void Renderer::draw(const Texture& texture, const Quad& quad) {
-    if (texture.id != currentTexture) {
-        flush(); // the waiting quads use another texture, so draw them first
-        currentTexture = texture.id;
+void Renderer::addQuad(const Texture& texture, const Quad& quad) {
+    if (quadGroups.empty() || quadGroups.back().texture != texture.id)
+        quadGroups.push_back({texture.id, {}});
+    quadGroups.back().quads.push_back(quad);
+}
+
+// The world as the sun sees it: a camera without perspective, looking along the sunlight.
+static glm::mat4 sunMatrix(const Sun& sun, glm::vec3 target) {
+    glm::mat4 view = glm::lookAt(sun.direction, glm::vec3(0), glm::vec3(0, 0, -1));
+
+    // Keep the player in the middle, but move in whole shadow map pixels,
+    // or the edges of the shadows flicker while walking.
+    glm::vec3 center = glm::vec3(view * glm::vec4(target, 1));
+    float pixel = shadowArea / shadowMapSize;
+    center.x = glm::round(center.x / pixel) * pixel;
+    center.y = glm::round(center.y / pixel) * pixel;
+
+    float half = shadowArea / 2;
+    return glm::ortho(center.x - half, center.x + half, center.y - half, center.y + half,
+                      -center.z - 50, -center.z + 50) * view;
+}
+
+void Renderer::present(int windowWidth, int windowHeight) {
+    glm::mat4 fromSun = sunMatrix(sun, target);
+
+    // 1. Look from the sun, and store how far its light gets.
+    glBindFramebuffer(GL_FRAMEBUFFER, shadowFramebuffer);
+    glViewport(0, 0, shadowMapSize, shadowMapSize);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    shadowShader->set("camera", fromSun);
+    drawShapes(*shadowShader);
+
+    // 2. Look from the camera, and draw the small picture.
+    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+    glViewport(0, 0, width, height);
+    glClearColor(0.10f, 0.16f, 0.24f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    for (const Shader* shader : {meshShader.get(), quadShader.get()}) {
+        shader->set("camera", camera.matrix(target));
+        shader->set("sunMatrix", fromSun);
+        shader->set("toSun", glm::normalize(sun.direction));
+        shader->set("sunLight", sun.light);
+        shader->set("sunShade", sun.shade);
     }
-    quads.push_back(quad);
-}
+    glBindTextureUnit(1, shadowMap);
+    drawShapes(*meshShader);
+    drawQuads();
+    shapes.clear();
+    quadGroups.clear();
 
-// Sends the waiting quads to the graphics card and draws them all at once.
-void Renderer::flush() {
-    if (quads.empty()) return;
-    glNamedBufferData(quadBuffer, quads.size() * sizeof(Quad), quads.data(), GL_STREAM_DRAW);
-
-    quadShader->use();
-    glBindVertexArray(vertexArray);
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, quadBuffer);
-    glBindTextureUnit(0, currentTexture);
-    glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, GLsizei(quads.size()));
-    quads.clear();
-}
-
-void Renderer::end(int windowWidth, int windowHeight) {
-    flush();
-
-    // Enlarge by a whole number, so every pixel becomes a square of the same size.
+    // 3. Enlarge it by a whole number, so every pixel becomes a square of the same size.
     int scale = std::max(1, std::min(windowWidth / width, windowHeight / height));
     int w = width * scale, h = height * scale;
     int x = (windowWidth - w) / 2, y = (windowHeight - h) / 2;
@@ -110,4 +145,24 @@ void Renderer::end(int windowWidth, int windowHeight) {
     glClear(GL_COLOR_BUFFER_BIT);
     glBlitNamedFramebuffer(framebuffer, 0, 0, 0, width, height, x, y, x + w, y + h,
                            GL_COLOR_BUFFER_BIT, GL_NEAREST);
+}
+
+void Renderer::drawShapes(const Shader& shader) {
+    shader.use();
+    for (const Shape& shape : shapes) {
+        shader.set("model", shape.model);
+        glBindVertexArray(shape.vertexArray);
+        glDrawArrays(GL_TRIANGLES, 0, shape.vertexCount);
+    }
+}
+
+void Renderer::drawQuads() {
+    quadShader->use();
+    glBindVertexArray(emptyVertexArray);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, quadBuffer);
+    for (const QuadGroup& group : quadGroups) {
+        glNamedBufferData(quadBuffer, group.quads.size() * sizeof(Quad), group.quads.data(), GL_STREAM_DRAW);
+        glBindTextureUnit(0, group.texture);
+        glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, GLsizei(group.quads.size()));
+    }
 }

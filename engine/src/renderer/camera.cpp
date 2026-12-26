@@ -2,7 +2,7 @@
 #include "engine/renderer/renderer.h"
 #include <glm/gtc/matrix_transform.hpp>
 
-glm::mat4 Camera::matrix() const {
+glm::mat4 Camera::matrix(glm::vec3 target) const {
     // View: move the world so that the camera is at the origin, looking forward.
     glm::vec3 center = snap(target);
     glm::vec3 back(0, glm::sin(pitch), glm::cos(pitch)); // from the target towards the camera
@@ -16,7 +16,7 @@ glm::mat4 Camera::matrix() const {
     return projection * view;
 }
 
-glm::vec3 Camera::snap(glm::vec3 position) {
+glm::vec3 Camera::snap(glm::vec3 position) const {
     float x = pixelsPerUnit;
     float z = pixelsPerUnit * glm::sin(pitch); // the tilt makes the ground look shorter in z
     return {glm::round(position.x * x) / x, position.y, glm::round(position.z * z) / z};

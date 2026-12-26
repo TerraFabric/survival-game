@@ -1,4 +1,6 @@
 #pragma once
+#include "engine/renderer/camera.h" // Camera
+#include "engine/renderer/sun.h"    // Sun
 #include <glm/glm.hpp>
 
 class Mesh;

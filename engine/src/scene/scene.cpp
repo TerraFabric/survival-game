@@ -3,6 +3,11 @@
 #include "engine/scene/components.h"
 
 void Scene::render(Renderer& renderer) {
+    for (auto [entity, transform, camera] : registry.view<Transform, Camera>().each())
+        renderer.setCamera(camera, transform.position);
+    for (auto [entity, sun] : registry.view<Sun>().each())
+        renderer.setSun(sun);
+
     for (auto [entity, transform, model] : registry.view<Transform, Model>().each())
         renderer.drawMesh(*model.mesh, transform.position, transform.angle);
     for (auto [entity, transform, sprite] : registry.view<Transform, Sprite>().each())
