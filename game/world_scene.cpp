@@ -101,6 +101,7 @@ void WorldScene::update(const Input& input, float seconds) {
 
 void WorldScene::render(Renderer& renderer) {
     Scene::render(renderer); // the camera, the sun and the entities
+    renderer.drawAnimated(matt, matt.matrices(matt.restPose), {1.5f, 0, 0}, {0, 0, 0});
     renderer.drawGround(ground, 64, 64);
 }
 

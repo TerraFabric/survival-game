@@ -1,5 +1,6 @@
 #include "engine/renderer/renderer.h"
 #include "shader.h"
+#include "engine/animation/animated_model.h"
 #include <glad/glad.h>
 #include <algorithm>
 #include <glm/gtc/matrix_transform.hpp>
@@ -18,6 +19,8 @@ static GLuint makeTarget(GLenum format) {
 Renderer::Renderer()
     : shadowShader(std::make_unique<Shader>(SHADERS "mesh.vert", SHADERS "shadow.frag")),
       meshShader(std::make_unique<Shader>(SHADERS "mesh.vert", SHADERS "mesh.frag")),
+      skinnedShadowShader(std::make_unique<Shader>(SHADERS "skinned.vert", SHADERS "shadow.frag")),
+      skinnedShader(std::make_unique<Shader>(SHADERS "skinned.vert", SHADERS "mesh.frag")),
       quadShader(std::make_unique<Shader>(SHADERS "quad.vert", SHADERS "quad.frag")),
       finishShader(std::make_unique<Shader>(SHADERS "finish.vert", SHADERS "finish.frag")) {
     fog.strength = 0;
@@ -50,6 +53,7 @@ Renderer::Renderer()
     glNamedFramebufferDrawBuffer(shadowFramebuffer, GL_NONE);
 
     glCreateBuffers(1, &quadBuffer);
+    glCreateBuffers(1, &boneBuffer);
     glCreateVertexArrays(1, &emptyVertexArray); // OpenGL refuses to draw without one, even if it is empty
     glEnable(GL_DEPTH_TEST); // only draw a pixel if it is closer than what is already there
 }
@@ -64,6 +68,7 @@ Renderer::~Renderer() {
     glDeleteFramebuffers(1, &shadowFramebuffer);
     glDeleteTextures(1, &shadowMap);
     glDeleteBuffers(1, &quadBuffer);
+    glDeleteBuffers(1, &boneBuffer);
     glDeleteVertexArrays(1, &emptyVertexArray);
 }
 
@@ -78,12 +83,20 @@ void Renderer::setFog(const Fog& newFog) { fog = newFog; }
 
 void Renderer::setWind(const Wind& newWind) { wind = newWind; }
 
-void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, bool edgeLines, bool castsShadow) {
+// From a shape's own space to the world: turn it, then move it to a whole pixel.
+static glm::mat4 placeInWorld(const Camera& camera, glm::vec3 position, glm::vec3 angles) {
     glm::mat4 model = glm::translate(glm::mat4(1), camera.snap(position));
     model = glm::rotate(model, angles.y, glm::vec3(0, 1, 0));
     model = glm::rotate(model, angles.x, glm::vec3(1, 0, 0));
-    model = glm::rotate(model, angles.z, glm::vec3(0, 0, 1));
-    shapes.push_back({mesh.vertexArray, mesh.vertexCount, model, edgeLines, castsShadow});
+    return glm::rotate(model, angles.z, glm::vec3(0, 0, 1));
+}
+
+void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, bool edgeLines, bool castsShadow) {
+    shapes.push_back({mesh.vertexArray, mesh.vertexCount, placeInWorld(camera, position, angles), edgeLines, castsShadow});
+}
+
+void Renderer::drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles) {
+    animatedShapes.push_back({model.vertexArray, model.vertexCount, placeInWorld(camera, position, angles), matrices});
 }
 
 void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
@@ -147,7 +160,9 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glViewport(0, 0, shadowMapSize, shadowMapSize);
     glClear(GL_DEPTH_BUFFER_BIT);
     shadowShader->set("camera", fromSun);
+    skinnedShadowShader->set("camera", fromSun);
     drawShapes(*shadowShader, true);
+    drawAnimatedShapes(*skinnedShadowShader);
 
     // 2. Look from the camera, and draw the small picture.
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
@@ -156,7 +171,7 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     const float none[] = {0, 0, 0, 0};
     glClearNamedFramebufferfv(framebuffer, GL_COLOR, 1, none); // the normals
-    for (const Shader* shader : {meshShader.get(), quadShader.get()}) {
+    for (const Shader* shader : {meshShader.get(), skinnedShader.get(), quadShader.get()}) {
         shader->set("camera", camera.matrix(target));
         shader->set("sunMatrix", fromSun);
         shader->set("toSun", glm::normalize(sun.direction));
@@ -165,8 +180,10 @@ void Renderer::present(int windowWidth, int windowHeight) {
     }
     glBindTextureUnit(1, shadowMap);
     drawShapes(*meshShader, false);
+    drawAnimatedShapes(*skinnedShader);
     drawQuads();
     shapes.clear();
+    animatedShapes.clear();
     quadGroups.clear();
 
     // 3. Add the edge lines and the fog, going over every pixel once.
@@ -202,6 +219,18 @@ void Renderer::drawShapes(const Shader& shader, bool onlyShadowCasters) {
         if (onlyShadowCasters && !shape.castsShadow) continue;
         shader.set("model", shape.model);
         shader.set("edgeLines", shape.edgeLines ? 1.0f : 0.0f);
+        glBindVertexArray(shape.vertexArray);
+        glDrawArrays(GL_TRIANGLES, 0, shape.vertexCount);
+    }
+}
+
+void Renderer::drawAnimatedShapes(const Shader& shader) {
+    shader.use();
+    shader.set("edgeLines", 1.0f);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, boneBuffer);
+    for (const AnimatedShape& shape : animatedShapes) {
+        glNamedBufferData(boneBuffer, shape.matrices.size() * sizeof(glm::mat4), shape.matrices.data(), GL_STREAM_DRAW);
+        shader.set("model", shape.model);
         glBindVertexArray(shape.vertexArray);
         glDrawArrays(GL_TRIANGLES, 0, shape.vertexCount);
     }

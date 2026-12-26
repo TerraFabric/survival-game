@@ -9,6 +9,7 @@
 #include <memory>
 #include <vector>
 
+class AnimatedModel;
 class Shader; // private to the engine
 
 // Draws the world into a small picture, then enlarges it to fill the window.
@@ -34,6 +35,9 @@ public:
     void drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles,
                   bool edgeLines = true, bool castsShadow = true);
 
+    // A shape with a skeleton. The matrices say how each bone moves, see AnimatedModel::matrices.
+    void drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles);
+
     // An upright image, standing with the middle of its bottom edge at position.
     void drawSprite(const Texture& texture, glm::vec3 position);
 
@@ -52,6 +56,13 @@ private:
         bool castsShadow;
     };
 
+    struct AnimatedShape {
+        unsigned int vertexArray;
+        int vertexCount;
+        glm::mat4 model;
+        std::vector<glm::mat4> matrices;
+    };
+
     // A rectangle in the world: its top left corner and its two sides. Must match quad.vert.
     struct Quad {
         glm::vec3 corner; float unused = 0; // the graphics card wants groups of 4 floats
@@ -65,6 +76,7 @@ private:
 
     void addQuad(const Texture& texture, const Quad& quad);
     void drawShapes(const Shader& shader, bool onlyShadowCasters);
+    void drawAnimatedShapes(const Shader& shader);
     void drawQuads();
 
     Camera camera;
@@ -73,10 +85,13 @@ private:
     Fog fog;
     Wind wind;
     std::vector<Shape> shapes;
+    std::vector<AnimatedShape> animatedShapes;
     std::vector<QuadGroup> quadGroups;
 
     std::unique_ptr<Shader> shadowShader;
     std::unique_ptr<Shader> meshShader;
+    std::unique_ptr<Shader> skinnedShadowShader; // the same two, for shapes with a skeleton
+    std::unique_ptr<Shader> skinnedShader;
     std::unique_ptr<Shader> quadShader; // sprites and ground
     std::unique_ptr<Shader> finishShader; // edge lines and fog
 
@@ -91,5 +106,6 @@ private:
     unsigned int shadowMap = 0;   // how far the sunlight gets, a texture
     unsigned int shadowFramebuffer = 0;
     unsigned int quadBuffer = 0;
+    unsigned int boneBuffer = 0;
     unsigned int emptyVertexArray = 0;
 };

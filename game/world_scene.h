@@ -2,6 +2,7 @@
 #include "grass.h"
 #include "person.h"
 #include "props.h"
+#include <engine/animation/animated_model.h>
 #include <engine/renderer/mesh.h>
 #include <engine/renderer/texture.h>
 #include <engine/scene/scene.h>
@@ -18,6 +19,7 @@ private:
     void addPlant(const Mesh& mesh, glm::vec3 position, float angle = 0); // without edge lines
 
     Mesh person{makePerson()};
+    AnimatedModel matt{ASSETS "matt/matt.glb", 1.3f};
     Mesh windmill{makeWindmill()};
     Mesh wheel{makeWindmillWheel()};
     Mesh fence{makeFence()};

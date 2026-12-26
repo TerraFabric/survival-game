@@ -3,18 +3,23 @@
 #include <stdexcept>
 #include <string>
 
-Image::Image(const char* pngPath) {
-    // Read the file, then have SDL write every pixel as 4 bytes: red, green, blue, alpha.
-    SDL_Surface* file = SDL_LoadPNG(pngPath);
+// Has SDL write every pixel as 4 bytes: red, green, blue, alpha.
+static void copyPixels(Image& image, SDL_Surface* file, const char* name) {
     if (file) {
-        width = file->w;
-        height = file->h;
-        pixels.resize(size_t(width) * height);
+        image.width = file->w;
+        image.height = file->h;
+        image.pixels.resize(size_t(file->w) * file->h);
     }
-    bool ok = file && SDL_ConvertPixels(width, height, file->format, file->pixels, file->pitch,
-                                        SDL_PIXELFORMAT_RGBA32, pixels.data(), width * 4);
+    bool ok = file && SDL_ConvertPixels(file->w, file->h, file->format, file->pixels, file->pitch,
+                                        SDL_PIXELFORMAT_RGBA32, image.pixels.data(), file->w * 4);
     SDL_DestroySurface(file);
-    if (!ok) throw std::runtime_error(std::string("Could not load ") + pngPath + ": " + SDL_GetError());
+    if (!ok) throw std::runtime_error(std::string("Could not load ") + name + ": " + SDL_GetError());
+}
+
+Image::Image(const char* pngPath) { copyPixels(*this, SDL_LoadPNG(pngPath), pngPath); }
+
+Image::Image(const void* png, size_t size) {
+    copyPixels(*this, SDL_LoadPNG_IO(SDL_IOFromConstMem(png, size), true), "an image inside another file");
 }
 
 glm::vec3 Image::color(int x, int y) const {

@@ -6,6 +6,7 @@
     "sdl3",
     { "name": "glad", "features": ["gl-api-45"] },
     "entt",
-    "glm"
+    "glm",
+    "cgltf"
   ]
 }
