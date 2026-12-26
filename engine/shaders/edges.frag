@@ -1,11 +1,11 @@
 #version 450 core
 // Runs once for each pixel of the finished picture, and compares it with its 4 neighbors.
 layout(binding = 0) uniform sampler2D picture;
-layout(binding = 1) uniform sampler2D normals; // alpha is 1 on models, 0 on ground and sprites
+layout(binding = 1) uniform sampler2D normals; // alpha is 1 on models with edge lines, 0 on everything else
 layout(binding = 2) uniform sampler2D depth;
 out vec4 color;
 
-const float cameraRange = 100.0; // the far myDistance in camera.cpp, to turn depth into units
+const float cameraRange = 100.0; // the far distance in camera.cpp, to turn depth into units
 const float jump = 0.25;         // units between two pixels that count as a gap, not a slope
 const float dark = 0.45;
 const float bright = 1.35;
@@ -23,13 +23,13 @@ void main() {
         vec4 otherNormal = texelFetch(normals, there, 0) * 2.0 - 1.0;
         float otherDistance = texelFetch(depth, there, 0).r * cameraRange;
 
-        // The neighbor is well in front of us: we are just outside its outline.
-        if (myDistance - otherDistance > jump) outline = true;
+        // A neighbor with edge lines is well in front of us: we are just outside its outline.
+        if (otherNormal.a > 0.0 && myDistance - otherDistance > jump) outline = true;
 
         // Two sides of a model meet here. Only the side facing more up and right gets the line,
         // or it would be two pixels wide.
-        bool bothModels = normal.a > 0.0 && otherNormal.a > 0.0;
-        if (bothModels && abs(myDistance - otherDistance) < jump
+        bool bothHaveLines = normal.a > 0.0 && otherNormal.a > 0.0;
+        if (bothHaveLines && abs(myDistance - otherDistance) < jump
             && dot(normal.xyz - otherNormal.xyz, vec3(0.5, 1.0, 0.25)) > 0.1) ridge = true;
     }
 

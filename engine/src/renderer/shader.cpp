@@ -55,3 +55,7 @@ void Shader::set(const char* name, const glm::mat4& matrix) const {
 void Shader::set(const char* name, glm::vec3 value) const {
     glProgramUniform3f(id, glGetUniformLocation(id, name), value.x, value.y, value.z);
 }
+
+void Shader::set(const char* name, float value) const {
+    glProgramUniform1f(id, glGetUniformLocation(id, name), value);
+}

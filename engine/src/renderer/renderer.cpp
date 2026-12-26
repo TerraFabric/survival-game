@@ -72,10 +72,10 @@ void Renderer::setCamera(const Camera& newCamera, glm::vec3 newTarget) {
 
 void Renderer::setSun(const Sun& newSun) { sun = newSun; }
 
-void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, float angle) {
+void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, float angle, bool edgeLines) {
     glm::mat4 model = glm::translate(glm::mat4(1), camera.snap(position));
     model = glm::rotate(model, angle, glm::vec3(0, 1, 0));
-    shapes.push_back({mesh.vertexArray, mesh.vertexCount, model});
+    shapes.push_back({mesh.vertexArray, mesh.vertexCount, model, edgeLines});
 }
 
 void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
@@ -180,6 +180,7 @@ void Renderer::drawShapes(const Shader& shader) {
     shader.use();
     for (const Shape& shape : shapes) {
         shader.set("model", shape.model);
+        shader.set("edgeLines", shape.edgeLines ? 1.0f : 0.0f);
         glBindVertexArray(shape.vertexArray);
         glDrawArrays(GL_TRIANGLES, 0, shape.vertexCount);
     }

@@ -14,6 +14,7 @@ public:
 
 private:
     entt::entity add(const Mesh& mesh, glm::vec3 position, float angle = 0);
+    void addPlant(const Mesh& mesh, glm::vec3 position, float angle = 0); // without edge lines
 
     Mesh person{makePerson()};
     Mesh windmill{makeWindmill()};

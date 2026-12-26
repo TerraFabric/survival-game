@@ -5,6 +5,7 @@ uniform mat4 sunMatrix;
 uniform vec3 toSun;
 uniform vec3 sunLight;
 uniform vec3 sunShade;
+uniform float edgeLines; // 1 or 0
 in vec3 worldPosition;
 in vec3 worldNormal;
 in vec3 surfaceColor;
@@ -28,5 +29,5 @@ void main() {
         light = facing > 0.6 ? sunLight : mix(sunShade, sunLight, 0.5);
 
     color = vec4(surfaceColor * light, 1.0);
-    normalOut = vec4(normal * 0.5 + 0.5, 1.0); // -1 to 1 becomes 0 to 1, so it fits in a texture
+    normalOut = vec4(normal * 0.5 + 0.5, edgeLines); // -1 to 1 becomes 0 to 1, so it fits in a texture
 }

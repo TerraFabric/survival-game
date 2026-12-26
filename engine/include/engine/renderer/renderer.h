@@ -27,7 +27,7 @@ public:
     void setSun(const Sun& sun);
 
     // A 3D shape. The angle turns it around y, in radians: 0 faces the camera.
-    void drawMesh(const Mesh& mesh, glm::vec3 position, float angle);
+    void drawMesh(const Mesh& mesh, glm::vec3 position, float angle, bool edgeLines = true);
 
     // An upright image, standing with the middle of its bottom edge at position.
     void drawSprite(const Texture& texture, glm::vec3 position);
@@ -43,6 +43,7 @@ private:
         unsigned int vertexArray;
         int vertexCount;
         glm::mat4 model;
+        bool edgeLines;
     };
 
     // A rectangle in the world: its top left corner and its two sides. Must match quad.vert.

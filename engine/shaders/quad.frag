@@ -20,5 +20,5 @@ void main() {
     color = texture(image, uv);
     if (color.a < 0.5) discard; // otherwise the see-through parts would hide what is behind them
     color.rgb *= inShadow(worldPosition) ? sunShade : sunLight;
-    normalOut = vec4(0.0); // no lines inside the ground or a sprite
+    normalOut = vec4(0.0); // no lines on the ground or a sprite
 }
