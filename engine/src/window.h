@@ -10,6 +10,8 @@ public:
     Window& operator=(const Window&) = delete;
 
     void swap(); // show the finished frame
+    int width() const;  // in pixels
+    int height() const;
 
 private:
     SDL_Window* window = nullptr;

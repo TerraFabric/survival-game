@@ -1,4 +1,4 @@
-#include "engine/application.h"
+#include <engine/application.h>
 #include <cstdio>
 #include <exception>
 
@@ -8,7 +8,13 @@ public:
 
 private:
     void update() override {}
-    void render() override {}
+
+    void render(Renderer& renderer) override {
+        // Drawn 8 times bigger than the image, so you can see its pixels.
+        renderer.drawSprite(zombie, 576, 264, zombie.width * 8.0f, zombie.height * 8.0f);
+    }
+
+    Texture zombie{ASSETS "zombie.png"};
 };
 
 int main() {

@@ -1,19 +1,21 @@
 # Survival game
 
-C++20, SDL3 and OpenGL 4.5. Right now it opens a window and runs the main loop.
+C++20, SDL3 and OpenGL 4.5. The engine is a static library, and the game is a program that uses it.
 
 ```powershell
 cmake -S . -B build
 cmake --build build
-.\build\Debug\game.exe
+.\build\game\Debug\game.exe
 ```
 
-- `game/main.cpp` is the game: it fills in `update` and `render`.
-- `engine/application.cpp` is the main loop: events, update, render.
-- `engine/window.cpp` opens the window and OpenGL.
+To build only the engine: `cmake --build build --target engine`
 
-The game uses the engine, never the other way round.
+- `engine/include/engine/` is the engine's API, the only part the game can include.
+- `engine/src/` is how it works inside. SDL3 and OpenGL stay in here.
+- `game/` is the game.
+- `assets/` holds the images.
 
-Libraries are listed in `vcpkg.json`: SDL3 opens the window, glad loads the OpenGL functions.
+Libraries are listed in `vcpkg.json`: SDL3 opens the window and reads PNG files, glad loads the
+OpenGL functions.
 
 The old painterly demo is in Git under the tag `painterly-demo`.

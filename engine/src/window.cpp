@@ -33,3 +33,15 @@ Window::~Window() {
 }
 
 void Window::swap() { SDL_GL_SwapWindow(window); }
+
+int Window::width() const {
+    int width = 0;
+    SDL_GetWindowSizeInPixels(window, &width, nullptr);
+    return width;
+}
+
+int Window::height() const {
+    int height = 0;
+    SDL_GetWindowSizeInPixels(window, nullptr, &height);
+    return height;
+}
