@@ -7,6 +7,7 @@ struct Animator {
     const AnimatedModel* model; // owned by the scene
     float posesPerSecond = 10;  // low looks like hand-drawn pixel art, 60 looks smooth
     float fadeSeconds = 0.3f;   // how long it takes to go from one clip to the next
+    bool silhouette = false;    // shows the parts behind other things as a flat color
 
     // Call it as often as you like: a clip that is already playing just goes on.
     void play(const std::string& name, float speed = 1);

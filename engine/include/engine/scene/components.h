@@ -19,6 +19,7 @@ struct Model {
     const Mesh* mesh = nullptr; // owned by the scene
     bool edgeLines = true;      // off for leaves, or every leaf gets an outline
     bool castsShadow = true;
+    bool hidesCharacters = true; // off for grass, or the feet in it would show as a silhouette
 };
 
 struct Sprite {

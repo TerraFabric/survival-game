@@ -21,17 +21,18 @@ Renderer::Renderer()
       meshShader(std::make_unique<Shader>(SHADERS "mesh.vert", SHADERS "mesh.frag")),
       skinnedShadowShader(std::make_unique<Shader>(SHADERS "skinned.vert", SHADERS "shadow.frag")),
       skinnedShader(std::make_unique<Shader>(SHADERS "skinned.vert", SHADERS "mesh.frag")),
+      silhouetteShader(std::make_unique<Shader>(SHADERS "skinned.vert", SHADERS "silhouette.frag")),
       quadShader(std::make_unique<Shader>(SHADERS "quad.vert", SHADERS "quad.frag")),
       finishShader(std::make_unique<Shader>(SHADERS "finish.vert", SHADERS "finish.frag")) {
     fog.strength = 0;
     wind.strength = 0;
     picture = makeTarget(GL_RGBA8);
     normals = makeTarget(GL_RGBA8);
-    depth = makeTarget(GL_DEPTH_COMPONENT24);
+    depth = makeTarget(GL_DEPTH24_STENCIL8); // the stencil is a small number for each pixel, see drawSilhouettes
     glCreateFramebuffers(1, &framebuffer);
     glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT0, picture, 0);
     glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT1, normals, 0);
-    glNamedFramebufferTexture(framebuffer, GL_DEPTH_ATTACHMENT, depth, 0);
+    glNamedFramebufferTexture(framebuffer, GL_DEPTH_STENCIL_ATTACHMENT, depth, 0);
     const GLenum outputs[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
     glNamedFramebufferDrawBuffers(framebuffer, 2, outputs);
 
@@ -91,12 +92,14 @@ static glm::mat4 placeInWorld(const Camera& camera, glm::vec3 position, glm::vec
     return glm::rotate(model, angles.z, glm::vec3(0, 0, 1));
 }
 
-void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, bool edgeLines, bool castsShadow) {
-    shapes.push_back({mesh.vertexArray, mesh.vertexCount, placeInWorld(camera, position, angles), edgeLines, castsShadow});
+void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, bool edgeLines, bool castsShadow,
+                        bool hidesCharacters) {
+    shapes.push_back({mesh.vertexArray, mesh.vertexCount, placeInWorld(camera, position, angles), edgeLines, castsShadow, hidesCharacters});
 }
 
-void Renderer::drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles) {
-    animatedShapes.push_back({model.vertexArray, model.vertexCount, placeInWorld(camera, position, angles), matrices});
+void Renderer::drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles,
+                            bool silhouette) {
+    animatedShapes.push_back({model.vertexArray, model.vertexCount, placeInWorld(camera, position, angles), matrices, silhouette});
 }
 
 void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
@@ -161,17 +164,18 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glClear(GL_DEPTH_BUFFER_BIT);
     shadowShader->set("camera", fromSun);
     skinnedShadowShader->set("camera", fromSun);
-    drawShapes(*shadowShader, true);
-    drawAnimatedShapes(*skinnedShadowShader);
+    for (const Shape& shape : shapes)
+        if (shape.castsShadow) drawShape(*shadowShader, shape);
+    drawAnimatedShapes(*skinnedShadowShader, false);
 
     // 2. Look from the camera, and draw the small picture.
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
     glViewport(0, 0, width, height);
     glClearColor(0.10f, 0.16f, 0.24f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     const float none[] = {0, 0, 0, 0};
     glClearNamedFramebufferfv(framebuffer, GL_COLOR, 1, none); // the normals
-    for (const Shader* shader : {meshShader.get(), skinnedShader.get(), quadShader.get()}) {
+    for (const Shader* shader : {meshShader.get(), skinnedShader.get(), silhouetteShader.get(), quadShader.get()}) {
         shader->set("camera", camera.matrix(target));
         shader->set("sunMatrix", fromSun);
         shader->set("toSun", glm::normalize(sun.direction));
@@ -179,8 +183,13 @@ void Renderer::present(int windowWidth, int windowHeight) {
         shader->set("sunShade", sun.shade);
     }
     glBindTextureUnit(1, shadowMap);
-    drawShapes(*meshShader, false);
-    drawAnimatedShapes(*skinnedShader);
+    // The order matters: silhouettes appear behind what is already drawn, so grass comes after them.
+    for (const Shape& shape : shapes)
+        if (shape.hidesCharacters) drawShape(*meshShader, shape);
+    drawSilhouettes();
+    for (const Shape& shape : shapes)
+        if (!shape.hidesCharacters) drawShape(*meshShader, shape);
+    drawAnimatedShapes(*skinnedShader, false);
     drawQuads();
     shapes.clear();
     animatedShapes.clear();
@@ -213,22 +222,39 @@ void Renderer::present(int windowWidth, int windowHeight) {
                            GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 
-void Renderer::drawShapes(const Shader& shader, bool onlyShadowCasters) {
+void Renderer::drawShape(const Shader& shader, const Shape& shape) {
     shader.use();
-    for (const Shape& shape : shapes) {
-        if (onlyShadowCasters && !shape.castsShadow) continue;
-        shader.set("model", shape.model);
-        shader.set("edgeLines", shape.edgeLines ? 1.0f : 0.0f);
-        glBindVertexArray(shape.vertexArray);
-        glDrawArrays(GL_TRIANGLES, 0, shape.vertexCount);
-    }
+    shader.set("model", shape.model);
+    shader.set("edgeLines", shape.edgeLines ? 1.0f : 0.0f);
+    glBindVertexArray(shape.vertexArray);
+    glDrawArrays(GL_TRIANGLES, 0, shape.vertexCount);
 }
 
-void Renderer::drawAnimatedShapes(const Shader& shader) {
+void Renderer::drawSilhouettes() {
+    glDepthFunc(GL_GREATER); // the other way around: only draw a pixel if something is in front of it
+    glDepthMask(false);      // but leave the stored distance as it is
+    glColorMaski(1, false, false, false, false); // and the normals
+    glEnable(GL_BLEND);      // see-through
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glEnable(GL_STENCIL_TEST); // draw each pixel once, or an arm in front of the body would be a darker patch:
+    glStencilFunc(GL_EQUAL, 0, 0xFF);       // only where the stencil is still 0,
+    glStencilOp(GL_KEEP, GL_KEEP, GL_INCR); // and make it 1 after drawing
+
+    drawAnimatedShapes(*silhouetteShader, true);
+
+    glDisable(GL_STENCIL_TEST); // back to normal
+    glDisable(GL_BLEND);
+    glColorMaski(1, true, true, true, true);
+    glDepthMask(true);
+    glDepthFunc(GL_LESS);
+}
+
+void Renderer::drawAnimatedShapes(const Shader& shader, bool onlySilhouettes) {
     shader.use();
     shader.set("edgeLines", 1.0f);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, boneBuffer);
     for (const AnimatedShape& shape : animatedShapes) {
+        if (onlySilhouettes && !shape.silhouette) continue;
         glNamedBufferData(boneBuffer, shape.matrices.size() * sizeof(glm::mat4), shape.matrices.data(), GL_STREAM_DRAW);
         shader.set("model", shape.model);
         glBindVertexArray(shape.vertexArray);

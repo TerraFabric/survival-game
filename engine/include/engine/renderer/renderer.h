@@ -33,10 +33,12 @@ public:
 
     // A 3D shape. The angles turn it around x, y and z, in radians.
     void drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles,
-                  bool edgeLines = true, bool castsShadow = true);
+                  bool edgeLines = true, bool castsShadow = true, bool hidesCharacters = true);
 
     // A shape with a skeleton. The matrices say how each bone moves, see AnimatedModel::matrices.
-    void drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles);
+    // With a silhouette, the parts behind other things show as a flat color.
+    void drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles,
+                      bool silhouette = false);
 
     // An upright image, standing with the middle of its bottom edge at position.
     void drawSprite(const Texture& texture, glm::vec3 position);
@@ -54,6 +56,7 @@ private:
         glm::mat4 model;
         bool edgeLines;
         bool castsShadow;
+        bool hidesCharacters;
     };
 
     struct AnimatedShape {
@@ -61,6 +64,7 @@ private:
         int vertexCount;
         glm::mat4 model;
         std::vector<glm::mat4> matrices;
+        bool silhouette;
     };
 
     // A rectangle in the world: its top left corner and its two sides. Must match quad.vert.
@@ -75,8 +79,9 @@ private:
     };
 
     void addQuad(const Texture& texture, const Quad& quad);
-    void drawShapes(const Shader& shader, bool onlyShadowCasters);
-    void drawAnimatedShapes(const Shader& shader);
+    void drawShape(const Shader& shader, const Shape& shape);
+    void drawAnimatedShapes(const Shader& shader, bool onlySilhouettes);
+    void drawSilhouettes();
     void drawQuads();
 
     Camera camera;
@@ -92,6 +97,7 @@ private:
     std::unique_ptr<Shader> meshShader;
     std::unique_ptr<Shader> skinnedShadowShader; // the same two, for shapes with a skeleton
     std::unique_ptr<Shader> skinnedShader;
+    std::unique_ptr<Shader> silhouetteShader;
     std::unique_ptr<Shader> quadShader; // sprites and ground
     std::unique_ptr<Shader> finishShader; // edge lines and fog
 

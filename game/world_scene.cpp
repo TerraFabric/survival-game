@@ -10,7 +10,9 @@
 WorldScene::WorldScene() {
     entt::entity player = registry.create();
     registry.emplace<Transform>(player);
-    registry.emplace<Animator>(player, &matt).play("Idle");
+    Animator& animator = registry.emplace<Animator>(player, &matt);
+    animator.silhouette = true; // so we never lose sight of the player
+    animator.play("Idle");
     registry.emplace<Player>(player);
     registry.emplace<Collider>(player, Collider{.radius = 0.3f, .moves = true});
 
@@ -30,6 +32,7 @@ WorldScene::WorldScene() {
     entt::entity field = add(grass, {0, 0, 0});
     registry.get<Model>(field).edgeLines = false;
     registry.get<Model>(field).castsShadow = false; // thousands of tiny shadows would only be noise
+    registry.get<Model>(field).hidesCharacters = false;
 
     glm::vec3 place(-4.5f, 0, -3.0f);
     float angle = 0.35f;
