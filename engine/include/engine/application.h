@@ -1,5 +1,5 @@
 #pragma once
-#include "engine/renderer.h"
+#include "engine/renderer/renderer.h"
 #include <memory>
 
 class Window; // private to the engine

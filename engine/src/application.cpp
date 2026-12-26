@@ -1,5 +1,5 @@
 #include "engine/application.h"
-#include "window.h"
+#include "platform/window.h"
 
 Application::Application(const char* title, int width, int height)
     : window(std::make_unique<Window>(title, width, height)) {}
