@@ -99,10 +99,16 @@ static void followPlayer(entt::registry& registry) {
             cameraTransform.position = playerTransform.position;
 }
 
-static void zoomCamera(entt::registry& registry, const Input& input) {
+static void zoomCamera(entt::registry& registry, const Input& input, float seconds) {
     const int furthest = -1, closest = 3;
-    for (auto [entity, camera] : registry.view<Camera>().each())
-        camera.zoom = std::clamp(camera.zoom + input.wheel(), furthest, closest);
+    for (auto [entity, camera] : registry.view<Camera>().each()) {
+        camera.zoomTarget = std::clamp(camera.zoomTarget + input.wheel(), furthest, closest);
+
+        // Go a part of the way that is left, so it starts fast and slows down at the end.
+        float left = camera.zoomTarget - camera.zoom;
+        camera.zoom += left * (1 - glm::exp(-15 * seconds)); // the same on slow and fast computers
+        if (glm::abs(left) < 0.002f) camera.zoom = float(camera.zoomTarget); // or it would never quite arrive
+    }
 }
 
 // The simplest animation: change a value a little every frame. Multiplying by the seconds since
@@ -121,7 +127,7 @@ void WorldScene::update(const Input& input, float seconds) {
     movePlayer(registry, input, seconds);
     collide(registry);
     followPlayer(registry); // after moving, or the camera is a frame behind
-    zoomCamera(registry, input);
+    zoomCamera(registry, input, seconds);
     animate(registry, seconds);
     spin(registry, seconds);
     blowWind(registry, seconds);

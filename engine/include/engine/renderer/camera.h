@@ -7,7 +7,8 @@
 struct Camera {
     float pitch = glm::radians(30.0f); // 0 looks at the horizon, 90 degrees straight down
     float pixelsPerUnit = 18;          // a unit is about a meter, so a person is about 30 pixels tall
-    int zoom = 0;                      // steps closer, or further away when negative. See Renderer::present
+    float zoom = 0;                    // steps closer, or further away when negative. See Renderer::present
+    int zoomTarget = 0;                // where zoom is going. It rests on whole steps, because those are the sharpest
 
     // Turns a world position into a screen position, for a picture of this many pixels.
     glm::mat4 matrix(glm::vec3 target, glm::ivec2 pictureSize) const;

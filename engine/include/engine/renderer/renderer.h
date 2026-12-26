@@ -102,6 +102,7 @@ private:
     std::unique_ptr<Shader> silhouetteShader;
     std::unique_ptr<Shader> quadShader; // sprites and ground
     std::unique_ptr<Shader> finishShader; // edge lines and fog
+    std::unique_ptr<Shader> enlargeShader; // from the small picture to the window
 
     // The world is drawn into these three textures, then the edge lines and the fog make the finished one.
     glm::ivec2 pictureSize{0}; // changes with the window and the zoom

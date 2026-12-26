@@ -23,7 +23,8 @@ Renderer::Renderer()
       skinnedShader(std::make_unique<Shader>(SHADERS "skinned.vert", SHADERS "mesh.frag")),
       silhouetteShader(std::make_unique<Shader>(SHADERS "skinned.vert", SHADERS "silhouette.frag")),
       quadShader(std::make_unique<Shader>(SHADERS "quad.vert", SHADERS "quad.frag")),
-      finishShader(std::make_unique<Shader>(SHADERS "finish.vert", SHADERS "finish.frag")) {
+      finishShader(std::make_unique<Shader>(SHADERS "finish.vert", SHADERS "finish.frag")),
+      enlargeShader(std::make_unique<Shader>(SHADERS "finish.vert", SHADERS "enlarge.frag")) {
     fog.strength = 0;
     wind.strength = 0;
     // present() makes the textures for these two, because it knows the size.
@@ -76,6 +77,10 @@ void Renderer::resizePicture(glm::ivec2 size) {
     normals = makeTarget(GL_RGBA8, size);
     depth = makeTarget(GL_DEPTH24_STENCIL8, size); // the stencil is a small number for each pixel, see drawSilhouettes
     finished = makeTarget(GL_RGBA8, size);
+    glTextureParameteri(finished, GL_TEXTURE_MIN_FILTER, GL_LINEAR); // blends between pixels, see enlarge.frag
+    glTextureParameteri(finished, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTextureParameteri(finished, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTextureParameteri(finished, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT0, picture, 0);
     glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT1, normals, 0);
     glNamedFramebufferTexture(framebuffer, GL_DEPTH_STENCIL_ATTACHMENT, depth, 0);
@@ -159,14 +164,16 @@ static glm::mat4 sunMatrix(const Sun& sun, glm::vec3 target, float area) {
 }
 
 void Renderer::present(int windowWidth, int windowHeight) {
-    // How many pixels of the window one pixel of the picture covers. Always a whole number, so every
-    // pixel is a square of the same size. Zooming changes it one by one.
-    int scale = std::max(1, std::min(windowWidth / width, windowHeight / height));
-    scale = std::max(1, scale + camera.zoom);
+    // How many pixels of the window one pixel of the picture covers. A whole number when the zoom rests,
+    // so every pixel is a square of the same size, and something in between while it moves.
+    int fit = std::max(1, std::min(windowWidth / width, windowHeight / height));
+    float scale = std::max(1.0f, fit + camera.zoom);
 
-    // Enough pixels to fill the window. Rounded up to an even number, or the middle of the picture
+    // Enough pixels to fill the window at the whole number below, so the textures stay the same
+    // on the way from one step to the next. Rounded up to an even number, or the middle of the picture
     // would be half a pixel off, and the grass would no longer land exactly on pixels.
-    glm::ivec2 half = (glm::ivec2(windowWidth, windowHeight) + 2 * scale - 1) / (2 * scale);
+    int step = int(scale);
+    glm::ivec2 half = (glm::ivec2(windowWidth, windowHeight) + 2 * step - 1) / (2 * step);
     resizePicture(glm::max(half, 1) * 2);
 
     // When the picture shows more of the world, the shadows have to cover more too.
@@ -216,6 +223,8 @@ void Renderer::present(int windowWidth, int windowHeight) {
     animatedShapes.clear();
     quadGroups.clear();
 
+    glDisable(GL_DEPTH_TEST); // the last two steps cover everything, so nothing is in front
+
     // 3. Add the edge lines and the fog, going over every pixel once.
     glBindFramebuffer(GL_FRAMEBUFFER, finishedFramebuffer);
     glBindTextureUnit(0, picture);
@@ -231,13 +240,15 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glBindVertexArray(emptyVertexArray);
     glDrawArrays(GL_TRIANGLES, 0, 3);
 
-    // 4. Enlarge it to fill the window. Its edges may stick out a little, and those are cut off.
-    int w = pictureSize.x * scale, h = pictureSize.y * scale;
-    int x = (windowWidth - w) / 2, y = (windowHeight - h) / 2;
-
+    // 4. Enlarge it to fill the window, from the middle. What doesn't fit is cut off.
     glBindFramebuffer(GL_FRAMEBUFFER, 0); // 0 is the window
-    glBlitNamedFramebuffer(finishedFramebuffer, 0, 0, 0, pictureSize.x, pictureSize.y, x, y, x + w, y + h,
-                           GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glViewport(0, 0, windowWidth, windowHeight);
+    glBindTextureUnit(0, finished);
+    enlargeShader->set("windowMiddle", glm::vec2(windowWidth / 2, windowHeight / 2)); // a whole pixel, also for odd sizes
+    enlargeShader->set("scale", scale);
+    enlargeShader->use();
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glEnable(GL_DEPTH_TEST);
 }
 
 void Renderer::drawShape(const Shader& shader, const Shape& shape) {
