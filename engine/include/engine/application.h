@@ -1,4 +1,5 @@
 #pragma once
+#include "engine/platform/input.h"
 #include "engine/renderer/renderer.h"
 #include <memory>
 
@@ -13,7 +14,7 @@ public:
     void run();
 
 protected:
-    virtual void update() = 0; // called once per frame
+    virtual void update(const Input& input, float seconds) = 0; // once per frame, with the time since the last one
     virtual void render(Renderer& renderer) = 0; // called after update, on a cleared screen
 
 private:
@@ -21,5 +22,6 @@ private:
 
     std::unique_ptr<Window> window; // first, because the renderer needs its OpenGL context
     Renderer renderer;
+    Input input;
     bool running = true;
 };

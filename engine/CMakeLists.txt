@@ -7,6 +7,7 @@ add_library(engine STATIC
     src/renderer/renderer.cpp
     src/renderer/shader.cpp
     src/renderer/texture.cpp
+    src/platform/input.cpp
     src/platform/window.cpp)
 
 target_include_directories(engine PUBLIC include)                 # the API: what the game can include

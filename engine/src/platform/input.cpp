@@ -1,0 +1,31 @@
+#include "engine/platform/input.h"
+#include <SDL3/SDL.h>
+#include <algorithm>
+
+// Scancodes are positions on the keyboard, so WASD stays in place on any layout.
+static Key toKey(SDL_Scancode code) {
+    switch (code) {
+    case SDL_SCANCODE_W: return Key::W;
+    case SDL_SCANCODE_A: return Key::A;
+    case SDL_SCANCODE_S: return Key::S;
+    case SDL_SCANCODE_D: return Key::D;
+    case SDL_SCANCODE_SPACE: return Key::Space;
+    case SDL_SCANCODE_LSHIFT: return Key::Shift;
+    case SDL_SCANCODE_ESCAPE: return Key::Escape;
+    default: return Key::Count; // a key we don't use
+    }
+}
+
+void Input::newFrame() {
+    std::fill(std::begin(pressed), std::end(pressed), false);
+}
+
+void Input::handleEvent(const SDL_Event& event) {
+    if (event.type != SDL_EVENT_KEY_DOWN && event.type != SDL_EVENT_KEY_UP) return;
+    Key key = toKey(event.key.scancode);
+    if (key == Key::Count) return;
+
+    // Holding a key makes Windows repeat it. Only the first one is a press.
+    if (event.key.down && !event.key.repeat) pressed[int(key)] = true;
+    down[int(key)] = event.key.down;
+}

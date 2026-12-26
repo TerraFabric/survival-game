@@ -7,13 +7,22 @@ public:
     Game() : Application("Survival game", 1440, 810) {}
 
 private:
-    void update() override {}
+    void update(const Input& input, float seconds) override {
+        float dx = float(input.isDown(Key::D) - input.isDown(Key::A));
+        float dy = float(input.isDown(Key::S) - input.isDown(Key::W));
+        if (dx != 0 && dy != 0) dx *= 0.707f, dy *= 0.707f; // or diagonals would be faster
+
+        const float speed = 60; // pixels per second
+        x += dx * speed * seconds;
+        y += dy * speed * seconds;
+    }
 
     void render(Renderer& renderer) override {
-        renderer.drawSprite(zombie, 232, 123);
+        renderer.drawSprite(zombie, x, y);
     }
 
     Texture zombie{ASSETS "zombie.png"};
+    float x = 232, y = 123;
 };
 
 int main() {
