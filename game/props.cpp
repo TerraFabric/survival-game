@@ -27,17 +27,17 @@ static glm::vec3 clumpNormal(glm::vec3 position, glm::vec3 center, glm::vec3 rad
     return glm::normalize(glm::normalize((position - center) / radius) + glm::vec3(0, 0.7f, 0));
 }
 
-// Covers a clump with small square leaves, 2 to 4 pixels each, in several shades.
+// Covers a clump with small leaves, 3 to 7 pixels each, in several close shades.
 // They stick out here and there, which makes the outline ragged.
 static void addLeaves(std::vector<Vertex>& vertices, glm::vec3 center, glm::vec3 radius, glm::vec3 color, std::mt19937& random) {
-    const glm::vec3 shades[] = {color * 0.70f, color * 0.85f, color,
-                                color * 1.12f, color * glm::vec3(1.32f, 1.25f, 1.0f)};
-    std::uniform_real_distribution<float> any(-1, 1), height(0.92f, 1.16f), size(0.07f, 0.13f);
+    const glm::vec3 shades[] = {color * 0.80f, color * 0.90f, color,
+                                color * 1.08f, color * glm::vec3(1.20f, 1.16f, 1.0f)};
+    std::uniform_real_distribution<float> any(-1, 1), height(0.90f, 1.20f), size(0.08f, 0.20f);
     std::discrete_distribution<int> shade({3, 4, 4, 3, 1});
     auto direction = [&] { return glm::normalize(glm::vec3(any(random), any(random), any(random)) + 0.001f); };
 
     float area = 4 * glm::pi<float>() * (radius.x * radius.y + radius.y * radius.z + radius.x * radius.z) / 3;
-    for (int i = 0; i < int(area * 28); ++i) {
+    for (int i = 0; i < int(area * 22); ++i) {
         glm::vec3 middle = center + radius * direction() * height(random);
         glm::vec3 normal = clumpNormal(middle, center, radius);
         glm::vec3 a = direction(), b = glm::normalize(glm::cross(a, direction()));
@@ -67,7 +67,7 @@ static void addBlob(std::vector<Vertex>& vertices, glm::vec3 center, glm::vec3 r
     for (int ring = 0; ring < rings; ++ring)
         for (int side = 0; side < sides; ++side) {
             int next = (side + 1) % sides;
-            glm::vec3 shade = color * 0.7f * tone(random);
+            glm::vec3 shade = color * 0.85f * tone(random);
             if (ring > 0) triangles.insert(triangles.end(), {{points[ring][side], {}, shade}, {points[ring][next], {}, shade}, {points[ring + 1][side], {}, shade}});
             if (ring < rings - 1) triangles.insert(triangles.end(), {{points[ring][next], {}, shade}, {points[ring + 1][next], {}, shade}, {points[ring + 1][side], {}, shade}});
         }
