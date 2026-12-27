@@ -156,7 +156,7 @@ SearchField* WorldScene::typingIn() {
 }
 
 void WorldScene::updateInterface(const Input& input, float seconds) {
-    Hud::Button clicked = hud.update(input);
+    Hud::Button clicked = hud.update(input, registry.try_get<Condition>(player), seconds);
     if (clicked == Hud::Inventory) inventory.toggle();
     if (clicked == Hud::SkillList) skillsScreen.toggle();
     if (clicked == Hud::Craft) craftScreen.toggle();

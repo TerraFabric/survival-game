@@ -9,15 +9,17 @@ class Input;
 class Hud {
 public:
     enum Button { Inventory, SkillList, Craft, Build, buttonCount, NoButton }; // from the bottom to the top
-    Button update(const Input& input); // which one was clicked
+    Button update(const Input& input, const Condition* condition, float seconds); // which one was clicked. No condition before the server has sent it
     bool hasMouse() const;
-    void render(Ui& ui, const bool (&isOpen)[buttonCount], float burden, const Condition* condition) const; // no condition before the server has sent it
+    void render(Ui& ui, const bool (&isOpen)[buttonCount], float burden, const Condition* condition) const;
 
 private:
     static constexpr int buttonSize = 40; // UI pixels
     Rect sign(int number) const { return {{screen.x - 40, 56 + number * 44}, {34, 36}}; } // from the top down
-    void drawSign(Ui& ui, Rect place) const; // only the paper
+    void drawSign(Ui& ui, Rect place, float bad) const; // only the paper. Bad is from 0 to 1: the worse, the redder
     Rect button(int number) const { return {{0, screen.y - (number + 1) * buttonSize}, {buttonSize + 8, buttonSize}}; }
 
     glm::ivec2 screen{0}, mouse{0};
+    struct Seen { int level = -1; float shaking = 0; }; // the level that was shown last, and for how many more seconds the sign shakes
+    std::vector<Seen> seen; // for each need
 };

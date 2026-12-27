@@ -63,7 +63,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Hunger and thirst grow with time, and thirst grows faster. Both have four levels, and each one is worse: you carry less, work slower and walk slower.
 - Being hungry or thirsty makes you sad. Sadness goes away by itself when you are fine, and sweets help. Being sad makes you work slower.
 - Nobody dies of them for now, because there is no health yet.
-- A sign at the right edge of the screen shows each one that you should do something about. More red marks on it are worse. There are no numbers.
+- A sign at the right edge of the screen shows each one that you should do something about. The worse it is, the redder the paper and the more marks. It shakes for a moment when it gets worse, like in Zomboid. There are no numbers.
 - Eating and drinking are actions: you take it in your hands first. An empty bottle stays, and you fill it at a well.
 - Time stands still for someone who left the game.
 - Berry bushes always give something to eat, but little. A picked bush has no berries, and they grow back after a while.

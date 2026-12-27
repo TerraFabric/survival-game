@@ -8,9 +8,15 @@ static const Icon icons[] = // in the order of Button
 static const char* const names[] = {"Inventory", "Skills", "Crafting", "Building"};
 static const Action actions[] = {Action::Inventory, Action::Skills, Action::Crafting, Action::Building};
 
-Hud::Button Hud::update(const Input& input) {
+Hud::Button Hud::update(const Input& input, const Condition* condition, float seconds) {
     screen = Ui::size(input.windowSize());
     mouse = Ui::toUi(input.mouse(), input.windowSize());
+    seen.resize(needCount());
+    for (int i = 0; condition && i < needCount(); ++i) {
+        const int level = needLevel(NeedId(i), condition->needs[i]);
+        seen[i].shaking = level > seen[i].level ? 1.0f : glm::max(0.0f, seen[i].shaking - seconds); // it got worse, so he should notice
+        seen[i].level = level;
+    }
     if (input.wasPressed(Key::MouseLeft))
         for (int i = 0; i < buttonCount; ++i)
             if (button(i).has(mouse)) return Button(i);
@@ -23,9 +29,9 @@ bool Hud::hasMouse() const {
     return false;
 }
 
-void Hud::drawSign(Ui& ui, Rect place) const {
+void Hud::drawSign(Ui& ui, Rect place, float bad) const {
     drawPicture(ui, "sign", place.position + glm::ivec2(2, 3), {0, 0, 0, 0.35f});
-    drawPicture(ui, "sign", place.position);
+    drawPicture(ui, "sign", place.position, glm::mix(glm::vec4(1), glm::vec4(1, 0.42f, 0.36f, 1), bad)); // the color is multiplied with the paper
     drawPicture(ui, "tape4", place.position + glm::ivec2(7, -6));
 }
 
@@ -47,19 +53,19 @@ void Hud::render(Ui& ui, const bool (&isOpen)[buttonCount], float burden, const 
     if (burden > 0) {
         const Rect place = sign(signs++);
         const bool most = burden > 0.9f;
-        drawSign(ui, place);
+        drawSign(ui, place, most ? 1.0f : 0.3f);
         drawIcon(ui, Icon::Weight, place.position + 5, 1, true);
-        if (most) drawFilled(ui, "underline", {place.position + glm::ivec2(6, 30), {22, 3}});
         if (place.has(mouse)) tip = {most ? "At your limit" : "Heavy", "You walk slower and can't run.", "Put something down to fix it."};
     }
     for (int i = 0; condition && i < needCount(); ++i) {
         const NeedType& type = typeOf(NeedId(i));
         const int level = needLevel(NeedId(i), condition->needs[i]);
         if (level < 0) continue;
-        const Rect place = sign(signs++);
-        drawSign(ui, place);
+        Rect place = sign(signs++);
+        if (i < int(seen.size())) place.position.x += int(glm::round(4 * seen[i].shaking * glm::sin(35 * seen[i].shaking))); // less and less
+        drawSign(ui, place, float(level) / float(glm::max(1, int(type.levels.size()) - 1)));
         drawSprite(ui, type.sprite, place.position + 5);
-        for (int mark = 0; mark <= level; ++mark) ui.box(place.position + glm::ivec2(5 + mark * 6, 30), {4, 3}, redInk); // more of them is worse
+        for (int mark = 0; mark <= level; ++mark) ui.box(place.position + glm::ivec2(5 + mark * 6, 30), {4, 3}, ink); // more of them is worse
         if (place.has(mouse)) {
             tip = type.levels[level].about;
             tip.insert(tip.begin(), type.levels[level].name);
