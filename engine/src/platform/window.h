@@ -10,6 +10,7 @@ public:
     Window& operator=(const Window&) = delete;
 
     void swap(); // show the finished frame
+    void toggleFullscreen();
     int width() const;  // in pixels
     int height() const;
 

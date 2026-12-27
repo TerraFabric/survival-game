@@ -11,6 +11,8 @@ struct Camera {
     int zoomTarget = 0;                // where zoom is going. It rests on whole steps, because those are the sharpest
     glm::vec2 mapSize{0};              // in units, around the middle of the world. The view stays inside. 0 is no map
 
+    // How many window pixels one picture pixel has to cover, at least, or we would see more than the whole map.
+    int smallestScale(glm::vec2 windowSize) const;
     // The point closest to target where the view shows nothing outside the map. The view is that many pixels.
     glm::vec3 keepOnMap(glm::vec3 target, glm::vec2 viewSize) const;
     // Turns a world position into a screen position, for a picture of this many pixels.

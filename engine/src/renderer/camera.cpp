@@ -15,6 +15,14 @@ glm::mat4 Camera::matrix(glm::vec3 target, glm::ivec2 pictureSize) const {
     return projection * view;
 }
 
+int Camera::smallestScale(glm::vec2 windowSize) const {
+    if (mapSize == glm::vec2(0)) return 1;
+    // The map in pixels, without the extra one that keepOnMap leaves on each side.
+    glm::vec2 map = mapSize * pixelsPerUnit * glm::vec2(1, glm::sin(pitch)) - 2.0f;
+    glm::vec2 scale = glm::ceil(windowSize / map);
+    return int(glm::max(1.0f, glm::max(scale.x, scale.y)));
+}
+
 glm::vec3 Camera::keepOnMap(glm::vec3 target, glm::vec2 viewSize) const {
     if (mapSize == glm::vec2(0)) return target;
     // How far we see from the middle, in units. One pixel extra, because matrix() rounds to a whole pixel.

@@ -15,7 +15,9 @@ Window::Window(const char* title, int width, int height) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 5);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 
-    window = SDL_CreateWindow(title, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+    // Fullscreen here is a window without borders, at the resolution the monitor already has.
+    // The width and height are for after leaving fullscreen.
+    window = SDL_CreateWindow(title, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_FULLSCREEN);
     check(window);
     context = SDL_GL_CreateContext(window);
     check(context);
@@ -33,6 +35,11 @@ Window::~Window() {
 }
 
 void Window::swap() { SDL_GL_SwapWindow(window); }
+
+void Window::toggleFullscreen() {
+    bool fullscreen = SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN;
+    SDL_SetWindowFullscreen(window, !fullscreen);
+}
 
 int Window::width() const {
     int width = 0;

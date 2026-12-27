@@ -31,6 +31,8 @@ void Application::handleEvents() {
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_EVENT_QUIT)
             running = false;
+        if (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_F11 && !event.key.repeat)
+            window->toggleFullscreen();
         input.handleEvent(event);
     }
 }

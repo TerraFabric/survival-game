@@ -9,6 +9,7 @@ class Window; // private to the engine
 // Owns the window and runs the main loop.
 class Application {
 public:
+    // Starts in fullscreen, and F11 switches to a window of this size and back.
     Application(const char* title, int width, int height);
     ~Application();
 
