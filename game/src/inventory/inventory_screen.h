@@ -16,7 +16,10 @@ public:
     void update(entt::registry& registry, entt::entity player, const Input& input, float mapSize, float seconds);
     void render(Ui& ui, const entt::registry& registry, entt::entity player) const;
     bool isOpen() const { return windows[0].open || windows[1].open; }
-    bool hasMouse() const; // is the mouse over a window?
+    void show(const entt::registry& registry, entt::entity player, entt::entity container); // opens both windows with this one in Nearby. Null is the ground
+    void say(const std::string& text); // a short message at the bottom of the screen
+    bool hasMouse() const { return mouseTaken; } // is the mouse over a window, or busy with something of it?
+    entt::entity itemUnderMouse(const entt::registry& registry) const;
 
 private:
     enum Side { Carried, Nearby };
@@ -51,7 +54,6 @@ private:
     // What is under the mouse
     bool isOver(Side side) const;
     int iconUnderMouse(Side side) const; // -1 for none
-    entt::entity itemUnderMouse(const entt::registry& registry) const;
 
     void lookUp(const entt::registry& registry, entt::entity player);
     std::vector<entt::entity> itemsIn(const entt::registry& registry, entt::entity player, entt::entity container) const;
@@ -67,6 +69,7 @@ private:
     Window windows[2] = {{.offset = {-230, 4}}, {.offset = {4, 4}}};
     glm::ivec2 screen{0}, mouse{0}; // in UI pixels, like all positions here
 
+    bool mouseTaken = false;
     int moving = -1; // the window that is dragged by its title bar
     glm::ivec2 grabbed{0};
 

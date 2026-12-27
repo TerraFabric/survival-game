@@ -169,6 +169,15 @@ void wear(entt::registry& registry, entt::entity carrier, entt::entity item) {
     registry.get<Carrier>(carrier).containers.push_back(item);
 }
 
+std::string nameOf(const Item& item) {
+    return item.count == 1 ? item.type->name : std::format("{} x{}", item.type->name, item.count);
+}
+
+bool isInReach(const entt::registry& registry, entt::entity carrier, entt::entity thing) {
+    const float reach = 1.8f; // units
+    return glm::distance(registry.get<Transform>(carrier).position, registry.get<Transform>(thing).position) < reach;
+}
+
 void putOnGround(entt::registry& registry, entt::entity item, glm::vec3 position, float angle) {
     takeAway(registry, item);
     registry.emplace<Transform>(item, position, glm::vec3(0, angle, 0));

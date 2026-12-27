@@ -11,6 +11,8 @@ bool Hud::update(const Input& input) {
     return input.wasPressed(Key::MouseLeft) && button.has(mouse);
 }
 
+bool Hud::hasMouse() const { return button.has(mouse); }
+
 void Hud::render(Ui& ui, bool inventoryOpen, float burden) const {
     drawFrame(ui, button, inventoryOpen ? barColor : backColor);
     if (button.has(mouse)) ui.box(button.position, button.size, markColor);

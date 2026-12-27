@@ -3,6 +3,7 @@ add_executable(game
     src/main.cpp
     src/inventory/inventory_screen.cpp
     src/inventory/items.cpp
+    src/inventory/world_pointer.cpp
     src/player/camera.cpp
     src/player/movement.cpp
     src/player/vault.cpp

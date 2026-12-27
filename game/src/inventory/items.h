@@ -59,6 +59,8 @@ struct Carrier {
 
 // --- Questions
 
+std::string nameOf(const Item& item); // with the count
+bool isInReach(const entt::registry& registry, entt::entity carrier, entt::entity thing); // of the hands. It needs a Transform
 float weightOf(const entt::registry& registry, entt::entity item); // with everything inside
 float weightInside(const entt::registry& registry, entt::entity container);
 float carriedWeight(const entt::registry& registry, entt::entity carrier);

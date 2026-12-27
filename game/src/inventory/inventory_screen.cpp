@@ -4,8 +4,6 @@
 #include <engine/scene/components.h>
 #include <format>
 
-static const float reach = 1.8f; // units between the player and what counts as nearby
-
 // Sizes in UI pixels
 static const int listWidth = 206, columnWidth = 20;
 static const int titleHeight = 13, headHeight = 11, rowHeight = 12, visibleRows = 10, footHeight = 13;
@@ -55,10 +53,6 @@ bool InventoryScreen::isOver(Side side) const {
     return windows[side].open && whole(side).has(mouse);
 }
 
-bool InventoryScreen::hasMouse() const {
-    return isOver(Carried) || isOver(Nearby) || (menuItem != entt::null && menu().has(mouse));
-}
-
 int InventoryScreen::iconUnderMouse(Side side) const {
     if (!isOver(side)) return -1;
     for (int i = 0; i < int(windows[side].containers.size()); ++i)
@@ -81,15 +75,11 @@ entt::entity InventoryScreen::itemUnderMouse(const entt::registry& registry) con
 
 // --- Looking up what there is
 
-static bool isNear(const entt::registry& registry, entt::entity player, const Transform& transform) {
-    return glm::distance(transform.position, registry.get<Transform>(player).position) < reach;
-}
-
 std::vector<entt::entity> InventoryScreen::itemsIn(const entt::registry& registry, entt::entity player, entt::entity container) const {
     if (container != entt::null) return registry.get<Container>(container).items;
     std::vector<entt::entity> items; // on the ground
     for (auto [entity, transform, item] : registry.view<const Transform, const Item>().each())
-        if (isNear(registry, player, transform)) items.push_back(entity);
+        if (isInReach(registry, player, entity)) items.push_back(entity);
     return items;
 }
 
@@ -97,7 +87,7 @@ void InventoryScreen::lookUp(const entt::registry& registry, entt::entity player
     windows[Carried].containers = registry.get<Carrier>(player).containers;
     windows[Nearby].containers = {entt::null};
     for (auto [entity, transform, container] : registry.view<const Transform, const Container>().each())
-        if (isNear(registry, player, transform)) windows[Nearby].containers.push_back(entity);
+        if (isInReach(registry, player, entity)) windows[Nearby].containers.push_back(entity);
 
     for (Window& window : windows) {
         if (!contains(window.containers, window.selected)) { // the first time, or it is no longer here
@@ -142,10 +132,7 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
 // --- Doing things
 
 void InventoryScreen::act(entt::registry& registry, entt::entity player, const Option& option, entt::entity item, float mapSize) {
-    if (!option.room.problem.empty()) {
-        message = option.room.problem;
-        messageSeconds = 3;
-    }
+    if (!option.room.problem.empty()) say(option.room.problem);
     if (option.action == Option::Put) {
         putInside(registry, player, item, option.container);
     } else if (option.action == Option::Wear) {
@@ -211,16 +198,24 @@ void InventoryScreen::toggle() {
     for (Window& window : windows) window.open = open;
 }
 
+void InventoryScreen::show(const entt::registry& registry, entt::entity player, entt::entity container) {
+    if (!isOpen()) toggle();
+    windows[Nearby].open = true;
+    windows[Nearby].selected = container;
+    windows[Nearby].scroll = 0;
+    lookUp(registry, player); // the windows are drawn before the next update
+}
+
+void InventoryScreen::say(const std::string& text) {
+    message = text;
+    messageSeconds = 3;
+}
+
 void InventoryScreen::update(entt::registry& registry, entt::entity player, const Input& input, float mapSize, float seconds) {
     if (input.wasPressed(Key::Tab)) toggle();
     screen = Ui::size(input.windowSize());
     mouse = Ui::toUi(input.mouse(), input.windowSize());
     messageSeconds -= seconds;
-    if (!isOpen()) {
-        dragged = menuItem = entt::null;
-        moving = -1;
-        return;
-    }
 
     // Worked out again every frame, so nothing special has to happen after a resize.
     const glm::ivec2 top(screen.x / 2, 0);
@@ -231,12 +226,20 @@ void InventoryScreen::update(entt::registry& registry, entt::entity player, cons
         window.position = glm::max(glm::min(mouse - grabbed, screen - windowSize), glm::ivec2(0));
         window.offset = window.position - top;
     }
+    if (!isOpen()) {
+        mouseTaken = false;
+        dragged = menuItem = entt::null;
+        moving = -1;
+        return;
+    }
 
     lookUp(registry, player);
     makeOptions(registry, player);
     for (Side side : {Carried, Nearby})
         if (isOver(side)) windows[side].scroll -= input.wheel(); // lookUp() keeps it in range
 
+    // Before the click, because that can close what is under the mouse.
+    mouseTaken = isOver(Carried) || isOver(Nearby) || menuItem != entt::null || dragged != entt::null || moving >= 0;
     if (input.wasPressed(Key::MouseLeft)) click(registry, player, mapSize);
     if (input.wasPressed(Key::MouseRight) && dragged == entt::null) {
         menuItem = itemUnderMouse(registry);
@@ -314,9 +317,12 @@ void InventoryScreen::drawWindow(Ui& ui, const entt::registry& registry, entt::e
         const Item& item = registry.get<Item>(entity);
         bool faded = entity == dragged && dragMoved;
         bool marked = entity == menuItem || (menuItem == entt::null && dragged == entt::null && isOver(side) && place.has(mouse));
-        if (marked) ui.box(place.position + glm::ivec2(1, 0), place.size - glm::ivec2(2, 0), markColor);
+        if (marked) {
+            ui.box(place.position + glm::ivec2(1, 0), place.size - glm::ivec2(2, 0), markColor);
+            ui.box(place.position + glm::ivec2(1, 0), {2, rowHeight}, yellow);
+        }
         drawIcon(ui, item.type->icon, place.position + glm::ivec2(4, 1), faded ? 0.4f : 1.0f);
-        ui.text(place.position + glm::ivec2(nameX, 3), item.type->name, faded ? dim : bright);
+        ui.text(place.position + glm::ivec2(nameX, 3), item.type->name, faded ? dim : marked ? yellow : bright);
         if (item.count > 1) drawTextRight(ui, place.position + glm::ivec2(countEnd, 3), std::format("x{}", item.count), dim);
         ui.text(place.position + glm::ivec2(categoryX, 3), item.type->category, dim);
         drawTextRight(ui, place.position + glm::ivec2(weightEnd, 3), std::format("{:.1f}", weightOf(registry, entity)), dim);
@@ -348,7 +354,6 @@ void InventoryScreen::drawWindow(Ui& ui, const entt::registry& registry, entt::e
 }
 
 void InventoryScreen::render(Ui& ui, const entt::registry& registry, entt::entity player) const {
-    if (!isOpen()) return;
     for (Side side : {Carried, Nearby})
         if (windows[side].open) drawWindow(ui, registry, player, side);
 

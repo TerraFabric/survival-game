@@ -42,6 +42,9 @@ public:
     void drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles,
                       bool silhouette = false);
 
+    // A bright line around a shape, also where something is in front of it. Strength 1 is the brightest.
+    void drawOutline(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, float strength);
+
     // An upright image, standing with the middle of its bottom edge at position.
     void drawSprite(const Texture& texture, glm::vec3 position);
 
@@ -61,6 +64,11 @@ private:
         bool edgeLines;
         bool castsShadow;
         bool hidesCharacters;
+    };
+
+    struct Outline {
+        Shape shape;
+        float strength;
     };
 
     struct AnimatedShape {
@@ -87,6 +95,7 @@ private:
     void drawAnimatedShapes(const Shader& shader, bool onlySilhouettes);
     void drawSilhouettes();
     void drawQuads();
+    void drawOutlines();
     void resizePicture(glm::ivec2 size);
 
     Camera camera;
@@ -95,6 +104,7 @@ private:
     Fog fog;
     Wind wind;
     std::vector<Shape> shapes;
+    std::vector<Outline> outlines;
     std::vector<AnimatedShape> animatedShapes;
     std::vector<QuadGroup> quadGroups;
 
@@ -103,6 +113,7 @@ private:
     std::unique_ptr<Shader> skinnedShadowShader; // the same two, for shapes with a skeleton
     std::unique_ptr<Shader> skinnedShader;
     std::unique_ptr<Shader> silhouetteShader;
+    std::unique_ptr<Shader> markShader; // shapes that get an outline
     std::unique_ptr<Shader> quadShader; // sprites and ground
     std::unique_ptr<Shader> finishShader; // edge lines and fog
     std::unique_ptr<Shader> enlargeShader; // from the small picture to the window
@@ -113,6 +124,8 @@ private:
     unsigned int normals = 0; // which way each pixel's surface faces
     unsigned int depth = 0;   // how far away each pixel is
     unsigned int framebuffer = 0;
+    unsigned int marks = 0;   // which pixels get an outline around them
+    unsigned int marksFramebuffer = 0;
     unsigned int finished = 0;
     unsigned int finishedFramebuffer = 0;
 

@@ -5,6 +5,12 @@ Mesh::Mesh(const std::vector<Vertex>& vertices) : vertexCount(int(vertices.size(
     glCreateBuffers(1, &buffer);
     glNamedBufferStorage(buffer, vertices.size() * sizeof(Vertex), vertices.data(), 0);
 
+    if (!vertices.empty()) low = high = vertices[0].position;
+    for (const Vertex& vertex : vertices) {
+        low = glm::min(low, vertex.position);
+        high = glm::max(high, vertex.position);
+    }
+
     // How many floats each part of a Vertex has. They sit one after another in memory.
     const GLint sizes[] = {3, 3, 3, 1, 2}; // position, normal, color, sway, windPoint
     GLuint offset = 0;

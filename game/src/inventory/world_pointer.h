@@ -1,0 +1,21 @@
+#pragma once
+#include <entt/entt.hpp>
+#include <glm/glm.hpp>
+
+class Input;
+class InventoryScreen;
+class Renderer;
+
+// The mouse in the world: outlines the item or container under it, and opens it with a left click.
+class WorldPointer {
+public:
+    // With overUi, the mouse belongs to the interface, and the world doesn't react.
+    void update(entt::registry& registry, entt::entity player, const Input& input, InventoryScreen& inventory, bool overUi);
+    void render(Renderer& renderer, const entt::registry& registry) const;
+
+private:
+    entt::entity pointed = entt::null;
+    bool inReach = false;
+    bool showName = false;
+    glm::ivec2 screen{0}, mouse{0}; // in UI pixels
+};

@@ -3,6 +3,7 @@
 #include "world/grass.h"
 #include "inventory/inventory_screen.h"
 #include "inventory/items.h"
+#include "inventory/world_pointer.h"
 #include "world/props.h"
 #include <engine/animation/animated_model.h>
 #include <engine/renderer/mesh.h>
@@ -30,6 +31,7 @@ private:
 
     Hud hud;
     InventoryScreen inventory;
+    WorldPointer pointer;
     ItemTypes itemTypes;
     AnimatedModel matt{ASSETS "matt/matt.glb", 1.3f}; // about 30 pixels tall
     Mesh windmill{makeWindmill()};

@@ -9,6 +9,7 @@ class Ui;
 class Hud {
 public:
     bool update(const Input& input); // was the inventory button clicked?
+    bool hasMouse() const;
     void render(Ui& ui, bool inventoryOpen, float burden) const;
 
 private:

@@ -24,6 +24,7 @@ public:
 
     unsigned int vertexArray = 0; // tells OpenGL how to read the buffer
     int vertexCount = 0;
+    glm::vec3 low{0}, high{0}; // the box around it: its smallest and its largest corner
 
 private:
     unsigned int buffer = 0;

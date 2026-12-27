@@ -136,6 +136,7 @@ void WorldScene::update(const Input& input, float seconds) {
     if (hud.update(input)) inventory.toggle();
     inventory.update(registry, player, input, mapSize, seconds); // after moving, to know what is close
     zoomCamera(registry, inventory.hasMouse() ? 0 : input.wheel(), seconds); // over a list, the wheel scrolls it
+    pointer.update(registry, player, input, inventory, inventory.hasMouse() || hud.hasMouse()); // after the camera has moved
     animate(registry, seconds);
     spin(registry, seconds);
     blowWind(registry, seconds);
@@ -145,6 +146,7 @@ void WorldScene::render(Renderer& renderer) {
     Scene::render(renderer); // the camera, the sun and the entities
     renderer.drawGround(ground, mapSize, mapSize);
     hud.render(renderer.ui, inventory.isOpen(), burden(registry, player));
+    pointer.render(renderer, registry);
     inventory.render(renderer.ui, registry, player);
 }
 

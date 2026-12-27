@@ -3,6 +3,7 @@
 layout(binding = 0) uniform sampler2D picture;
 layout(binding = 1) uniform sampler2D normals; // alpha is 1 on models with edge lines, 0 on everything else
 layout(binding = 2) uniform sampler2D depth;
+layout(binding = 3) uniform sampler2D marks; // above 0 on what gets a bright outline
 uniform vec3 fogColor;
 uniform float targetDepth; // of what the camera follows, the fog is measured from there
 uniform float fogStart;
@@ -14,6 +15,7 @@ const float cameraRange = 100.0; // the far distance in camera.cpp, to turn dept
 const float jump = 0.25;         // units between two pixels that count as a gap, not a slope
 const float dark = 0.45;
 const float bright = 1.35;
+const vec3 highlight = vec3(1.0, 0.86, 0.45); // the bright outline
 
 void main() {
     ivec2 here = ivec2(gl_FragCoord.xy);
@@ -22,11 +24,13 @@ void main() {
     float myDistance = texelFetch(depth, here, 0).r * cameraRange;
 
     bool outline = false, ridge = false;
+    float nextToMark = 0.0;
     const ivec2 sides[] = ivec2[](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1));
     for (int i = 0; i < 4; ++i) {
         ivec2 there = clamp(here + sides[i], ivec2(0), last);
         vec4 otherNormal = texelFetch(normals, there, 0) * 2.0 - 1.0;
         float otherDistance = texelFetch(depth, there, 0).r * cameraRange;
+        nextToMark = max(nextToMark, texelFetch(marks, there, 0).r);
 
         // A neighbor with edge lines is well in front of us: we are just outside its outline.
         if (otherNormal.a > 0.0 && myDistance - otherDistance > jump) outline = true;
@@ -46,4 +50,7 @@ void main() {
     // Fog comes after the lines, so they fade too. 0 at its start, 1 at its end.
     float fog = clamp((myDistance - targetDepth * cameraRange - fogStart) / (fogEnd - fogStart), 0.0, 1.0);
     color.rgb = mix(color.rgb, fogColor, fog * fogStrength);
+
+    // Just outside of something marked. After the fog, so it is always clear.
+    if (texelFetch(marks, here, 0).r == 0.0) color.rgb = mix(color.rgb, highlight, nextToMark);
 }

@@ -22,13 +22,15 @@ Renderer::Renderer()
       skinnedShadowShader(std::make_unique<Shader>(SHADERS "skinned.vert", SHADERS "shadow.frag")),
       skinnedShader(std::make_unique<Shader>(SHADERS "skinned.vert", SHADERS "mesh.frag")),
       silhouetteShader(std::make_unique<Shader>(SHADERS "skinned.vert", SHADERS "silhouette.frag")),
+      markShader(std::make_unique<Shader>(SHADERS "mesh.vert", SHADERS "mark.frag")),
       quadShader(std::make_unique<Shader>(SHADERS "quad.vert", SHADERS "quad.frag")),
       finishShader(std::make_unique<Shader>(SHADERS "finish.vert", SHADERS "finish.frag")),
       enlargeShader(std::make_unique<Shader>(SHADERS "finish.vert", SHADERS "enlarge.frag")) {
     fog.strength = 0;
     wind.strength = 0;
-    // present() makes the textures for these two, because it knows the size.
+    // present() makes the textures for these, because it knows the size.
     glCreateFramebuffers(1, &framebuffer);
+    glCreateFramebuffers(1, &marksFramebuffer);
     glCreateFramebuffers(1, &finishedFramebuffer);
     const GLenum outputs[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
     glNamedFramebufferDrawBuffers(framebuffer, 2, outputs);
@@ -57,6 +59,8 @@ Renderer::~Renderer() {
     glDeleteTextures(1, &picture);
     glDeleteTextures(1, &normals);
     glDeleteTextures(1, &depth);
+    glDeleteFramebuffers(1, &marksFramebuffer);
+    glDeleteTextures(1, &marks);
     glDeleteFramebuffers(1, &finishedFramebuffer);
     glDeleteTextures(1, &finished);
     glDeleteFramebuffers(1, &shadowFramebuffer);
@@ -70,12 +74,13 @@ Renderer::~Renderer() {
 void Renderer::resizePicture(glm::ivec2 size) {
     if (size == pictureSize) return;
     pictureSize = size;
-    for (unsigned int* texture : {&picture, &normals, &depth, &finished})
+    for (unsigned int* texture : {&picture, &normals, &depth, &marks, &finished})
         glDeleteTextures(1, texture);
 
     picture = makeTarget(GL_RGBA8, size);
     normals = makeTarget(GL_RGBA8, size);
     depth = makeTarget(GL_DEPTH24_STENCIL8, size); // the stencil is a small number for each pixel, see drawSilhouettes
+    marks = makeTarget(GL_R8, size); // one number for each pixel is enough
     finished = makeTarget(GL_RGBA8, size);
     glTextureParameteri(finished, GL_TEXTURE_MIN_FILTER, GL_LINEAR); // blends between pixels, see enlarge.frag
     glTextureParameteri(finished, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -84,6 +89,7 @@ void Renderer::resizePicture(glm::ivec2 size) {
     glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT0, picture, 0);
     glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT1, normals, 0);
     glNamedFramebufferTexture(framebuffer, GL_DEPTH_STENCIL_ATTACHMENT, depth, 0);
+    glNamedFramebufferTexture(marksFramebuffer, GL_COLOR_ATTACHMENT0, marks, 0);
     glNamedFramebufferTexture(finishedFramebuffer, GL_COLOR_ATTACHMENT0, finished, 0);
 }
 
@@ -114,6 +120,10 @@ void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, 
 void Renderer::drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles,
                             bool silhouette) {
     animatedShapes.push_back({model.vertexArray, model.vertexCount, placeInWorld(camera, position, angles), matrices, silhouette});
+}
+
+void Renderer::drawOutline(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, float strength) {
+    outlines.push_back({{mesh.vertexArray, mesh.vertexCount, placeInWorld(camera, position, angles), false, false, false}, strength});
 }
 
 void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
@@ -164,10 +174,7 @@ static glm::mat4 sunMatrix(const Sun& sun, glm::vec3 target, float area) {
 }
 
 void Renderer::present(int windowWidth, int windowHeight) {
-    // How many pixels of the window one pixel of the picture covers. A whole number when the zoom rests,
-    // so every pixel is a square of the same size, and something in between while it moves.
-    int fit = std::max(1, std::min(windowWidth / width, windowHeight / height));
-    float scale = std::max(float(camera.smallestScale({windowWidth, windowHeight})), fit + camera.zoom);
+    float scale = camera.scale({windowWidth, windowHeight}); // window pixels for each pixel of the picture
 
     // Enough pixels to fill the window at the whole number below, so the textures stay the same
     // on the way from one step to the next. Rounded up to an even number, or the middle of the picture
@@ -184,7 +191,7 @@ void Renderer::present(int windowWidth, int windowHeight) {
     float wider = std::max({1.0f, float(pictureSize.x) / width, float(pictureSize.y) / height});
     glm::mat4 fromSun = sunMatrix(sun, middle, shadowArea * wider);
 
-    for (const Shader* shader : {shadowShader.get(), meshShader.get()}) { // both, so the shadows sway too
+    for (const Shader* shader : {shadowShader.get(), meshShader.get(), markShader.get()}) { // all, so shadows and outlines sway too
         shader->set("windStrength", wind.strength);
         shader->set("windTime", wind.time);
         shader->set("pixel", 1 / camera.pixelsPerUnit);
@@ -227,13 +234,16 @@ void Renderer::present(int windowWidth, int windowHeight) {
     animatedShapes.clear();
     quadGroups.clear();
 
-    glDisable(GL_DEPTH_TEST); // the last two steps cover everything, so nothing is in front
+    glDisable(GL_DEPTH_TEST); // from here on, nothing is in front of something else
+    markShader->set("camera", toScreen);
+    drawOutlines();
 
-    // 3. Add the edge lines and the fog, going over every pixel once.
+    // 3. Add the edge lines, the fog and the outlines, going over every pixel once.
     glBindFramebuffer(GL_FRAMEBUFFER, finishedFramebuffer);
     glBindTextureUnit(0, picture);
     glBindTextureUnit(1, normals);
     glBindTextureUnit(2, depth);
+    glBindTextureUnit(3, marks);
     finishShader->set("fogColor", fog.color);
     finishShader->set("targetDepth", (toScreen * glm::vec4(target, 1)).z * 0.5f + 0.5f); // -1 to 1 becomes 0 to 1
     finishShader->set("fogStart", fog.start);
@@ -284,6 +294,18 @@ void Renderer::drawSilhouettes() {
     glColorMaski(1, true, true, true, true);
     glDepthMask(true);
     glDepthFunc(GL_LESS);
+}
+
+// Only marks where the shapes are. finish.frag makes the line, from the pixels next to a marked one.
+void Renderer::drawOutlines() {
+    glBindFramebuffer(GL_FRAMEBUFFER, marksFramebuffer);
+    const float none[] = {0, 0, 0, 0};
+    glClearNamedFramebufferfv(marksFramebuffer, GL_COLOR, 0, none);
+    for (const Outline& outline : outlines) {
+        markShader->set("strength", outline.strength);
+        drawShape(*markShader, outline.shape);
+    }
+    outlines.clear();
 }
 
 void Renderer::drawAnimatedShapes(const Shader& shader, bool onlySilhouettes) {
