@@ -5,18 +5,7 @@
     "weight": 14,
     "size": "bulky",
     "inHands": 1,
-    "icon": [
-      "..........",
-      "..........",
-      ".bbbbbbb..",
-      "bbBbbbbww.",
-      "bbbbBbwWWw",
-      "bBbbbbwWww",
-      "bbbbbBwWWw",
-      "BBbBBBBww.",
-      "..........",
-      ".........."
-    ],
+    "sprite": "item_log",
     "shape": [
       { "at": [0, 0.15, 0], "size": [1.5, 0.3, 0.2], "color": [0.42, 0.3, 0.22] },
       { "at": [0, 0.15, 0], "size": [1.5, 0.2, 0.3], "color": [0.42, 0.3, 0.22] },
@@ -29,18 +18,7 @@
     "weight": 3,
     "size": "bulky",
     "inHands": 4,
-    "icon": [
-      "..........",
-      ".......www",
-      ".....wwwwW",
-      "...wwwWwW.",
-      ".wwwwwwW..",
-      "wwWwwWW...",
-      "wwwwW.....",
-      "WwWW......",
-      ".W........",
-      ".........."
-    ],
+    "sprite": "item_plank",
     "shape": [
       { "at": [0, 0.05, 0], "size": [1.5, 0.1, 0.25], "color": [0.72, 0.55, 0.36] }
     ]
@@ -50,18 +28,7 @@
     "category": "Material",
     "weight": 0.01,
     "size": "small",
-    "icon": [
-      "..........",
-      ".ggg......",
-      "..G...ggg.",
-      "..G....G..",
-      "..G.gggG..",
-      "..G..G.G..",
-      "..G..G.G..",
-      ".....G.G..",
-      ".....G....",
-      ".........."
-    ],
+    "sprite": "item_nails",
     "shape": [
       { "at": [0, 0.08, 0], "size": [0.25, 0.16, 0.2], "color": [0.55, 0.58, 0.64] }
     ]
@@ -72,18 +39,7 @@
     "weight": 0.4,
     "size": "medium",
     "eat": { "seconds": 4, "lowers": { "hunger": 40, "sadness": 5 } },
-    "icon": [
-      "..........",
-      "..gggggg..",
-      ".gGGGGGGg.",
-      ".rgggggGR.",
-      ".rrrrrrRR.",
-      ".rccccrRR.",
-      ".rccccrRR.",
-      ".rrrrrrRR.",
-      ".gGGGGGGG.",
-      "..GGGGGG.."
-    ],
+    "sprite": "item_food",
     "shape": [
       { "at": [0, 0.12, 0], "size": [0.2, 0.24, 0.2], "color": [0.75, 0.3, 0.24] },
       { "at": [0, 0.25, 0], "size": [0.2, 0.03, 0.2], "color": [0.75, 0.76, 0.78] }
@@ -96,18 +52,7 @@
     "size": "medium",
     "grip": -0.12,
     "uses": ["hammering"],
-    "icon": [
-      "..........",
-      "..GgggG...",
-      ".gggggggG.",
-      ".Gg.wW..G.",
-      "....wW....",
-      "....wW....",
-      "....wW....",
-      "....wW....",
-      "....wW....",
-      "....WW...."
-    ],
+    "sprite": "item_hammer",
     "shape": [
       { "at": [0, 0.05, 0], "size": [0.5, 0.08, 0.08], "color": [0.6, 0.42, 0.26] },
       { "at": [0.25, 0.07, 0], "size": [0.12, 0.14, 0.32], "color": [0.5, 0.52, 0.56] }
@@ -120,18 +65,7 @@
     "size": "large",
     "grip": -0.25,
     "uses": ["cutting wood"],
-    "icon": [
-      "....gg....",
-      "..ggggw...",
-      ".gggggwW..",
-      ".ggGGgwW..",
-      ".gG..GwW..",
-      "......wW..",
-      "......wW..",
-      "......wW..",
-      "......wW..",
-      "......WW.."
-    ],
+    "sprite": "item_axe",
     "shape": [
       { "at": [0, 0.05, 0], "size": [0.95, 0.08, 0.08], "color": [0.6, 0.42, 0.26] },
       { "at": [0.42, 0.06, 0.12], "size": [0.2, 0.08, 0.34], "color": [0.58, 0.6, 0.64] }
@@ -144,18 +78,7 @@
     "size": "medium",
     "wear": "legs",
     "holds": { "weight": 1, "largest": "small" },
-    "icon": [
-      "..jjjjjj..",
-      "..JjjjjJ..",
-      "..jjjjjj..",
-      "..jjJJjj..",
-      "..jjJ.jj..",
-      "..jj..jj..",
-      "..jj..jj..",
-      "..jj..jj..",
-      "..jJ..Jj..",
-      "..JJ..JJ.."
-    ],
+    "sprite": "item_jeans",
     "shape": [
       { "at": [0, 0.06, 0], "size": [0.45, 0.12, 0.35], "color": [0.25, 0.35, 0.55] }
     ]
@@ -167,18 +90,7 @@
     "size": "medium",
     "wear": "torso",
     "holds": { "weight": 0.3, "largest": "small" },
-    "icon": [
-      "..........",
-      ".jj.cc.jj.",
-      "jjjJccJjjj",
-      "jjjjccjjjj",
-      "jj.jccj.jj",
-      "JJ.jccj.JJ",
-      "...jccj...",
-      "...jccj...",
-      "...JJJJ...",
-      ".........."
-    ],
+    "sprite": "item_shirt",
     "shape": [
       { "at": [0, 0.08, 0], "size": [0.4, 0.16, 0.32], "color": [0.22, 0.38, 0.56] }
     ]
@@ -190,18 +102,7 @@
     "size": "medium",
     "wear": "torso",
     "holds": { "weight": 2, "largest": "small" },
-    "icon": [
-      "...RRRR...",
-      ".rrRrrRrr.",
-      "rrrrccrrrr",
-      "rrrrccrrrr",
-      "rr.rccr.rr",
-      "rr.rccr.rr",
-      "rr.rccr.rr",
-      "RR.RccR.RR",
-      "...rccr...",
-      "...RRRR..."
-    ],
+    "sprite": "item_jacket",
     "shape": [
       { "at": [0, 0.08, 0], "size": [0.4, 0.16, 0.32], "color": [0.62, 0.23, 0.18] }
     ]
@@ -213,18 +114,7 @@
     "size": "medium",
     "wear": "legs",
     "holds": { "weight": 2.5, "largest": "small" },
-    "icon": [
-      "..oooooo..",
-      "..OooooO..",
-      "..oooooo..",
-      "..ooOOoo..",
-      "..ooO.oo..",
-      ".OOo..oOO.",
-      ".OOo..oOO.",
-      "..oo..oo..",
-      "..oO..Oo..",
-      "..OO..OO.."
-    ],
+    "sprite": "item_cargo_trousers",
     "shape": [
       { "at": [0, 0.06, 0], "size": [0.42, 0.12, 0.3], "color": [0.55, 0.48, 0.34] }
     ]
@@ -235,18 +125,7 @@
     "weight": 1.4,
     "size": "medium",
     "wear": "feet",
-    "icon": [
-      "..........",
-      "..........",
-      ".bbb.bbb..",
-      ".bbb.bbb..",
-      ".bBb.bBb..",
-      ".bbb.bbb..",
-      ".bbbbbbbb.",
-      ".bbbbbbbbb",
-      ".kkkkkkkkk",
-      ".........."
-    ],
+    "sprite": "item_boots",
     "shape": [
       { "at": [0, 0.125, 0], "size": [0.34, 0.25, 0.3], "color": [0.42, 0.26, 0.17] }
     ]
@@ -257,18 +136,7 @@
     "weight": 0.1,
     "size": "small",
     "wear": "head",
-    "icon": [
-      "..........",
-      "..........",
-      "...rrrr...",
-      "..rrrrrr..",
-      ".rrrrrrrr.",
-      ".rrrrrrrr.",
-      ".RRRRRRRRR",
-      "......RRRR",
-      "..........",
-      ".........."
-    ],
+    "sprite": "item_cap",
     "shape": [
       { "at": [0, 0.065, 0], "size": [0.23, 0.13, 0.35], "color": [0.8, 0.44, 0.18] }
     ]
@@ -280,18 +148,7 @@
     "size": "large",
     "wear": "back",
     "holds": { "weight": 12, "largest": "medium" },
-    "icon": [
-      "....OO....",
-      "..OooooO..",
-      ".OooooooO.",
-      ".OooooooO.",
-      ".OOOOOOOO.",
-      ".OooggooO.",
-      "OOoooooOOO",
-      "OOoOOOoOOO",
-      ".OooooooO.",
-      "..OOOOOO.."
-    ],
+    "sprite": "item_backpack",
     "shape": [
       { "at": [0, 0.3, 0], "size": [0.45, 0.6, 0.28], "color": [0.36, 0.42, 0.28] },
       { "at": [0, 0.2, 0.17], "size": [0.32, 0.26, 0.1], "color": [0.3, 0.35, 0.24] }
@@ -302,18 +159,7 @@
     "category": "Material",
     "weight": 0.15,
     "size": "small",
-    "icon": [
-      "..........",
-      "..cccc....",
-      ".ccccccc..",
-      ".cccgcccc.",
-      "..cccccccg",
-      ".ccgccccc.",
-      ".cccccgcc.",
-      "..ccccccg.",
-      "....ccc...",
-      ".........."
-    ],
+    "sprite": "item_rag",
     "shape": [
       { "at": [0, 0.02, 0], "size": [0.34, 0.04, 0.26], "color": [0.8, 0.77, 0.7] },
       { "at": [0.06, 0.05, 0.03], "size": [0.18, 0.03, 0.16], "color": [0.72, 0.69, 0.62] }
@@ -325,18 +171,7 @@
     "weight": 1.4,
     "size": "large",
     "grip": -0.33,
-    "icon": [
-      ".......g..",
-      "......wwg.",
-      ".....gwWw.",
-      "....wwWwg.",
-      "....gwWw..",
-      "...wwWg...",
-      "..wWW.....",
-      ".wW.......",
-      "wW........",
-      ".........."
-    ],
+    "sprite": "item_nailed_club",
     "shape": [
       { "at": [0, 0.05, 0], "size": [0.85, 0.08, 0.09], "color": [0.66, 0.48, 0.31] },
       { "at": [0.28, 0.06, 0], "size": [0.3, 0.12, 0.13], "color": [0.6, 0.44, 0.28] },
@@ -349,18 +184,7 @@
     "category": "Material",
     "weight": 0.5,
     "size": "medium",
-    "icon": [
-      "..........",
-      "...gg.....",
-      "..gGGg.gg.",
-      ".gGg.GgGg.",
-      ".gg.gGGg..",
-      "..ggGg.gg.",
-      ".GgGgggGg.",
-      ".gGg.GGgG.",
-      "..GG..GG..",
-      ".........."
-    ],
+    "sprite": "item_scrap_metal",
     "shape": [
       { "at": [-0.08, 0.05, 0], "size": [0.3, 0.06, 0.22], "color": [0.5, 0.48, 0.47] },
       { "at": [0.1, 0.09, 0.06], "size": [0.2, 0.08, 0.26], "color": [0.58, 0.44, 0.36] },
@@ -372,18 +196,7 @@
     "category": "Material",
     "weight": 1.5,
     "size": "medium",
-    "icon": [
-      "..........",
-      "..........",
-      "...ggggggg",
-      "..ggcggggG",
-      ".ggcggggGG",
-      "ggggggggG.",
-      "GGGGGGGG..",
-      "..........",
-      "..........",
-      ".........."
-    ],
+    "sprite": "item_metal_plate",
     "shape": [
       { "at": [0, 0.03, 0], "size": [0.5, 0.05, 0.36], "color": [0.62, 0.64, 0.69] }
     ]
@@ -393,18 +206,7 @@
     "category": "Material",
     "weight": 1.2,
     "size": "medium",
-    "icon": [
-      "..........",
-      ".gg.......",
-      ".gggg..gg.",
-      ".gggggggG.",
-      ".cggGGggG.",
-      ".cgggGGGG.",
-      ".gggG..GG.",
-      ".ggG......",
-      ".GG.......",
-      ".........."
-    ],
+    "sprite": "item_axe_head",
     "shape": [
       { "at": [0, 0.05, 0], "size": [0.2, 0.08, 0.34], "color": [0.58, 0.6, 0.64] },
       { "at": [0, 0.05, -0.14], "size": [0.12, 0.1, 0.12], "color": [0.46, 0.48, 0.53] }
@@ -416,18 +218,7 @@
     "weight": 0.2,
     "size": "small",
     "teaches": ["workbench", "crate", "axe"],
-    "icon": [
-      "..........",
-      ".eeeeeee..",
-      ".ecccccec.",
-      ".eeeeeeec.",
-      ".eEEEEEec.",
-      ".eEcccEec.",
-      ".eEEEEEec.",
-      ".eeeeeeec.",
-      "..ccccccc.",
-      ".........."
-    ],
+    "sprite": "item_wood_magazine",
     "shape": [
       { "at": [0, 0.02, 0], "size": [0.34, 0.04, 0.46], "color": [0.88, 0.86, 0.80] },
       { "at": [0, 0.045, 0], "size": [0.36, 0.01, 0.48], "color": [0.45, 0.62, 0.30] },
@@ -440,18 +231,7 @@
     "weight": 0.2,
     "size": "small",
     "teaches": ["metal_plate", "furnace"],
-    "icon": [
-      "..........",
-      ".rrrrrrr..",
-      ".rcccccrc.",
-      ".rrrrrrrc.",
-      ".rRRRRRrc.",
-      ".rRcccRrc.",
-      ".rRRRRRrc.",
-      ".rrrrrrrc.",
-      "..ccccccc.",
-      ".........."
-    ],
+    "sprite": "item_metal_magazine",
     "shape": [
       { "at": [0, 0.02, 0], "size": [0.34, 0.04, 0.46], "color": [0.88, 0.86, 0.80] },
       { "at": [0, 0.045, 0], "size": [0.36, 0.01, 0.48], "color": [0.78, 0.30, 0.24] },
@@ -464,18 +244,7 @@
     "weight": 0.2,
     "size": "small",
     "teaches": ["nails", "axe_head", "anvil"],
-    "icon": [
-      "..........",
-      ".jjjjjjj..",
-      ".jcccccjc.",
-      ".jjjjjjjc.",
-      ".jJJJJJjc.",
-      ".jJcccJjc.",
-      ".jJJJJJjc.",
-      ".jjjjjjjc.",
-      "..ccccccc.",
-      ".........."
-    ],
+    "sprite": "item_smith_magazine",
     "shape": [
       { "at": [0, 0.02, 0], "size": [0.34, 0.04, 0.46], "color": [0.88, 0.86, 0.80] },
       { "at": [0, 0.045, 0], "size": [0.36, 0.01, 0.48], "color": [0.34, 0.47, 0.70] },
@@ -488,18 +257,7 @@
     "weight": 0.6,
     "size": "small",
     "drink": { "seconds": 3, "lowers": { "thirst": 50 }, "leaves": "empty_bottle" },
-    "icon": [
-      "....rr....",
-      "....rr....",
-      "....cc....",
-      "...jccj...",
-      "..jcjjjj..",
-      "..jcjjjJ..",
-      "..jjjjjJ..",
-      "..jcjjjJ..",
-      "..jjjjjJ..",
-      "...JJJJ..."
-    ],
+    "sprite": "item_water_bottle",
     "shape": [
       { "at": [0, 0.12, 0], "size": [0.12, 0.24, 0.12], "color": [0.40, 0.58, 0.78] },
       { "at": [0, 0.27, 0], "size": [0.06, 0.06, 0.06], "color": [0.78, 0.30, 0.24] }
@@ -510,18 +268,7 @@
     "category": "Food",
     "weight": 0.1,
     "size": "small",
-    "icon": [
-      "....rr....",
-      "....rr....",
-      "....gg....",
-      "...g..g...",
-      "..gc...g..",
-      "..gc...G..",
-      "..g....G..",
-      "..gc...G..",
-      "..g....G..",
-      "...GGGG..."
-    ],
+    "sprite": "item_empty_bottle",
     "shape": [
       { "at": [0, 0.12, 0], "size": [0.12, 0.24, 0.12], "color": [0.78, 0.84, 0.86] },
       { "at": [0, 0.27, 0], "size": [0.06, 0.06, 0.06], "color": [0.78, 0.30, 0.24] }
@@ -533,18 +280,7 @@
     "weight": 0.1,
     "size": "small",
     "eat": { "seconds": 2, "lowers": { "hunger": 10, "sadness": 30, "thirst": -5 } },
-    "icon": [
-      "..........",
-      "..........",
-      ".BBBBrrrr.",
-      ".BbBbrrrr.",
-      ".BBBBrccr.",
-      ".BbBbrccr.",
-      ".BBBBrrrr.",
-      ".BbBbRRRR.",
-      "..........",
-      ".........."
-    ],
+    "sprite": "item_chocolate",
     "shape": [
       { "at": [-0.05, 0.02, 0], "size": [0.12, 0.04, 0.12], "color": [0.32, 0.20, 0.14] },
       { "at": [0.05, 0.025, 0], "size": [0.12, 0.05, 0.13], "color": [0.78, 0.30, 0.24] }

@@ -6,7 +6,8 @@ One object for each entry, and its name is the id: small letters and `_`. The ga
 of a mistake. A name that it doesn't know is also a mistake. Every player in a network game needs the same files.
 
 **items.json**
-- Needed: `name`, `category`, `weight` (kg), `size` (`small`, `medium`, `large`, `bulky`), `icon` (10 rows of 10 letters, colors in `client/ui/icons.cpp`), `shape`.
+- Needed: `name`, `category`, `weight` (kg), `size` (`small`, `medium`, `large`, `bulky`), `sprite`, `shape`.
+- `sprite`: its 16 x 16 picture in the interface, by the name in `assets/ui/notebook.json`, such as `item_axe`. Until there is one, a question mark shows.
 - `inHands`: for bulky ones, how many fill both hands. `seconds`: to take it, or else it depends on the size.
 - `uses`: what it can do as a tool, such as `"cutting wood"`. Recipes, buildings and trees ask for these words, and not for an item.
 - `teaches`: ids of recipes and buildings that you learn by reading it.
@@ -22,6 +23,7 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - Buildings also have `materials`, `shape`, and maybe `collider` (width and depth), `vaultable`, `holds` and `station`.
 
 **needs.json**: hunger, thirst and sadness. Each goes from 0 (fine) to 100.
+- `sprite`: the 24 x 24 picture of its sign on the screen, also from `notebook.json`.
 - `perMinute`: how fast it grows by itself. Below 0, it gets better by itself.
 - `levels`: from the mildest to the worst. `from` is where it starts. `walking`, `carrying` and `working` are the part that is left, so 0.8 is a fifth less.
   `adds` is what it adds to other needs per minute.
@@ -53,7 +55,7 @@ Commit both.
 ## Interface art: `assets/ui`
 
 `notebook.png` has all pictures and handwriting, and `notebook.json` says where each one is. See `assets/ui/README.md`.
-An item can have a 16 x 16 picture there, called `item_` and its id. Without one, the game draws the letters of its `icon`.
+The `sprite` of an item is the name of a 16 x 16 picture there.
 The two files were made outside this repo, so there is no script here to make them again.
 
 ## Other files

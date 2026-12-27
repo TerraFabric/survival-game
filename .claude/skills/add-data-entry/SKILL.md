@@ -15,7 +15,8 @@ Read `context/data-and-assets.md` first: it lists every field. Then copy the ent
 3. If it is a tool, use a word in `uses` that already exists, if it fits. Search the data files for `"tools"`.
 4. Give it a model with the same id, see the skill `make-blender-model`. Until then the game draws the boxes of `shape`.
    Something to wear needs two: lying on the ground, and on the body in `person.py`.
-5. Start the game. It checks all files, and says what is wrong and where.
+5. For an item, `sprite` names its picture in `assets/ui/notebook.json`. Without one there, a question mark shows, so tell the person that it still has to be painted.
+6. Start the game. It checks all files, and says what is wrong and where.
 
 If the entry needs something that no entry can do yet, such as a lamp that gives light, that part is code: a new field that is read in
 `game/src/shared`, and a rule that asks for it. Don't check for the id of the entry in the code.

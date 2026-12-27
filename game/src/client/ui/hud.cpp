@@ -58,8 +58,8 @@ void Hud::render(Ui& ui, const bool (&isOpen)[buttonCount], float burden, const 
         if (level < 0) continue;
         const Rect place = sign(signs++);
         drawSign(ui, place);
-        drawLetters(ui, type.icon, place.position + glm::ivec2(7, 6), 2);
-        for (int mark = 0; mark <= level; ++mark) ui.box(place.position + glm::ivec2(5 + mark * 6, 29), {4, 3}, redInk); // more of them is worse
+        drawSprite(ui, type.sprite, place.position + 5);
+        for (int mark = 0; mark <= level; ++mark) ui.box(place.position + glm::ivec2(5 + mark * 6, 30), {4, 3}, redInk); // more of them is worse
         if (place.has(mouse)) {
             tip = type.levels[level].about;
             tip.insert(tip.begin(), type.levels[level].name);

@@ -2,18 +2,7 @@
   "hunger": {
     "name": "Hunger",
     "perMinute": 1.5,
-    "icon": [
-      ".g.g.g..gg",
-      ".g.g.g.ggg",
-      ".g.g.g.ggg",
-      ".ggggg.ggg",
-      "..ggg..ggg",
-      "...g...gG.",
-      "...G...GG.",
-      "...G...GG.",
-      "...G...GG.",
-      "...G...GG."
-    ],
+    "sprite": "icon_hunger",
     "levels": [
       { "from": 30, "name": "Peckish", "about": ["You could eat something."] },
       { "from": 50, "name": "Hungry", "about": ["You can carry less, and your mood gets worse."],
@@ -27,18 +16,7 @@
   "thirst": {
     "name": "Thirst",
     "perMinute": 2.5,
-    "icon": [
-      "....jj....",
-      "....jj....",
-      "...jjjj...",
-      "...jjjj...",
-      "..jcjjjj..",
-      ".jcjjjjjj.",
-      ".jcjjjjjJ.",
-      ".jjjjjjJJ.",
-      "..jjjjJJ..",
-      "...JJJJ..."
-    ],
+    "sprite": "icon_thirst",
     "levels": [
       { "from": 30, "name": "A bit thirsty", "about": ["You could drink something."] },
       { "from": 50, "name": "Thirsty", "about": ["You work slower, and your mood gets worse."],
@@ -52,18 +30,7 @@
   "sadness": {
     "name": "Sadness",
     "perMinute": -2,
-    "icon": [
-      "..kkkkkk..",
-      ".kwwwwwwk.",
-      "kwwwwwwwwk",
-      "kwkkwwkkwk",
-      "kwwwwwwjwk",
-      "kwwwwwwjwk",
-      "kwwkkkkwwk",
-      "kwkwwwwkwk",
-      ".kwwwwwwk.",
-      "..kkkkkk.."
-    ],
+    "sprite": "icon_sadness",
     "levels": [
       { "from": 25, "name": "Gloomy", "about": ["You work a bit slower.", "Eat, drink, or have something sweet."],
         "working": 0.95 },

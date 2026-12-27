@@ -82,8 +82,8 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 **The look of the interface**
 - A survivor's notebook: torn paper, tape, handwriting and red pencil. The main menu is the notebook on a desk.
   Its first page only has the choices. Joining or hosting turns the page, to one that asks for the name, address and password.
-- The art is in assets/ui, and its README says how to use it. A new item needs a 16 x 16 picture there called "item_" and its id.
-  Until it has one, the small picture of letters from its entry in items.json shows.
+- The art is in assets/ui, and its README says how to use it. Every item names its 16 x 16 picture there as its "sprite" in items.json.
+  Until one is painted, a question mark shows.
 - The inventory, crafting and building windows have a field to search their list. It finds names and categories, and for crafting and
   building also materials. It never finds anything that the player hasn't discovered.
 - Every text field works like in other programs: Ctrl+A, selecting with Shift or the mouse, and copy, cut and paste. A password can't be copied.

@@ -22,14 +22,6 @@ void readHolds(Entry& entry, float& weight, Size& largest) {
     holds.checkNames();
 }
 
-std::vector<std::string> readIcon(Entry& entry) {
-    std::vector<std::string> icon = entry.texts("icon");
-    bool square = icon.size() == 10;
-    for (const std::string& row : icon) square &= row.size() == 10;
-    if (!square) entry.fail("\"icon\" should have 10 rows of 10 letters");
-    return icon;
-}
-
 static Meal readMeal(Entry entry, bool isDrink) {
     Meal meal{isDrink, entry.number("seconds"), readAmounts(entry, "lowers"), entry.has("leaves") ? entry.text("leaves") : ""};
     entry.checkNames();
@@ -54,7 +46,7 @@ static ItemType readType(Entry& entry) {
     if (entry.has("wear")) type.wear = Slot(entry.choice("wear", slotNames));
     if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
 
-    type.icon = readIcon(entry);
+    type.sprite = entry.text("sprite");
     type.shape = readShape(entry);
     if (entry.has("grip")) type.grip = float(entry.get("grip", Json::Number).number);
     return type;

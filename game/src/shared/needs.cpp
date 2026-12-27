@@ -34,7 +34,7 @@ static NeedType::Level readLevel(Entry entry) {
 static void readType(Entry& entry, NeedType& type) {
     type.name = entry.text("name");
     type.perMinute = float(entry.get("perMinute", Json::Number).number);
-    type.icon = readIcon(entry);
+    type.sprite = entry.text("sprite");
     for (const Json& level : entry.get("levels", Json::List).values) {
         type.levels.push_back(readLevel(Entry("needs.json", entry.id, level)));
         const size_t count = type.levels.size();

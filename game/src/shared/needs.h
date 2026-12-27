@@ -33,7 +33,7 @@ struct NeedType {
     };
     std::string id, name;
     float perMinute; // how much it grows by itself. Less than 0 if it gets better by itself
-    std::vector<std::string> icon; // 10 x 10 letters, like those of items
+    std::string sprite;    // of its sign on the screen: the name of a picture in assets/ui/notebook.json
     std::vector<Level> levels;     // the worst one last
 };
 
