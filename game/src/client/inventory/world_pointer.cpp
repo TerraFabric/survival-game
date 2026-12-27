@@ -25,7 +25,12 @@ static const Mesh* meshOf(const entt::registry& registry, entt::entity entity) {
     return preview ? preview->mesh : nullptr;
 }
 
-static entt::entity findUnderMouse(const entt::registry& registry, const Input& input) {
+// Does it do something for the player, besides standing there?
+static bool isForUse(const entt::registry& registry, entt::entity building, const BuildingType& type) {
+    return type.bed || !type.station.empty() || registry.any_of<Container, Door, Lamp>(building);
+}
+
+static entt::entity findUnderMouse(const entt::registry& registry, const Input& input, bool isBuilding) {
     MouseRay ray = mouseRay(registry, input);
     entt::entity found = entt::null;
     float closest = -std::numeric_limits<float>::infinity();
@@ -38,8 +43,10 @@ static entt::entity findUnderMouse(const entt::registry& registry, const Input& 
     for (auto [entity, transform, item, model] : registry.view<const Transform, const Item, const Model>().each())
         if (model.visibleTo > transform.position.y) compare(entity, hitBox(ray, transform, model.mesh->low - extra, model.mesh->high + extra));
     // Each box of these on its own, so we can point at what is in a shelf or behind a fence.
-    for (auto [entity, transform, building] : registry.view<const Transform, const Building>().each())
-        compare(entity, hitBuilding(ray, transform, typeOf(building.id), visibleTo(registry, entity)).distance);
+    for (auto [entity, transform, building] : registry.view<const Transform, const Building>().each()) {
+        const BuildingType& type = typeOf(building.id);
+        if (isBuilding || isForUse(registry, entity, type)) compare(entity, hitBuilding(ray, transform, type, visibleTo(registry, entity)).distance);
+    }
     for (auto [entity, transform, blueprint] : registry.view<const Transform, const Blueprint>().each())
         compare(entity, hitBuilding(ray, transform, typeOf(blueprint.id)).distance);
     for (auto [entity, transform, animator] : registry.view<const Transform, const Corpse, const Animator>().each())
@@ -65,13 +72,13 @@ static bool opensSomething(const entt::registry& registry, entt::entity thing) {
 }
 
 std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::entity player, const Input& input, InventoryScreen& inventory,
-                                         CraftScreen& craft, SiteScreen& site, BuildingMenu& buildingMenu, bool overUi) {
+                                         CraftScreen& craft, SiteScreen& site, BuildingMenu& buildingMenu, bool isBuilding, bool overUi) {
     screen = Ui::size(input.windowSize());
     mouse = Ui::toUi(input.mouse(), input.windowSize());
     showName = !overUi;
     forRightClick = false;
     // Over a line of the Nearby window, outline the thing it stands for. With a menu, the one it is about.
-    if (!overUi) pointed = findUnderMouse(registry, input);
+    if (!overUi) pointed = findUnderMouse(registry, input, isBuilding);
     else if (inventory.itemOfMenu() != entt::null) pointed = inventory.itemOfMenu();
     else if (buildingMenu.isOpen()) pointed = buildingMenu.thing();
     else pointed = inventory.itemUnderMouse(registry);

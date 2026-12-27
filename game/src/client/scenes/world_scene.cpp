@@ -272,7 +272,7 @@ void WorldScene::updateInterface(const Input& input, float seconds) {
     }
     if (std::optional<BuildAction> action = placer.update(registry, player, input, overUi)) send(*action);
     if (std::optional<ItemAction> action = itemPlacer.update(registry, player, input, overUi)) send(*action);
-    if (std::optional<Task> task = pointer.update(registry, player, input, inventory, craftScreen, siteScreen, buildingMenu, overUi || placing)) send(*task);
+    if (std::optional<Task> task = pointer.update(registry, player, input, inventory, craftScreen, siteScreen, buildingMenu, buildScreen.isOpen(), overUi || placing)) send(*task);
     mouseUse = {overWindow, overUi, overUi || placing || pointer.usesRightClick()};
 }
 

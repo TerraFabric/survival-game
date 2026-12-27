@@ -23,6 +23,7 @@ Left click   on a tree: chop it, with an axe
 Left click   on a bush with berries: pick them
 Right click  on a bed: sleep, when you are tired
 Right click  on something built or a blueprint: everything you can do with it, such as make something, light a fire, add fuel, or take it apart. On an item, in the inventory or in the world: eat, drink, light, take, use, move, split or place it, or make something with it
+Right click  on a wall, a floor, stairs, a roof or a fence: take it apart. Only while the building window is open (B)
 Search       click "Search.." in a window with a list, and type. Enter goes back to playing, and Escape also clears it
 Drag         an item to another container, or out of the inventory to a spot in the world
 Escape       stop what you are doing, and everything that is waiting. Walking does the same.

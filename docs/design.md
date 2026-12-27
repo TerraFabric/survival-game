@@ -43,6 +43,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
   It is decoration and storage at once: anyone in reach can take it.
 - A right click on an item in the world opens the same menu as in the inventory: take it, put it somewhere, wear, read, split or place it.
 - A stack can be split: one, half, or any number with the mouse wheel. The new stack stays apart until it is joined, or moved to where there already is one.
+- Walls, floors, stairs, roofs and fences only react to the mouse while the building window is open. What you can use always does, such as a door, a crate, a bed or a campfire.
 - Taking apart is only in the right click menu. A left click opens things, and does nothing on a building that has nothing to open.
   On a door it opens and closes it.
 - Above a first weight limit you are slow and can't run. Above a second one you can't take more.
