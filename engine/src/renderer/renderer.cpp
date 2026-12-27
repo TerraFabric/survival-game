@@ -1,6 +1,7 @@
 #include "engine/renderer/renderer.h"
 #include "shader.h"
 #include "engine/animation/animated_model.h"
+#include "engine/renderer/particles.h"
 #include <glad/glad.h>
 #include <algorithm>
 #include <glm/gtc/matrix_transform.hpp>
@@ -25,6 +26,7 @@ Renderer::Renderer()
       markShader(std::make_unique<Shader>("mesh.vert", "mark.frag")),
       previewShader(std::make_unique<Shader>("mesh.vert", "preview.frag")),
       quadShader(std::make_unique<Shader>("quad.vert", "quad.frag")),
+      particleShader(std::make_unique<Shader>("particle.vert", "particle.frag")),
       finishShader(std::make_unique<Shader>("finish.vert", "finish.frag")),
       enlargeShader(std::make_unique<Shader>("finish.vert", "enlarge.frag")) {
     fog.strength = 0;
@@ -50,6 +52,7 @@ Renderer::Renderer()
     glNamedFramebufferDrawBuffer(shadowFramebuffer, GL_NONE);
 
     glCreateBuffers(1, &quadBuffer);
+    glCreateBuffers(1, &particleBuffer);
     glCreateBuffers(1, &boneBuffer);
     glCreateVertexArrays(1, &emptyVertexArray); // OpenGL refuses to draw without one, even if it is empty
     glEnable(GL_DEPTH_TEST); // only draw a pixel if it is closer than what is already there
@@ -67,6 +70,7 @@ Renderer::~Renderer() {
     glDeleteFramebuffers(1, &shadowFramebuffer);
     glDeleteTextures(1, &shadowMap);
     glDeleteBuffers(1, &quadBuffer);
+    glDeleteBuffers(1, &particleBuffer);
     glDeleteBuffers(1, &boneBuffer);
     glDeleteVertexArrays(1, &emptyVertexArray);
 }
@@ -145,6 +149,12 @@ void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
     addQuad(texture, quad);
 }
 
+void Renderer::drawParticles(const Particles& particles) {
+    for (const Particles::Particle& particle : particles.list)
+        dots.push_back({glm::vec4(particle.position, 1), glm::vec4(glm::vec3(particle.color), particle.color.a * particle.solid),
+                        glm::vec4(particle.size, 0, 0)});
+}
+
 void Renderer::drawGround(const Texture& texture, float sizeX, float sizeZ) {
     Quad quad;
     quad.corner = {-sizeX / 2, 0, -sizeZ / 2};
@@ -219,7 +229,7 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     const float none[] = {0, 0, 0, 0};
     glClearNamedFramebufferfv(framebuffer, GL_COLOR, 1, none); // the normals
-    for (const Shader* shader : {meshShader.get(), skinnedShader.get(), silhouetteShader.get(), previewShader.get(), quadShader.get()}) {
+    for (const Shader* shader : {meshShader.get(), skinnedShader.get(), silhouetteShader.get(), previewShader.get(), quadShader.get(), particleShader.get()}) {
         shader->set("camera", toScreen);
         shader->set("sunMatrix", fromSun);
         shader->set("toSun", glm::normalize(sun.direction));
@@ -235,7 +245,8 @@ void Renderer::present(int windowWidth, int windowHeight) {
         if (!shape.hidesCharacters) drawShape(*meshShader, shape);
     drawAnimatedShapes(*skinnedShader, false);
     drawQuads();
-    drawPreviews(); // last, because we can see the rest through them
+    drawPreviews(); // these two last, because we can see the rest through them
+    drawDots();
     shapes.clear();
     animatedShapes.clear();
     quadGroups.clear();
@@ -320,6 +331,25 @@ void Renderer::drawPreviews() {
     }
     previews.clear();
     glDisable(GL_BLEND);
+    glColorMaski(1, true, true, true, true);
+}
+
+// All with one call. They hide behind things, but don't hide anything themselves, so their order doesn't matter much.
+void Renderer::drawDots() {
+    if (dots.empty()) return;
+    glColorMaski(1, false, false, false, false); // leave the normals and the distances as they are
+    glDepthMask(false);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    particleShader->set("pictureSize", glm::vec2(pictureSize));
+    particleShader->use();
+    glNamedBufferData(particleBuffer, dots.size() * sizeof(Dot), dots.data(), GL_STREAM_DRAW);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, particleBuffer);
+    glBindVertexArray(emptyVertexArray);
+    glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, GLsizei(dots.size()));
+    dots.clear();
+    glDisable(GL_BLEND);
+    glDepthMask(true);
     glColorMaski(1, true, true, true, true);
 }
 

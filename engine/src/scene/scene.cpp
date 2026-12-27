@@ -23,4 +23,5 @@ void Scene::render(Renderer& renderer) {
                                                                       animator.silhouette);
     for (auto [entity, transform, sprite] : registry.view<Transform, Sprite>().each())
         renderer.drawSprite(*sprite.texture, transform.position);
+    renderer.drawParticles(particles);
 }

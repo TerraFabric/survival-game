@@ -6,6 +6,7 @@
 #include "client/player/task_bar.h"
 #include <algorithm>
 #include "client/ui/work_details.h"
+#include "client/world/effects.h"
 #include "client/world/tree_motion.h"
 #include "shared/crafting.h"
 #include "shared/trees.h"
@@ -113,6 +114,8 @@ void WorldScene::update(const Input& input, float seconds) {
     if (player != entt::null && connection.status().empty()) play(input, seconds);
     spin(registry, seconds);
     blowWind(registry, seconds);
+    blowAroundWindmills(particles, registry, seconds);
+    for (auto [entity, wind] : registry.view<Wind>().each()) particles.update(seconds, wind);
 }
 
 void WorldScene::play(const Input& input, float seconds) {
@@ -171,7 +174,7 @@ void WorldScene::play(const Input& input, float seconds) {
     if (std::optional<ItemAction> action = itemPlacer.update(registry, player, input, overUi)) send(*action);
     if (std::optional<Task> task = pointer.update(registry, player, input, inventory, craftScreen, siteScreen, overUi || placing)) send(*task);
     animatePlayers(registry);
-    moveTrees(registry, seconds);
+    moveTrees(registry, particles, seconds);
     animate(registry, seconds);
 }
 

@@ -61,6 +61,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Trees**
 - You chop a tree in hits, with a tool that cuts wood. The tree remembers the hits, and several players can chop the same one.
+  Nothing shows how far it is: you judge that by your own hits.
 - It falls away from you, and leaves logs and a stump. A falling tree hurts nobody for now.
 - Each level of woodcutting makes you faster.
 

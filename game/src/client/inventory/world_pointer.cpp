@@ -10,7 +10,6 @@
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/components.h>
-#include <format>
 #include <limits>
 
 // Blueprints look different, so they have no Model.
@@ -87,8 +86,7 @@ void WorldPointer::render(Renderer& renderer, const entt::registry& registry) co
     const Item* item = registry.try_get<Item>(pointed);
     if (const Tree* tree = registry.try_get<Tree>(pointed)) {
         const TreeType& type = typeOf(tree->id);
-        std::string hits = tree->hits > 0 ? std::format(", {} of {} hits", tree->hits, type.hits) : "";
-        drawTooltip(renderer.ui, mouse, screen, {type.name + hits, problem.empty() ? "Click to chop" : problem});
+        drawTooltip(renderer.ui, mouse, screen, {type.name, problem.empty() ? "Click to chop" : problem});
         return;
     }
     const Blueprint* blueprint = registry.try_get<Blueprint>(pointed);

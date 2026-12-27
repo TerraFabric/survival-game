@@ -1,5 +1,6 @@
 #define GLM_ENABLE_EXPERIMENTAL // for euler_angles
 #include "tree_motion.h"
+#include "effects.h"
 #include "shared/trees.h"
 #include <engine/scene/components.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -13,19 +14,24 @@ struct TreeMotion {
     float falling = 0;   // seconds
 };
 
-void moveTrees(entt::registry& registry, float seconds) {
+void moveTrees(entt::registry& registry, Particles& particles, float seconds) {
     for (auto [entity, tree, transform] : registry.view<const Tree, Transform>().each()) {
         TreeMotion* motion = registry.try_get<TreeMotion>(entity);
         if (!motion) motion = &registry.emplace<TreeMotion>(entity, transform.angles.y, tree.hits);
         motion->sinceHit += seconds;
-        if (motion->hits != tree.hits) motion->sinceHit = 0;
+        if (motion->hits != tree.hits) {
+            motion->sinceHit = 0;
+            treeIsHit(particles, transform.position, tree.direction);
+        }
         motion->hits = tree.hits;
 
         // How far it leans. A hit makes it swing a few times, less and less.
         float lean = 0.05f * glm::sin(motion->sinceHit * 30) * glm::exp(-motion->sinceHit * 6);
         if (tree.falling) {
+            const float lands = fallSeconds * 0.9f; // then it lies still for a moment
+            if (motion->falling < lands && motion->falling + seconds >= lands) treeLands(particles, transform.position, tree.direction);
             motion->falling += seconds;
-            float done = glm::min(motion->falling / (fallSeconds * 0.9f), 1.0f); // it lies still for a moment
+            float done = glm::min(motion->falling / lands, 1.0f);
             lean += glm::radians(86.0f) * done * done * done;                    // slow at first, then faster and faster
         }
 

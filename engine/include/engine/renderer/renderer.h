@@ -11,6 +11,7 @@
 #include <vector>
 
 class AnimatedModel;
+class Particles;
 class Shader; // private to the engine
 
 // Draws the world into a small picture, then enlarges it to fill the window.
@@ -50,6 +51,8 @@ public:
 
     // An upright image, standing with the middle of its bottom edge at position.
     void drawSprite(const Texture& texture, glm::vec3 position);
+
+    void drawParticles(const Particles& particles);
 
     // Flat ground around the middle of the world, with the image repeated over it.
     void drawGround(const Texture& texture, float sizeX, float sizeZ);
@@ -98,6 +101,10 @@ private:
         std::vector<Quad> quads;
     };
 
+    struct Dot { // one particle. Must match particle.vert
+        glm::vec4 position, color, size;
+    };
+
     void addQuad(const Texture& texture, const Quad& quad);
     void drawShape(const Shader& shader, const Shape& shape);
     void drawAnimatedShapes(const Shader& shader, bool onlySilhouettes);
@@ -105,6 +112,7 @@ private:
     void drawQuads();
     void drawOutlines();
     void drawPreviews();
+    void drawDots();
     void resizePicture(glm::ivec2 size);
 
     Camera camera;
@@ -117,6 +125,7 @@ private:
     std::vector<Preview> previews;
     std::vector<AnimatedShape> animatedShapes;
     std::vector<QuadGroup> quadGroups;
+    std::vector<Dot> dots;
 
     std::unique_ptr<Shader> shadowShader;
     std::unique_ptr<Shader> meshShader;
@@ -126,6 +135,7 @@ private:
     std::unique_ptr<Shader> markShader; // shapes that get an outline
     std::unique_ptr<Shader> previewShader;
     std::unique_ptr<Shader> quadShader; // sprites and ground
+    std::unique_ptr<Shader> particleShader;
     std::unique_ptr<Shader> finishShader; // edge lines and fog
     std::unique_ptr<Shader> enlargeShader; // from the small picture to the window
 
@@ -143,6 +153,7 @@ private:
     unsigned int shadowMap = 0;   // how far the sunlight gets, a texture
     unsigned int shadowFramebuffer = 0;
     unsigned int quadBuffer = 0;
+    unsigned int particleBuffer = 0;
     unsigned int boneBuffer = 0;
     unsigned int emptyVertexArray = 0;
 };

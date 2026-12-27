@@ -25,6 +25,7 @@ add_executable(game
     src/client/ui/panel.cpp
     src/client/ui/style.cpp
     src/client/ui/work_details.cpp
+    src/client/world/effects.cpp
     src/client/world/grass.cpp
     src/client/world/looks.cpp
     src/client/world/mouse_ray.cpp

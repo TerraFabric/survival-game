@@ -2,7 +2,6 @@
 #include "client/ui/style.h"
 #include "shared/building.h"
 #include "shared/commands.h"
-#include "shared/trees.h"
 #include <engine/scene/components.h>
 
 // Sizes in UI pixels
@@ -23,13 +22,6 @@ static std::string stepName(const entt::registry& registry, const Task& task) {
     return waiting ? "Someone is in the way" : "Building";
 }
 
-static float progress(const entt::registry& registry, const Task& task) {
-    if (task.kind == Task::Chop && task.grabbing == entt::null && registry.valid(task.target))
-        if (const Tree* tree = registry.try_get<Tree>(task.target)) // the whole tree, and not only this hit
-            return float(tree->hits) / float(typeOf(tree->id).hits);
-    return glm::clamp(task.time / glm::max(task.seconds, 0.01f), 0.0f, 1.0f);
-}
-
 void drawTaskBar(Ui& ui, const entt::registry& registry, entt::entity player, glm::ivec2 windowSize) {
     const Task* task = registry.try_get<Task>(player);
     if (!task) return;
@@ -37,9 +29,12 @@ void drawTaskBar(Ui& ui, const entt::registry& registry, entt::entity player, gl
         glm::vec3 head = registry.get<Transform>(player).position + glm::vec3(0, 2.2f, 0);
         glm::ivec2 place = Ui::toUi(camera.windowAt(head, windowSize, center.position), windowSize);
         glm::ivec2 bar = place - glm::ivec2(barWidth / 2, above + barHeight);
-        if (!task->walking) { // you can see how far that is
+        // Not for walking, because you can see how far that is, and not for chopping: he has to judge that by his hits.
+        bool chopping = task->kind == Task::Chop && task->grabbing == entt::null;
+        if (!task->walking && !chopping) {
+            float progress = glm::clamp(task->time / glm::max(task->seconds, 0.01f), 0.0f, 1.0f);
             ui.box(bar, {barWidth, barHeight}, {0, 0, 0, 0.8f});
-            ui.box(bar + 1, {int(float(barWidth - 2) * progress(registry, *task)), barHeight - 2}, yellow);
+            ui.box(bar + 1, {int(float(barWidth - 2) * progress), barHeight - 2}, yellow);
         }
 
         std::string name = stepName(registry, *task);

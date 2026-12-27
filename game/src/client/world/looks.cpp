@@ -7,7 +7,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 Looks::Looks()
-    : windmill(makeWindmill()), wheel(makeWindmillWheel()), tree(makeTree({0.27f, 0.42f, 0.30f})), stump(makeStump()),
+    : windmill(makeWindmill()), wheel(makeWindmillWheel()), tree(makeTree(treeLeaves)), stump(makeStump()),
       bush(makeBush({0.36f, 0.50f, 0.27f})), darkBush(makeBush({0.17f, 0.29f, 0.28f})) {
     for (int i = 0; i < itemTypeCount(); ++i) items.emplace_back(makeShape(typeOf(ItemId(i)).shape));
     for (int i = 0; i < buildingTypeCount(); ++i) buildings.emplace_back(makeShape(typeOf(BuildingId(i)).shape));
