@@ -1,7 +1,9 @@
 #include "engine/renderer/mesh.h"
 #include <glad/glad.h>
 
-Mesh::Mesh(const std::vector<Vertex>& vertices) : vertexCount(int(vertices.size())) {
+Mesh::Mesh(const LoadedShape& shape) : Mesh(shape.vertices) { surfaces = shape.surfaces; }
+
+Mesh::Mesh(const std::vector<Vertex>& vertices) : surfaces{{nullptr, 0, int(vertices.size())}} {
     glCreateBuffers(1, &buffer);
     glNamedBufferStorage(buffer, vertices.size() * sizeof(Vertex), vertices.data(), 0);
 
@@ -12,11 +14,11 @@ Mesh::Mesh(const std::vector<Vertex>& vertices) : vertexCount(int(vertices.size(
     }
 
     // How many floats each part of a Vertex has. They sit one after another in memory.
-    const GLint sizes[] = {3, 3, 3, 1, 2}; // position, normal, color, sway, windPoint
+    const GLint sizes[] = {3, 3, 3, 1, 2, 2}; // position, normal, color, sway, windPoint, uv
     GLuint offset = 0;
     glCreateVertexArrays(1, &vertexArray);
     glVertexArrayVertexBuffer(vertexArray, 0, buffer, 0, sizeof(Vertex));
-    for (GLuint i = 0; i < 5; ++i) {
+    for (GLuint i = 0; i < 6; ++i) {
         glEnableVertexArrayAttrib(vertexArray, i);
         glVertexArrayAttribFormat(vertexArray, i, sizes[i], GL_FLOAT, GL_FALSE, offset);
         offset += sizes[i] * sizeof(float);

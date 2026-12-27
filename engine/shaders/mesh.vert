@@ -5,6 +5,7 @@ layout(location = 1) in vec3 normal;
 layout(location = 2) in vec3 color;
 layout(location = 3) in float sway;     // how many pixels the wind can push this corner
 layout(location = 4) in vec2 windPoint; // where it feels the wind
+layout(location = 5) in vec2 texturePlace;
 uniform mat4 model;  // from the shape's own space to the world: turn it, then move it
 uniform mat4 camera; // from the world to the screen, or to the shadow map
 uniform float windStrength;
@@ -17,6 +18,7 @@ uniform float facesCamera; // 1 or 0
 out vec3 worldPosition;
 out vec3 worldNormal;
 out vec3 surfaceColor;
+out vec2 uv;
 
 // How hard the wind blows at a place right now, from about -0.5 to 1.2. Two waves that travel
 // over the field: a long slow one, and a short fast one so it doesn't look too regular.
@@ -40,5 +42,6 @@ void main() {
     }
     worldNormal = mat3(model) * normal; // turned with the shape, but not moved
     surfaceColor = color;
+    uv = texturePlace;
     gl_Position = camera * vec4(worldPosition, 1.0);
 }

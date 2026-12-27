@@ -30,7 +30,8 @@ The draw functions only make a list. `Renderer::present` draws it:
 
 `Scene::render` already draws every entity that has a `Transform` and a `Model`, `Animator`, `Preview` or `Sprite`. Usually you only add components.
 
-- Surfaces should look pixelated, and not be one flat color. Colors are in the corners of the mesh, not in textures.
+- Surfaces should look pixelated, and not be one flat color. A model gets its colors from the images in its `.glb`, times the color of its corners.
+  Shapes made in code only have colors in their corners. A shape has one `Surface` for each texture.
 - Meshes and textures live on the graphics card. They can't be copied, and the scene has to own them longer than the entities that point to them.
 - Shaders are compiled when the game starts, so a build doesn't find mistakes in them. The game shows the error in a window. A Debug build reads
   shaders and assets from the project folder, so a change in them needs no new build, only a restart.

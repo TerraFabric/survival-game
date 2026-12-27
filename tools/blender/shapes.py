@@ -40,12 +40,23 @@ COLORS = {
 }
 SHADES = [0.93, 1.0, 1.0, 1.07]  # every triangle gets one of these, so a surface is not one flat color
 
+# Boxes in these colors get a texture of wood, with the grain along their longest side.
+WOODEN = ["board", "board light", "board dark", "fence", "fence light"]
+WOOD_SIZE = (64, 16)  # pixels
+WOOD_PIXELS = 20      # for each unit. The game shows 18 for each unit, so one of these is about one on the screen
+
+
+def hash_of(vector):
+    """A number that looks random, but is the same every time."""
+    return math.sin(sum(value * k for value, k in zip(vector, (12.99, 78.23, 37.72)))) * 43.7 % 7
+
 
 class Shape:
     def __init__(self):
         self.points = []
         self.weights = []  # for each point: the bones that it follows, and how much
         self.faces = []    # triangles: (corners, color, smooth)
+        self.uvs = {}      # for the triangles with a texture, by their number: the places of the corners in it
         self.normals = {}  # for the points where Blender shouldn't find them itself: the direction for the light
         self.wind = {}     # for the points that move in the wind: (how many pixels, x and y of the place where it feels the wind)
 
@@ -94,7 +105,16 @@ class Shape:
             scale = top if z > 0 else 1
             corner = Vector((x * size[0] * scale, y * size[1] * scale, z * size[2])) / 2
             self.add_point(Vector(middle) + (turned @ corner if turned else corner))
+        along, *others = sorted(range(3), key=lambda axis: -size[axis])  # the grain follows the longest side
+        shift = (hash_of(middle), hash_of(size) + hash_of(middle) * 3)  # not every box gets the same piece of wood
         for corners in ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+            if color in WOODEN:
+                sides = [Vector([(1 if c in (1, 2, 5, 6) else -1) * size[0], (1 if c in (2, 3, 6, 7) else -1) * size[1], (1 if c > 3 else -1) * size[2]]) / 2
+                         for c in corners]
+                across = next((axis for axis in others if sides[0][axis] != sides[1][axis] or sides[1][axis] != sides[2][axis]), others[0])
+                places = [((p[along] + shift[0]) * WOOD_PIXELS / WOOD_SIZE[0], (p[across] + shift[1]) * WOOD_PIXELS / WOOD_SIZE[1]) for p in sides]
+                self.uvs[len(self.faces)] = (places[0], places[1], places[2])  # add_face makes these two triangles
+                self.uvs[len(self.faces) + 1] = (places[0], places[2], places[3])
             self.add_face((start + c for c in corners), color, False)
 
     def move(self, change):
@@ -113,14 +133,17 @@ def beam(shape, start, end, thick, color, wide=None):
 
 
 def start_scene():
-    """An empty scene, and the material for everything: an image with one pixel for each color and shade."""
+    """An empty scene, and the material for everything without a texture: an image with one pixel for each color and shade."""
     random.seed(4)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     image = bpy.data.images.new("Colors", len(COLORS), len(SHADES))
     image.pixels = [value for shade in SHADES for color in COLORS.values() for value in (*(min(c * shade, 1) for c in color), 1)]
-    image.pack()
+    return make_material(image)
 
-    material = bpy.data.materials.new("Colors")
+
+def make_material(image):
+    image.pack()
+    material = bpy.data.materials.new(image.name)
     material.use_nodes = True
     texture = material.node_tree.nodes.new("ShaderNodeTexImage")
     texture.image = image
@@ -131,18 +154,49 @@ def start_scene():
     return material
 
 
+def wood(color):
+    """The material for boxes of wood in this color: long streaks, a few dark cracks and a knot."""
+    if color in bpy.data.materials:
+        return bpy.data.materials[color]
+    dice = random.Random(color)
+    width, height = WOOD_SIZE
+    light = [[1 + dice.uniform(-.02, .02) for _ in range(width)] for _ in range(height)]
+    for row in light:
+        x, shade = 0, dice.uniform(.92, 1.06)
+        while x < width:
+            long = dice.randrange(8, 30)
+            for i in range(x, min(x + long, width)):
+                row[i] *= shade
+            x, shade = x + long, min(max(shade + dice.uniform(-.09, .09), .86), 1.10)
+    for _ in range(7):
+        row, x = dice.choice(light), dice.randrange(width)
+        for i in range(dice.randrange(5, 16)):
+            row[(x + i) % width] *= .72
+    x, y = dice.randrange(width), dice.randrange(height)
+    for dx, dy, shade in ((0, 0, .60), (1, 0, .66), (-1, 0, .84), (2, 0, .84), (0, 1, .82), (1, 1, .86), (0, -1, .86), (1, -1, .82)):
+        light[(y + dy) % height][(x + dx) % width] *= shade
+    image = bpy.data.images.new(color, width, height)
+    image.pixels = [value for row in light for shade in row for value in (*(min(c * shade, 1) for c in COLORS[color]), 1)]
+    return make_material(image)
+
+
 def add_object(name, shape, material):
     """Gives a shape to Blender. The game finds it by this name."""
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(shape.points, [], [corners for corners, _, _ in shape.faces])
     names = list(COLORS)
     uvs = mesh.uv_layers.new(name="UVMap")
-    for polygon, (_, color, smooth) in zip(mesh.polygons, shape.faces):
-        place = ((names.index(color) + 0.5) / len(names), (random.randrange(len(SHADES)) + 0.5) / len(SHADES))
-        for loop in polygon.loop_indices:
-            uvs.data[loop].uv = place
-        polygon.use_smooth = smooth
     mesh.materials.append(material)
+    textured = sorted({shape.faces[i][1] for i in shape.uvs})
+    for color in textured:
+        mesh.materials.append(wood(color))
+    for i, (polygon, (_, color, smooth)) in enumerate(zip(mesh.polygons, shape.faces)):
+        place = ((names.index(color) + 0.5) / len(names), (random.randrange(len(SHADES)) + 0.5) / len(SHADES))
+        for loop, uv in zip(polygon.loop_indices, shape.uvs.get(i, [place] * 3)):
+            uvs.data[loop].uv = uv
+        if i in shape.uvs:
+            polygon.material_index = 1 + textured.index(color)
+        polygon.use_smooth = smooth
 
     thing = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(thing)

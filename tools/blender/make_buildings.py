@@ -51,10 +51,6 @@ def wall():
         high = 2.03 + dice.uniform(-.05, .08)
         color = ("board", "board light", "board", "board dark")[dice.randrange(4)]
         shape.add_box((x, dice.uniform(-.008, .008), high / 2), (.236, .085, high), color, turned(y=dice.uniform(-.4, .4)))
-        for _ in range(2):  # the grain
-            z, long = dice.uniform(.3, 1.7), dice.uniform(.2, .5)
-            for y in (-.052, .052):
-                shape.add_box((x + dice.uniform(-.07, .07), y, z), (.012, .006, long), "board dark" if color != "board dark" else "gap")
     shape.add_box((0, 0, .95), (1.96, .05, 1.9), "gap")  # what you see between them
     for y in (-.08, .08):
         for z in (.45, 1.65):

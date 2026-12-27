@@ -15,6 +15,7 @@ struct SkinnedVertex {
     glm::vec3 color;
     glm::uvec4 bones;
     glm::vec4 weights; // together they are 1
+    glm::vec2 uv;      // its place in the texture
 };
 
 // --- Reading the file
@@ -38,22 +39,26 @@ static void addBones(AnimatedModel& model, BoneNumbers& numbers, const cgltf_nod
     for (size_t i = 0; i < node.children_count; ++i) addBones(model, numbers, *node.children[i], number);
 }
 
-static void addTriangles(std::vector<SkinnedVertex>& vertices, const GltfFile& file, const cgltf_primitive& part, const cgltf_skin& skin,
-                         const BoneNumbers& numbers) {
+static Surface addTriangles(std::vector<SkinnedVertex>& vertices, GltfFile& file, const cgltf_primitive& part, const cgltf_skin& skin,
+                            const BoneNumbers& numbers) {
     const cgltf_accessor* positions = findValues(part, cgltf_attribute_type_position);
     const cgltf_accessor* normals = findValues(part, cgltf_attribute_type_normal);
     const cgltf_accessor* joints = findValues(part, cgltf_attribute_type_joints);
     const cgltf_accessor* weights = findValues(part, cgltf_attribute_type_weights);
 
-    for (const GltfFile::Triangle& triangle : file.triangles(part))
-        for (size_t corner : triangle.corners) {
-            SkinnedVertex vertex{glm::vec3(readValue(positions, corner)), glm::vec3(readValue(normals, corner)), triangle.color,
-                                 glm::uvec4(0), readValue(weights, corner)};
-            glm::uvec4 joint(0);
-            cgltf_accessor_read_uint(joints, corner, &joint.x, 4);
-            for (int i = 0; i < 4; ++i) vertex.bones[i] = numbers.at(skin.joints[joint[i]]);
-            vertices.push_back(vertex);
-        }
+    const cgltf_accessor* uvs = cgltf_find_accessor(&part, cgltf_attribute_type_texcoord, 0); // null if it needs none
+    const GltfFile::Material material = file.material(part);
+    const int first = int(vertices.size());
+
+    for (size_t corner : GltfFile::corners(part)) {
+        SkinnedVertex vertex{glm::vec3(readValue(positions, corner)), glm::vec3(readValue(normals, corner)), material.color,
+                             glm::uvec4(0), readValue(weights, corner), uvs ? glm::vec2(readValue(uvs, corner)) : glm::vec2(0)};
+        glm::uvec4 joint(0);
+        cgltf_accessor_read_uint(joints, corner, &joint.x, 4);
+        for (int i = 0; i < 4; ++i) vertex.bones[i] = numbers.at(skin.joints[joint[i]]);
+        vertices.push_back(vertex);
+    }
+    return {material.texture, first, int(vertices.size()) - first};
 }
 
 static Clip readClip(const cgltf_animation& animation, const BoneNumbers& numbers) {
@@ -108,9 +113,9 @@ AnimatedModel::AnimatedModel(const std::string& path, float scale) : scale(scale
     for (size_t i = 0; i < file->nodes_count; ++i) {
         const cgltf_node& node = file->nodes[i];
         if (!node.mesh || !node.skin) continue; // things that don't bend, such as a knife in the hand, are left out
-        const int first = int(vertices.size());
-        for (size_t j = 0; j < node.mesh->primitives_count; ++j) addTriangles(vertices, file, node.mesh->primitives[j], skin, numbers);
-        parts.push_back({node.name ? node.name : "", first, int(vertices.size()) - first});
+        parts.push_back({node.name ? node.name : "", {}});
+        for (size_t j = 0; j < node.mesh->primitives_count; ++j)
+            parts.back().surfaces.push_back(addTriangles(vertices, file, node.mesh->primitives[j], skin, numbers));
     }
 
     for (size_t i = 0; i < file->animations_count; ++i) clips.push_back(readClip(file->animations[i], numbers));
@@ -124,7 +129,8 @@ AnimatedModel::AnimatedModel(const std::string& path, float scale) : scale(scale
     glVertexArrayAttribFormat(vertexArray, 2, 3, GL_FLOAT, GL_FALSE, offsetof(SkinnedVertex, color));
     glVertexArrayAttribIFormat(vertexArray, 3, 4, GL_UNSIGNED_INT, offsetof(SkinnedVertex, bones)); // I: stays an integer
     glVertexArrayAttribFormat(vertexArray, 4, 4, GL_FLOAT, GL_FALSE, offsetof(SkinnedVertex, weights));
-    for (GLuint i = 0; i < 5; ++i) {
+    glVertexArrayAttribFormat(vertexArray, 5, 2, GL_FLOAT, GL_FALSE, offsetof(SkinnedVertex, uv));
+    for (GLuint i = 0; i < 6; ++i) {
         glEnableVertexArrayAttrib(vertexArray, i);
         glVertexArrayAttribBinding(vertexArray, i, 0);
     }

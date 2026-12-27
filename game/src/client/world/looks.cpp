@@ -9,11 +9,11 @@
 
 // The model with the id of this item or building. Until it has one, the boxes from the data file.
 template <typename Type>
-static std::vector<Vertex> modelOf(const Type& type, const std::unordered_map<std::string, std::vector<Vertex>>& models) {
+static LoadedShape modelOf(const Type& type, const std::unordered_map<std::string, LoadedShape>& models) {
     if (auto model = models.find(type.id); model != models.end()) return model->second;
     std::vector<Vertex> vertices;
     for (const Box& box : type.shape) addBox(vertices, box.center, box.size, box.color);
-    return vertices;
+    return {vertices, {{nullptr, 0, int(vertices.size())}}};
 }
 
 Looks::Looks() {

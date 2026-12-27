@@ -1,9 +1,12 @@
 #pragma once
-#include "engine/renderer/image.h"
+#include "engine/renderer/texture.h"
 #include <cgltf.h>
+#include <memory>
 #include <string>
+#include <unordered_map>
+#include <vector>
 
-// A glTF file (.glb), as AnimatedModel and loadShapes read it. All its colors come from one image inside it.
+// A glTF file (.glb), as AnimatedModel and loadShapes read it. Its images have to be inside it, as PNG.
 class GltfFile {
 public:
     explicit GltfFile(const std::string& path); // throws if something is wrong with it
@@ -11,12 +14,14 @@ public:
     GltfFile(const GltfFile&) = delete;
     GltfFile& operator=(const GltfFile&) = delete;
 
-    // The numbers of the three corners of a triangle, and one color for all of it, from the middle of its place in the image.
-    struct Triangle {
-        size_t corners[3];
-        glm::vec3 color;
+    // The number of each corner in the lists below. Every 3 make a triangle.
+    static std::vector<size_t> corners(const cgltf_primitive& part);
+
+    struct Material {
+        glm::vec3 color{1}; // multiplied with the texture
+        std::shared_ptr<const Texture> texture; // null if it only has a color
     };
-    std::vector<Triangle> triangles(const cgltf_primitive& part) const;
+    Material material(const cgltf_primitive& part);
 
     const cgltf_data& operator*() const { return *data; }
     const cgltf_data* operator->() const { return data; }
@@ -24,7 +29,7 @@ public:
 private:
     std::string bytes; // data points into it
     cgltf_data* data = nullptr;
-    Image image;
+    std::unordered_map<const cgltf_image*, std::shared_ptr<const Texture>> textures; // shapes can share them
 };
 
 // One value of a list in the file, such as the position of a corner.

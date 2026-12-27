@@ -1,5 +1,6 @@
 #version 450 core
 // Runs once for each pixel a triangle covers.
+layout(binding = 0) uniform sampler2D image; // white if it has no texture
 layout(binding = 1) uniform sampler2D shadowMap;
 uniform mat4 sunMatrix;
 uniform vec3 toSun;
@@ -9,6 +10,7 @@ uniform float edgeLines; // 1 or 0
 in vec3 worldPosition;
 in vec3 worldNormal;
 in vec3 surfaceColor;
+in vec2 uv;
 layout(location = 0) out vec4 color;
 layout(location = 1) out vec4 normalOut; // for the edge lines
 
@@ -29,6 +31,6 @@ void main() {
     if (facing > 0.0 && inShadow(worldPosition + normal * 0.05)) sunlight = 0.0;
     vec3 light = mix(sunShade, sunLight, sunlight);
 
-    color = vec4(surfaceColor * light, 1.0);
+    color = vec4(surfaceColor * texture(image, uv).rgb * light, 1.0);
     normalOut = vec4(normal * 0.5 + 0.5, edgeLines); // -1 to 1 becomes 0 to 1, so it fits in a texture
 }

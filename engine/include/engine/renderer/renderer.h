@@ -71,8 +71,7 @@ public:
 
 private:
     struct Shape {
-        unsigned int vertexArray;
-        int vertexCount;
+        const Mesh* mesh;
         glm::mat4 model;
         bool edgeLines;
         bool castsShadow;
@@ -115,6 +114,7 @@ private:
 
     void addQuad(const Texture& texture, const Quad& quad);
     void drawShape(const Shader& shader, const Shape& shape);
+    void drawSurfaces(const std::vector<Surface>& surfaces); // of the vertex array that is bound
     void drawAnimatedShapes(const Shader& shader, bool onlySilhouettes);
     void drawSilhouettes();
     void drawQuads();
@@ -166,4 +166,5 @@ private:
     unsigned int particleBuffer = 0;
     unsigned int boneBuffer = 0;
     unsigned int emptyVertexArray = 0;
+    unsigned int white = 0; // a texture of one pixel, for surfaces that have none
 };

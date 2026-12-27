@@ -1,4 +1,5 @@
 #pragma once
+#include "engine/renderer/mesh.h"
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <string>
@@ -43,7 +44,7 @@ struct Clip {
 // Some of the triangles of a model, such as the body or a jacket.
 struct ModelPart {
     std::string name; // of the object in the file
-    int firstVertex = 0, vertexCount = 0;
+    std::vector<Surface> surfaces;
 };
 
 // A shape with a skeleton and its animations, from a glTF file (.glb).

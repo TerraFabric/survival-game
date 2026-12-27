@@ -2,11 +2,11 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include "gltf.h"
 #include "engine/files.h"
+#include <glm/gtc/type_ptr.hpp>
 #include <memory>
 #include <stdexcept>
 
-// Fills in data, and returns the image that is inside the file.
-static Image open(const std::string& path, const std::string& bytes, cgltf_data*& data) {
+GltfFile::GltfFile(const std::string& path) : bytes(readFile(path)) {
     cgltf_options options{};
     cgltf_data* loaded = nullptr;
     cgltf_result result = cgltf_parse(&options, bytes.data(), bytes.size(), &loaded);
@@ -14,15 +14,8 @@ static Image open(const std::string& path, const std::string& bytes, cgltf_data*
     if (result == cgltf_result_success) result = cgltf_load_buffers(&options, loaded, path.c_str());
     if (result == cgltf_result_success) result = cgltf_validate(loaded);
     if (result != cgltf_result_success) throw std::runtime_error("Could not load " + path);
-    if (file->images_count != 1 || !file->images[0].buffer_view) throw std::runtime_error(path + " should have one image inside it");
-
-    const cgltf_buffer_view& png = *file->images[0].buffer_view;
-    Image image(cgltf_buffer_view_data(&png), png.size);
     data = file.release();
-    return image;
 }
-
-GltfFile::GltfFile(const std::string& path) : bytes(readFile(path)), image(open(path, bytes, data)) {}
 
 GltfFile::~GltfFile() { cgltf_free(data); }
 
@@ -38,21 +31,29 @@ const cgltf_accessor* findValues(const cgltf_primitive& part, cgltf_attribute_ty
     return list;
 }
 
-std::vector<GltfFile::Triangle> GltfFile::triangles(const cgltf_primitive& part) const {
-    const cgltf_accessor* uvs = findValues(part, cgltf_attribute_type_texcoord);
-    const size_t count = part.indices ? part.indices->count : uvs->count;
-    std::vector<Triangle> result;
-    for (size_t start = 0; start + 3 <= count; start += 3) {
-        Triangle triangle{};
-        glm::vec2 middle(0);
-        for (size_t i = 0; i < 3; ++i) {
-            triangle.corners[i] = part.indices ? cgltf_accessor_read_index(part.indices, start + i) : start + i;
-            middle += glm::vec2(readValue(uvs, triangle.corners[i])) / 3.0f;
-        }
-        glm::ivec2 size(image.width, image.height);
-        glm::ivec2 pixel = glm::clamp(glm::ivec2(middle * glm::vec2(size)), glm::ivec2(0), size - 1);
-        triangle.color = image.color(pixel.x, pixel.y);
-        result.push_back(triangle);
+std::vector<size_t> GltfFile::corners(const cgltf_primitive& part) {
+    const size_t count = part.indices ? part.indices->count : findValues(part, cgltf_attribute_type_position)->count;
+    std::vector<size_t> result(count);
+    for (size_t i = 0; i < count; ++i) result[i] = part.indices ? cgltf_accessor_read_index(part.indices, i) : i;
+    return result;
+}
+
+GltfFile::Material GltfFile::material(const cgltf_primitive& part) {
+    Material result;
+    if (!part.material || !part.material->has_pbr_metallic_roughness) return result;
+    const cgltf_pbr_metallic_roughness& look = part.material->pbr_metallic_roughness;
+    // The file stores this color as an amount of light. Images and our own colors are stored as the eye sees them.
+    result.color = glm::pow(glm::make_vec3(look.base_color_factor), glm::vec3(1 / 2.2f));
+
+    const cgltf_image* image = look.base_color_texture.texture ? look.base_color_texture.texture->image : nullptr;
+    if (!image) return result;
+    std::shared_ptr<const Texture>& texture = textures[image];
+    if (!texture) {
+        const std::string name = image->name ? image->name : "without a name";
+        if (!image->buffer_view || !image->mime_type || std::string(image->mime_type) != "image/png")
+            throw std::runtime_error("The image " + name + " has to be a PNG inside the .glb file");
+        texture = std::make_shared<Texture>(Image(cgltf_buffer_view_data(image->buffer_view), image->buffer_view->size), true);
     }
+    result.texture = texture;
     return result;
 }

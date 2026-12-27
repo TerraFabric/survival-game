@@ -52,6 +52,10 @@ Renderer::Renderer()
     glNamedFramebufferTexture(shadowFramebuffer, GL_DEPTH_ATTACHMENT, shadowMap, 0);
     glNamedFramebufferDrawBuffer(shadowFramebuffer, GL_NONE);
 
+    white = makeTarget(GL_RGBA8, {1, 1});
+    const unsigned char full[] = {255, 255, 255, 255};
+    glClearTexImage(white, 0, GL_RGBA, GL_UNSIGNED_BYTE, full);
+
     glCreateBuffers(1, &quadBuffer);
     glCreateBuffers(1, &particleBuffer);
     glCreateBuffers(1, &boneBuffer);
@@ -70,6 +74,7 @@ Renderer::~Renderer() {
     glDeleteTextures(1, &finished);
     glDeleteFramebuffers(1, &shadowFramebuffer);
     glDeleteTextures(1, &shadowMap);
+    glDeleteTextures(1, &white);
     glDeleteBuffers(1, &quadBuffer);
     glDeleteBuffers(1, &particleBuffer);
     glDeleteBuffers(1, &boneBuffer);
@@ -125,7 +130,7 @@ static glm::mat4 placeInWorld(const Camera& camera, glm::vec3 position, glm::vec
 
 void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, bool edgeLines, bool castsShadow,
                         bool hidesCharacters, bool facesCamera, const glm::mat4& inside) {
-    shapes.push_back({mesh.vertexArray, mesh.vertexCount, placeInWorld(camera, position, angles) * inside, edgeLines, castsShadow, hidesCharacters, facesCamera});
+    shapes.push_back({&mesh, placeInWorld(camera, position, angles) * inside, edgeLines, castsShadow, hidesCharacters, facesCamera});
 }
 
 void Renderer::drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles,
@@ -136,11 +141,11 @@ void Renderer::drawAnimated(const AnimatedModel& model, const std::vector<glm::m
 }
 
 void Renderer::drawOutline(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, float strength) {
-    outlines.push_back({{mesh.vertexArray, mesh.vertexCount, placeInWorld(camera, position, angles), false, false, false}, strength});
+    outlines.push_back({{&mesh, placeInWorld(camera, position, angles), false, false, false}, strength});
 }
 
 void Renderer::drawPreview(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, glm::vec4 color) {
-    previews.push_back({{mesh.vertexArray, mesh.vertexCount, placeInWorld(camera, position, angles), false, false, false}, color});
+    previews.push_back({{&mesh, placeInWorld(camera, position, angles), false, false, false}, color});
 }
 
 void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
@@ -311,8 +316,15 @@ void Renderer::drawShape(const Shader& shader, const Shape& shape) {
     shader.set("model", shape.model);
     shader.set("edgeLines", edgeLines && shape.edgeLines ? 1.0f : 0.0f);
     shader.set("facesCamera", shape.facesCamera ? 1.0f : 0.0f);
-    glBindVertexArray(shape.vertexArray);
-    glDrawArrays(GL_TRIANGLES, 0, shape.vertexCount);
+    glBindVertexArray(shape.mesh->vertexArray);
+    drawSurfaces(shape.mesh->surfaces);
+}
+
+void Renderer::drawSurfaces(const std::vector<Surface>& surfaces) {
+    for (const Surface& surface : surfaces) {
+        glBindTextureUnit(0, surface.texture ? surface.texture->id : white);
+        glDrawArrays(GL_TRIANGLES, surface.firstVertex, surface.vertexCount);
+    }
 }
 
 void Renderer::drawSilhouettes() {
@@ -395,7 +407,7 @@ void Renderer::drawAnimatedShapes(const Shader& shader, bool onlySilhouettes) {
         glNamedBufferData(boneBuffer, shape.matrices.size() * sizeof(glm::mat4), shape.matrices.data(), GL_STREAM_DRAW);
         shader.set("model", shape.model);
         glBindVertexArray(shape.vertexArray);
-        for (const ModelPart* part : shape.parts) glDrawArrays(GL_TRIANGLES, part->firstVertex, part->vertexCount);
+        for (const ModelPart* part : shape.parts) drawSurfaces(part->surfaces);
     }
 }
 

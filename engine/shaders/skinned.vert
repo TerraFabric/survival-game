@@ -5,12 +5,14 @@ layout(location = 1) in vec3 normal;
 layout(location = 2) in vec3 color;
 layout(location = 3) in uvec4 bone;   // which bones
 layout(location = 4) in vec4 weight;  // how much it follows each
+layout(location = 5) in vec2 texturePlace;
 layout(std430, binding = 1) readonly buffer Bones { mat4 bones[]; };
 uniform mat4 model;  // from the shape's own space to the world: turn it, then move it
 uniform mat4 camera; // from the world to the screen, or to the shadow map
 out vec3 worldPosition;
 out vec3 worldNormal;
 out vec3 surfaceColor;
+out vec2 uv;
 
 void main() {
     // An elbow follows the upper and the lower arm a bit, so it bends instead of breaking.
@@ -19,5 +21,6 @@ void main() {
     worldPosition = (model * move * vec4(position, 1.0)).xyz;
     worldNormal = mat3(model) * mat3(move) * normal;
     surfaceColor = color;
+    uv = texturePlace;
     gl_Position = camera * vec4(worldPosition, 1.0);
 }
