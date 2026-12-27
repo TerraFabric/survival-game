@@ -7,6 +7,7 @@ add_executable(game
     src/client/building/placer.cpp
     src/client/building/site_screen.cpp
     src/client/crafting/craft_screen.cpp
+    src/client/crafting/recipe_text.cpp
     src/client/inventory/inventory_screen.cpp
     src/client/inventory/item_placer.cpp
     src/client/inventory/world_pointer.cpp

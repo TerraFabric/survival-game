@@ -15,7 +15,7 @@ C            crafting
 B            building. R turns it, a right click or Escape stops placing
 Left click   walk to and open a crate, a bag, a workbench, a blueprint, or things on the ground
 Left click   on a tree: chop it, with an axe
-Right click  on something built or a blueprint: everything you can do with it, such as make something or take it apart. On an item, in the inventory or in the world: take, use, move or place it
+Right click  on something built or a blueprint: everything you can do with it, such as make something or take it apart. On an item, in the inventory or in the world: take, use, move or place it, or make something with it
 Drag         an item to another container, or out of the inventory to a spot in the world
 Escape       stop what you are doing, and everything that is waiting. Walking does the same
 Wheel        zoom

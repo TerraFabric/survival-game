@@ -19,7 +19,7 @@ private:
     void makeLines(const entt::registry& registry, entt::entity player);
     Menu::Line line(const std::string& label, const Task& task, const std::string& problem, std::vector<std::string> tip = {});
     Menu::Line materialLines(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, bool isFar);
-    void addRecipes(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const std::string& station, bool isFar);
+    Menu::Line recipeLines(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const std::string& station, bool isFar);
 
     entt::entity target = entt::null;
     Menu menu;

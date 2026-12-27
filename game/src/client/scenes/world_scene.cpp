@@ -179,6 +179,7 @@ void WorldScene::play(const Input& input, float seconds) {
             send(*action);
         }
     }
+    if (std::optional<Task> task = inventory.wantedTask()) send(*task);
     bool overWindow = covered || inventory.hasMouse();
     zoomCamera(registry, overWindow ? 0 : input.wheel(), seconds); // over a list, the wheel scrolls it
     // After the camera has moved. While placing, a click in the world is only about that.

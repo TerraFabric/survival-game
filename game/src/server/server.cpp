@@ -230,9 +230,9 @@ entt::entity Server::tooFarFrom(const Client& client, const Task& task) const {
         bool isFar = registry.valid(thing) && registry.all_of<Transform>(thing) && !isInReach(registry, player, thing);
         return isFar ? thing : entt::entity(entt::null);
     };
-    if (task.kind == Task::Craft) { // only when he picked a station
-        bool isStation = registry.valid(task.target) && registry.all_of<Building>(task.target);
-        return isStation ? ifFar(task.target) : entt::entity(entt::null);
+    if (task.kind == Task::Craft) { // only when he picked a station, or an item that lies somewhere
+        bool isPlace = registry.valid(task.target) && registry.any_of<Building, Item>(task.target);
+        return isPlace ? ifFar(task.target) : entt::entity(entt::null);
     }
     if (!isAboutItem(task)) return ifFar(task.target);
     if (!canReach(registry, player, task.target)) return ifFar(lyingThing(registry, task.target));

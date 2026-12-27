@@ -1,15 +1,13 @@
 #include "building_menu.h"
+#include "client/crafting/recipe_text.h"
 #include "shared/building.h"
-#include "shared/crafting.h"
 #include "shared/knowledge.h"
 #include <algorithm>
 #include <engine/platform/input.h>
 #include <format>
 
-static std::string partsText(const std::vector<Work::Part>& parts) {
-    std::string text;
-    for (const Work::Part& part : parts) text += (text.empty() ? "" : ", ") + nameOf(Item{part.item, part.count});
-    return text;
+static bool anyPossible(const std::vector<Menu::Line>& lines) {
+    return std::any_of(lines.begin(), lines.end(), [](const Menu::Line& line) { return line.possible; });
 }
 
 // With a problem, the line is gray and says why.
@@ -31,22 +29,22 @@ Menu::Line BuildingMenu::materialLines(const entt::registry& registry, entt::ent
         std::string here = std::format("{} close to you", countOf(registry, usable, materials[i].item));
         first.more.push_back(line(label, {Task::Deliver, i, target}, problemOf(i), {here}));
     }
-    first.possible = std::any_of(first.more.begin(), first.more.end(), [](const Menu::Line& other) { return other.possible; });
+    first.possible = anyPossible(first.more);
     return first;
 }
 
-void BuildingMenu::addRecipes(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable,
-                              const std::string& station, bool isFar) {
+// What he knows how to make at this station.
+Menu::Line BuildingMenu::recipeLines(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable,
+                                     const std::string& station, bool isFar) {
+    Menu::Line first{"Make"};
     for (int i = 0; i < int(allRecipes().size()); ++i) {
         const Recipe& recipe = allRecipes()[i];
         if (recipe.station != station || !knows(registry, player, recipe)) continue;
-        std::string problem;
-        if (!isFar) problem = craftProblem(registry, player, usable, recipe);
-        else if (!hasLevel(registry, player, recipe)) problem = "Your skill is too low";
-        std::vector<std::string> tip{"Uses " + partsText(recipe.materials)};
-        for (const std::string& use : recipe.tools) tip.push_back("Needs a tool for " + use);
-        menu.lines.push_back(line("Make " + recipe.name, {Task::Craft, i, target}, problem, tip));
+        first.more.push_back(line(recipe.name, {Task::Craft, i, target}, recipeProblem(registry, player, usable, recipe, isFar), recipeTip(recipe)));
     }
+    if (first.more.empty()) return line("Make", {Task::Approach, 0, target}, "You don't know anything to make here yet");
+    first.possible = anyPossible(first.more);
+    return first;
 }
 
 // Every frame, because materials come and go while the menu is open.
@@ -64,7 +62,7 @@ void BuildingMenu::makeLines(const entt::registry& registry, entt::entity player
         return;
     }
     const BuildingType& type = typeOf(registry.get<Building>(target).id);
-    if (!type.station.empty()) addRecipes(registry, player, usable, type.station, isFar);
+    if (!type.station.empty()) menu.lines.push_back(recipeLines(registry, player, usable, type.station, isFar));
     if (registry.all_of<Container>(target) || !type.station.empty()) menu.lines.push_back(line("Open", {Task::Approach, 0, target}, ""));
     std::vector<Work::Part> back;
     for (const Work::Part& part : type.materials)

@@ -60,6 +60,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Some things are made by hand, and others need a station, such as an anvil.
 - What you can make depends on your level in the skill for it. Making it gives experience in that skill.
 - A right click on a station lists what you can make there, and the player walks to it. The Craft window does the same with more details.
+- A right click on an item lists what you can make with it, as a material or as a tool. Only what you know is in these lists.
   Everything built has such a menu, for example to open or take it apart, and so do blueprints.
 - When an action needs a choice, its line opens a second menu, such as which material to add to a blueprint, or all of them.
 - It takes time. Walking away stops it, and nothing is used up until it is finished.

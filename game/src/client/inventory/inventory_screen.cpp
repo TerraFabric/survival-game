@@ -1,4 +1,5 @@
 #include "inventory_screen.h"
+#include "client/crafting/recipe_text.h"
 #include "shared/knowledge.h"
 #include <algorithm>
 #include <engine/platform/input.h>
@@ -95,6 +96,22 @@ void InventoryScreen::lookUp(const entt::registry& registry, entt::entity player
         menuItem = entt::null;
 }
 
+// What he knows how to make with the item of the menu, as a material or as a tool.
+void InventoryScreen::addRecipes(const entt::registry& registry, entt::entity player, bool isFar) {
+    const ItemType& type = registry.get<Item>(menuItem).type();
+    const ItemId id = registry.get<Item>(menuItem).id;
+    const std::vector<entt::entity> usable = usableItems(registry, player);
+    for (int i = 0; i < int(allRecipes().size()); ++i) {
+        const Recipe& recipe = allRecipes()[i];
+        auto isIt = [&](const Work::Part& part) { return part.item == id; };
+        auto isUse = [&](const std::string& use) { return std::find(type.uses.begin(), type.uses.end(), use) != type.uses.end(); };
+        bool usesIt = std::any_of(recipe.materials.begin(), recipe.materials.end(), isIt) || std::any_of(recipe.tools.begin(), recipe.tools.end(), isUse);
+        if (!usesIt || !knows(registry, player, recipe)) continue;
+        std::string problem = recipeProblem(registry, player, usable, recipe, isFar);
+        options.push_back({"Make " + recipe.name, ItemAction::Put, entt::null, {problem.empty() ? 1 : 0, problem}, 0, "Make", recipe.name, recipeTip(recipe), i});
+    }
+}
+
 // Everything that can be done with the item of the menu.
 void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity player) {
     options.clear();
@@ -124,14 +141,15 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
     if (!typeOf(id).teaches.empty())
         options.push_back({"Read", ItemAction::Read, entt::null,
                            teachesSomethingNew(registry, player, id) ? Room{1} : Room{0, "There is nothing new for you in it"}});
+    addRecipes(registry, player, isFar);
     int count = registry.get<Item>(menuItem).count;
     options.push_back({"Place", ItemAction::Place, entt::null, {1}, 0, "Place", "All"});
     if (count > 1) options.push_back({"Place", ItemAction::Place, entt::null, {1}, 1, "Place", "One by one"});
     if (!registry.all_of<Transform>(menuItem)) options.push_back({"Drop", ItemAction::Drop, entt::null, {1}});
     for (int i = 0; i < int(options.size()); ++i) {
         const Option& option = options[i];
-        Menu::Line line{option.label, i, option.room.count > 0};
-        if (!option.room.problem.empty()) line.tip = {option.room.problem};
+        Menu::Line line{option.label, i, option.room.count > 0, option.tip};
+        if (!option.room.problem.empty()) line.tip.push_back(option.room.problem);
         auto isSame = [&](const Option& other) { return !option.group.empty() && other.group == option.group; };
         if (std::count_if(options.begin(), options.end(), isSame) < 2) {
             menu.lines.push_back(line);
@@ -150,6 +168,10 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
 
 void InventoryScreen::act(const Option& option, entt::entity item) {
     if (!option.room.problem.empty()) say(option.room.problem);
+    if (option.recipe >= 0) { // the item is where he walks to first, if it lies far away
+        if (option.room.count > 0) task = Task{Task::Craft, option.recipe, item};
+        return;
+    }
     wanted = ItemAction{option.action, item, option.container, option.count};
 }
 
@@ -232,6 +254,7 @@ void InventoryScreen::say(const std::string& text, glm::vec4 color) {
 std::optional<ItemAction> InventoryScreen::update(const entt::registry& registry, entt::entity player, const Input& input, float seconds, bool covered) {
     this->covered = covered;
     wanted.reset();
+    task.reset();
     inWorld = false;
     if (input.wasPressed(Key::Tab)) toggle();
     screen = Ui::size(input.windowSize());

@@ -22,6 +22,7 @@ public:
     // A Place has no position yet, because the player still has to choose it.
     std::optional<ItemAction> update(const entt::registry& registry, entt::entity player, const Input& input, float seconds, bool covered);
     void render(Ui& ui, const entt::registry& registry, entt::entity player) const;
+    std::optional<Task> wantedTask() const { return task; } // after update(): what he wants to make with an item
     bool letGoInWorld() const { return inWorld; } // was that action from dragging an item to a spot in the world?
     bool isOpen() const { return windows[0].open || windows[1].open; }
     void show(const entt::registry& registry, entt::entity player, entt::entity container); // opens both windows with this one in Nearby. Null is the ground
@@ -52,6 +53,8 @@ private:
         int count = 0; // how many each time, or 0 for all
         // Options of one group go together in a second menu, with a shorter label. A single one stays in the first menu.
         std::string group{}, inGroup{};
+        std::vector<std::string> tip{};
+        int recipe = -1; // to make this instead of the action, or -1
     };
 
     // Where the parts are
@@ -69,6 +72,7 @@ private:
     void lookUp(const entt::registry& registry, entt::entity player);
     std::vector<entt::entity> itemsIn(const entt::registry& registry, entt::entity player, entt::entity container) const;
     void makeOptions(const entt::registry& registry, entt::entity player);
+    void addRecipes(const entt::registry& registry, entt::entity player, bool isFar);
     void findTarget(const entt::registry& registry, entt::entity player);
     void act(const Option& option, entt::entity item);
     void click(const entt::registry& registry);
@@ -96,6 +100,7 @@ private:
     Menu menu; // the same, to show them
 
     std::optional<ItemAction> wanted; // what update() returns
+    std::optional<Task> task;
     std::string message; // such as why the last thing didn't work
     glm::vec4 messageColor{1};
     float messageSeconds = 0;
