@@ -12,7 +12,7 @@ from pathlib import Path
 from mathutils import Euler, Vector
 sys.path.insert(0, str(Path(__file__).parent))
 import person
-from shapes import ASSETS, Shape, add_object, save, start_scene
+from shapes import ASSETS, Shape, add_object, beam, save, start_scene
 
 
 def turned(x=0, y=0, z=0):
@@ -235,6 +235,46 @@ def whiskey():
     return shape
 
 
+def torch():
+    """Not burning: the game adds the flame at its head, which is at +x."""
+    shape = Shape()
+    rod(shape, [(-.30, .045, .020), (-.29, .045, .025), (-.10, .045, .023), (.12, .045, .026)], ["wood dark", "wood", "wood dark"], 7)
+    wraps = [(.10, .030), (.115, .040), (.145, .043), (.150, .038), (.185, .046), (.190, .041), (.225, .047), (.230, .041), (.262, .043), (.285, .034), (.300, .016)]
+    rod(shape, [(x, .045, r) for x, r in wraps], ["cloth dark", "cloth", "strap", "cloth", "strap", "cloth", "burnt", "burnt", "burnt", "burnt"], 9)
+    return shape
+
+
+def lantern():
+    """The game adds the light in the middle of the glass, which is .14 high."""
+    shape = Shape()
+
+    def ring(z, r):
+        return ((0, 0, z), (r, 0, 0), (0, r, 0))
+    shape.add_tube([ring(z, r) for z, r in ((0, .080), (.008, .085), (.040, .085), (.052, .070), (.064, .052))], ["red dark", "red", "red", "metal dark"], 12)
+    glass = lambda p: "glass light" if 95 < math.degrees(math.atan2(p.y, p.x)) % 180 < 130 else "glass"
+    shape.add_tube([ring(z, r) for z, r in ((.062, .048), (.10, .062), (.14, .066), (.18, .060), (.215, .044))], glass, 12)
+    shape.add_tube([ring(z, r) for z, r in ((.212, .050), (.222, .056), (.236, .050), (.246, .034), (.262, .034), (.268, .042), (.276, .020))], ["metal dark", "red", "red", "red dark", "red", "red"], 12)
+    for side in (-1, 1):  # the frame at both sides, and the handle
+        path = [(.078, .045), (.086, .09), (.086, .19), (.052, .232)]
+        for a, b in zip(path, path[1:]):
+            beam(shape, (side * a[0], 0, a[1]), (side * b[0], 0, b[1]), .014, "red dark")
+        handle = [(.052, .236), (.060, .275), (.036, .308), (0, .316)]
+        for a, b in zip(handle, handle[1:]):
+            beam(shape, (side * a[0], 0, a[1]), (side * b[0], 0, b[1]), .010, "metal dark")
+    return shape
+
+
+def lamp_oil():
+    shape = Shape()
+    color = lambda p: "oil light" if 100 < math.degrees(math.atan2(p.y, p.x)) % 180 < 135 else "oil"
+    outline = [(0, .040), (.006, .045), (.130, .045), (.155, .034), (.170, .017), (.190, .016)]
+    shape.add_tube([((0, 0, z), (r, 0, 0), (0, r, 0)) for z, r in outline], color, 10, .7)
+    shape.add_tube([((0, 0, z), (r, 0, 0), (0, r, 0)) for z, r in ((.182, .020), (.185, .021), (.216, .021), (.220, .018))], ["ink"], 8)
+    shape.add_tube([((0, 0, z), (.047, 0, 0), (0, .047, 0)) for z in (.035, .105)], ["paper"], 10, .7)  # the label, with a flame on it
+    shape.add_box((0, -.047, .064), (.026, .006, .026), "red", turned(y=45))
+    return shape
+
+
 def folded(colors, size, layers):
     """Clothes, folded in a pile."""
     shape = Shape()
@@ -266,7 +306,8 @@ def on_ground(shape, turn=0):
 
 
 ITEMS = {
-    "log": log(), "plank": plank(), "nails": nails(), "food": food(), "water_bottle": bottle(.20), "empty_bottle": bottle(0), "chocolate": chocolate(), "berries": berries(), "whiskey": whiskey(),
+    "log": log(), "plank": plank(), "nails": nails(), "food": food(), "water_bottle": bottle(.20), "empty_bottle": bottle(0), "chocolate": chocolate(), "berries": berries(), "whiskey": whiskey(), "torch": torch(), "lantern": lantern(), "lamp_oil": lamp_oil(),
+   
     "hammer": hammer(), "axe": axe(), "rag": rag(), "nailed_club": nailed_club(),
     "scrap_metal": scrap_metal(), "metal_plate": metal_plate(), "axe_head": axe_head(),
     "wood_magazine": magazine("green"), "metal_magazine": magazine("red"), "smith_magazine": magazine("blue"), "comic": comic(),

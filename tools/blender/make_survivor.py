@@ -254,6 +254,18 @@ def carry(at):
     return pose
 
 
+def hold_light(at):
+    """A torch or a lantern in the left hand, in front of the shoulder. Like Carry, the game only takes the left arm from it."""
+    pose = PoseMaker()
+    sway = math.sin(2 * math.pi * at)
+    stand(pose, 0.007)
+    pose.arm("R", 4, 20, 9)
+    pose.point("UpperArm.L", "LowerArm.L", Vector((0.27 + 0.004 * sway, -0.30, 1.33 + 0.006 * sway)), Vector((0.5, 0.1, -1)))
+    fingers, thumb = Vector((-0.25, -1, 0)), Vector((0.10, -0.30, 1))  # what is in the hand points up, and a bit away from his face
+    pose.turns["Hand.L"] = facing(thumb, fingers) @ facing(Vector((0, -1, 0)), HEAD["Hand.L"] - HEAD["LowerArm.L"]).inverted()
+    return pose
+
+
 def sleep(at):
     """On his back, with the right hand on his belly. He is posed as if he stands, and then laid down: the head goes to
     the back, the middle of him is at 0, and his back is on the ground."""
@@ -304,6 +316,7 @@ CLIPS = {  # how long it takes in seconds, and the pose at each moment from 0 to
     "Run": (0.6, run),
     "Slash": (0.8, slash),
     "Carry": (1.0, carry),
+    "Hold_Light": (2.0, hold_light),
     "Sleep": (4.0, sleep),
     "Jump": (0.3333, lambda at: over_fence(at * 0.33)),
     "Jump_Land": (0.3333, lambda at: over_fence(0.33 + at * 0.33)),

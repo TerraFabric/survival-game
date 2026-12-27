@@ -238,7 +238,32 @@ def bed():
     return shape
 
 
+def campfire():
+    """Not burning: the game adds the flames."""
+    shape = Shape()
+    dice = random.Random(21)
+    shape.add_tube([round_ring(0, 0, z, r) for z, r in ((0, .36), (.022, .33), (.034, .16))], ["burnt", "ash"], 12, smooth=False)
+    for i in range(11):  # the stones
+        turn = 2 * math.pi * i / 11
+        x, y = math.cos(turn) * .405, math.sin(turn) * .405
+        long, deep, high = dice.uniform(.105, .125), dice.uniform(.078, .092), dice.uniform(.11, .15)
+        way = Vector((-math.sin(turn), math.cos(turn), 0))
+        out = Vector((math.cos(turn), math.sin(turn), 0))
+        color = dice.choice(("stone", "stone", "stone light", "stone dark"))
+        shape.add_tube([((x, y, z * high), way * long * r, out * deep * r) for z, r in ((0, .85), (.35, 1.0), (.75, .85), (1, .45))], [color], 6, smooth=False)
+    # Logs that lean on each other over the middle. Their upper ends are black from older fires.
+    for i, turn in enumerate((15, 88, 160, 232, 305)):
+        way = Vector((math.cos(math.radians(turn)), math.sin(math.radians(turn)), 0))
+        start, end = way * .30 + Vector((0, 0, .045)), way * -.055 + Vector((0, 0, .240 + .008 * i))
+        along = (end - start).normalized()
+        side = along.cross(Vector((0, 0, 1))).normalized()
+        up = side.cross(along)
+        rings = [(start.lerp(end, at), side * r, up * r) for at, r in ((0, .044), (.02, .048), (.45, .045), (.75, .042), (1, .034))]
+        shape.add_tube(rings, ["wood light", "bark", "bark dark", "burnt"], 7)
+    return shape
+
+
 material = start_scene()
-for name, shape in {"fence": fence(), "wall": wall(), "crate": crate(), "workbench": workbench(), "furnace": furnace(), "anvil": anvil(), "well": well(), "bed": bed()}.items():
+for name, shape in {"fence": fence(), "wall": wall(), "crate": crate(), "workbench": workbench(), "furnace": furnace(), "anvil": anvil(), "well": well(), "bed": bed(), "campfire": campfire()}.items():
     add_object(name, shape, material)
 save(ASSETS / "buildings" / "buildings.glb")
