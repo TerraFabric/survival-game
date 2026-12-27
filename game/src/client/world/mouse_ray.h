@@ -1,0 +1,26 @@
+#pragma once
+#include "shared/building.h"
+#include <entt/entt.hpp>
+#include <glm/glm.hpp>
+
+class Input;
+
+// Everything that is under the mouse lies on one line, which goes from the ground to the camera.
+struct MouseRay {
+    glm::vec3 ground{0}, toCamera{0, 1, 0};
+    float pixel = 0; // the size of one, in units
+
+    glm::vec3 at(float distance) const { return ground + distance * toCamera; }
+};
+MouseRay mouseRay(const entt::registry& registry, const Input& input);
+
+// How far along the line it leaves a box: the further, the closer to the camera. -infinity if it misses the box.
+// Low and high are its corners, before it was moved and turned.
+float hitBox(const MouseRay& ray, const Transform& transform, glm::vec3 low, glm::vec3 high);
+
+// The same for all boxes of a building.
+struct BuildingHit {
+    float distance;
+    bool onTop; // of one of its boxes, and not at a side
+};
+BuildingHit hitBuilding(const MouseRay& ray, const Transform& transform, const BuildingType& type);

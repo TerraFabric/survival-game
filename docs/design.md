@@ -30,6 +30,8 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 **Inventory**
 - You carry things in your hands and in what you wear, such as jeans and a backpack.
 - Items have a weight and a size. A log doesn't fit in a backpack.
+- Every item can be placed at an exact spot in the world, turned as you like, on the ground or on top of something built.
+  It is decoration and storage at once: anyone in reach can take it.
 - Above a first weight limit you are slow and can't run. Above a second one you can't take more.
 - Strength raises the limits.
 

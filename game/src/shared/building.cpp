@@ -1,5 +1,6 @@
 #include "building.h"
 #include "components.h"
+#include "placing.h"
 #include <glm/gtc/constants.hpp>
 #include <stdexcept>
 
@@ -177,5 +178,6 @@ void cancel(entt::registry& registry, entt::entity player, entt::entity entity) 
 void takeApart(entt::registry& registry, entt::entity player, entt::entity entity) {
     const BuildingType& type = typeOf(registry.get<Building>(entity).id);
     registry.destroy(entity);
+    letItemsFall(registry); // what stood on it
     for (const Work::Part& part : type.materials) dropSome(registry, player, part.item, part.count / 2);
 }

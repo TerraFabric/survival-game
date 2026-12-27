@@ -4,6 +4,7 @@
 #include "client/building/site_screen.h"
 #include "client/crafting/craft_screen.h"
 #include "client/inventory/inventory_screen.h"
+#include "client/inventory/item_placer.h"
 #include "client/inventory/world_pointer.h"
 #include "client/network/connection.h"
 #include "client/player/own_player.h"
@@ -28,6 +29,7 @@ private:
     void read(Message message);
     void readSkills(Message& message);
     void play(const Input& input, float seconds);
+    void send(ItemAction action);
     void send(Task task);
     void send(BuildAction action);
     void drawNames(Renderer& renderer) const;
@@ -46,6 +48,7 @@ private:
     BuildScreen buildScreen;
     SiteScreen siteScreen;
     Placer placer;
+    ItemPlacer itemPlacer;
     WorldPointer pointer;
     Looks looks;
     Image groundImage{assetPath("ground.png")}; // painted in one piece, for the whole map

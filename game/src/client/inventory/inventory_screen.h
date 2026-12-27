@@ -18,6 +18,7 @@ public:
     void toggle(); // opens both windows, or closes them
     // Covered: another window is in front of it at the mouse.
     // Returns what the player wants to do with an item, if anything. The server does it.
+    // A Place has no position yet, because the player still has to choose it.
     std::optional<ItemAction> update(const entt::registry& registry, entt::entity player, const Input& input, float seconds, bool covered);
     void render(Ui& ui, const entt::registry& registry, entt::entity player) const;
     bool isOpen() const { return windows[0].open || windows[1].open; }
@@ -44,6 +45,7 @@ private:
         ItemAction::Kind action;
         entt::entity container;
         Room room; // a count of 0 makes it gray
+        int count = 0; // only for Place: how many each time, or 0 for all
     };
 
     // Where the parts are

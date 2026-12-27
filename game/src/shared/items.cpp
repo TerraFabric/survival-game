@@ -214,7 +214,6 @@ std::string nameOf(const Item& item) {
 }
 
 bool isInReach(const entt::registry& registry, entt::entity carrier, entt::entity thing) {
-    const float reach = 1.8f; // units
     const Collider* shape = registry.try_get<Collider>(thing);
     return distanceTo(registry.get<Transform>(carrier).position, registry.get<Transform>(thing), shape ? *shape : Collider{}) < reach;
 }

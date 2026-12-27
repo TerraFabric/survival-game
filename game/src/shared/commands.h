@@ -35,7 +35,11 @@ struct BuildAction {
 
 // Moves an item, once.
 struct ItemAction {
-    enum Kind { Put, Wear, Drop } kind;
+    enum Kind { Put, Wear, Drop, Place } kind;
     entt::entity item;
     entt::entity container = entt::null; // only for Put
+    // Only for Place. The server finds the height of what is under the position.
+    int count = 0; // of a stack, or 0 for all of it
+    glm::vec3 position{0};
+    float angle = 0;
 };

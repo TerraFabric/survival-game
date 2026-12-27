@@ -118,6 +118,9 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
             if (room.count > 0 && !room.problem.empty()) label += std::format(" (only {})", room.count);
             options.push_back({label, ItemAction::Put, entity, room});
         }
+    int count = registry.get<Item>(menuItem).count;
+    options.push_back({count > 1 ? "Place all" : "Place", ItemAction::Place, entt::null, {1}});
+    if (count > 1) options.push_back({"Place one by one", ItemAction::Place, entt::null, {1}, 1});
     if (!registry.all_of<Transform>(menuItem)) options.push_back({"Drop", ItemAction::Drop, entt::null, {1}});
 }
 
@@ -125,7 +128,7 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
 
 void InventoryScreen::act(const Option& option, entt::entity item) {
     if (!option.room.problem.empty()) say(option.room.problem);
-    wanted = ItemAction{option.action, item, option.container};
+    wanted = ItemAction{option.action, item, option.container, option.count};
 }
 
 // What would happen if we let go of the dragged item here?

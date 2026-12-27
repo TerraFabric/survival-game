@@ -72,6 +72,8 @@ struct Carrier {
 
 // --- Questions
 
+const float reach = 1.8f; // units, of the hands
+
 std::string nameOf(const Item& item); // with the count
 bool isInReach(const entt::registry& registry, entt::entity carrier, entt::entity thing); // of the hands. Measured to its closest side, if it has a Collider
 bool canOpen(const entt::registry& registry, entt::entity carrier, entt::entity container); // worn, or on the ground in reach

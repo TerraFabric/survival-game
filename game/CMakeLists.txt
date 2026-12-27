@@ -6,6 +6,7 @@ add_executable(game
     src/client/building/site_screen.cpp
     src/client/crafting/craft_screen.cpp
     src/client/inventory/inventory_screen.cpp
+    src/client/inventory/item_placer.cpp
     src/client/inventory/world_pointer.cpp
     src/client/network/connection.cpp
     src/client/player/animation.cpp
@@ -22,6 +23,7 @@ add_executable(game
     src/client/ui/work_details.cpp
     src/client/world/grass.cpp
     src/client/world/looks.cpp
+    src/client/world/mouse_ray.cpp
     src/client/world/props.cpp
     src/server/host.cpp
     src/server/map.cpp
@@ -31,6 +33,7 @@ add_executable(game
     src/shared/data_file.cpp
     src/shared/items.cpp
     src/shared/movement.cpp
+    src/shared/placing.cpp
     src/shared/player.cpp
     src/shared/shape.cpp
     src/shared/skills.cpp

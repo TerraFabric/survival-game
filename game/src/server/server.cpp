@@ -2,6 +2,7 @@
 #include "map.h"
 #include "shared/building.h"
 #include "shared/components.h"
+#include "shared/placing.h"
 #include "shared/crafting.h"
 #include "shared/items.h"
 #include "shared/player.h"
@@ -100,7 +101,10 @@ bool Server::receive(int number, Message message) {
     }
     if (kind != MessageKind::Item) return false;
     ItemAction action = message.get<ItemAction>();
-    if (!message.isAllRead() || action.kind < ItemAction::Put || action.kind > ItemAction::Drop) return false;
+    if (!message.isAllRead() || action.kind < ItemAction::Put || action.kind > ItemAction::Place) return false;
+    bool finite = std::isfinite(action.angle);
+    for (int axis = 0; axis < 3; ++axis) finite &= std::isfinite(action.position[axis]);
+    if (!finite || action.count < 0) return false;
     perform(client.player, action);
     return true;
 }
@@ -140,6 +144,11 @@ void Server::perform(entt::entity player, const ItemAction& action) {
         if (canOpen(registry, player, action.container)) putInside(registry, player, action.item, action.container);
     } else if (action.kind == ItemAction::Wear) {
         wear(registry, player, action.item);
+    } else if (action.kind == ItemAction::Place) {
+        glm::vec3 position = action.position;
+        position.y = surfaceUnder(registry, position);
+        if (!placeItemProblem(registry, player, position).empty()) return;
+        placeItem(registry, action.item, action.count, position, action.angle);
     } else if (!registry.all_of<Transform>(action.item)) { // not on the ground yet
         drop(registry, player, action.item);
     }

@@ -12,6 +12,7 @@ class Renderer;
 class Placer {
 public:
     void start(BuildingId newId) { id = newId; }
+    void stop() { id.reset(); }
     bool isActive() const { return id.has_value(); }
 
     // With overUi, the mouse belongs to the interface. Returns the blueprint to place, if the player clicked.

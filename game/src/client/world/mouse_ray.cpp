@@ -1,0 +1,44 @@
+#include "mouse_ray.h"
+#include <engine/platform/input.h>
+#include <engine/scene/components.h>
+#include <limits>
+
+static const float infinity = std::numeric_limits<float>::infinity();
+
+MouseRay mouseRay(const entt::registry& registry, const Input& input) {
+    MouseRay ray;
+    for (auto [entity, center, camera] : registry.view<const Transform, const Camera>().each())
+        ray = {camera.groundAt(input.mouse(), input.windowSize(), center.position), camera.back(), 1 / camera.pixelsPerUnit};
+    return ray;
+}
+
+float hitBox(const MouseRay& ray, const Transform& transform, glm::vec3 low, glm::vec3 high) {
+    // Turn the line instead of the box, then the sides of the box are straight. Things here only turn around y.
+    float c = glm::cos(-transform.angles.y), s = glm::sin(-transform.angles.y);
+    auto turn = [&](glm::vec3 v) { return glm::vec3(c * v.x + s * v.z, v.y, -s * v.x + c * v.z); };
+    glm::vec3 start = turn(ray.ground - transform.position), direction = turn(ray.toCamera);
+
+    float enter = -infinity, leave = infinity;
+    for (int axis = 0; axis < 3; ++axis) {
+        float toLow = low[axis] - start[axis], toHigh = high[axis] - start[axis];
+        if (glm::abs(direction[axis]) < 0.0001f) { // it runs along these two sides, so it is between them or not
+            if (toLow > 0 || toHigh < 0) return -infinity;
+            continue;
+        }
+        float a = toLow / direction[axis], b = toHigh / direction[axis];
+        enter = glm::max(enter, glm::min(a, b));
+        leave = glm::min(leave, glm::max(a, b));
+    }
+    return enter <= leave ? leave : -infinity;
+}
+
+BuildingHit hitBuilding(const MouseRay& ray, const Transform& transform, const BuildingType& type) {
+    BuildingHit closest{-infinity, false};
+    for (const Box& box : type.shape) {
+        float distance = hitBox(ray, transform, box.center - box.size / 2.0f, box.center + box.size / 2.0f);
+        if (distance <= closest.distance) continue;
+        float top = transform.position.y + box.center.y + box.size.y / 2;
+        closest = {distance, glm::abs(ray.at(distance).y - top) < 0.001f};
+    }
+    return closest;
+}
