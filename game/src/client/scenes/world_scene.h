@@ -15,6 +15,7 @@
 #include "client/world/grass.h"
 #include "client/world/looks.h"
 #include "shared/components.h"
+#include "shared/grass.h"
 #include "shared/world_message.h"
 #include <engine/files.h>
 #include <engine/renderer/texture.h>
@@ -57,7 +58,6 @@ private:
     ItemPlacer itemPlacer;
     WorldPointer pointer;
     Looks looks;
-    Image groundImage{assetPath("ground.png")}; // painted in one piece, for the whole map
-    Texture ground{groundImage};
-    Mesh grass{makeGrass(groundImage, mapSize)};
+    Texture ground{groundImage()};
+    Mesh grass{makeGrass(groundImage(), mapSize)};
 };

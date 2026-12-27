@@ -184,6 +184,7 @@ void WorldScene::play(const Input& input, float seconds) {
     if (std::optional<Task> task = pointer.update(registry, player, input, inventory, craftScreen, siteScreen, overUi || placing)) send(*task);
     animatePlayers(registry);
     moveTrees(registry, particles, seconds);
+    walkThroughGrass(particles, registry, seconds);
     animate(registry, seconds);
 }
 

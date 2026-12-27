@@ -1,5 +1,5 @@
 #include "grass.h"
-#include <glm/gtc/noise.hpp>
+#include "shared/grass.h"
 #include <random>
 
 // An upright rectangle, from its bottom left corner. The wind moves the top and the bottom by a
@@ -28,10 +28,10 @@ std::vector<Vertex> makeGrass(const Image& ground, float size) {
         for (int x = 0; x < ground.width; ++x) {
             if (oneIn(random) != 0) continue;
             glm::vec3 color = ground.color(x, y);
-            if (color.g <= color.r || color.g <= color.b) continue; // path, puddle or flower
+            if (!isGreen(color)) continue;
 
             glm::vec3 root(x * pixelX - size / 2, 0, (y + 1) * pixelZ - size / 2);
-            float patch = glm::perlin(glm::vec2(root.x, root.z) * 0.35f); // about -0.7 to 0.7
+            float patch = grassPatch(root);
             int height = 2 + extra(random) + int(glm::max(0.0f, patch) * 6); // in pixels
             int tip = height / 2;
             float sway = height * 0.35f; // tall blades bend further

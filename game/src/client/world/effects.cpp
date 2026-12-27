@@ -1,6 +1,7 @@
 #include "effects.h"
 #include "props.h"
 #include "shared/components.h"
+#include "shared/grass.h"
 #include <engine/scene/components.h>
 
 static glm::vec3 wayOf(float direction) { return {glm::sin(direction), 0, glm::cos(direction)}; }
@@ -59,6 +60,39 @@ void treeLands(Particles& particles, glm::vec3 tree, float direction) {
     dust.drag = 2;
     dust.wind = 0.3f;
     particles.add(dust);
+}
+
+// On each player: how many bits of grass he still has to kick up. A part of one waits for the next frame.
+struct GrassKicked {
+    float bits = 0;
+};
+
+void walkThroughGrass(Particles& particles, entt::registry& registry, float seconds) {
+    const float perUnit = 9; // bits for each unit he walks through the highest grass
+    for (auto [entity, player, transform] : registry.view<const Player, const Transform>(entt::exclude<Vault>).each()) {
+        float deep = player.speed > 0 ? grassAt(transform.position) : 0;
+        if (deep == 0) continue;
+        GrassKicked& kicked = registry.get_or_emplace<GrassKicked>(entity);
+        kicked.bits += perUnit * deep * player.speed * seconds;
+        Burst bits;
+        bits.count = int(kicked.bits);
+        kicked.bits -= float(bits.count);
+
+        bits.position = transform.position + glm::vec3(0, 0.3f, 0);
+        bits.positionSpread = {0.3f, 0.15f, 0.3f};
+        bits.velocity = {0, 0.8f + 0.3f * player.speed, 0}; // higher when he runs
+        bits.velocitySpread = {1, 0.5f, 1};
+        glm::vec3 color = groundColor(transform.position);
+        bits.color = glm::vec4((isGreen(color) ? color : treeLeaves) * 1.25f, 1);
+        bits.shades = 0.25f;
+        bits.size = {1, 2};
+        bits.seconds = 1.3f;
+        bits.gravity = 5;
+        bits.drag = 2.5f;
+        bits.wind = 0.3f;
+        bits.flutter = 1;
+        particles.add(bits);
+    }
 }
 
 void blowAroundWindmills(Particles& particles, const entt::registry& registry, float seconds) {

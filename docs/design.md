@@ -59,6 +59,9 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - It takes time. Walking away stops it, and nothing is used up until it is finished.
 - Items and recipes can be added later without changing the code.
 
+**Moving**
+- High grass slows everyone down, the higher the more. Paths and short grass don't.
+
 **Looking**
 - You see what is in front of you. Fog covers what is behind you and far to the sides, except very close to you.
 - Holding the right mouse button turns you towards the cursor. You walk slower then, in any direction, and can't run.

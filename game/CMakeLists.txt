@@ -40,6 +40,7 @@ add_executable(game
     src/shared/building.cpp
     src/shared/crafting.cpp
     src/shared/data_file.cpp
+    src/shared/grass.cpp
     src/shared/items.cpp
     src/shared/knowledge.cpp
     src/shared/movement.cpp
