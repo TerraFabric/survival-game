@@ -204,13 +204,11 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glm::ivec2 half = (glm::ivec2(windowWidth, windowHeight) + 2 * step - 1) / (2 * step);
     resizePicture(glm::max(half, 1) * 2);
 
-    // At the edge of the map the camera stops, while the target can go on.
-    glm::vec3 middle = camera.keepOnMap(target, glm::vec2(windowWidth, windowHeight) / scale);
-    glm::mat4 toScreen = camera.matrix(middle, pictureSize);
+    glm::mat4 toScreen = camera.matrix(target, pictureSize);
 
     // When the picture shows more of the world, the shadows have to cover more too.
     float wider = std::max({1.0f, float(pictureSize.x) / width, float(pictureSize.y) / height});
-    glm::mat4 fromSun = sunMatrix(sun, middle, shadowArea * wider);
+    glm::mat4 fromSun = sunMatrix(sun, target, shadowArea * wider);
 
     for (const Shader* shader : {shadowShader.get(), meshShader.get(), markShader.get(), previewShader.get()}) { // all, so shadows and outlines sway too
         shader->set("windStrength", wind.strength);

@@ -83,7 +83,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **The camera**
 - It turns around the player and tilts with the middle mouse button. It starts at 45 degrees, and goes from 25 to 75.
-- Zoomed out all the way, or turned in a corner, it can see past the edge of the map. The ground goes on there, but nobody can walk on it.
+- The player is always in the middle of the screen. So at the edge of the map you see past it. The ground goes on there, but nobody can walk on it.
 
 **Looking**
 - You see what is in front of you. Fog covers what is behind you and far to the sides, except very close to you.

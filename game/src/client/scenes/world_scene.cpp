@@ -22,7 +22,7 @@
 WorldScene::WorldScene(const GameOptions& options) : options(options), connection(options) {
     entt::entity camera = registry.create();
     registry.emplace<Transform>(camera); // the point it looks at
-    registry.emplace<Camera>(camera).mapSize = {mapSize, mapSize};
+    registry.emplace<Camera>(camera);
 
     registry.emplace<Sun>(registry.create());
     registry.emplace<Fog>(registry.create());
@@ -200,6 +200,7 @@ void WorldScene::play(const Input& input, float seconds) {
     bool overWindow = covered || inventory.hasMouse();
     zoomCamera(registry, overWindow ? 0 : input.wheel(), seconds); // over a list, the wheel scrolls it
     cameraTurn.update(registry, input, overWindow || hud.hasMouse(), seconds);
+    followPlayer(registry, registry.get<Transform>(player).position); // again, because it depends on the tilt
     // After the camera has moved. While placing, a click in the world is only about that.
     bool overUi = overWindow || hud.hasMouse();
     bool placing = placer.isActive() || itemPlacer.isActive();

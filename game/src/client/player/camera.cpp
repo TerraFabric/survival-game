@@ -5,8 +5,12 @@
 #include <glm/gtc/constants.hpp>
 
 void followPlayer(entt::registry& registry, glm::vec3 position) {
-    for (auto [entity, transform, camera] : registry.view<Transform, Camera>().each())
-        transform.position = position * glm::vec3(1, 0, 1); // it stays level when he jumps
+    const float middle = 0.9f; // units above his feet
+    for (auto [entity, transform, camera] : registry.view<Transform, Camera>().each()) {
+        // The camera looks at the ground, so take the place on the ground that we see behind the middle of his body.
+        const glm::vec3 behind = -camera.down() * middle * glm::cos(camera.pitch) / glm::sin(camera.pitch);
+        transform.position = position * glm::vec3(1, 0, 1) + behind; // it stays level when he jumps
+    }
 }
 
 glm::vec3 wayOnScreen(const entt::registry& registry, glm::vec2 way) {

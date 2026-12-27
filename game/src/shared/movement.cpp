@@ -28,13 +28,11 @@ void movePlayer(entt::registry& registry, entt::entity entity, const Command& co
 
 glm::vec3 clampToMap(glm::vec3 position) {
     const float side = 0.5f;
-    const float back = 3.5f; // more here, because his head is higher on the screen than his feet
     position.x = std::clamp(position.x, -mapSize / 2 + side, mapSize / 2 - side);
-    position.z = std::clamp(position.z, -mapSize / 2 + back, mapSize / 2 - side);
+    position.z = std::clamp(position.z, -mapSize / 2 + side, mapSize / 2 - side);
     return position;
 }
 
-// The camera stops at the edge of the map, so the players have to stop too, or they walk out of the picture.
 void keepOnMap(entt::registry& registry, entt::entity player) {
     glm::vec3& position = registry.get<Transform>(player).position;
     position = clampToMap(position);
