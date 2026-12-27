@@ -1,17 +1,12 @@
 #include "engine/animation/animated_model.h"
-#include "engine/files.h"
-#include "engine/renderer/image.h"
+#include "../gltf.h"
 #include <algorithm>
 #include <cstddef>
 #include <glad/glad.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
-#include <memory>
 #include <stdexcept>
 #include <unordered_map>
-#define CGLTF_IMPLEMENTATION // the library is a single header. This puts its code in this file
-#define _CRT_SECURE_NO_WARNINGS
-#include <cgltf.h>
 
 // One corner of a triangle. It follows up to 4 bones, and the weights say how much it follows each.
 struct SkinnedVertex {
@@ -38,53 +33,27 @@ static BonePose readPose(const cgltf_node& node) {
 static void addBones(AnimatedModel& model, BoneNumbers& numbers, const cgltf_node& node, int parent) {
     int number = int(model.bones.size());
     numbers[&node] = number;
-    model.bones.push_back({parent});
+    model.bones.push_back({node.name ? node.name : "", parent});
     model.restPose.push_back(readPose(node));
     for (size_t i = 0; i < node.children_count; ++i) addBones(model, numbers, *node.children[i], number);
 }
 
-static glm::vec4 readValue(const cgltf_accessor* accessor, size_t i) {
-    glm::vec4 value(0);
-    cgltf_accessor_read_float(accessor, i, &value.x, cgltf_num_components(accessor->type));
-    return value;
-}
+static void addTriangles(std::vector<SkinnedVertex>& vertices, const GltfFile& file, const cgltf_primitive& part, const cgltf_skin& skin,
+                         const BoneNumbers& numbers) {
+    const cgltf_accessor* positions = findValues(part, cgltf_attribute_type_position);
+    const cgltf_accessor* normals = findValues(part, cgltf_attribute_type_normal);
+    const cgltf_accessor* joints = findValues(part, cgltf_attribute_type_joints);
+    const cgltf_accessor* weights = findValues(part, cgltf_attribute_type_weights);
 
-static const cgltf_accessor* find(const cgltf_primitive& part, cgltf_attribute_type type) {
-    const cgltf_accessor* accessor = cgltf_find_accessor(&part, type, 0);
-    if (!accessor) throw std::runtime_error("The model misses normals, image coordinates or bone weights");
-    return accessor;
-}
-
-static void addTriangles(std::vector<SkinnedVertex>& vertices, const cgltf_primitive& part, const cgltf_skin& skin,
-                         const BoneNumbers& numbers, const Image& image) {
-    const cgltf_accessor* positions = find(part, cgltf_attribute_type_position);
-    const cgltf_accessor* normals = find(part, cgltf_attribute_type_normal);
-    const cgltf_accessor* uvs = find(part, cgltf_attribute_type_texcoord);
-    const cgltf_accessor* joints = find(part, cgltf_attribute_type_joints);
-    const cgltf_accessor* weights = find(part, cgltf_attribute_type_weights);
-
-    size_t count = part.indices ? part.indices->count : positions->count;
-    for (size_t start = 0; start + 3 <= count; start += 3) {
-        size_t corners[3];
-        glm::vec2 middle(0);
-        for (size_t i = 0; i < 3; ++i) {
-            corners[i] = part.indices ? cgltf_accessor_read_index(part.indices, start + i) : start + i;
-            middle += glm::vec2(readValue(uvs, corners[i])) / 3.0f;
-        }
-        // One color for the whole triangle, from the middle of its place in the image.
-        glm::ivec2 pixel = glm::clamp(glm::ivec2(middle * glm::vec2(image.width, image.height)), glm::ivec2(0),
-                                      glm::ivec2(image.width, image.height) - 1);
-        glm::vec3 color = image.color(pixel.x, pixel.y);
-
-        for (size_t corner : corners) {
-            SkinnedVertex vertex{glm::vec3(readValue(positions, corner)), glm::vec3(readValue(normals, corner)), color,
+    for (const GltfFile::Triangle& triangle : file.triangles(part))
+        for (size_t corner : triangle.corners) {
+            SkinnedVertex vertex{glm::vec3(readValue(positions, corner)), glm::vec3(readValue(normals, corner)), triangle.color,
                                  glm::uvec4(0), readValue(weights, corner)};
             glm::uvec4 joint(0);
             cgltf_accessor_read_uint(joints, corner, &joint.x, 4);
             for (int i = 0; i < 4; ++i) vertex.bones[i] = numbers.at(skin.joints[joint[i]]);
             vertices.push_back(vertex);
         }
-    }
 }
 
 static Clip readClip(const cgltf_animation& animation, const BoneNumbers& numbers) {
@@ -124,16 +93,8 @@ static Clip readClip(const cgltf_animation& animation, const BoneNumbers& number
 }
 
 AnimatedModel::AnimatedModel(const std::string& path, float scale) : scale(scale) {
-    std::string bytes = readFile(path);
-    cgltf_options options{};
-    cgltf_data* loaded = nullptr;
-    cgltf_result result = cgltf_parse(&options, bytes.data(), bytes.size(), &loaded);
-    std::unique_ptr<cgltf_data, decltype(&cgltf_free)> file(loaded, cgltf_free); // freed at the end, also after an error
-    if (result == cgltf_result_success) result = cgltf_load_buffers(&options, loaded, path.c_str());
-    if (result == cgltf_result_success) result = cgltf_validate(loaded);
-    if (result != cgltf_result_success) throw std::runtime_error("Could not load " + path);
-    if (file->skins_count != 1 || file->images_count != 1 || !file->images[0].buffer_view)
-        throw std::runtime_error(path + " should have one skeleton and one image inside it");
+    GltfFile file(path);
+    if (file->skins_count != 1) throw std::runtime_error(path + " should have one skeleton");
 
     BoneNumbers numbers;
     for (size_t i = 0; i < file->nodes_count; ++i)
@@ -143,19 +104,17 @@ AnimatedModel::AnimatedModel(const std::string& path, float scale) : scale(scale
     for (size_t i = 0; i < skin.joints_count; ++i)
         cgltf_accessor_read_float(skin.inverse_bind_matrices, i, glm::value_ptr(bones[numbers.at(skin.joints[i])].toBone), 16);
 
-    const cgltf_buffer_view& png = *file->images[0].buffer_view;
-    Image image(cgltf_buffer_view_data(&png), png.size);
     std::vector<SkinnedVertex> vertices;
     for (size_t i = 0; i < file->nodes_count; ++i) {
         const cgltf_node& node = file->nodes[i];
         if (!node.mesh || !node.skin) continue; // things that don't bend, such as a knife in the hand, are left out
-        for (size_t j = 0; j < node.mesh->primitives_count; ++j)
-            addTriangles(vertices, node.mesh->primitives[j], skin, numbers, image);
+        const int first = int(vertices.size());
+        for (size_t j = 0; j < node.mesh->primitives_count; ++j) addTriangles(vertices, file, node.mesh->primitives[j], skin, numbers);
+        parts.push_back({node.name ? node.name : "", first, int(vertices.size()) - first});
     }
 
     for (size_t i = 0; i < file->animations_count; ++i) clips.push_back(readClip(file->animations[i], numbers));
 
-    vertexCount = int(vertices.size());
     glCreateBuffers(1, &buffer);
     glNamedBufferStorage(buffer, vertices.size() * sizeof(SkinnedVertex), vertices.data(), 0);
     glCreateVertexArrays(1, &vertexArray);
@@ -183,6 +142,20 @@ const Clip& AnimatedModel::clip(const std::string& name) const {
         if (clip.name == name) return clip;
     throw std::runtime_error("The model has no clip called " + name);
 }
+
+const ModelPart* AnimatedModel::part(const std::string& name) const {
+    for (const ModelPart& part : parts)
+        if (part.name == name) return &part;
+    return nullptr;
+}
+
+int AnimatedModel::bone(const std::string& name) const {
+    for (size_t i = 0; i < bones.size(); ++i)
+        if (bones[i].name == name) return int(i);
+    throw std::runtime_error("The model has no bone called " + name);
+}
+
+glm::mat4 AnimatedModel::boneSpace(int bone) const { return glm::inverse(bones[bone].toBone); }
 
 static glm::vec3 between(glm::vec3 a, glm::vec3 b, float amount) { return glm::mix(a, b, amount); }
 static glm::quat between(glm::quat a, glm::quat b, float amount) { return glm::slerp(a, b, amount); }

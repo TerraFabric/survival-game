@@ -367,7 +367,7 @@ std::vector<std::string> InventoryScreen::describe(const entt::registry& registr
     std::vector<std::string> lines{item.type().name, std::format("{}, {}", item.type().category, sizeNames[int(item.type().size)])};
     lines.push_back(item.count == 1 ? std::format("Weight: {:.2f} kg", weightOf(registry, entity))
                                     : std::format("Weight: {:.2f} kg, {:.2f} each", weightOf(registry, entity), item.type().weight));
-    if (const Container* container = registry.try_get<Container>(entity)) {
+    if (const Container* container = registry.try_get<Container>(entity); container && container->maxWeight > 0) {
         lines.push_back("Holds: " + weightText(registry, entity));
         lines.push_back(std::format("Takes items up to {}", sizeNames[int(container->largest)]));
     }

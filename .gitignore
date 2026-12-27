@@ -1,3 +1,4 @@
 build/
 .vs/
 /share/
+__pycache__/

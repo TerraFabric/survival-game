@@ -13,6 +13,7 @@ struct BonePose {
 using Pose = std::vector<BonePose>; // one for each bone
 
 struct Bone {
+    std::string name;
     int parent;           // the bone it hangs on, or -1. Parents always come before their children
     glm::mat4 toBone{1};  // from the model's space to the bone's own space, in the pose it was modeled in
 };
@@ -39,6 +40,12 @@ struct Clip {
     std::vector<Track> tracks;
 };
 
+// Some of the triangles of a model, such as the body or a jacket.
+struct ModelPart {
+    std::string name; // of the object in the file
+    int firstVertex = 0, vertexCount = 0;
+};
+
 // A shape with a skeleton and its animations, from a glTF file (.glb).
 class AnimatedModel {
 public:
@@ -48,16 +55,19 @@ public:
     AnimatedModel& operator=(const AnimatedModel&) = delete;
 
     const Clip& clip(const std::string& name) const;
+    const ModelPart* part(const std::string& name) const; // null if it has none with this name
+    int bone(const std::string& name) const;
+    glm::mat4 boneSpace(int bone) const; // from the bone's own space to the model's, in the pose it was modeled in
     Pose sample(const Clip& clip, float time) const;       // the pose at that moment of the clip
     std::vector<glm::mat4> matrices(const Pose& pose) const; // how each bone moves the vertices attached to it
 
     std::vector<Bone> bones;
     Pose restPose;
     std::vector<Clip> clips;
+    std::vector<ModelPart> parts; // together they are the whole model
     float scale;
 
     unsigned int vertexArray = 0;
-    int vertexCount = 0;
 
 private:
     unsigned int buffer = 0;

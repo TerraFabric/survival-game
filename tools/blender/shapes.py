@@ -1,0 +1,151 @@
+# What the other scripts here share: building shapes out of tubes and boxes, and saving them as a .glb.
+#
+# In Blender, x is the left side, -y is the front and z is up. One unit is a meter.
+# The export turns that into the engine's directions, where y is up and z is the front.
+import bpy
+import json
+import math
+import random
+import struct
+from pathlib import Path
+from mathutils import Vector
+
+ASSETS = Path(__file__).resolve().parents[2] / "assets"
+
+COLORS = {
+    # the person
+    "skin": (0.80, 0.57, 0.44), "stubble": (0.62, 0.44, 0.36), "hair": (0.27, 0.17, 0.13), "eye": (0.12, 0.09, 0.10), "underwear": (0.56, 0.57, 0.60),
+    # clothes and bags
+    "shirt": (0.22, 0.38, 0.56), "shirt dark": (0.15, 0.27, 0.42), "undershirt": (0.76, 0.71, 0.62),
+    "jacket": (0.62, 0.23, 0.18), "jacket dark": (0.42, 0.15, 0.14), "zipper": (0.70, 0.66, 0.58),
+    "jeans": (0.25, 0.32, 0.50), "jeans dark": (0.18, 0.24, 0.39), "cargo": (0.55, 0.48, 0.34), "cargo dark": (0.42, 0.36, 0.25),
+    "boots": (0.42, 0.26, 0.17), "sole": (0.16, 0.13, 0.13), "cap": (0.80, 0.44, 0.18), "cap dark": (0.60, 0.31, 0.13),
+    "pack": (0.44, 0.50, 0.31), "pack dark": (0.32, 0.37, 0.23), "strap": (0.36, 0.24, 0.16), "blanket": (0.76, 0.71, 0.62),
+    # materials
+    "bark": (0.42, 0.30, 0.22), "bark dark": (0.32, 0.22, 0.17), "wood": (0.72, 0.55, 0.36), "wood dark": (0.60, 0.43, 0.27), "wood light": (0.80, 0.65, 0.45),
+    "metal": (0.60, 0.62, 0.67), "metal dark": (0.42, 0.44, 0.49), "metal light": (0.78, 0.80, 0.84), "rust": (0.55, 0.36, 0.26),
+    "red": (0.75, 0.30, 0.24), "red dark": (0.56, 0.21, 0.18), "green": (0.45, 0.62, 0.30), "blue": (0.34, 0.47, 0.70), "paper": (0.88, 0.86, 0.80),
+    "cloth": (0.80, 0.77, 0.70), "cloth dark": (0.66, 0.63, 0.56),
+}
+SHADES = [0.93, 1.0, 1.0, 1.07]  # every triangle gets one of these, so a surface is not one flat color
+
+
+class Shape:
+    def __init__(self):
+        self.points = []
+        self.weights = []  # for each point: the bones that it follows, and how much
+        self.faces = []    # triangles: (corners, color, smooth)
+
+    def add_face(self, corners, color, smooth):
+        corners = list(corners)
+        for i in range(1, len(corners) - 1):
+            self.faces.append(((corners[0], corners[i], corners[i + 1]), color, smooth))
+
+    def add_tube(self, rings, colors, sides=12, square=1.0, smooth=True):
+        """Rings of corners, each connected to the one before, and closed at both ends.
+        rings: (middle, right, forward, bones). right and forward are the two radii, as vectors. bones can be left out.
+        colors: one for each gap between two rings (the last one goes on), or a function of the middle of a face.
+        square below 1 makes the round shape more like a box."""
+        start = len(self.points)
+        for middle, right, forward, *bones in rings:
+            for i in range(sides):
+                a = 2 * math.pi * (i + 0.5) / sides
+                c, s = math.cos(a), math.sin(a)
+                c, s = math.copysign(abs(c) ** square, c), math.copysign(abs(s) ** square, s)
+                self.points.append(Vector(middle) + Vector(right) * c + Vector(forward) * s)
+                self.weights.append(bones[0] if bones else {})
+
+        def color(corners, gap):
+            if callable(colors):
+                return colors(sum((self.points[c] for c in corners), Vector()) / len(corners))
+            return colors[min(gap, len(colors) - 1)]
+
+        for gap in range(len(rings) - 1):
+            a, b = start + gap * sides, start + (gap + 1) * sides
+            for i in range(sides):
+                j = (i + 1) % sides
+                corners = (a + i, a + j, b + j, b + i)
+                self.add_face(corners, color(corners, gap), smooth)
+        for ring, gap in ((0, 0), (len(rings) - 1, len(rings) - 2)):
+            corners = range(start + ring * sides, start + (ring + 1) * sides)
+            self.add_face(corners, color(corners, gap), smooth)
+
+    def add_box(self, middle, size, color, turned=None, top=1.0):
+        """turned: a rotation around the middle. top: how large the upper side is, compared to the lower one."""
+        start = len(self.points)
+        for x, y, z in ((-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1), (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)):
+            scale = top if z > 0 else 1
+            corner = Vector((x * size[0] * scale, y * size[1] * scale, z * size[2])) / 2
+            self.points.append(Vector(middle) + (turned @ corner if turned else corner))
+            self.weights.append({})
+        for corners in ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+            self.add_face((start + c for c in corners), color, False)
+
+    def move(self, change):
+        """change: a function from the old place of a point to the new one."""
+        self.points = [change(p) for p in self.points]
+        return self
+
+
+def start_scene():
+    """An empty scene, and the material for everything: an image with one pixel for each color and shade."""
+    random.seed(4)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    image = bpy.data.images.new("Colors", len(COLORS), len(SHADES))
+    image.pixels = [value for shade in SHADES for color in COLORS.values() for value in (*(min(c * shade, 1) for c in color), 1)]
+    image.pack()
+
+    material = bpy.data.materials.new("Colors")
+    material.use_nodes = True
+    texture = material.node_tree.nodes.new("ShaderNodeTexImage")
+    texture.image = image
+    texture.interpolation = "Closest"
+    surface = next(node for node in material.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
+    surface.inputs["Roughness"].default_value = 1
+    material.node_tree.links.new(texture.outputs["Color"], surface.inputs["Base Color"])
+    return material
+
+
+def add_object(name, shape, material):
+    """Gives a shape to Blender. The game finds it by this name."""
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(shape.points, [], [corners for corners, _, _ in shape.faces])
+    names = list(COLORS)
+    uvs = mesh.uv_layers.new(name="UVMap")
+    for polygon, (_, color, smooth) in zip(mesh.polygons, shape.faces):
+        place = ((names.index(color) + 0.5) / len(names), (random.randrange(len(SHADES)) + 0.5) / len(SHADES))
+        for loop in polygon.loop_indices:
+            uvs.data[loop].uv = place
+        polygon.use_smooth = smooth
+    mesh.materials.append(material)
+
+    thing = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(thing)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = thing
+    thing.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.normals_make_consistent(inside=False)  # all triangles face outwards
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return thing
+
+
+def save(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=True, export_apply=False,
+                              export_animation_mode="ACTIONS", export_force_sampling=True)
+
+    # Blender writes values that never change as "STEP" keyframes, and the engine only reads linear ones.
+    # With two equal keyframes both mean the same, so only the name has to change. A .glb is 12 bytes, then
+    # the length of a JSON text, its type and the text itself, and then the numbers.
+    data = path.read_bytes()
+    end = 20 + struct.unpack("<I", data[12:16])[0]
+    content = json.loads(data[20:end])
+    for clip in content.get("animations", []):
+        for sampler in clip["samplers"]:
+            sampler["interpolation"] = "LINEAR"
+    text = json.dumps(content, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    path.write_bytes(data[:8] + struct.pack("<II", 20 + len(text) + len(data) - end, len(text)) + data[16:20] + text + data[end:])
+    print(f"Made {path}")

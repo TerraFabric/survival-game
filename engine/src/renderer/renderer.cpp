@@ -124,13 +124,15 @@ static glm::mat4 placeInWorld(const Camera& camera, glm::vec3 position, glm::vec
 }
 
 void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, bool edgeLines, bool castsShadow,
-                        bool hidesCharacters, bool facesCamera) {
-    shapes.push_back({mesh.vertexArray, mesh.vertexCount, placeInWorld(camera, position, angles), edgeLines, castsShadow, hidesCharacters, facesCamera});
+                        bool hidesCharacters, bool facesCamera, const glm::mat4& inside) {
+    shapes.push_back({mesh.vertexArray, mesh.vertexCount, placeInWorld(camera, position, angles) * inside, edgeLines, castsShadow, hidesCharacters, facesCamera});
 }
 
 void Renderer::drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles,
-                            bool silhouette) {
-    animatedShapes.push_back({model.vertexArray, model.vertexCount, placeInWorld(camera, position, angles), matrices, silhouette});
+                            const std::vector<const ModelPart*>& parts, bool silhouette) {
+    animatedShapes.push_back({model.vertexArray, parts, placeInWorld(camera, position, angles), matrices, silhouette});
+    if (parts.empty())
+        for (const ModelPart& part : model.parts) animatedShapes.back().parts.push_back(&part);
 }
 
 void Renderer::drawOutline(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, float strength) {
@@ -393,7 +395,7 @@ void Renderer::drawAnimatedShapes(const Shader& shader, bool onlySilhouettes) {
         glNamedBufferData(boneBuffer, shape.matrices.size() * sizeof(glm::mat4), shape.matrices.data(), GL_STREAM_DRAW);
         shader.set("model", shape.model);
         glBindVertexArray(shape.vertexArray);
-        glDrawArrays(GL_TRIANGLES, 0, shape.vertexCount);
+        for (const ModelPart* part : shape.parts) glDrawArrays(GL_TRIANGLES, part->firstVertex, part->vertexCount);
     }
 }
 

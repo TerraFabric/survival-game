@@ -4,12 +4,18 @@
 #include "shared/trees.h"
 #include <engine/animation/animator.h>
 #include <engine/scene/components.h>
+#include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
 Looks::Looks()
     : windmill(makeWindmill()), wheel(makeWindmillWheel()), tree(makeTree(treeLeaves)), stump(makeStump()),
       bush(makeBush({0.36f, 0.50f, 0.27f})), darkBush(makeBush({0.17f, 0.29f, 0.28f})) {
-    for (int i = 0; i < itemTypeCount(); ++i) items.emplace_back(makeShape(typeOf(ItemId(i)).shape));
+    auto models = loadShapes(assetPath("items/items.glb")); // made by tools/blender/make_items.py
+    for (int i = 0; i < itemTypeCount(); ++i) {
+        const ItemType& type = typeOf(ItemId(i));
+        auto model = models.find(type.id);
+        items.emplace_back(model != models.end() ? model->second : makeShape(type.shape)); // boxes until it has a model
+    }
     for (int i = 0; i < buildingTypeCount(); ++i) buildings.emplace_back(makeShape(typeOf(BuildingId(i)).shape));
 }
 
@@ -52,5 +58,48 @@ void Looks::add(entt::registry& registry, entt::entity ownPlayer) {
         Animator& animator = registry.emplace<Animator>(entity, &survivor);
         animator.silhouette = entity == ownPlayer; // so we never lose sight of him
         animator.play("Idle");
+    }
+    dress(registry);
+}
+
+// From the space of an item that lies on the ground to that of the character, as he was modeled.
+static glm::mat4 inHand(const AnimatedModel& model, int hand, const ItemType& item) {
+    glm::mat4 space = model.boneSpace(hand);
+    glm::vec3 along = glm::normalize(glm::vec3(space[1])); // a bone points along its own y, here to the fingers
+    glm::vec3 palm = glm::vec3(space[3]) + along * 0.085f;
+    // Long things point to the side of the thumb, which is the front, and a blade points where the fingers do.
+    glm::vec3 front = glm::normalize(glm::vec3(0, 0, 1) - along * along.z);
+    glm::mat4 place(glm::vec4(front, 0), glm::vec4(glm::cross(along, front), 0), glm::vec4(along, 0), glm::vec4(palm, 1));
+    place = glm::scale(place, glm::vec3(1 / model.scale)); // the character is drawn larger than he is, and the item is not
+    return glm::translate(place, -glm::vec3(item.grip, item.shape[0].center.y, 0));
+}
+
+static glm::mat4 onShoulder(const AnimatedModel& model) {
+    glm::mat4 place = glm::translate(glm::mat4(1), glm::vec3(-0.27f, 1.53f, 0));  // the right one
+    place = glm::rotate(place, -glm::half_pi<float>(), glm::vec3(0, 1, 0)); // long things from the back to the front
+    return glm::scale(place, glm::vec3(1 / model.scale));
+}
+
+void Looks::dress(entt::registry& registry) {
+    registry.clear<Attached>();
+    const int hand = survivor.bone("Hand.R"), chest = survivor.bone("Chest");
+
+    for (auto [player, carrier, animator] : registry.view<Carrier, Animator>().each()) {
+        // The parts of the model have the ids of the items.
+        animator.parts = {survivor.part("body")};
+        entt::entity held = entt::null, carried = entt::null;
+        for (entt::entity container : carrier.containers) {
+            if (const Item* worn = registry.try_get<Item>(container)) {
+                if (const ModelPart* part = survivor.part(worn->type().id)) animator.parts.push_back(part);
+                continue;
+            }
+            for (entt::entity entity : registry.get<Container>(container).items) { // the hands
+                const ItemType& type = registry.get<Item>(entity).type();
+                if (type.size == Size::Bulky) carried = entity;
+                else if (held == entt::null || (type.grip != 0 && registry.get<Item>(held).type().grip == 0)) held = entity; // rather a tool
+            }
+        }
+        if (held != entt::null) registry.emplace<Attached>(held, player, hand, inHand(survivor, hand, registry.get<Item>(held).type()));
+        if (carried != entt::null) registry.emplace<Attached>(carried, player, chest, onShoulder(survivor));
     }
 }

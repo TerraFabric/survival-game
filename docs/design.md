@@ -30,7 +30,8 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Whoever owns it can trade it.
 
 **Inventory**
-- You carry things in your hands and in what you wear, such as jeans and a backpack.
+- You carry things in your hands and in what you wear: one thing each on the head, torso, legs, feet and back.
+- What you wear shows on the character, and so does what you hold: a tool in the right hand, something bulky on the shoulder.
 - Items have a weight and a size. A log doesn't fit in a backpack.
 - Every item can be placed at an exact spot in the world, turned as you like, on the ground or on top of something built.
   It is decoration and storage at once: anyone in reach can take it.

@@ -11,7 +11,8 @@
 enum class Size { Small, Medium, Large, Bulky };
 extern const char* const sizeNames[4];
 
-enum class Slot { Legs, Back };
+enum class Slot { Legs, Back, Torso, Feet, Head };
+extern const std::vector<std::string> slotNames;
 
 // What all items of one type have in common.
 struct ItemType {
@@ -27,11 +28,13 @@ struct ItemType {
 
     std::optional<Slot> wear; // where, if you can wear it
     float holds = 0;          // kg. 0 if nothing can go inside
+    bool isContainer() const { return holds > 0 || wear; } // what is worn is always one, even if nothing fits in it
     Size largestInside = Size::Small;
 
     // How it looks. Only the client uses this, but a new item should be complete with one entry in the file.
     std::vector<std::string> icon; // 10 x 10 letters, see icons.cpp for the colors
-    std::vector<Box> shape;        // lying on the ground
+    std::vector<Box> shape;        // lying on the ground. Says where the mouse can click, and is drawn if items.glb has no model of it
+    float grip = 0;                // where a hand holds it, along x
 };
 
 // The place of a type in the list, which is all that has to be stored or sent.

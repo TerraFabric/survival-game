@@ -22,8 +22,9 @@ public:
 
 private:
     const Mesh& meshOf(int propKind) const;
+    void dress(entt::registry& registry); // shows what the players wear and hold
 
-    AnimatedModel survivor{assetPath("survivor/survivor.glb"), 1.15f}; // made by tools/blender/make_survivor.py
+    AnimatedModel survivor{assetPath("survivor/survivor.glb"), 1.15f}; // with everything that can be worn, made by tools/blender/make_survivor.py
     Mesh windmill, wheel, tree, stump, bush, darkBush;
     std::deque<Mesh> items, buildings; // in the order of ItemId and BuildingId. A deque, because a Mesh can't be moved in memory
 };

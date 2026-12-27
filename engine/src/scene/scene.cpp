@@ -22,7 +22,13 @@ void Scene::render(Renderer& renderer) {
         renderer.drawPreview(*preview.mesh, transform.position, transform.angles, preview.color);
     for (auto [entity, transform, animator] : registry.view<Transform, Animator>().each())
         if (!animator.matrices.empty()) renderer.drawAnimated(*animator.model, animator.matrices, transform.position, transform.angles,
-                                                                      animator.silhouette);
+                                                                      animator.parts, animator.silhouette);
+    for (auto [entity, attached, model] : registry.view<Attached, Model>().each()) {
+        const Animator& animator = registry.get<Animator>(attached.to);
+        const Transform& transform = registry.get<Transform>(attached.to);
+        if (!animator.matrices.empty()) renderer.drawMesh(*model.mesh, transform.position, transform.angles, model.edgeLines, model.castsShadow,
+                                                          false, false, animator.matrices[attached.bone] * attached.place);
+    }
     for (auto [entity, transform, sprite] : registry.view<Transform, Sprite>().each())
         renderer.drawSprite(*sprite.texture, transform.position);
     renderer.drawParticles(particles);

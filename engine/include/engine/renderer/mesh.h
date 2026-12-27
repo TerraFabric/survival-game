@@ -1,5 +1,7 @@
 #pragma once
 #include <glm/glm.hpp>
+#include <string>
+#include <unordered_map>
 #include <vector>
 
 // One corner of a triangle.
@@ -13,6 +15,9 @@ struct Vertex {
 
 // Adds the 12 triangles of a box.
 void addBox(std::vector<Vertex>& vertices, glm::vec3 center, glm::vec3 size, glm::vec3 color);
+
+// All the shapes in a glTF file (.glb), by the names they have in there. They don't bend, see AnimatedModel for that.
+std::unordered_map<std::string, std::vector<Vertex>> loadShapes(const std::string& path);
 
 // A 3D shape in the graphics card's memory. Every 3 vertices make a triangle.
 class Mesh {

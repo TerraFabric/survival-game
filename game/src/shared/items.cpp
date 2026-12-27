@@ -9,6 +9,7 @@
 #include <stdexcept>
 
 const char* const sizeNames[4] = {"small", "medium", "large", "bulky"};
+const std::vector<std::string> slotNames{"legs", "back", "torso", "feet", "head"}; // in the order of Slot
 
 // --- The types
 
@@ -34,15 +35,15 @@ static ItemType readType(Entry& entry) {
     type.seconds = entry.has("seconds") ? entry.number("seconds") : usual[int(type.size)];
     type.uses = entry.texts("uses");
     type.teaches = entry.texts("teaches");
-    if (entry.has("wear")) type.wear = Slot(entry.choice("wear", {"legs", "back"}));
+    if (entry.has("wear")) type.wear = Slot(entry.choice("wear", slotNames));
     if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
-    if (type.wear && !type.holds) entry.fail("for now, something you \"wear\" also needs \"holds\"");
 
     type.icon = entry.texts("icon");
     bool square = type.icon.size() == 10;
     for (const std::string& row : type.icon) square &= row.size() == 10;
     if (!square) entry.fail("\"icon\" should have 10 rows of 10 letters");
     type.shape = readShape(entry);
+    if (entry.has("grip")) type.grip = float(entry.get("grip", Json::Number).number);
     return type;
 }
 
@@ -166,13 +167,13 @@ entt::entity addItem(entt::registry& registry, ItemId id, int count) {
     entt::entity item = registry.create();
     registry.emplace<Item>(item, id, count);
     const ItemType& type = typeOf(id);
-    if (type.holds > 0) registry.emplace<Container>(item, type.name, type.holds, type.largestInside);
+    if (type.isContainer()) registry.emplace<Container>(item, type.name, type.holds, type.largestInside);
     if (type.wear) registry.emplace<Wearable>(item, *type.wear);
     return item;
 }
 
 std::vector<entt::entity> addItems(entt::registry& registry, ItemId id, int count) {
-    if (typeOf(id).holds == 0) return {addItem(registry, id, count)};
+    if (!typeOf(id).isContainer()) return {addItem(registry, id, count)};
     std::vector<entt::entity> items;
     for (int i = 0; i < count; ++i) items.push_back(addItem(registry, id, 1));
     return items;

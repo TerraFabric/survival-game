@@ -93,6 +93,7 @@
     "category": "Tool",
     "weight": 0.9,
     "size": "medium",
+    "grip": -0.12,
     "uses": ["hammering"],
     "icon": [
       "..........",
@@ -116,6 +117,7 @@
     "category": "Tool",
     "weight": 2,
     "size": "large",
+    "grip": -0.25,
     "uses": ["cutting wood"],
     "icon": [
       "....gg....",
@@ -155,6 +157,119 @@
     ],
     "shape": [
       { "at": [0, 0.06, 0], "size": [0.45, 0.12, 0.35], "color": [0.25, 0.35, 0.55] }
+    ]
+  },
+  "shirt": {
+    "name": "Work shirt",
+    "category": "Clothing",
+    "weight": 0.3,
+    "size": "medium",
+    "wear": "torso",
+    "holds": { "weight": 0.3, "largest": "small" },
+    "icon": [
+      "..........",
+      ".jj.cc.jj.",
+      "jjjJccJjjj",
+      "jjjjccjjjj",
+      "jj.jccj.jj",
+      "JJ.jccj.JJ",
+      "...jccj...",
+      "...jccj...",
+      "...JJJJ...",
+      ".........."
+    ],
+    "shape": [
+      { "at": [0, 0.08, 0], "size": [0.4, 0.16, 0.32], "color": [0.22, 0.38, 0.56] }
+    ]
+  },
+  "jacket": {
+    "name": "Red jacket",
+    "category": "Clothing",
+    "weight": 1.2,
+    "size": "medium",
+    "wear": "torso",
+    "holds": { "weight": 2, "largest": "small" },
+    "icon": [
+      "...RRRR...",
+      ".rrRrrRrr.",
+      "rrrrccrrrr",
+      "rrrrccrrrr",
+      "rr.rccr.rr",
+      "rr.rccr.rr",
+      "rr.rccr.rr",
+      "RR.RccR.RR",
+      "...rccr...",
+      "...RRRR..."
+    ],
+    "shape": [
+      { "at": [0, 0.08, 0], "size": [0.4, 0.16, 0.32], "color": [0.62, 0.23, 0.18] }
+    ]
+  },
+  "cargo_trousers": {
+    "name": "Cargo trousers",
+    "category": "Clothing",
+    "weight": 0.8,
+    "size": "medium",
+    "wear": "legs",
+    "holds": { "weight": 2.5, "largest": "small" },
+    "icon": [
+      "..oooooo..",
+      "..OooooO..",
+      "..oooooo..",
+      "..ooOOoo..",
+      "..ooO.oo..",
+      ".OOo..oOO.",
+      ".OOo..oOO.",
+      "..oo..oo..",
+      "..oO..Oo..",
+      "..OO..OO.."
+    ],
+    "shape": [
+      { "at": [0, 0.06, 0], "size": [0.42, 0.12, 0.3], "color": [0.55, 0.48, 0.34] }
+    ]
+  },
+  "boots": {
+    "name": "Boots",
+    "category": "Clothing",
+    "weight": 1.4,
+    "size": "medium",
+    "wear": "feet",
+    "icon": [
+      "..........",
+      "..........",
+      ".bbb.bbb..",
+      ".bbb.bbb..",
+      ".bBb.bBb..",
+      ".bbb.bbb..",
+      ".bbbbbbbb.",
+      ".bbbbbbbbb",
+      ".kkkkkkkkk",
+      ".........."
+    ],
+    "shape": [
+      { "at": [0, 0.125, 0], "size": [0.34, 0.25, 0.3], "color": [0.42, 0.26, 0.17] }
+    ]
+  },
+  "cap": {
+    "name": "Cap",
+    "category": "Clothing",
+    "weight": 0.1,
+    "size": "small",
+    "wear": "head",
+    "icon": [
+      "..........",
+      "..........",
+      "...rrrr...",
+      "..rrrrrr..",
+      ".rrrrrrrr.",
+      ".rrrrrrrr.",
+      ".RRRRRRRRR",
+      "......RRRR",
+      "..........",
+      ".........."
+    ],
+    "shape": [
+      { "at": [0, 0.065, 0], "size": [0.23, 0.13, 0.35], "color": [0.8, 0.44, 0.18] }
     ]
   },
   "backpack": {
@@ -208,6 +323,7 @@
     "category": "Weapon",
     "weight": 1.4,
     "size": "large",
+    "grip": -0.33,
     "icon": [
       ".......g..",
       "......wwg.",

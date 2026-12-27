@@ -67,6 +67,11 @@ void buildMap(entt::registry& registry) {
     registry.get<Container>(crate).items = {
         addItem(registry, findItem("hammer"), 1), addItem(registry, findItem("nails"), 150), addItem(registry, findItem("food"), 4)};
 
+    // Other clothes, to try them on.
+    putOnGround(registry, addItem(registry, findItem("jacket"), 1), {-3.2f, 0, 2.2f}, 0.4f);
+    putOnGround(registry, addItem(registry, findItem("cargo_trousers"), 1), {-2.4f, 0, 2.6f}, -0.3f);
+    putOnGround(registry, addItem(registry, findItem("cap"), 1), {-3.1f, 0, 3.0f}, 0.8f);
+
     // To try crafting: a workbench, a furnace with metal to melt, and an anvil.
     addBuilding(registry, findBuilding("workbench"), {4.4f, 0, -1.4f});
     addBuilding(registry, findBuilding("furnace"), {6.6f, 0, -1.6f});

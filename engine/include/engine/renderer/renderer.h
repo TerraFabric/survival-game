@@ -12,6 +12,7 @@
 #include <vector>
 
 class AnimatedModel;
+struct ModelPart;
 class Particles;
 class Shader; // private to the engine
 
@@ -36,15 +37,15 @@ public:
     void setWind(const Wind& wind); // the same
     void setSight(const Sight& sight, glm::vec3 position); // the same
 
-    // A 3D shape. The angles turn it around x, y and z, in radians.
+    // A 3D shape. The angles turn it around x, y and z, in radians. "inside" moves it before that, for what is part of something else.
     void drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles,
                   bool edgeLines = true, bool castsShadow = true, bool hidesCharacters = true,
-                  bool facesCamera = false);
+                  bool facesCamera = false, const glm::mat4& inside = glm::mat4(1));
 
     // A shape with a skeleton. The matrices say how each bone moves, see AnimatedModel::matrices.
-    // With a silhouette, the parts behind other things show as a flat color.
+    // Without a list of parts, it draws all of them. With a silhouette, what is behind other things shows as a flat color.
     void drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles,
-                      bool silhouette = false);
+                      const std::vector<const ModelPart*>& parts = {}, bool silhouette = false);
 
     // A bright line around a shape, also where something is in front of it. Strength 1 is the brightest.
     void drawOutline(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, float strength);
@@ -91,7 +92,7 @@ private:
 
     struct AnimatedShape {
         unsigned int vertexArray;
-        int vertexCount;
+        std::vector<const ModelPart*> parts;
         glm::mat4 model;
         std::vector<glm::mat4> matrices;
         bool silhouette;
