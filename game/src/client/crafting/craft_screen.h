@@ -1,5 +1,6 @@
 #pragma once
 #include "client/ui/panel.h"
+#include "client/ui/search_field.h"
 #include "shared/commands.h"
 #include "shared/crafting.h"
 #include <entt/entt.hpp>
@@ -19,6 +20,8 @@ public:
     bool isOpen() const { return panel.open; }
     bool hasMouse() const { return panel.hasMouse(); }
 
+    SearchField search;
+
 private:
     // One line at the left: all recipes, a category, by hand, or a station.
     struct Filter {
@@ -28,6 +31,7 @@ private:
         bool fits(const Recipe& recipe) const;
     };
 
+    Rect searchBox() const;
     Rect filterRow(int line) const;
     Rect recipeRow(int line) const;
     Rect button() const;
@@ -38,7 +42,7 @@ private:
     Panel panel{{210, 170}};
     std::vector<Filter> filters;
     int filter = 0;
-    std::vector<int> shown; // numbers of the recipes that he knows and that fit the filter
+    std::vector<int> shown; // numbers of the recipes that he knows and that fit the filter and the search
     int scroll = 0;         // how many of them are above the top
     int selected = 0;       // the number of a recipe
 };

@@ -38,6 +38,7 @@ private:
     void send(ItemAction action);
     void send(Task task);
     void send(BuildAction action);
+    SearchField* typingIn(); // the one that gets the keys now, or null
     void drawNames(Renderer& renderer) const;
     std::vector<std::string> leaveWarning() const; // what the player loses by leaving
 

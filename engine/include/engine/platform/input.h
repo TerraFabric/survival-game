@@ -31,6 +31,8 @@ public:
 
     Input withoutKeys() const; // the same, but as if no key or button is used
 
+    Input withoutKeyboard() const; // the same, but only the mouse is used, for while someone types
+
     // Application calls these.
     void newFrame(glm::ivec2 windowSize);
     void handleEvent(const SDL_Event& event);

@@ -1,5 +1,6 @@
 #pragma once
 #include "client/ui/panel.h"
+#include "client/ui/search_field.h"
 #include "shared/building.h"
 #include <entt/entt.hpp>
 #include <optional>
@@ -16,12 +17,15 @@ public:
     bool isOpen() const { return panel.open; }
     bool hasMouse() const { return panel.hasMouse(); }
 
+    SearchField search;
+
 private:
     struct Row {
         std::string category; // a title, or empty for a building
         BuildingId id{};
     };
 
+    Rect searchBox() const;
     Rect listRow(int line) const;
     Rect button() const;
     void lookUp(const entt::registry& registry, entt::entity player); // which rows to show

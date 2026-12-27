@@ -9,8 +9,8 @@
 
 // Sizes in UI pixels
 static const int listWidth = 262, columnWidth = 30; // the column with the tabs is next to the paper
-static const int titleHeight = 23, headHeight = 11, rowHeight = 18, visibleRows = 7, footHeight = 26;
-static const glm::ivec2 windowSize(listWidth + columnWidth, titleHeight + headHeight + visibleRows * rowHeight + footHeight);
+static const int titleHeight = 23, searchHeight = SearchField::height, headHeight = 11, rowHeight = 18, visibleRows = 7, footHeight = 26;
+static const glm::ivec2 windowSize(listWidth + columnWidth, titleHeight + searchHeight + headHeight + visibleRows * rowHeight + footHeight);
 static const glm::ivec2 tabSize(34, 27);
 
 // Where the columns of a list start or end
@@ -29,6 +29,9 @@ Rect InventoryScreen::sheet(Side side) const {
 }
 Rect InventoryScreen::titleBar(Side side) const { return {sheet(side).position, {listWidth, titleHeight}}; }
 Rect InventoryScreen::closeButton(Side side) const { return {sheet(side).position + glm::ivec2(listWidth - 21, 4), glm::ivec2(16)}; }
+Rect InventoryScreen::searchBox(Side side) const {
+    return {sheet(side).position + glm::ivec2(iconX, titleHeight), {weightEnd - iconX, searchHeight}};
+}
 Rect InventoryScreen::iconColumn(Side side) const { // at the outer side of each window
     int x = side == Carried ? 0 : listWidth;
     return {windows[side].position + glm::ivec2(x, titleHeight), {columnWidth, windowSize.y - titleHeight}};
@@ -40,7 +43,7 @@ Rect InventoryScreen::icon(Side side, int number) const {
     return {iconColumn(side).position + glm::ivec2(0, number * step), {columnWidth, std::min(step, tabSize.y)}};
 }
 Rect InventoryScreen::row(Side side, int line) const {
-    return {sheet(side).position + glm::ivec2(0, titleHeight + headHeight + line * rowHeight), {listWidth, rowHeight}};
+    return {sheet(side).position + glm::ivec2(0, titleHeight + searchHeight + headHeight + line * rowHeight), {listWidth, rowHeight}};
 }
 
 // --- What is under the mouse
@@ -92,6 +95,10 @@ void InventoryScreen::lookUp(const entt::registry& registry, entt::entity player
             window.scroll = 0;
         }
         window.items = itemsIn(registry, player, window.selected);
+        std::erase_if(window.items, [&](entt::entity entity) {
+            const ItemType& type = registry.get<Item>(entity).type();
+            return !window.search.fits(type.name + " " + type.category);
+        });
         window.scroll = std::clamp(window.scroll, 0, std::max(0, int(window.items.size()) - visibleRows));
     }
     // The player can walk away from things, and a stack can disappear into another one.
@@ -273,6 +280,7 @@ void InventoryScreen::show(const entt::registry& registry, entt::entity player, 
     windows[Nearby].open = true;
     windows[Nearby].selected = container;
     windows[Nearby].scroll = 0;
+    windows[Nearby].search.clear();
     lookUp(registry, player); // the windows are drawn before the next update
 }
 
@@ -301,6 +309,8 @@ std::optional<ItemAction> InventoryScreen::update(const entt::registry& registry
         window.position = glm::max(glm::min(mouse - grabbed, screen - windowSize), glm::ivec2(0));
         window.offset = window.position - top;
     }
+    for (Window& window : windows)
+        if (!window.open) window.search.clear();
     if (!isOpen() && menuItem == entt::null) {
         mouseTaken = false;
         dragged = menuItem = entt::null;
@@ -317,6 +327,7 @@ std::optional<ItemAction> InventoryScreen::update(const entt::registry& registry
 
     // Before the click, because that can close what is under the mouse.
     mouseTaken = isOver(Carried) || isOver(Nearby) || menuItem != entt::null || dragged != entt::null || moving >= 0;
+    for (Side side : {Carried, Nearby}) windows[side].search.update(input, searchBox(side), mouse, isOver(side) && menuItem == entt::null);
     if (input.wasPressed(Key::MouseLeft) && !covered) click(registry);
     if (input.wasPressed(Key::MouseRight) && !covered && dragged == entt::null) {
         menuItem = itemUnderMouse(registry);
@@ -395,6 +406,8 @@ void InventoryScreen::drawWindow(Ui& ui, const entt::registry& registry, entt::e
         drawTextRight(ui, paper + glm::ivec2(listWidth - 26, 2), weightText(registry, window.selected), softInk, Font::Hand);
     drawText(ui, Font::Hand, closeButton(side).position + glm::ivec2(5, -2), "x", closeButton(side).has(mouse) ? ink : redInk);
 
+    window.search.draw(ui, searchBox(side), isOver(side) ? mouse : glm::ivec2(-1));
+
     // The heads of the columns
     glm::ivec2 head = row(side, 0).position - glm::ivec2(0, headHeight);
     ui.text(head + glm::ivec2(nameX, 2), "Name", softInk);
@@ -421,7 +434,7 @@ void InventoryScreen::drawWindow(Ui& ui, const entt::registry& registry, entt::e
         ui.text(place.position + glm::ivec2(categoryX, 7), item.type().category, softInk);
         drawTextRight(ui, place.position + glm::ivec2(weightEnd, 7), std::format("{:.1f}", weightOf(registry, entity)), ink);
     }
-    if (window.items.empty()) drawText(ui, Font::Hand, row(side, 0).position + glm::ivec2(nameX, -1), "Empty", softInk);
+    if (window.items.empty()) drawText(ui, Font::Hand, row(side, 0).position + glm::ivec2(nameX, -1), window.search.isEmpty() ? "Empty" : "Nothing found", softInk);
 
     drawScroll(ui, {row(side, 0).position, {listWidth - 5, visibleRows * rowHeight}}, window.scroll, visibleRows, int(window.items.size()));
 
@@ -436,7 +449,7 @@ void InventoryScreen::drawWindow(Ui& ui, const entt::registry& registry, entt::e
         drawBar(ui, {foot + glm::ivec2(start, 7), {width, 8}}, weight / carrier.most(), color);
         ui.box(foot + glm::ivec2(start + int(width * carrier.comfortable() / carrier.most()), 5), {1, 12}, redInk); // heavy from here on
     } else if (window.selected == entt::null) {
-        drawText(ui, Font::Hand, foot, std::format("{} {} in reach", window.items.size(), window.items.size() == 1 ? "thing" : "things"), softInk);
+        drawText(ui, Font::Hand, foot, std::format("{} {} {}", window.items.size(), window.items.size() == 1 ? "thing" : "things", window.search.isEmpty() ? "in reach" : "found"), softInk);
     } else {
         drawText(ui, Font::Hand, foot, std::format("Takes items up to {}", sizeNames[int(registry.get<Container>(window.selected).largest)]), softInk);
     }

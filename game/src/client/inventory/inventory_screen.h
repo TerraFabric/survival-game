@@ -4,6 +4,7 @@
 #include <optional>
 #include "client/ui/icons.h"
 #include "client/ui/menu.h"
+#include "client/ui/search_field.h"
 #include "client/ui/style.h"
 #include <entt/entt.hpp>
 #include <string>
@@ -31,6 +32,7 @@ public:
     void say(const std::string& text, glm::vec4 color = redInk); // a short message at the bottom of the screen
     bool hasMouse() const { return mouseTaken; } // is the mouse over a window, or busy with something of it?
     entt::entity itemUnderMouse(const entt::registry& registry) const;
+    SearchField& searchOf(int window) { return windows[window].search; } // 0 or 1
 
 private:
     enum Side { Carried, Nearby };
@@ -41,7 +43,8 @@ private:
         int scroll = 0;          // how many items are above the top
         entt::entity selected = entt::null;
         std::vector<entt::entity> containers; // null is the ground. This and the items are looked up every frame
-        std::vector<entt::entity> items;      // inside the selected one
+        std::vector<entt::entity> items;      // inside the selected one, and fitting the search
+        SearchField search{};
     };
 
     // One line of the right click menu.
@@ -63,6 +66,7 @@ private:
     Rect sheet(Side side) const; // without them
     Rect titleBar(Side side) const;
     Rect closeButton(Side side) const;
+    Rect searchBox(Side side) const;
     Rect iconColumn(Side side) const;
     Rect icon(Side side, int number) const;
     Rect row(Side side, int line) const;

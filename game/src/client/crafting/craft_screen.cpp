@@ -12,7 +12,8 @@
 // Sizes in UI pixels
 static const int filterWidth = 80, listWidth = 126, detailWidth = 176;
 static const int filterHeight = 14, rowHeight = 18, visibleRows = 10, height = visibleRows * rowHeight;
-static const glm::ivec2 windowSize(2 * Panel::side + filterWidth + listWidth + detailWidth, Panel::titleHeight + height + Panel::bottom);
+static const int top = Panel::titleHeight + SearchField::height; // where the lists start
+static const glm::ivec2 windowSize(2 * Panel::side + filterWidth + listWidth + detailWidth, top + height + Panel::bottom);
 
 bool CraftScreen::Filter::fits(const Recipe& recipe) const {
     if (kind == Category) return recipe.category == label;
@@ -35,11 +36,14 @@ CraftScreen::CraftScreen() {
             filters.push_back({Filter::AtStation, name, recipe.station});
 }
 
+Rect CraftScreen::searchBox() const {
+    return {panel.position + glm::ivec2(Panel::side, Panel::titleHeight), {filterWidth + listWidth, SearchField::height}};
+}
 Rect CraftScreen::filterRow(int line) const {
-    return {panel.position + glm::ivec2(Panel::side, Panel::titleHeight + line * filterHeight), {filterWidth - 4, filterHeight}};
+    return {panel.position + glm::ivec2(Panel::side, top + line * filterHeight), {filterWidth - 4, filterHeight}};
 }
 Rect CraftScreen::recipeRow(int line) const {
-    return {panel.position + glm::ivec2(Panel::side + filterWidth, Panel::titleHeight + line * rowHeight), {listWidth, rowHeight}};
+    return {panel.position + glm::ivec2(Panel::side + filterWidth, top + line * rowHeight), {listWidth, rowHeight}};
 }
 Rect CraftScreen::button() const {
     return {panel.position + windowSize - glm::ivec2(Panel::side + 52, Panel::bottom + 20), {52, 18}};
@@ -48,16 +52,27 @@ Rect CraftScreen::allButton() const {
     return {button().position - glm::ivec2(58, 0), {54, 18}};
 }
 
+// What the search looks through. With the materials too, so "nails" also finds what you can do with them.
+static std::string describe(const Recipe& recipe) {
+    std::string all = recipe.name + " " + recipe.category + " " + stationName(recipe.station);
+    for (const Work::Part& part : recipe.makes) all += " " + typeOf(part.item).name;
+    for (const Work::Part& part : recipe.materials) all += " " + typeOf(part.item).name;
+    return all;
+}
+
 void CraftScreen::lookUp(const entt::registry& registry, entt::entity player) {
     shown.clear();
-    for (int i = 0; i < int(allRecipes().size()); ++i)
-        if (filters[filter].fits(allRecipes()[i]) && knows(registry, player, allRecipes()[i])) shown.push_back(i);
+    for (int i = 0; i < int(allRecipes().size()); ++i) {
+        const Recipe& recipe = allRecipes()[i];
+        if (filters[filter].fits(recipe) && knows(registry, player, recipe) && search.fits(describe(recipe))) shown.push_back(i);
+    }
     if (!shown.empty() && std::find(shown.begin(), shown.end(), selected) == shown.end()) selected = shown.front();
     scroll = std::clamp(scroll, 0, std::max(0, int(shown.size()) - visibleRows));
 }
 
 void CraftScreen::show(const entt::registry& registry, entt::entity player, const std::string& station) {
     panel.open = true;
+    search.clear();
     for (int i = 0; i < int(filters.size()); ++i)
         if (filters[i].kind == Filter::AtStation && filters[i].station == station) filter = i;
     scroll = 0;
@@ -68,7 +83,11 @@ std::optional<Task> CraftScreen::update(const entt::registry& registry, entt::en
     if (input.wasPressed(keyOf(Action::Crafting))) toggle();
     panel.update(input, windowSize, covered);
 
-    if (!panel.open) return {};
+    if (!panel.open) {
+        search.clear();
+        return {};
+    }
+    search.update(input, searchBox(), panel.mouse, panel.hasMouse());
     lookUp(registry, player); // he can have learned something
     if (!panel.hasMouse()) return {};
 
@@ -95,6 +114,7 @@ std::optional<Task> CraftScreen::update(const entt::registry& registry, entt::en
 void CraftScreen::render(Ui& ui, const entt::registry& registry, entt::entity player) const {
     if (!panel.open) return;
     panel.draw(ui, "Crafting - " + filters[filter].label);
+    search.draw(ui, searchBox(), panel.mouse);
 
     for (int i = 0; i < int(filters.size()); ++i) {
         Rect place = filterRow(i);
@@ -121,14 +141,14 @@ void CraftScreen::render(Ui& ui, const entt::registry& registry, entt::entity pl
     ui.box(recipeRow(0).position - glm::ivec2(1, 0), {1, height}, ruleColor);
     ui.box(recipeRow(0).position + glm::ivec2(listWidth, 0), {1, height}, ruleColor);
 
-    if (shown.empty()) ui.text(recipeRow(0).position + glm::ivec2(5, 3), "Nothing you know yet", softInk);
+    if (shown.empty()) ui.text(recipeRow(0).position + glm::ivec2(5, 3), search.isEmpty() ? "Nothing you know yet" : "Nothing found", softInk);
     else drawDetails(ui, registry, player, usable);
 }
 
 void CraftScreen::drawDetails(Ui& ui, const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable) const {
     const Recipe& recipe = allRecipes()[selected];
     const int width = detailWidth - 8;
-    glm::ivec2 place = panel.position + glm::ivec2(Panel::side + filterWidth + listWidth + 8, Panel::titleHeight);
+    glm::ivec2 place = panel.position + glm::ivec2(Panel::side + filterWidth + listWidth + 8, Panel::titleHeight + 4);
     WorkDetails details(ui, place, width, button().position.y - 13);
     details.title(recipe.name);
     for (const Work::Part& part : recipe.makes) details.line(part.item, typeOf(part.item).name, std::format("x{}", part.count), ink);

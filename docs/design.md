@@ -74,6 +74,8 @@ C++ and OpenGL engine, in 3D with a pixelated look.
   Its first page only has the choices. Joining or hosting turns the page, to one that asks for the name, address and password.
 - The art is in assets/ui, and its README says how to use it. A new item needs a 16 x 16 picture there called "item_" and its id.
   Until it has one, the small picture of letters from its entry in items.json shows.
+- The inventory, crafting and building windows have a field to search their list. It finds names and categories, and for crafting and
+  building also materials. It never finds anything that the player hasn't discovered.
 - The options are in the main menu, and behind Escape while playing: graphics and keys. Audio comes when there is sound.
   While playing, they also have the button to leave the game, back to the main menu. It asks once more, because nothing is saved yet.
 

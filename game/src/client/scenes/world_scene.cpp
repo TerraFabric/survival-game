@@ -130,12 +130,20 @@ void WorldScene::update(const Input& input, float seconds) {
             scenes->change(std::make_unique<MenuScene>(options, ""));
             return;
         }
-        play(choosingKey ? input.withoutKeys() : input, seconds);
+        SearchField* field = choosingKey ? nullptr : typingIn();
+        if (field) field->type(input);
+        play(choosingKey ? input.withoutKeys() : field ? input.withoutKeyboard() : input, seconds);
     }
     spin(registry, seconds);
     blowWind(registry, seconds);
     blowAroundWindmills(particles, registry, seconds);
     for (auto [entity, wind] : registry.view<Wind>().each()) particles.update(seconds, wind);
+}
+
+SearchField* WorldScene::typingIn() {
+    for (SearchField* field : {&inventory.searchOf(0), &inventory.searchOf(1), &craftScreen.search, &buildScreen.search})
+        if (field->isTyping()) return field;
+    return nullptr;
 }
 
 void WorldScene::play(const Input& input, float seconds) {
