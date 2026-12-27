@@ -272,7 +272,8 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glBindTextureUnit(3, marks);
     finishShader->set("fogColor", fog.color);
     finishShader->set("targetDepth", (toScreen * glm::vec4(target, 1)).z * 0.5f + 0.5f); // -1 to 1 becomes 0 to 1
-    const float further = std::max(1.0f, float(pictureSize.y) / height); // zoomed out, the fog moves away, or it would hide what we want to see
+    // Zoomed out or looking flatter, we see further. The fog moves away then, or it would hide what we want to see.
+    const float further = std::max(1.0f, float(pictureSize.y) / height) * std::max(1.0f, glm::cos(camera.pitch) / glm::sin(camera.pitch));
     finishShader->set("fogStart", fog.start * further);
     finishShader->set("fogEnd", fog.end * further);
     finishShader->set("lineSide", 0.5f * camera.right() + glm::vec3(0, 1, 0) + 0.25f * camera.down());

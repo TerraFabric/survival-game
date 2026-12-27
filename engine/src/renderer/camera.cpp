@@ -52,7 +52,8 @@ glm::vec3 Camera::keepOnMap(glm::vec3 target, glm::vec2 viewSize) const {
     glm::vec3 middle(glm::clamp(target.x, -limit.x, limit.x), target.y, glm::clamp(target.z, -limit.y, limit.y));
 
     // In a corner of the map, a turned camera could lose the target that way. Then go after it, and show what is outside.
-    const float side = 0.45f, top = 3.45f; // units between the target and the edge of the view. More at the top, for his head
+    const float side = 0.45f; // units between the target and the edge of the view
+    const float top = side + 1.8f * glm::cos(pitch) / glm::sin(pitch); // more here, for his head. The flatter we look, the more ground it covers
     const float x = glm::dot(target - middle, across), z = glm::dot(target - middle, along);
     const glm::vec2 room = glm::max(seen - side, 0.0f);
     middle += across * (x - glm::clamp(x, -room.x, room.x));

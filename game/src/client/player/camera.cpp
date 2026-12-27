@@ -16,22 +16,34 @@ glm::vec3 wayOnScreen(const entt::registry& registry, glm::vec2 way) {
 
 void CameraTurn::update(entt::registry& registry, const Input& input, bool overUi, float seconds) {
     const float turnsPerWindow = 0.75f; // from the left side of the window to the right side
+    const float tiltPerWindow = glm::radians(100.0f); // from the top to the bottom
+    const float flattest = glm::radians(25.0f), steepest = glm::radians(75.0f);
     const Key key = keyOf(Action::TurnCamera);
-    const float steps = input.mouse().x - lastMouse;
-    lastMouse = input.mouse().x;
+    const glm::vec2 steps = input.mouse() - lastMouse;
+    lastMouse = input.mouse();
     if (input.wasPressed(key) && !overUi) {
         holding = true;
         moved = 0;
     }
     const bool letGo = holding && !input.isDown(key);
     if (letGo) holding = false;
-    if (holding) moved += glm::abs(steps);
+    if (holding) moved += glm::abs(steps.x) + glm::abs(steps.y);
 
     const float whole = glm::two_pi<float>();
     for (auto [entity, camera] : registry.view<Camera>().each()) {
         // What is in front of the player moves along with the mouse.
-        if (holding) camera.yawTarget -= steps / float(std::max(input.windowSize().x, 1)) * turnsPerWindow * whole;
-        if (letGo && moved < 5) camera.yawTarget = glm::round(camera.yawTarget / whole) * whole; // the short way back
+        if (holding) {
+            const glm::vec2 part = steps / glm::vec2(glm::max(input.windowSize(), 1));
+            camera.yawTarget -= part.x * turnsPerWindow * whole;
+            camera.pitchTarget = glm::clamp(camera.pitchTarget + part.y * tiltPerWindow, flattest, steepest);
+        }
+        if (letGo && moved < 5) {
+            camera.yawTarget = glm::round(camera.yawTarget / whole) * whole; // the short way back
+            camera.pitchTarget = Camera().pitch;
+        }
+
+        float tilt = camera.pitchTarget - camera.pitch;
+        camera.pitch = glm::abs(tilt) > 0.0005f ? camera.pitch + tilt * (1 - glm::exp(-20 * seconds)) : camera.pitchTarget;
 
         float left = camera.yawTarget - camera.yaw;
         camera.yaw += left * (1 - glm::exp(-20 * seconds)); // smooth, like the zoom

@@ -7,7 +7,8 @@ void followPlayer(entt::registry& registry, glm::vec3 position); // where the pl
 glm::vec3 wayOnScreen(const entt::registry& registry, glm::vec2 way); // from right and down on the screen to the world
 void zoomCamera(entt::registry& registry, int steps, float seconds); // the steps are turns of the mouse wheel
 
-// Turns the camera around the player while its key is held and the mouse moves. A click without moving turns it back.
+// While its key is held, moving the mouse to the side turns the camera around the player, and up or down tilts it.
+// A click without moving puts it back.
 class CameraTurn {
 public:
     void update(entt::registry& registry, const Input& input, bool overUi, float seconds);
@@ -15,5 +16,5 @@ public:
 private:
     bool holding = false;
     float moved = 0; // window pixels, since the key went down
-    float lastMouse = 0;
+    glm::vec2 lastMouse{0};
 };

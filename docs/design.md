@@ -81,7 +81,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - High grass slows everyone down, the higher the more. Paths and short grass don't.
 
 **The camera**
-- It looks down at 45 degrees, and turns around the player with the middle mouse button.
+- It turns around the player and tilts with the middle mouse button. It starts at 45 degrees, and goes from 25 to 75.
 - Zoomed out all the way, or turned in a corner, it can see past the edge of the map. The ground goes on there, but nobody can walk on it.
 
 **Looking**

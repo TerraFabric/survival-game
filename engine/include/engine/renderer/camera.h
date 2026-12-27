@@ -6,6 +6,7 @@
 // As a component, it looks at the position of its entity's Transform, or as close to it as the map allows.
 struct Camera {
     float pitch = glm::radians(45.0f); // 0 looks at the horizon, 90 degrees straight down
+    float pitchTarget = pitch;         // where pitch is going
     float yaw = 0;                     // how far it went around what it looks at. At 0, x is right on the screen
     float yawTarget = 0;               // where yaw is going
     float pixelsPerUnit = 18;          // a unit is about a meter, so a person is about 30 pixels tall
