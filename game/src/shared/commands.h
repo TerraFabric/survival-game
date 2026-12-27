@@ -14,6 +14,9 @@ struct Command {
 
 const int mostUnanswered = 60; // commands that a client sends without an answer. Then it waits
 
+// To make something, he sends the number of the recipe, or this.
+const int stopCrafting = -1;
+
 // Moves an item, once.
 struct ItemAction {
     enum Kind { Put, Wear, Drop } kind;

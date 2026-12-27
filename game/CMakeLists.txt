@@ -20,11 +20,14 @@ add_executable(game
     src/server/host.cpp
     src/server/map.cpp
     src/server/server.cpp
+    src/shared/crafting.cpp
     src/shared/data_file.cpp
     src/shared/items.cpp
     src/shared/movement.cpp
     src/shared/player.cpp
+    src/shared/shape.cpp
     src/shared/skills.cpp
+    src/shared/stations.cpp
     src/shared/vault.cpp
     src/shared/version.cpp
     src/shared/world_message.cpp)

@@ -1,0 +1,76 @@
+{
+  "planks": {
+    "name": "Planks",
+    "category": "Wood",
+    "ingredients": { "log": 1 },
+    "tools": ["cutting wood"],
+    "skill": "carpentry",
+    "experience": 25,
+    "seconds": 5,
+    "makes": { "plank": 4 }
+  },
+  "nailed_club": {
+    "name": "Nailed club",
+    "category": "Weapons",
+    "ingredients": { "plank": 1, "nails": 6 },
+    "tools": ["hammering"],
+    "station": "workbench",
+    "skill": "carpentry",
+    "level": 1,
+    "experience": 15,
+    "seconds": 4,
+    "makes": { "nailed_club": 1 }
+  },
+  "metal_plate": {
+    "name": "Metal plate",
+    "category": "Metal",
+    "ingredients": { "scrap_metal": 3 },
+    "station": "furnace",
+    "skill": "metallurgy",
+    "experience": 15,
+    "seconds": 6,
+    "makes": { "metal_plate": 1 }
+  },
+  "nails": {
+    "name": "Nails",
+    "category": "Metal",
+    "ingredients": { "metal_plate": 1 },
+    "tools": ["hammering"],
+    "station": "anvil",
+    "skill": "blacksmithing",
+    "experience": 25,
+    "seconds": 5,
+    "makes": { "nails": 100 }
+  },
+  "axe_head": {
+    "name": "Axe head",
+    "category": "Metal",
+    "ingredients": { "metal_plate": 1 },
+    "tools": ["hammering"],
+    "station": "anvil",
+    "skill": "blacksmithing",
+    "level": 1,
+    "experience": 30,
+    "seconds": 8,
+    "makes": { "axe_head": 1 }
+  },
+  "axe": {
+    "name": "Axe",
+    "category": "Tools",
+    "ingredients": { "axe_head": 1, "plank": 1 },
+    "tools": ["hammering"],
+    "station": "workbench",
+    "skill": "carpentry",
+    "level": 1,
+    "experience": 20,
+    "seconds": 6,
+    "makes": { "axe": 1 }
+  },
+  "rags": {
+    "name": "Rags",
+    "category": "Cloth",
+    "ingredients": { "jeans": 1 },
+    "seconds": 3,
+    "makes": { "rag": 3 }
+  }
+}

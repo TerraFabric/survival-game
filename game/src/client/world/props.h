@@ -1,5 +1,5 @@
 #pragma once
-#include "shared/items.h"
+#include "shared/shape.h"
 #include <engine/renderer/mesh.h>
 
 // Placeholder shapes for things in the world. All of them stand on the ground at 0.
@@ -11,4 +11,4 @@ std::vector<Vertex> makeFence();                // 4 units long, along x
 std::vector<Vertex> makeTree(glm::vec3 leaves); // about 5 units tall
 std::vector<Vertex> makeBush(glm::vec3 leaves); // about 1 unit tall
 std::vector<Vertex> makeCrate();                // 1 unit wide
-std::vector<Vertex> makeItem(ItemId id);         // from the boxes in items.json
+std::vector<Vertex> makeShape(const std::vector<Box>& shape); // of an item or a station, from the data files

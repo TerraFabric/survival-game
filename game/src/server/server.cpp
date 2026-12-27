@@ -1,6 +1,7 @@
 #include "server.h"
 #include "map.h"
 #include "shared/components.h"
+#include "shared/crafting.h"
 #include "shared/items.h"
 #include "shared/player.h"
 #include "shared/world_message.h"
@@ -81,6 +82,12 @@ bool Server::receive(int number, Message message) {
 
     MessageKind kind = message.get<MessageKind>();
     if (kind == MessageKind::Commands) return receiveCommands(client, message);
+    if (kind == MessageKind::Craft) {
+        int recipe = message.get<int>();
+        if (!message.isAllRead() || recipe < stopCrafting || recipe >= int(allRecipes().size())) return false;
+        startCrafting(client.player, recipe);
+        return true;
+    }
     if (kind != MessageKind::Item) return false;
     ItemAction action = message.get<ItemAction>();
     if (!message.isAllRead() || action.kind < ItemAction::Put || action.kind > ItemAction::Drop) return false;
@@ -124,12 +131,27 @@ void Server::perform(entt::entity player, const ItemAction& action) {
     } else if (action.kind == ItemAction::Wear) {
         wear(registry, player, action.item);
     } else if (!registry.all_of<Transform>(action.item)) { // not on the ground yet
-        // Around the player, each at another angle, so they don't all lie on one spot.
-        float angle = float(entt::to_integral(action.item) % 100) * 2.4f;
-        glm::vec3 place = registry.get<Transform>(player).position + 0.8f * glm::vec3(glm::sin(angle), 0, glm::cos(angle));
-        float edge = mapSize / 2 - 0.5f;
-        putOnGround(registry, action.item, {std::clamp(place.x, -edge, edge), 0, std::clamp(place.z, -edge, edge)}, angle);
+        drop(registry, player, action.item);
     }
+    changed = true;
+}
+
+// Checked now, and again when it is finished, because others can take things in the meantime.
+void Server::startCrafting(entt::entity player, int number) {
+    registry.remove<Crafting>(player); // also when he wants to stop
+    if (number == stopCrafting || registry.all_of<Vault>(player)) return;
+    if (canCraft(registry, player, usableItems(registry, player), allRecipes()[number])) registry.emplace<Crafting>(player, number);
+}
+
+void Server::continueCrafting(Client& client) {
+    Crafting* crafting = registry.try_get<Crafting>(client.player);
+    if (!crafting) return;
+    crafting->time += tickSeconds;
+    const Recipe& recipe = allRecipes()[crafting->recipe];
+    if (crafting->time < recipe.seconds) return;
+    registry.remove<Crafting>(client.player);
+    if (!craft(registry, client.player, recipe)) return; // nothing is used up before this
+    if (recipe.skill) gain(client, *recipe.skill, recipe.experience);
     changed = true;
 }
 
@@ -149,11 +171,13 @@ void Server::tick() {
             float load = burden(registry, client.player);
             if (load > 0 && !registry.all_of<Vault>(client.player))
                 gain(client, strengthSkill(), (1 + load) * glm::distance(before, registry.get<Transform>(client.player).position));
+            if (next.command.walk != glm::vec2(0) || next.command.vault) registry.remove<Crafting>(client.player);
             client.allowed -= next.command.seconds;
             client.time += next.command.seconds;
             client.lastDone = next.number;
             client.waiting.pop_front();
         }
+        continueCrafting(client);
     }
     if (changed) sendWorld();
     if (++ticks % 10 == 0) sendSkills(); // twice per second is enough for a bar that fills up
@@ -197,6 +221,8 @@ void Server::sendMoves() {
         message.put(client.lastDone);
         message.put(client.time);
         message.put(stateOf(registry, client.player));
+        const Crafting* crafting = registry.try_get<Crafting>(client.player);
+        message.put(crafting ? *crafting : Crafting{stopCrafting});
     }
     for (const auto& [number, client] : clients) letters.push_back({number, message, false});
 }

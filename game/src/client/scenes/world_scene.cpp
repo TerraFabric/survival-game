@@ -4,6 +4,7 @@
 #include "client/player/camera.h"
 #include "client/player/other_players.h"
 #include <algorithm>
+#include "shared/crafting.h"
 #include <engine/animation/animator.h>
 #include <engine/physics/collider.h>
 #include <engine/platform/input.h>
@@ -52,8 +53,11 @@ void WorldScene::read(Message message) {
             unsigned lastDone = message.get<unsigned>();
             double time = message.get<double>();
             PlayerState state = message.get<PlayerState>();
+            Crafting crafting = message.get<Crafting>();
             if (message.broken()) return;
             if (entity == entt::null || !registry.all_of<Player, Transform, Collider>(entity)) continue; // the World message about him is still on its way
+            if (crafting.recipe >= 0 && crafting.recipe < int(allRecipes().size())) registry.emplace_or_replace<Crafting>(entity, crafting);
+            else registry.remove<Crafting>(entity);
             if (entity == player) ownPlayer.correct(registry, player, lastDone, state);
             else addMoment(registry, entity, time, state);
         }

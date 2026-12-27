@@ -52,6 +52,12 @@ int Entry::count(const std::string& name, const Json& value) {
     return int(value.number);
 }
 
+int Entry::level(const std::string& name) {
+    if (!has(name)) return 0;
+    const Json& value = get(name, Json::Number);
+    return value.number == 0 ? 0 : count(name, value);
+}
+
 std::vector<std::string> Entry::texts(const std::string& name) {
     std::vector<std::string> result;
     if (!has(name)) return result;

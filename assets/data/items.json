@@ -93,7 +93,7 @@
     "category": "Tool",
     "weight": 0.9,
     "size": "medium",
-    "uses": ["drive nails"],
+    "uses": ["hammering"],
     "icon": [
       "..........",
       "..GgggG...",
@@ -116,7 +116,7 @@
     "category": "Tool",
     "weight": 2,
     "size": "large",
-    "uses": ["cut wood"],
+    "uses": ["cutting wood"],
     "icon": [
       "....gg....",
       "..ggggw...",
@@ -225,6 +225,72 @@
       { "at": [0.28, 0.06, 0], "size": [0.3, 0.12, 0.13], "color": [0.6, 0.44, 0.28] },
       { "at": [0.34, 0.07, 0], "size": [0.05, 0.04, 0.24], "color": [0.62, 0.64, 0.7] },
       { "at": [0.22, 0.07, 0], "size": [0.05, 0.22, 0.04], "color": [0.62, 0.64, 0.7] }
+    ]
+  },
+  "scrap_metal": {
+    "name": "Scrap metal",
+    "category": "Material",
+    "weight": 0.5,
+    "size": "medium",
+    "icon": [
+      "..........",
+      "...gg.....",
+      "..gGGg.gg.",
+      ".gGg.GgGg.",
+      ".gg.gGGg..",
+      "..ggGg.gg.",
+      ".GgGgggGg.",
+      ".gGg.GGgG.",
+      "..GG..GG..",
+      ".........."
+    ],
+    "shape": [
+      { "at": [-0.08, 0.05, 0], "size": [0.3, 0.06, 0.22], "color": [0.5, 0.48, 0.47] },
+      { "at": [0.1, 0.09, 0.06], "size": [0.2, 0.08, 0.26], "color": [0.58, 0.44, 0.36] },
+      { "at": [0.02, 0.14, -0.04], "size": [0.24, 0.05, 0.1], "color": [0.6, 0.61, 0.65] }
+    ]
+  },
+  "metal_plate": {
+    "name": "Metal plate",
+    "category": "Material",
+    "weight": 1.5,
+    "size": "medium",
+    "icon": [
+      "..........",
+      "..........",
+      "...ggggggg",
+      "..ggcggggG",
+      ".ggcggggGG",
+      "ggggggggG.",
+      "GGGGGGGG..",
+      "..........",
+      "..........",
+      ".........."
+    ],
+    "shape": [
+      { "at": [0, 0.03, 0], "size": [0.5, 0.05, 0.36], "color": [0.62, 0.64, 0.69] }
+    ]
+  },
+  "axe_head": {
+    "name": "Axe head",
+    "category": "Material",
+    "weight": 1.2,
+    "size": "medium",
+    "icon": [
+      "..........",
+      ".gg.......",
+      ".gggg..gg.",
+      ".gggggggG.",
+      ".cggGGggG.",
+      ".cgggGGGG.",
+      ".gggG..GG.",
+      ".ggG......",
+      ".GG.......",
+      ".........."
+    ],
+    "shape": [
+      { "at": [0, 0.05, 0], "size": [0.2, 0.08, 0.34], "color": [0.58, 0.6, 0.64] },
+      { "at": [0, 0.05, -0.14], "size": [0.12, 0.1, 0.12], "color": [0.46, 0.48, 0.53] }
     ]
   }
 }

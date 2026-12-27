@@ -1,4 +1,5 @@
 #include "items.h"
+#include "components.h"
 #include "data_file.h"
 #include <algorithm>
 #include <cmath>
@@ -11,14 +12,6 @@ const char* const sizeNames[4] = {"small", "medium", "large", "bulky"};
 // --- The types
 
 static std::vector<ItemType> types; // in the order of the file
-
-static glm::vec3 readVector(const Entry& entry, const std::string& name, const Json& box) {
-    const Json* list = box.find(name);
-    bool good = list && list->kind == Json::List && list->values.size() == 3;
-    for (int i = 0; good && i < 3; ++i) good = list->values[i].kind == Json::Number;
-    if (!good) entry.fail("each box of the \"shape\" needs \"" + name + "\" with 3 numbers", box.line);
-    return {list->values[0].number, list->values[1].number, list->values[2].number};
-}
 
 static ItemType readType(Entry& entry) {
     const std::vector<std::string> sizes(std::begin(sizeNames), std::end(sizeNames));
@@ -43,9 +36,7 @@ static ItemType readType(Entry& entry) {
     bool square = type.icon.size() == 10;
     for (const std::string& row : type.icon) square &= row.size() == 10;
     if (!square) entry.fail("\"icon\" should have 10 rows of 10 letters");
-    for (const Json& box : entry.get("shape", Json::List).values)
-        type.shape.push_back({readVector(entry, "at", box), readVector(entry, "size", box), readVector(entry, "color", box)});
-    if (type.shape.empty()) entry.fail("\"shape\" needs at least one box");
+    type.shape = readShape(entry);
     return type;
 }
 
@@ -170,6 +161,13 @@ static void takeAway(entt::registry& registry, entt::entity item) {
     registry.remove<Transform>(item);
 }
 
+void removeSome(entt::registry& registry, entt::entity item, int count) {
+    int left = registry.get<Item>(item).count -= count;
+    if (left > 0) return;
+    takeAway(registry, item);
+    registry.destroy(item);
+}
+
 void putInside(entt::registry& registry, entt::entity carrier, entt::entity entity, entt::entity to) {
     if (contains(registry.get<Container>(to).items, entity)) return;
     int count = roomInside(registry, carrier, entity, to).count;
@@ -182,10 +180,7 @@ void putInside(entt::registry& registry, entt::entity carrier, entt::entity enti
             if (registry.get<Item>(other).id == id) {
                 registry.get<Item>(other).count += count;
                 registry.get<Item>(entity).count -= count;
-                if (registry.get<Item>(entity).count == 0) {
-                    takeAway(registry, entity);
-                    registry.destroy(entity);
-                }
+                if (registry.get<Item>(entity).count == 0) removeSome(registry, entity, 0);
                 return;
             }
 
@@ -228,4 +223,22 @@ bool canReach(const entt::registry& registry, entt::entity carrier, entt::entity
 void putOnGround(entt::registry& registry, entt::entity item, glm::vec3 position, float angle) {
     takeAway(registry, item);
     registry.emplace<Transform>(item, position, glm::vec3(0, angle, 0));
+}
+
+void drop(entt::registry& registry, entt::entity carrier, entt::entity item) {
+    // Each at another angle, so they don't all lie on one spot.
+    float angle = float(entt::to_integral(item) % 100) * 2.4f;
+    glm::vec3 place = registry.get<Transform>(carrier).position + 0.8f * glm::vec3(glm::sin(angle), 0, glm::cos(angle));
+    float edge = mapSize / 2 - 0.5f;
+    putOnGround(registry, item, {std::clamp(place.x, -edge, edge), 0, std::clamp(place.z, -edge, edge)}, angle);
+}
+
+void store(entt::registry& registry, entt::entity carrier, entt::entity item) {
+    std::vector<entt::entity> containers = registry.get<Carrier>(carrier).containers;
+    for (size_t i = containers.size(); i-- > 0;) { // the hands are the first one, so they are tried last
+        putInside(registry, carrier, item, containers[i]);
+        // All of it can be inside now, or have joined another stack.
+        if (!registry.valid(item) || contains(registry.get<Container>(containers[i]).items, item)) return;
+    }
+    drop(registry, carrier, item);
 }

@@ -11,8 +11,9 @@ enum class MessageKind : unsigned char {
     Commands, // to the server: how the player moves
     Item,     // to the server: an ItemAction
     World,    // to a client: everything there is, when something changed
-    Moves,    // to a client: where the players are, every tick
     Skills,   // to a client: the level and experience of each of his own skills
+    Moves,    // to a client: where the players are and what they make, every tick
+    Craft,    // to the server: the number of a recipe, or stopCrafting
 };
 
 // Why the server ended the connection. Add new ones at the end, so older games still understand the rest.

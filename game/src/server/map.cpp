@@ -1,6 +1,7 @@
 #include "map.h"
 #include "shared/components.h"
 #include "shared/items.h"
+#include "shared/stations.h"
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
 
@@ -51,6 +52,14 @@ void buildMap(entt::registry& registry) {
     registry.emplace<Collider>(crate, Collider{.halfSize = {0.5f, 0.35f}});
     registry.emplace<Container>(crate, "Crate", 60.0f, Size::Large).items = {
         addItem(registry, findItem("hammer"), 1), addItem(registry, findItem("nails"), 150), addItem(registry, findItem("food"), 4)};
+
+    // To try crafting: a workbench, a furnace with metal to melt, and an anvil.
+    addStation(registry, findStation("workbench"), {4.4f, 0, -1.4f});
+    addStation(registry, findStation("furnace"), {6.6f, 0, -1.6f});
+    addStation(registry, findStation("anvil"), {5.8f, 0, 0.8f}, 0.3f);
+    putOnGround(registry, addItem(registry, findItem("scrap_metal"), 30), {7.4f, 0, 0.2f}, 0.5f);
+    putOnGround(registry, addItem(registry, findItem("log"), 1), {3.0f, 0, 2.6f}, 1.2f);
+    putOnGround(registry, addItem(registry, findItem("log"), 1), {3.4f, 0, 2.4f}, 1.3f);
 
     putOnGround(registry, addItem(registry, findItem("log"), 1), {1.6f, 0, 1.6f}, 0.3f);
     putOnGround(registry, addItem(registry, findItem("log"), 1), {1.9f, 0, 2.1f}, 0.2f);

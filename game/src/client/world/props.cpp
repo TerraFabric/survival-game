@@ -168,8 +168,8 @@ std::vector<Vertex> makeBush(glm::vec3 leaves) {
     return bush;
 }
 
-std::vector<Vertex> makeItem(ItemId id) {
+std::vector<Vertex> makeShape(const std::vector<Box>& shape) {
     std::vector<Vertex> vertices;
-    for (const ItemType::Box& box : typeOf(id).shape) addBox(vertices, box.center, box.size, box.color);
+    for (const Box& box : shape) addBox(vertices, box.center, box.size, box.color);
     return vertices;
 }

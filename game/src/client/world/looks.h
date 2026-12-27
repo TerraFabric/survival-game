@@ -1,5 +1,6 @@
 #pragma once
 #include "shared/items.h"
+#include "shared/stations.h"
 #include <deque>
 #include <engine/animation/animated_model.h>
 #include <engine/files.h>
@@ -23,5 +24,5 @@ private:
 
     AnimatedModel matt{assetPath("matt/matt.glb"), 1.3f}; // about 30 pixels tall
     Mesh windmill, wheel, fence, tree, bush, darkBush, crate;
-    std::deque<Mesh> items; // in the order of ItemId. A deque, because a Mesh can't be moved in memory
+    std::deque<Mesh> items, stations; // in the order of ItemId and StationId. A deque, because a Mesh can't be moved in memory
 };

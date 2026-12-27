@@ -1,4 +1,5 @@
 #pragma once
+#include "shape.h"
 #include <entt/entt.hpp>
 #include <glm/glm.hpp>
 #include <optional>
@@ -26,11 +27,8 @@ struct ItemType {
     Size largestInside = Size::Small;
 
     // How it looks. Only the client uses this, but a new item should be complete with one entry in the file.
-    struct Box {
-        glm::vec3 center, size, color;
-    };
     std::vector<std::string> icon; // 10 x 10 letters, see icons.cpp for the colors
-    std::vector<Box> shape;        // lying on the ground, which is at 0
+    std::vector<Box> shape;        // lying on the ground
 };
 
 // The place of a type in the list, which is all that has to be stored or sent.
@@ -98,3 +96,6 @@ entt::entity addItem(entt::registry& registry, ItemId id, int count);
 void putInside(entt::registry& registry, entt::entity carrier, entt::entity item, entt::entity container);
 void wear(entt::registry& registry, entt::entity carrier, entt::entity item);
 void putOnGround(entt::registry& registry, entt::entity item, glm::vec3 position, float angle = 0);
+void drop(entt::registry& registry, entt::entity carrier, entt::entity item); // on the ground, next to him
+void store(entt::registry& registry, entt::entity carrier, entt::entity item); // in what he carries, and drops what doesn't fit
+void removeSome(entt::registry& registry, entt::entity item, int count); // they are gone, and with the last one the item too

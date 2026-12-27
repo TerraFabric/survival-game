@@ -1,6 +1,7 @@
 #include "world_message.h"
 #include "components.h"
 #include "items.h"
+#include "stations.h"
 #include <algorithm>
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
@@ -32,6 +33,7 @@ void writeWorld(Message& message, entt::registry& registry) {
         message.put(true); // here comes another one
         message.put(entity);
         putPart<Prop>(message, registry, entity);
+        putPart<Station>(message, registry, entity);
         putPart<Collider>(message, registry, entity);
         putPart<Item>(message, registry, entity);
         putPart<Wearable>(message, registry, entity);
@@ -72,6 +74,9 @@ void WorldCopy::read(Message& message) {
         entt::entity entity = findOrMake(serverId);
         there.insert(serverId);
         getPart<Prop>(message, registry, entity);
+        getPart<Station>(message, registry, entity);
+        if (Station* station = registry.try_get<Station>(entity)) // the same as for the items below
+            if (int(station->id) < 0 || int(station->id) >= stationTypeCount()) registry.remove<Station>(entity);
         getPart<Collider>(message, registry, entity);
         getPart<Item>(message, registry, entity);
         if (Item* item = registry.try_get<Item>(entity)) { // a strange host must not make us read outside of a list
