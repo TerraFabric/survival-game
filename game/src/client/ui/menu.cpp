@@ -19,62 +19,76 @@ static int lineAt(const std::vector<Menu::Line>& lines, Rect frame, glm::ivec2 m
     return -1;
 }
 
-Rect Menu::frame() const {
+std::vector<Menu::Level> Menu::levels() const {
     glm::ivec2 size = sizeOf(lines);
-    return {glm::max(glm::min(position, screen - size), 0), size};
-}
-
-Rect Menu::moreFrame() const {
-    Rect first = frame();
-    glm::ivec2 size = sizeOf(lines[opened].more);
-    glm::ivec2 place(first.position.x + first.size.x - 1, rowOf(first, opened).position.y - 1);
-    if (place.x + size.x > screen.x) place.x = first.position.x - size.x + 1; // no room at the right side
-    place.y = std::max(std::min(place.y, screen.y - size.y), 0);
-    return {place, size};
+    std::vector<Level> all{{&lines, {glm::max(glm::min(position, screen - size), 0), size}}};
+    bool toLeft = false; // once there is no room at the right side, the next ones go left too
+    for (int number : opened) {
+        const auto [list, frame] = all.back();
+        if (number >= int(list->size()) || (*list)[number].more.empty()) break;
+        const std::vector<Line>& more = (*list)[number].more;
+        size = sizeOf(more);
+        toLeft |= frame.position.x + frame.size.x - 1 + size.x > screen.x;
+        glm::ivec2 place(toLeft ? frame.position.x - size.x + 1 : frame.position.x + frame.size.x - 1, rowOf(frame, number).position.y - 1);
+        all.push_back({&more, {glm::max(glm::min(place, screen - size), 0), size}});
+    }
+    return all;
 }
 
 void Menu::open(glm::ivec2 newPosition) {
     position = newPosition;
-    opened = -1;
+    opened.clear();
 }
+
+// The last menu is in front, so all of these begin with that one.
 
 void Menu::update(glm::ivec2 newMouse, glm::ivec2 newScreen) {
     mouse = newMouse;
     screen = newScreen;
-    if (hasMore() && moreFrame().has(mouse)) return;
-    // Next to the menu, the second one stays open, so the mouse may take a short cut to it.
-    if (int line = lineAt(lines, frame(), mouse); line >= 0) opened = line;
+    const std::vector<Level> all = levels();
+    for (int i = int(all.size()) - 1; i >= 0; --i) {
+        if (!all[i].frame.has(mouse)) continue; // outside of all of them, everything stays open
+        if (int line = lineAt(*all[i].lines, all[i].frame, mouse); line >= 0) {
+            opened.resize(i);
+            opened.push_back(line);
+        }
+        return;
+    }
 }
 
 int Menu::pick() const {
-    if (hasMore())
-        if (int line = lineAt(lines[opened].more, moreFrame(), mouse); line >= 0) return lines[opened].more[line].number;
-    int line = lineAt(lines, frame(), mouse);
-    if (line < 0) return nothing;
-    return lines[line].more.empty() ? lines[line].number : opensMore;
-}
-
-void Menu::drawLines(Ui& ui, const std::vector<Line>& list, Rect frame) const {
-    drawFrame(ui, frame);
-    for (int i = 0; i < int(list.size()); ++i) {
-        Rect place = rowOf(frame, i);
-        bool isOpened = &list == &lines && hasMore() && i == opened;
-        if (isOpened || place.has(mouse)) ui.box(place.position, place.size, markColor);
-        glm::vec4 color = list[i].possible ? bright : dim;
-        ui.text(place.position + glm::ivec2(5, 3), list[i].label, color);
-        if (!list[i].more.empty()) drawTextRight(ui, place.position + glm::ivec2(place.size.x - 4, 3), ">", color);
+    const std::vector<Level> all = levels();
+    for (int i = int(all.size()) - 1; i >= 0; --i) {
+        if (!all[i].frame.has(mouse)) continue;
+        int line = lineAt(*all[i].lines, all[i].frame, mouse);
+        if (line < 0) return nothing;
+        const Line& picked = (*all[i].lines)[line];
+        return picked.more.empty() ? picked.number : opensMore;
     }
+    return nothing;
 }
 
 void Menu::draw(Ui& ui) const {
     if (lines.empty()) return;
-    drawLines(ui, lines, frame());
+    const std::vector<Level> all = levels();
     const Line* pointed = nullptr;
-    if (int line = lineAt(lines, frame(), mouse); line >= 0) pointed = &lines[line];
-    if (hasMore()) {
-        const std::vector<Line>& more = lines[opened].more;
-        drawLines(ui, more, moreFrame());
-        if (int line = lineAt(more, moreFrame(), mouse); line >= 0) pointed = &more[line];
+    for (int i = 0; i < int(all.size()); ++i) {
+        const auto [list, frame] = all[i];
+        drawFrame(ui, frame);
+        if (frame.has(mouse)) pointed = nullptr; // this one is in front
+        for (int number = 0; number < int(list->size()); ++number) {
+            const Line& line = (*list)[number];
+            Rect place = rowOf(frame, number);
+            bool isOpened = i + 1 < int(all.size()) && number == opened[i];
+            if (isOpened || place.has(mouse)) ui.box(place.position, place.size, markColor);
+            if (place.has(mouse)) pointed = &line;
+            glm::vec4 color = line.possible ? bright : dim;
+            ui.text(place.position + glm::ivec2(5, 3), line.label, color);
+            if (!line.more.empty()) drawTextRight(ui, place.position + glm::ivec2(place.size.x - 4, 3), ">", color);
+        }
     }
-    if (pointed && !pointed->tip.empty()) drawTooltip(ui, mouse, screen, pointed->tip);
+    if (!pointed || pointed->tip.empty()) return;
+    // Not on top of the menu that the line opened, but under it.
+    const Rect last = all.back().frame;
+    drawTooltip(ui, pointed->more.empty() ? mouse : last.position + glm::ivec2(0, last.size.y), screen, pointed->tip);
 }

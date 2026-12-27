@@ -55,6 +55,7 @@ private:
         std::string group{}, inGroup{};
         std::vector<std::string> tip{};
         int recipe = -1; // to make this instead of the action, or -1
+        int repeat = 0;  // 1 to make all of it. That option comes right after the one to make it once
     };
 
     // Where the parts are

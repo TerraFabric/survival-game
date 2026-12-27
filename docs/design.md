@@ -63,6 +63,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - A right click on an item lists what you can make with it, as a material or as a tool. Only what you know is in these lists.
   Everything built has such a menu, for example to open or take it apart, and so do blueprints.
 - When an action needs a choice, its line opens a second menu, such as which material to add to a blueprint, or all of them.
+- You can make one, or all that the materials are enough for. That goes on until something runs out or gets too heavy.
 - It takes time. Walking away stops it, and nothing is used up until it is finished.
 - Items and recipes can be added later without changing the code.
 

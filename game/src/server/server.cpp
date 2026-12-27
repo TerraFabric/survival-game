@@ -310,7 +310,7 @@ void Server::startNext(Client& client) {
 }
 
 void Server::startTask(Client& client, const Task& wanted) {
-    Task task{wanted.kind, wanted.recipe, wanted.target};
+    Task task{wanted.kind, wanted.recipe, wanted.target, wanted.repeat};
     std::string problem = goneProblem(client, task);
     if (!problem.empty()) return say(client, problem);
     if (task.kind == Task::Place) task.amount = client.move.count = moveCount(client.player, client.move);
@@ -479,6 +479,8 @@ void Server::finishTask(Client& client, const Task& task) {
     }
     if (work && work->skill) gain(client, *work->skill, work->experience);
     changed = true;
+    if (task.kind == Task::Craft && task.repeat && taskProblem(client, usableItems(registry, client.player), task).empty())
+        startTask(client, task); // the next one
 }
 
 void Server::chop(Client& client, entt::entity target) {

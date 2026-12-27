@@ -31,6 +31,7 @@ private:
     Rect filterRow(int line) const;
     Rect recipeRow(int line) const;
     Rect button() const;
+    Rect allButton() const;
     void lookUp(const entt::registry& registry, entt::entity player); // which recipes to show
     void drawDetails(Ui& ui, const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable) const;
 

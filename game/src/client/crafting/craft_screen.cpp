@@ -1,4 +1,5 @@
 #include "craft_screen.h"
+#include "client/crafting/recipe_text.h"
 #include "client/ui/icons.h"
 #include "client/ui/work_details.h"
 #include "shared/building.h"
@@ -42,6 +43,9 @@ Rect CraftScreen::recipeRow(int line) const {
 Rect CraftScreen::button() const {
     return {panel.position + glm::ivec2(windowSize.x - 52, windowSize.y - 20), {46, 14}};
 }
+Rect CraftScreen::allButton() const {
+    return {button().position - glm::ivec2(50, 0), {46, 14}};
+}
 
 void CraftScreen::lookUp(const entt::registry& registry, entt::entity player) {
     shown.clear();
@@ -77,8 +81,9 @@ std::optional<Task> CraftScreen::update(const entt::registry& registry, entt::en
         for (int line = 0; line < visibleRows && line + scroll < int(shown.size()); ++line)
             if (line + scroll >= 0 && panel.isOver(recipeRow(line))) selected = shown[line + scroll];
         // More clicks make more of it, one after the other.
-        if (panel.isOver(button()) && !shown.empty() && craftProblem(registry, player, usableItems(registry, player), allRecipes()[selected]).empty())
-            return Task{Task::Craft, selected};
+        const bool all = panel.isOver(allButton());
+        if ((all || panel.isOver(button())) && !shown.empty() && craftProblem(registry, player, usableItems(registry, player), allRecipes()[selected]).empty())
+            return Task{Task::Craft, selected, entt::null, all ? 1 : 0};
     }
     lookUp(registry, player);
     return {};
@@ -148,5 +153,7 @@ void CraftScreen::drawDetails(Ui& ui, const entt::registry& registry, entt::enti
     glm::ivec2 foot(place.x, button().position.y);
     ui.text(foot - glm::ivec2(0, 11), experienceText(recipe), dim);
     ui.text(foot + glm::ivec2(0, 4), std::format("{:g} seconds", recipe.seconds), dim);
-    drawButton(ui, panel, button(), "Craft", craftProblem(registry, player, usable, recipe).empty());
+    const bool possible = craftProblem(registry, player, usable, recipe).empty();
+    drawButton(ui, panel, button(), "Craft", possible);
+    drawButton(ui, panel, allButton(), possible ? allText(timesPossible(registry, usable, recipe)) : "All", possible);
 }

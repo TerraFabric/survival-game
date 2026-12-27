@@ -40,7 +40,11 @@ Menu::Line BuildingMenu::recipeLines(const entt::registry& registry, entt::entit
     for (int i = 0; i < int(allRecipes().size()); ++i) {
         const Recipe& recipe = allRecipes()[i];
         if (recipe.station != station || !knows(registry, player, recipe)) continue;
-        first.more.push_back(line(recipe.name, {Task::Craft, i, target}, recipeProblem(registry, player, usable, recipe, isFar), recipeTip(recipe)));
+        Menu::Line made = line(recipe.name, {Task::Craft, i, target}, recipeProblem(registry, player, usable, recipe, isFar), recipeTip(recipe));
+        const int times = timesPossible(registry, usable, recipe);
+        if (made.possible && (isFar || times > 1))
+            made.more = {{"One", made.number}, line(isFar ? "All" : allText(times), {Task::Craft, i, target, 1}, "")};
+        first.more.push_back(made);
     }
     if (first.more.empty()) return line("Make", {Task::Approach, 0, target}, "You don't know anything to make here yet");
     first.possible = anyPossible(first.more);

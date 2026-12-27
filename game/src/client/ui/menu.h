@@ -22,11 +22,12 @@ public:
     void draw(Ui& ui) const;
 
 private:
-    bool hasMore() const { return opened >= 0 && opened < int(lines.size()) && !lines[opened].more.empty(); }
-    Rect frame() const;
-    Rect moreFrame() const; // of the second menu
-    void drawLines(Ui& ui, const std::vector<Line>& list, Rect frame) const;
+    struct Level {
+        const std::vector<Line>* lines;
+        Rect frame;
+    };
+    std::vector<Level> levels() const; // the menus that show now: the first one, the one that a line of it opened, and so on
 
     glm::ivec2 position{0}, mouse{0}, screen{0};
-    int opened = -1; // the line whose second menu shows
+    std::vector<int> opened; // in each menu, the line that the mouse was on last. If it has more, that shows
 };

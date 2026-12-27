@@ -109,6 +109,13 @@ void InventoryScreen::addRecipes(const entt::registry& registry, entt::entity pl
         if (!usesIt || !knows(registry, player, recipe)) continue;
         std::string problem = recipeProblem(registry, player, usable, recipe, isFar);
         options.push_back({"Make " + recipe.name, ItemAction::Put, entt::null, {problem.empty() ? 1 : 0, problem}, 0, "Make", recipe.name, recipeTip(recipe), i});
+        const int times = timesPossible(registry, usable, recipe);
+        if (problem.empty() && (isFar || times > 1)) {
+            Option all = options.back();
+            all.inGroup = isFar ? "All" : allText(times);
+            all.repeat = 1;
+            options.push_back(all);
+        }
     }
 }
 
@@ -148,9 +155,11 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
     if (!registry.all_of<Transform>(menuItem)) options.push_back({"Drop", ItemAction::Drop, entt::null, {1}});
     for (int i = 0; i < int(options.size()); ++i) {
         const Option& option = options[i];
+        if (option.repeat) continue; // is in the menu of the one before it
         Menu::Line line{option.label, i, option.room.count > 0, option.tip};
         if (!option.room.problem.empty()) line.tip.push_back(option.room.problem);
-        auto isSame = [&](const Option& other) { return !option.group.empty() && other.group == option.group; };
+        if (i + 1 < int(options.size()) && options[i + 1].repeat) line.more = {{"One", i}, {options[i + 1].inGroup, i + 1}};
+        auto isSame = [&](const Option& other) { return !option.group.empty() && other.group == option.group && !other.repeat; };
         if (std::count_if(options.begin(), options.end(), isSame) < 2) {
             menu.lines.push_back(line);
             continue;
@@ -169,7 +178,7 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
 void InventoryScreen::act(const Option& option, entt::entity item) {
     if (!option.room.problem.empty()) say(option.room.problem);
     if (option.recipe >= 0) { // the item is where he walks to first, if it lies far away
-        if (option.room.count > 0) task = Task{Task::Craft, option.recipe, item};
+        if (option.room.count > 0) task = Task{Task::Craft, option.recipe, item, option.repeat};
         return;
     }
     wanted = ItemAction{option.action, item, option.container, option.count};
