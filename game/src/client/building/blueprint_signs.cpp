@@ -4,10 +4,12 @@
 #include "shared/building.h"
 #include "shared/components.h"
 #include <engine/scene/components.h>
+#include <glm/gtc/constants.hpp>
 
 // Sizes in UI pixels
 static const int half = 7;                         // of the sign, from its middle to its sides
 static const int above = 16;                       // from the top of the building to the middle of the sign
+static const float bobHeight = 5, bobSeconds = 1.4f; // how far it moves up and down, and how long that takes
 static const glm::ivec2 sideMargin(36, 16);        // keeps signs at the edge away from the buttons there
 
 // Smaller and smaller squares, so it can point in any direction.
@@ -20,7 +22,8 @@ static void drawPointer(Ui& ui, glm::ivec2 middle, glm::vec2 direction, glm::vec
     }
 }
 
-void drawBlueprintSigns(Ui& ui, const entt::registry& registry, entt::entity player, glm::ivec2 windowSize) {
+void drawBlueprintSigns(Ui& ui, const entt::registry& registry, entt::entity player, glm::ivec2 windowSize, float time) {
+    const int bob = int(glm::round(bobHeight * (0.5f + 0.5f * glm::sin(time * glm::two_pi<float>() / bobSeconds))));
     const glm::ivec2 screen = Ui::size(windowSize);
     for (auto [cameraEntity, center, camera] : registry.view<const Transform, const Camera>().each())
         for (auto [entity, transform, blueprint] : registry.view<const Transform, const Blueprint>().each()) {
@@ -30,6 +33,7 @@ void drawBlueprintSigns(Ui& ui, const entt::registry& registry, entt::entity pla
 
             glm::ivec2 middle = top - glm::ivec2(0, above);
             if (blueprint.builder == registry.get<Player>(player).number) middle = glm::clamp(middle, sideMargin, screen - sideMargin);
+            if (middle == top - glm::ivec2(0, above)) middle.y -= bob; // those at the edge stay still, to point clearly
             glm::vec2 way = top - middle; // straight down, unless the edge stopped it
             glm::vec2 direction = way == glm::vec2(0) ? glm::vec2(0, 1) : glm::normalize(way);
 

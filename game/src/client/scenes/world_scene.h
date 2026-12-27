@@ -42,6 +42,7 @@ private:
     entt::entity player = entt::null; // the one we play. Null until the server has told us
     OwnPlayer ownPlayer;
     glm::ivec2 windowSize{0};
+    float time = 0; // seconds since the scene started
 
     Hud hud;
     InventoryScreen inventory;

@@ -98,6 +98,7 @@ void WorldScene::readSkills(Message& message) {
 
 void WorldScene::update(const Input& input, float seconds) {
     windowSize = input.windowSize();
+    time += seconds;
     connection.update(seconds);
     for (Message& message : connection.takeMessages()) read(std::move(message));
     bool stopped = player == entt::null && input.wasPressed(Key::Escape); // while still connecting
@@ -191,7 +192,7 @@ void WorldScene::render(Renderer& renderer) {
     Scene::render(renderer); // the camera, the sun and the entities
     renderer.drawGround(ground, mapSize, mapSize);
     if (player != entt::null) {
-        drawBlueprintSigns(renderer.ui, registry, player, windowSize); // first, so the windows are in front
+        drawBlueprintSigns(renderer.ui, registry, player, windowSize, time); // first, so the windows are in front
         drawNames(renderer);
         drawBusy(renderer);
         hud.render(renderer.ui, {inventory.isOpen(), skillsScreen.isOpen(), craftScreen.isOpen(), buildScreen.isOpen()}, burden(registry, player));
