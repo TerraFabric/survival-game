@@ -75,6 +75,12 @@ entt::entity InventoryScreen::itemUnderMouse(const entt::registry& registry) con
 
 // --- Looking up what there is
 
+static Icon iconOfContainer(const entt::registry& registry, entt::entity container) {
+    if (container == entt::null) return Icon::Ground;
+    if (const Item* item = registry.try_get<Item>(container)) return iconOf(item->id);
+    return registry.get<Container>(container).hands ? Icon::Hands : Icon::Crate;
+}
+
 std::vector<entt::entity> InventoryScreen::itemsIn(const entt::registry& registry, entt::entity player, entt::entity container) const {
     if (container != entt::null) return registry.get<Container>(container).items;
     std::vector<entt::entity> items; // on the ground
@@ -267,9 +273,9 @@ static std::string weightText(const entt::registry& registry, entt::entity entit
 
 std::vector<std::string> InventoryScreen::describe(const entt::registry& registry, entt::entity entity) const {
     const Item& item = registry.get<Item>(entity);
-    std::vector<std::string> lines{item.type->name, std::format("{}, {}", item.type->category, sizeNames[int(item.type->size)])};
+    std::vector<std::string> lines{item.type().name, std::format("{}, {}", item.type().category, sizeNames[int(item.type().size)])};
     lines.push_back(item.count == 1 ? std::format("Weight: {:.2f} kg", weightOf(registry, entity))
-                                    : std::format("Weight: {:.2f} kg, {:.2f} each", weightOf(registry, entity), item.type->weight));
+                                    : std::format("Weight: {:.2f} kg, {:.2f} each", weightOf(registry, entity), item.type().weight));
     if (const Container* container = registry.try_get<Container>(entity)) {
         lines.push_back("Holds: " + weightText(registry, entity));
         lines.push_back(std::format("Takes items up to {}", sizeNames[int(container->largest)]));
@@ -297,7 +303,7 @@ void InventoryScreen::drawWindow(Ui& ui, const entt::registry& registry, entt::e
         bool dropHere = dragged != entt::null && dragMoved && hasTarget && target.action == Option::Put && target.container == container;
         if (dropHere) ui.box(place.position, place.size, glm::vec4(glm::vec3(target.room.count > 0 ? green : red), 0.5f));
         else if (isOver(side) && place.has(mouse)) ui.box(place.position, place.size, markColor);
-        drawIcon(ui, container == entt::null ? Icon::Ground : registry.get<Container>(container).icon, place.position + 4);
+        drawIcon(ui, iconOfContainer(registry, container), place.position + 4);
     }
 
     // The heads of the columns
@@ -321,10 +327,10 @@ void InventoryScreen::drawWindow(Ui& ui, const entt::registry& registry, entt::e
             ui.box(place.position + glm::ivec2(1, 0), place.size - glm::ivec2(2, 0), markColor);
             ui.box(place.position + glm::ivec2(1, 0), {2, rowHeight}, yellow);
         }
-        drawIcon(ui, item.type->icon, place.position + glm::ivec2(4, 1), faded ? 0.4f : 1.0f);
-        ui.text(place.position + glm::ivec2(nameX, 3), item.type->name, faded ? dim : marked ? yellow : bright);
+        drawIcon(ui, iconOf(item.id), place.position + glm::ivec2(4, 1), faded ? 0.4f : 1.0f);
+        ui.text(place.position + glm::ivec2(nameX, 3), item.type().name, faded ? dim : marked ? yellow : bright);
         if (item.count > 1) drawTextRight(ui, place.position + glm::ivec2(countEnd, 3), std::format("x{}", item.count), dim);
-        ui.text(place.position + glm::ivec2(categoryX, 3), item.type->category, dim);
+        ui.text(place.position + glm::ivec2(categoryX, 3), item.type().category, dim);
         drawTextRight(ui, place.position + glm::ivec2(weightEnd, 3), std::format("{:.1f}", weightOf(registry, entity)), dim);
     }
     if (window.items.empty()) ui.text(row(side, 0).position + glm::ivec2(nameX, 3), "Empty", dim);
@@ -370,9 +376,9 @@ void InventoryScreen::render(Ui& ui, const entt::registry& registry, entt::entit
         }
         if (!problem.empty()) drawTooltip(ui, mouse, screen, {problem});
     } else if (dragged != entt::null && dragMoved) {
-        const ItemType& type = *registry.get<Item>(dragged).type;
-        drawIcon(ui, type.icon, mouse + glm::ivec2(-5, -5), 0.8f);
-        if (hasTarget && !target.room.problem.empty()) drawTooltip(ui, mouse, screen, {type.name, target.room.problem});
+        const Item& item = registry.get<Item>(dragged);
+        drawIcon(ui, iconOf(item.id), mouse + glm::ivec2(-5, -5), 0.8f);
+        if (hasTarget && !target.room.problem.empty()) drawTooltip(ui, mouse, screen, {item.type().name, target.room.problem});
     } else if (entt::entity item = itemUnderMouse(registry); item != entt::null) {
         drawTooltip(ui, mouse, screen, describe(registry, item));
     } else {

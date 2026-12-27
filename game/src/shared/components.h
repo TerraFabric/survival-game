@@ -1,7 +1,15 @@
 #pragma once
 #include <glm/glm.hpp>
 
-// Components that only this game needs. Transform and Sprite come from the engine.
+// What the rules know about the world. How it looks is up to the client, so nothing here is about drawing.
+// Transform comes from the engine.
+
+constexpr float mapSize = 64; // units, around the middle of the world
+
+// Something that belongs to the map. The client picks a shape for each kind.
+struct Prop {
+    enum Kind { Windmill, Fence, Tree, Bush, DarkBush, Crate } kind;
+};
 
 struct Player {
     float walkSpeed = 2; // units per second
@@ -18,9 +26,4 @@ struct Vaultable {};
 struct Vault {
     glm::vec3 from, to;
     float time = 0; // seconds since the start
-};
-
-// Keeps turning, like a wheel.
-struct Spin {
-    float speed = 1; // radians per second, around z
 };

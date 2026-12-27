@@ -1,5 +1,6 @@
 #pragma once
 #include "shared/items.h"
+#include "client/ui/icons.h"
 #include "client/ui/style.h"
 #include <entt/entt.hpp>
 #include <string>
