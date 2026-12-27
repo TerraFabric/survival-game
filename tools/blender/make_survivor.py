@@ -242,6 +242,18 @@ def slash(at):
     return pose
 
 
+def carry(at):
+    """The right hand under something long on the right shoulder, see onShoulder in player_outfit.cpp. The game only takes the
+    right arm from this clip, and the rest from Idle, Walk or Run. The chest is not turned, because the thing moves along with it."""
+    pose = PoseMaker()
+    stand(pose, 0.007)
+    pose.arm("L", 2, 16, 9)
+    pose.point("UpperArm.R", "LowerArm.R", Vector((-0.35, -0.23, 1.455)), Vector((-0.5, -0.35, -1)))
+    fingers, thumb = Vector((0.25, -1, 0.25)), Vector((-1, -0.25, 0.1))  # so the palm is up
+    pose.turns["Hand.R"] = facing(thumb, fingers) @ facing(Vector((0, -1, 0)), HEAD["Hand.R"] - HEAD["LowerArm.R"]).inverted()
+    return pose
+
+
 def over_fence(seconds):
     """Jump and Jump_Land together: over a fence, with the left hand on it and the legs to the right.
     0.33 is the highest point. The game moves him to the other side between 0.16 and 0.50, and 0.25 up in the middle."""
@@ -272,6 +284,7 @@ CLIPS = {  # how long it takes in seconds, and the pose at each moment from 0 to
     "Walk": (0.9, walk),
     "Run": (0.6, run),
     "Slash": (0.8, slash),
+    "Carry": (0.1, carry),
     "Jump": (0.3333, lambda at: over_fence(at * 0.33)),
     "Jump_Land": (0.3333, lambda at: over_fence(0.33 + at * 0.33)),
 }
