@@ -12,6 +12,12 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **First version.** Multiplayer, played with friends, without guilds.
 
+**Playing together**
+- Up to 8 players.
+- One player hosts, and the others join.
+- The host's game runs the server, and the server decides everything. The others send what they want to do, and get the state of the world back.
+- Playing alone uses the same server, on your own computer.
+
 **Story.** A virus broke out. It is really a biological weapon that got out of control, and the government hid it.
 
 **Dangers.** Zombies, NPCs, the weather, hunger and mood.
@@ -52,5 +58,4 @@ Ideas we like, without a design or a place in the order of work.
 ## Open
 
 - **What happens to a guild while its leader is offline?** To be figured out before guilds are built.
-- **How many players?** Assumption, not decided: up to 8.
 - **What is the game called?**

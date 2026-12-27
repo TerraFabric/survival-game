@@ -15,8 +15,12 @@ To build only the engine: `cmake --build build --target engine`
   `renderer/` is everything OpenGL draws, `platform/` is the window and keyboard,
   `animation/` is characters with bones, `physics/` is what you can bump into, `scene/` is scenes, entities and components.
 - `engine/shaders/` holds the programs that run on the graphics card.
-- `game/src/` is the game. `scenes/` is the parts of the game, such as the world, `inventory/` is items and carrying them,
-  `player/` is walking, vaulting and the camera, `world/` is the shapes that stand on the map. `components.h` has the components that only the game needs.
+- `game/src/` is the game, in three parts, so it can be played over a network:
+  - `shared/` is the rules: walking, vaulting, items, and the commands that players send.
+  - `server/` runs the world with those rules, 20 times per second, and builds the map.
+  - `client/` is everything on your screen: input, drawing and the interface.
+
+  `shared/` and `server/` never include anything from `client/`.
 - `assets/` holds the images and models. `assets/matt/license.txt` says where the character is from.
 
 Libraries are listed in `vcpkg.json`: SDL3 opens the window and reads PNG files, glad loads the
