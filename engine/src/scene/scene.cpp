@@ -17,7 +17,7 @@ void Scene::render(Renderer& renderer) {
 
     for (auto [entity, transform, model] : registry.view<Transform, Model>().each())
         renderer.drawMesh(*model.mesh, transform.position, transform.angles, model.edgeLines, model.castsShadow,
-                          model.hidesCharacters);
+                          model.hidesCharacters, model.facesCamera);
     for (auto [entity, transform, preview] : registry.view<Transform, Preview>().each())
         renderer.drawPreview(*preview.mesh, transform.position, transform.angles, preview.color);
     for (auto [entity, transform, animator] : registry.view<Transform, Animator>().each())

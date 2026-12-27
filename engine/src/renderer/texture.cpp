@@ -9,8 +9,9 @@ Texture::Texture(const Image& image) : width(image.width), height(image.height) 
     // NEAREST keeps the pixels sharp when a sprite is drawn bigger than its image.
     glTextureParameteri(id, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTextureParameteri(id, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glTextureParameteri(id, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTextureParameteri(id, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    // For the ground: next to the image comes its mirror image, so the colors fit where they meet.
+    glTextureParameteri(id, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
+    glTextureParameteri(id, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
 }
 
 Texture::~Texture() { glDeleteTextures(1, &id); }

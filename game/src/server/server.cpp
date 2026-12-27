@@ -116,7 +116,8 @@ bool Server::receiveCommands(Client& client, Message& message) {
         Command command = message.getCommand();
         if (message.broken()) return false;
         if (number <= client.lastReceived) continue;
-        command.walk = glm::sign(command.walk); // -1, 0 or 1, as the keys give. Strange numbers become 0
+        for (int axis = 0; axis < 2; ++axis) command.walk[axis] = std::isfinite(command.walk[axis]) ? std::clamp(command.walk[axis], -2.0f, 2.0f) : 0;
+        if (glm::length(command.walk) < 0.5f) command.walk = {0, 0}; // the keys give 1, or a bit more for two of them
         if (!std::isfinite(command.angle)) command.angle = 0;
         command.seconds = std::isfinite(command.seconds) ? std::clamp(command.seconds, 0.0f, 0.1f) : 0;
         client.waiting.push_back({number, command});

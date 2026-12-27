@@ -20,6 +20,7 @@ Drag         an item to another container, or out of the inventory to a spot in 
 Escape       stop what you are doing, and everything that is waiting. Walking does the same.
              When you are doing nothing: the options, for the graphics, to change these keys, and to leave the game
 Wheel        zoom
+Middle mouse hold it and move the mouse to turn the camera. A click turns it back
 F11          window or fullscreen
 Alt+F4       quit
 All keys can be changed in the options, but not the mouse, Escape and F11.

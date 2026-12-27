@@ -1,5 +1,6 @@
 #include "grass.h"
 #include "shared/grass.h"
+#include <engine/renderer/camera.h>
 #include <random>
 
 // An upright rectangle, from its bottom left corner. The wind moves the top and the bottom by a
@@ -18,10 +19,10 @@ std::vector<Vertex> makeGrass(const Image& ground, float size) {
     std::uniform_real_distribution<float> tone(0.92f, 1.08f);
 
     // One pixel of the ground image is one pixel on the screen. Blades start exactly on a pixel
-    // and are one wide, so they never fall between two pixels and flicker.
+    // and are one wide, so they never fall between two pixels and flicker. The shader turns them to the camera.
     float pixelX = size / ground.width;
     float pixelZ = size / ground.height;
-    float pixelY = pixelX / glm::cos(glm::radians(30.0f)); // the camera's tilt makes upright things look shorter
+    float pixelY = pixelX / glm::cos(Camera().pitch); // the camera's tilt makes upright things look shorter
 
     std::vector<Vertex> vertices;
     for (int y = 0; y < ground.height; ++y)

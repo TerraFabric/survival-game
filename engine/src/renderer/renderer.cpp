@@ -124,8 +124,8 @@ static glm::mat4 placeInWorld(const Camera& camera, glm::vec3 position, glm::vec
 }
 
 void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, bool edgeLines, bool castsShadow,
-                        bool hidesCharacters) {
-    shapes.push_back({mesh.vertexArray, mesh.vertexCount, placeInWorld(camera, position, angles), edgeLines, castsShadow, hidesCharacters});
+                        bool hidesCharacters, bool facesCamera) {
+    shapes.push_back({mesh.vertexArray, mesh.vertexCount, placeInWorld(camera, position, angles), edgeLines, castsShadow, hidesCharacters, facesCamera});
 }
 
 void Renderer::drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles,
@@ -149,8 +149,8 @@ void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
     float left = (texture.width / 2) / camera.pixelsPerUnit; // whole pixels, also for odd widths
 
     Quad quad;
-    quad.corner = camera.snap(position) + glm::vec3(-left, h, 0);
-    quad.right = {w, 0, 0};
+    quad.corner = camera.snap(position) + camera.right() * -left + glm::vec3(0, h, 0);
+    quad.right = camera.right() * w;
     quad.down = {0, -h, 0};
     addQuad(texture, quad);
 }
@@ -161,14 +161,14 @@ void Renderer::drawParticles(const Particles& particles) {
                         glm::vec4(particle.size, 0, 0)});
 }
 
-void Renderer::drawGround(const Texture& texture, float sizeX, float sizeZ) {
+void Renderer::drawGround(const Texture& texture, float size) {
+    const int times = 5; // two on each side. Every second one is mirrored, so the one in the middle is not
+    const float whole = size * times;
     Quad quad;
-    quad.corner = {-sizeX / 2, 0, -sizeZ / 2};
-    quad.right = {sizeX, 0, 0};
-    quad.down = {0, 0, sizeZ};
-    // Again one image pixel per picture pixel. The tilt makes the ground look shorter in z.
-    quad.repeatX = sizeX * camera.pixelsPerUnit / texture.width;
-    quad.repeatY = sizeZ * camera.pixelsPerUnit * glm::sin(camera.pitch) / texture.height;
+    quad.corner = {-whole / 2, 0, -whole / 2};
+    quad.right = {whole, 0, 0};
+    quad.down = {0, 0, whole};
+    quad.repeatX = quad.repeatY = times;
     addQuad(texture, quad);
 }
 
@@ -216,6 +216,9 @@ void Renderer::present(int windowWidth, int windowHeight) {
         shader->set("windStrength", wind.strength);
         shader->set("windTime", wind.time);
         shader->set("pixel", 1 / camera.pixelsPerUnit);
+        shader->set("pixelDown", 1 / camera.pixelsPerUnit / glm::sin(camera.pitch));
+        shader->set("cameraRight", glm::vec2(camera.right().x, camera.right().z));
+        shader->set("cameraDown", glm::vec2(camera.down().x, camera.down().z));
     }
 
     // 1. Look from the sun, and store how far its light gets.
@@ -269,8 +272,10 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glBindTextureUnit(3, marks);
     finishShader->set("fogColor", fog.color);
     finishShader->set("targetDepth", (toScreen * glm::vec4(target, 1)).z * 0.5f + 0.5f); // -1 to 1 becomes 0 to 1
-    finishShader->set("fogStart", fog.start);
-    finishShader->set("fogEnd", fog.end);
+    const float further = std::max(1.0f, float(pictureSize.y) / height); // zoomed out, the fog moves away, or it would hide what we want to see
+    finishShader->set("fogStart", fog.start * further);
+    finishShader->set("fogEnd", fog.end * further);
+    finishShader->set("lineSide", 0.5f * camera.right() + glm::vec3(0, 1, 0) + 0.25f * camera.down());
     finishShader->set("fogStrength", fog.strength);
     finishShader->set("toWorld", glm::inverse(toScreen));
     finishShader->set("sightFrom", glm::vec2(sightFrom.x, sightFrom.z));
@@ -304,6 +309,7 @@ void Renderer::drawShape(const Shader& shader, const Shape& shape) {
     shader.use();
     shader.set("model", shape.model);
     shader.set("edgeLines", edgeLines && shape.edgeLines ? 1.0f : 0.0f);
+    shader.set("facesCamera", shape.facesCamera ? 1.0f : 0.0f);
     glBindVertexArray(shape.vertexArray);
     glDrawArrays(GL_TRIANGLES, 0, shape.vertexCount);
 }

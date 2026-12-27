@@ -21,6 +21,7 @@ struct Model {
     bool edgeLines = true;      // off for leaves, or every leaf gets an outline
     bool castsShadow = true;
     bool hidesCharacters = true; // off for grass, or the feet in it would show as a silhouette
+    bool facesCamera = false;    // for flat things such as blades of grass: each turns to the camera, around its windPoint
 };
 
 // Instead of a Model, for something that isn't really there yet. See Renderer::drawPreview.

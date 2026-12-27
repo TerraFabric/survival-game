@@ -38,7 +38,8 @@ public:
 
     // A 3D shape. The angles turn it around x, y and z, in radians.
     void drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles,
-                  bool edgeLines = true, bool castsShadow = true, bool hidesCharacters = true);
+                  bool edgeLines = true, bool castsShadow = true, bool hidesCharacters = true,
+                  bool facesCamera = false);
 
     // A shape with a skeleton. The matrices say how each bone moves, see AnimatedModel::matrices.
     // With a silhouette, the parts behind other things show as a flat color.
@@ -56,8 +57,9 @@ public:
 
     void drawParticles(const Particles& particles);
 
-    // Flat ground around the middle of the world, with the image repeated over it.
-    void drawGround(const Texture& texture, float sizeX, float sizeZ);
+    // Flat ground. The image covers a square of this size around the middle of the world,
+    // and outside of it, it goes on as in a mirror, so there is no visible border.
+    void drawGround(const Texture& texture, float size);
 
     Ui ui; // boxes and text over the game
 
@@ -74,6 +76,7 @@ private:
         bool edgeLines;
         bool castsShadow;
         bool hidesCharacters;
+        bool facesCamera = false;
     };
 
     struct Outline {

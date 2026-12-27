@@ -80,6 +80,10 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 **Moving**
 - High grass slows everyone down, the higher the more. Paths and short grass don't.
 
+**The camera**
+- It looks down at 45 degrees, and turns around the player with the middle mouse button.
+- Zoomed out all the way, or turned in a corner, it can see past the edge of the map. The ground goes on there, but nobody can walk on it.
+
 **Looking**
 - You see what is in front of you. Fog covers what is behind you and far to the sides, except very close to you.
   Perception makes the view wider and the fog thinner.

@@ -9,6 +9,7 @@ uniform float targetDepth; // of what the camera follows, the fog is measured fr
 uniform float fogStart;
 uniform float fogEnd;
 uniform float fogStrength;
+uniform vec3 lineSide;   // up and right on the screen, in the world
 uniform mat4 toWorld;    // from the screen back to the world
 uniform vec2 sightFrom;  // where the player is: x and z
 uniform vec2 sightWay;   // the direction he looks, with length 1
@@ -55,7 +56,7 @@ void main() {
         // or it would be two pixels wide.
         bool bothHaveLines = normal.a > 0.0 && otherNormal.a > 0.0;
         if (bothHaveLines && abs(myDistance - otherDistance) < jump
-            && dot(normal.xyz - otherNormal.xyz, vec3(0.5, 1.0, 0.25)) > 0.1) ridge = true;
+            && dot(normal.xyz - otherNormal.xyz, lineSide) > 0.1) ridge = true;
     }
 
     // Change the pixel's own color, so the lines fit whatever they are on.

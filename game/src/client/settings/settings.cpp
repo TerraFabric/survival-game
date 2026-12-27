@@ -7,7 +7,7 @@
 #include <utility>
 
 static const char* const actionNames[actionCount] = // in the file
-    {"up", "left", "down", "right", "run", "jump", "inventory", "skills", "crafting", "building", "turn"};
+    {"up", "left", "down", "right", "run", "jump", "inventory", "skills", "crafting", "building", "turn", "turnCamera"};
 
 Settings& settings() {
     static Settings current;

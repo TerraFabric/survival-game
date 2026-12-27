@@ -31,7 +31,7 @@ WorldScene::WorldScene(const GameOptions& options) : options(options), connectio
     entt::entity field = registry.create();
     registry.emplace<Transform>(field);
     // No edge lines. Thousands of tiny shadows would only be noise. The feet in it are no silhouette.
-    registry.emplace<Model>(field, &grass, false, false, false);
+    registry.emplace<Model>(field, &grass, false, false, false, true);
 }
 
 // The simplest animation: change a value a little every frame. Multiplying by the seconds since
@@ -140,7 +140,9 @@ void WorldScene::update(const Input& input, float seconds) {
 
 void WorldScene::play(const Input& input, float seconds) {
     Command command;
-    command.walk = {input.isDown(keyOf(Action::Right)) - input.isDown(keyOf(Action::Left)), input.isDown(keyOf(Action::Down)) - input.isDown(keyOf(Action::Up))};
+    const glm::vec2 keys(input.isDown(keyOf(Action::Right)) - input.isDown(keyOf(Action::Left)), input.isDown(keyOf(Action::Down)) - input.isDown(keyOf(Action::Up)));
+    const glm::vec3 walk = wayOnScreen(registry, keys);
+    command.walk = {walk.x, walk.z};
     command.run = input.isDown(keyOf(Action::Run));
     command.vault = input.wasPressed(keyOf(Action::Jump));
     command.seconds = seconds;
@@ -197,6 +199,7 @@ void WorldScene::play(const Input& input, float seconds) {
     if (std::optional<Task> task = inventory.wantedTask()) send(*task);
     bool overWindow = covered || inventory.hasMouse();
     zoomCamera(registry, overWindow ? 0 : input.wheel(), seconds); // over a list, the wheel scrolls it
+    cameraTurn.update(registry, input, overWindow || hud.hasMouse(), seconds);
     // After the camera has moved. While placing, a click in the world is only about that.
     bool overUi = overWindow || hud.hasMouse();
     bool placing = placer.isActive() || itemPlacer.isActive();
@@ -242,7 +245,7 @@ void WorldScene::send(BuildAction action) {
 
 void WorldScene::render(Renderer& renderer) {
     Scene::render(renderer); // the camera, the sun and the entities
-    renderer.drawGround(ground, mapSize, mapSize);
+    renderer.drawGround(ground, mapSize);
     if (player != entt::null) {
         drawBlueprintSigns(renderer.ui, registry, player, windowSize, time); // first, so the windows are in front
         drawNames(renderer);

@@ -6,7 +6,7 @@
 
 // How he moves during a short time.
 struct Command {
-    glm::vec2 walk{0}; // x is right, y is towards the camera
+    glm::vec2 walk{0}; // the direction in the world, x and z. Its length doesn't matter, except that 0 is standing still
     bool run = false;
     bool vault = false; // starts with a jump over what is in front of him
     bool look = false;  // turns to the angle below, and walks slower without turning

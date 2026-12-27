@@ -9,7 +9,11 @@ uniform mat4 model;  // from the shape's own space to the world: turn it, then m
 uniform mat4 camera; // from the world to the screen, or to the shadow map
 uniform float windStrength;
 uniform float windTime;
-uniform float pixel; // the size of one pixel, in units
+uniform float pixel;     // the size of one pixel, in units
+uniform float pixelDown; // the same on the ground from the top to the bottom of the screen, which looks shorter
+uniform vec2 cameraRight; // on the ground, x and z: what is right and what is down on the screen
+uniform vec2 cameraDown;
+uniform float facesCamera; // 1 or 0
 out vec3 worldPosition;
 out vec3 worldNormal;
 out vec3 surfaceColor;
@@ -24,9 +28,15 @@ float windAt(vec2 place) {
 
 void main() {
     worldPosition = (model * vec4(position, 1.0)).xyz;
+    if (facesCamera > 0.5) { // from its root to the side, but to the side as we see it
+        worldPosition = (model * vec4(windPoint.x, position.y, windPoint.y, 1.0)).xyz;
+        worldPosition.xz += (position.x - windPoint.x) * cameraRight;
+    }
     if (sway > 0.0) {
         vec2 place = (model * vec4(windPoint.x, 0.0, windPoint.y, 1.0)).xz;
-        worldPosition.x += round(windAt(place) * windStrength * sway) * pixel; // whole pixels keep it sharp
+        // The wind blows towards x. Whole pixels on the screen keep it sharp.
+        vec2 push = windAt(place) * windStrength * sway * pixel * vec2(cameraRight.x, cameraDown.x);
+        worldPosition.xz += round(push.x / pixel) * pixel * cameraRight + round(push.y / pixelDown) * pixelDown * cameraDown;
     }
     worldNormal = mat3(model) * normal; // turned with the shape, but not moved
     surfaceColor = color;

@@ -10,6 +10,7 @@
 #include "client/inventory/world_pointer.h"
 #include "client/network/connection.h"
 #include "client/player/auto_walk.h"
+#include "client/player/camera.h"
 #include "client/player/own_player.h"
 #include "client/skills/skills_screen.h"
 #include "client/ui/hud.h"
@@ -46,6 +47,7 @@ private:
     entt::entity player = entt::null; // the one we play. Null until the server has told us
     OwnPlayer ownPlayer;
     AutoWalk autoWalk;
+    CameraTurn cameraTurn;
     bool rightClickTaken = false; // in the last frame, by a window or by something under the mouse
     bool looking = false;
     glm::ivec2 windowSize{0};
