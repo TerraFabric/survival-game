@@ -122,17 +122,17 @@ static const Picture pictures[] = {
      "GGGGGGGGGG"},
 };
 
-static void drawPicture(Ui& ui, const Picture& picture, glm::ivec2 position, float solid) {
+static void drawPicture(Ui& ui, const Picture& picture, glm::ivec2 position, float solid, int scale = 1) {
     for (int y = 0; y < iconSize; ++y) {
         const std::string& row = picture[y];
         for (int x = 0; x < iconSize;) { // pixels of the same color in a row become one box
             int end = x;
             while (end < iconSize && row[end] == row[x]) ++end;
-            if (row[x] != '.' && row[x] != ' ') ui.box(position + glm::ivec2(x, y), {end - x, 1}, glm::vec4(colorOf(row[x]), solid));
+            if (row[x] != '.' && row[x] != ' ') ui.box(position + scale * glm::ivec2(x, y), scale * glm::ivec2(end - x, 1), glm::vec4(colorOf(row[x]), solid));
             x = end;
         }
     }
 }
 
-void drawIcon(Ui& ui, Icon icon, glm::ivec2 position, float solid) { drawPicture(ui, pictures[int(icon)], position, solid); }
+void drawIcon(Ui& ui, Icon icon, glm::ivec2 position, float solid, int scale) { drawPicture(ui, pictures[int(icon)], position, solid, scale); }
 void drawIcon(Ui& ui, ItemId item, glm::ivec2 position, float solid) { drawPicture(ui, typeOf(item).icon, position, solid); }

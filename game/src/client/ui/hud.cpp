@@ -2,7 +2,8 @@
 #include "icons.h"
 #include <engine/platform/input.h>
 
-static const Icon icons[] = {Icon::Backpack, Icon::Skills, Icon::Craft, Icon::Build};
+static const Icon icons[] = // in the order of Button
+    {Icon::Backpack, Icon::Skills, Icon::Craft, Icon::Build};
 static const std::vector<std::string> tips[] = {{"Inventory", "Tab"}, {"Skills", "K"}, {"Crafting", "C"}, {"Building", "B"}};
 
 Hud::Button Hud::update(const Input& input) {
@@ -25,7 +26,8 @@ void Hud::render(Ui& ui, const bool (&isOpen)[buttonCount], float burden) const 
         Rect place = button(i);
         drawFrame(ui, place, isOpen[i] ? barColor : backColor);
         if (place.has(mouse)) ui.box(place.position, place.size, markColor);
-        drawIcon(ui, icons[i], place.position + 4);
+        const int scale = 2;
+        drawIcon(ui, icons[i], place.position + (buttonSize - iconSize * scale) / 2, 1, scale);
     }
 
     Rect sign{{screen.x - 22, 60}, {18, 18}};

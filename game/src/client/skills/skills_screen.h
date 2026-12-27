@@ -14,5 +14,5 @@ public:
 private:
     Rect row(int number) const;
 
-    Panel panel{{28, 170}};
+    Panel panel{{36, 170}}; // next to the buttons
 };
