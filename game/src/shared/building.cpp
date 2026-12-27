@@ -31,6 +31,7 @@ static BuildingType readType(Entry& entry) {
     type.collider = readCollider(entry, type.shape);
     if (entry.has("vaultable")) type.vaultable = entry.get("vaultable", Json::Bool).yes;
     type.bed = entry.yes("bed");
+    if (entry.has("light")) type.light = readLamp(entry.inside("light"));
     if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
     if (entry.has("station")) type.station = entry.text("station");
     return type;
@@ -39,6 +40,8 @@ static BuildingType readType(Entry& entry) {
 void loadBuildings() {
     types.clear();
     readDataFile("buildings.json", [](Entry& entry) { types.push_back(readType(entry)); });
+    for (const BuildingType& type : types)
+        if (type.light) checkLamp(*type.light);
 }
 
 int buildingTypeCount() { return int(types.size()); }
@@ -143,6 +146,7 @@ static void makeReal(entt::registry& registry, entt::entity entity, BuildingId i
     registry.emplace<Building>(entity, id);
     registry.emplace_or_replace<Collider>(entity, type.collider);
     if (type.vaultable) registry.emplace<Vaultable>(entity);
+    if (type.light) registry.emplace<Lamp>(entity, newLamp(*type.light));
     if (type.holds > 0) registry.emplace<Container>(entity, type.name, type.holds, type.largestInside);
 }
 

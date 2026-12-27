@@ -3,6 +3,7 @@
 #include "shared/building.h"
 #include "shared/day.h"
 #include "shared/knowledge.h"
+#include "shared/lamps.h"
 #include <algorithm>
 #include <engine/platform/input.h>
 #include <format>
@@ -52,6 +53,19 @@ Menu::Line BuildingMenu::recipeLines(const entt::registry& registry, entt::entit
     return first;
 }
 
+void BuildingMenu::addLampLines(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, bool isFar) {
+    const LampType* type = lampTypeOf(registry, target);
+    if (!type || type->minutes == 0 || !registry.all_of<Lamp>(target)) return;
+    const bool light = !registry.get<Lamp>(target).on;
+    menu.lines.push_back(line(light ? "Light" : "Put out", {Task::Light, light, target}, isFar ? "" : lightProblem(registry, player, target, light), {lampText(registry, target)}));
+    Menu::Line fuels{"Add fuel"};
+    for (int i = 0; i < int(type->fuels.size()); ++i)
+        fuels.more.push_back(line(typeOf(findItem(type->fuels[i].item)).name, {Task::Fuel, i, target}, isFar ? "" : fuelProblem(registry, player, usable, target, i),
+                                  {std::format("Burns {:g} minutes", type->fuels[i].minutes)}));
+    fuels.possible = anyPossible(fuels.more);
+    if (!fuels.more.empty()) menu.lines.push_back(fuels);
+}
+
 // Every frame, because materials come and go while the menu is open.
 void BuildingMenu::makeLines(const entt::registry& registry, entt::entity player) {
     menu.lines.clear();
@@ -69,6 +83,7 @@ void BuildingMenu::makeLines(const entt::registry& registry, entt::entity player
     const BuildingType& type = typeOf(registry.get<Building>(target).id);
     if (!type.station.empty()) menu.lines.push_back(recipeLines(registry, player, usable, type.station, isFar));
     if (registry.all_of<Container>(target) || !type.station.empty()) menu.lines.push_back(line("Open", {Task::Approach, 0, target}, ""));
+    addLampLines(registry, player, usable, isFar);
     if (type.bed) menu.lines.push_back(line("Sleep", {Task::Sleep, 0, target}, isFar ? "" : sleepProblem(registry, player, target), {"Until you are no longer tired", "Time goes by quickly when everyone sleeps"}));
     std::vector<Work::Part> back;
     for (const Work::Part& part : type.materials)

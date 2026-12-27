@@ -11,10 +11,12 @@
 #include "client/ui/work_details.h"
 #include "client/world/daylight.h"
 #include "client/world/effects.h"
+#include "client/world/lamp_glow.h"
 #include "client/world/tree_motion.h"
 #include "shared/crafting.h"
 #include "shared/trees.h"
 #include "shared/knowledge.h"
+#include "shared/lamps.h"
 #include <engine/animation/animator.h>
 #include <engine/physics/collider.h>
 #include <engine/platform/input.h>
@@ -149,6 +151,7 @@ void WorldScene::update(const Input& input, float seconds) {
         moveTrees(registry, particles, seconds);
         walkThroughGrass(particles, registry, seconds);
         animate(registry, seconds);
+        burn(registry, particles, seconds);
         shine(registry, hourOf(days));
         asleep = glm::mix(asleep, isAsleep(registry, player) ? 1.0f : 0.0f, 1 - glm::exp(-3 * seconds));
     }
@@ -237,8 +240,10 @@ void WorldScene::send(BuildAction action) {
 void WorldScene::render(Renderer& renderer) {
     Scene::render(renderer); // the camera, the sun and the entities
     renderer.drawGround(ground, mapSize);
+    drawLampLight(renderer, registry, time);
     if (asleep > 0.01f) renderer.ui.box({0, 0}, Ui::size(windowSize) + 1, {0.01f, 0.02f, 0.05f, 0.75f * asleep}); // below the interface
-    renderer.ui.setLight(paperLight(hourOf(days)));
+    const float light = player != entt::null ? lightAt(registry, registry.get<Transform>(player).position) : 0;
+    renderer.ui.setLight(paperLight(darkness(hourOf(days)) * (1 - 0.7f * light))); // he reads better next to a fire
     if (player != entt::null) {
         drawBlueprintSigns(renderer.ui, registry, player, windowSize, time); // first, so the windows are in front
         drawNames(renderer);

@@ -91,7 +91,7 @@
     "when": { "dark": 4, "sleeping": -6 },
     "sprite": "icon_stress",
     "levels": [
-      { "from": 30, "name": "Uneasy", "about": ["The dark does that. Sleep through it, or read a comic."] },
+      { "from": 30, "name": "Uneasy", "about": ["The dark does that. Stay near a light, sleep, or read a comic."] },
       { "from": 50, "name": "Stressed", "about": ["You work slower.", "Sleep, read a comic, or have a drink."],
         "working": 0.9, "adds": { "sadness": 1 } },
       { "from": 75, "name": "Very stressed", "about": ["You are close to a panic.", "Sleep, read a comic, or have a drink."],

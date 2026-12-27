@@ -45,5 +45,8 @@ struct Attached {
     glm::mat4 place; // from the shape's own space to the character's, in the pose the character was modeled in
 };
 
+// Where a point of something Attached is in the world, such as the end of a torch in a hand.
+glm::vec3 pointOf(const entt::registry& registry, const Attached& attached, glm::vec3 point);
+
 // A system: moves every Animator forward in time.
 void animate(entt::registry& registry, float seconds);

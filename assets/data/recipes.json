@@ -88,5 +88,33 @@
     "station": "water",
     "seconds": 3,
     "makes": { "water_bottle": 1 }
+  },
+  "torch": {
+    "name": "Torch",
+    "category": "Light",
+    "learn": "start",
+    "ingredients": { "plank": 1, "rag": 1 },
+    "seconds": 3,
+    "makes": { "torch": 1 }
+  },
+  "lamp_oil": {
+    "name": "Lamp oil",
+    "category": "Light",
+    "learn": "start",
+    "ingredients": { "berries": 8, "empty_bottle": 1 },
+    "seconds": 6,
+    "makes": { "lamp_oil": 1 }
+  },
+  "lantern": {
+    "name": "Lantern",
+    "category": "Light",
+    "learn": { "level": 1, "reading": true },
+    "ingredients": { "metal_plate": 1, "lamp_oil": 1 },
+    "tools": ["hammering"],
+    "station": "workbench",
+    "skill": "blacksmithing",
+    "experience": 25,
+    "seconds": 8,
+    "makes": { "lantern": 1 }
   }
 }

@@ -1,9 +1,11 @@
 #pragma once
 #include "shared/knowledge.h"
+#include "shared/lamps.h"
 #include "shared/needs.h"
 #include "shared/skills.h"
 #include <entt/entt.hpp>
 #include <glm/glm.hpp>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -14,6 +16,7 @@ struct SavedItem {
     std::string id; // of its type
     int count = 1;
     std::vector<SavedItem> inside{}; // for a bag
+    std::optional<Lamp> lamp{};      // for a torch and the like
 };
 
 struct SavedPlayer {

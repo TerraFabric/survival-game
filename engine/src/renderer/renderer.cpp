@@ -4,9 +4,11 @@
 #include "engine/renderer/particles.h"
 #include <glad/glad.h>
 #include <algorithm>
+#include <format>
 #include <glm/gtc/matrix_transform.hpp>
 
 static const int shadowMapSize = 2048; // pixels
+static const int mostLights = 16; // must match the shaders that have lampLight()
 static const float shadowArea = 48;    // units of the world it covers without zoom, a bit more than the screen shows
 
 // A texture we draw into, the size of the small picture.
@@ -165,8 +167,10 @@ void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
 void Renderer::drawParticles(const Particles& particles) {
     for (const Particles::Particle& particle : particles.list)
         dots.push_back({glm::vec4(particle.position, 1), glm::vec4(glm::vec3(particle.color), particle.color.a * particle.solid),
-                        glm::vec4(particle.size, 0, 0)});
+                        glm::vec4(particle.size, particle.glows ? 1 : 0, 0)});
 }
+
+void Renderer::drawLight(glm::vec3 position, glm::vec3 color, float radius) { lights.push_back({position, color, radius}); }
 
 void Renderer::drawGround(const Texture& texture, float size) {
     const int times = 5; // two on each side. Every second one is mirrored, so the one in the middle is not
@@ -250,6 +254,7 @@ void Renderer::present(int windowWidth, int windowHeight) {
         shader->set("sunLight", sun.light);
         shader->set("sunShade", sun.shade);
     }
+    sendLights();
     glBindTextureUnit(1, shadowMap);
     // The order matters: silhouettes appear behind what is already drawn, so grass comes after them.
     for (const Shape& shape : shapes)
@@ -309,6 +314,20 @@ void Renderer::present(int windowWidth, int windowHeight) {
     // 5. The UI goes on top, straight into the window.
     ui.present({windowWidth, windowHeight});
     glEnable(GL_DEPTH_TEST);
+}
+
+// The closest ones, because every pixel has to look at each of them.
+void Renderer::sendLights() {
+    std::sort(lights.begin(), lights.end(), [&](const Light& a, const Light& b) { return glm::distance(a.position, target) < glm::distance(b.position, target); });
+    if (lights.size() > mostLights) lights.resize(mostLights);
+    for (const Shader* shader : {meshShader.get(), skinnedShader.get(), quadShader.get(), particleShader.get()}) {
+        shader->set("lightCount", float(lights.size()));
+        for (size_t i = 0; i < lights.size(); ++i) {
+            shader->set(std::format("lights[{}]", i).c_str(), glm::vec4(lights[i].position, lights[i].radius));
+            shader->set(std::format("lightColors[{}]", i).c_str(), lights[i].color);
+        }
+    }
+    lights.clear();
 }
 
 void Renderer::drawShape(const Shader& shader, const Shape& shape) {

@@ -76,6 +76,8 @@ const PlayerAction& takeApartAction();
 const PlayerAction& chopAction();
 const PlayerAction& pickAction();
 const PlayerAction& sleepAction();
+const PlayerAction& lightAction();
+const PlayerAction& fuelAction();
 const PlayerAction& readAction();
 const PlayerAction& eatAction();
 const PlayerAction& moveAction();

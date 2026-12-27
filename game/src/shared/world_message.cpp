@@ -2,6 +2,7 @@
 #include "components.h"
 #include "items.h"
 #include "building.h"
+#include "lamps.h"
 #include "plants.h"
 #include "trees.h"
 #include <algorithm>
@@ -41,6 +42,7 @@ void writeWorld(Message& message, entt::registry& registry) {
         putPart<Collider>(message, registry, entity);
         putPart<Item>(message, registry, entity);
         putPart<Wearable>(message, registry, entity);
+        putPart<Lamp>(message, registry, entity);
         message.put(registry.all_of<Vaultable>(entity));
 
         const Blueprint* blueprint = registry.try_get<Blueprint>(entity);
@@ -106,6 +108,8 @@ void WorldCopy::read(Message& message) {
             item->count = std::max(item->count, 1);
         }
         getPart<Wearable>(message, registry, entity);
+        getPart<Lamp>(message, registry, entity);
+        if (Lamp* lamp = registry.try_get<Lamp>(entity)) lamp->left = lamp->left > 0 ? std::min(lamp->left, 1e6f) : 0; // also when it is not a number
         if (message.get<bool>()) registry.emplace_or_replace<Vaultable>(entity);
 
         if (message.get<bool>()) {

@@ -15,12 +15,21 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - `grip`: where the hand holds it, along x.
 - `eat`, `drink` or `read` (for fun, and it stays): `{ "seconds": 3, "lowers": { "thirst": 50 }, "leaves": "empty_bottle" }`. A number below 0 makes that need worse, and `leaves` can be missing.
 
+- `light`: it gives light, see below. Such items don't stack, because each burns on its own.
+
 **recipes.json** and **buildings.json** share: `name`, `category`, `learn`, `tools`, `skill`, `level`, `experience`, `seconds`.
 - `learn` is `"start"`, or an object with `"level"`, `"reading": true`, or both. A level needs a `skill`. For reading, some item has to have it in its `teaches`.
 - `level` and `experience` only make sense with a `skill`.
 - An id can't be both a recipe and a building.
 - Recipes also have `ingredients` and `makes`, such as `{ "plank": 4 }`, and `station`, or none to make it by hand.
-- Buildings also have `materials`, `shape`, and maybe `collider` (width and depth), `vaultable`, `holds`, `station` and `bed` (someone can sleep in it).
+- Buildings also have `materials`, `shape`, and maybe `collider` (width and depth), `vaultable`, `holds`, `station`, `bed` (someone can sleep in it) and `light`.
+
+**`light`**, of an item or a building:
+- `color`, `radius` (units) and `at`: where the light comes from, in the space of the model.
+- `minutes`: how long it burns when it is full, in real minutes. A new one is full. Without `minutes` it always burns, such as the furnace.
+- `fuel`: `{ "log": 10 }`, items and the minutes that each adds. Without fuel, an item is gone when it has burned up. `leaves` is the item that stays of a fuel, such as an empty bottle.
+- `fire`: how wide its open flames are. They also make sparks and smoke. Leave it out for something behind glass.
+- `hangs`: a hand holds it by its top, and not at its `grip`.
 
 **needs.json**: hunger, tiredness, sadness and so on. Each goes from 0 (fine) to 100.
 - `sprite`: the 24 x 24 picture of its sign on the screen, also from `notebook.json`.

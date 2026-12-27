@@ -64,11 +64,21 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - You sleep in a bed until you are no longer tired. When all players sleep, time goes 30 times as fast. While someone is awake, it doesn't.
 - Moving wakes you up.
 
+**Light**
+- Torches, lanterns and campfires light up what is around them, and everyone sees each other's. In the day you hardly notice it.
+- You light them and put them out in the right click menu. You hold a torch or a lantern in the left hand. With a log on the shoulder, it goes in the right hand and the tool doesn't show.
+- They burn on the ground and in the hands. In a bag or a crate they go out.
+- A torch burns for 10 minutes, and is gone then. A lantern burns for 40 minutes on one bottle of oil, and leaves the empty bottle. The oil is made from berries.
+- A campfire is built from 3 logs, which last 30 minutes. A log, plank or rag keeps it going. When it is out, it stays and can be lit again with new fuel.
+- A furnace always glows.
+- Close to a light, the dark causes no stress.
+- These lights make no shadows for now, and nothing is needed to light them.
+
 **Breath, tiredness and the mind**
 - Running, hard work and walking with too much cost breath. When you are exhausted, you can't run until you have rested.
 - You get tired in about a day. Tired players work slower, see less and lose their breath sooner.
 - Standing around is boring, and that makes you sad. Doing something helps, and so does a comic, which you can read again and again.
-- The dark causes stress, and so do hunger, thirst and too little sleep. A lot of stress turns into panic, and then you see less. Later, zombies cause panic too.
+- The dark causes stress when there is no light near you, and so do hunger, thirst and too little sleep. A lot of stress turns into panic, and then you see less. Later, zombies cause panic too.
 - Whiskey helps against stress, but drunk players are slow and see less.
 
 **Hunger, thirst and mood**

@@ -16,6 +16,7 @@ struct BuildingType : Work {
     bool vaultable = false;
     float holds = 0; // kg. 0 if nothing can go inside
     Size largestInside = Size::Small;
+    std::optional<LampType> light; // if it can burn or shine
     bool bed = false;    // someone can sleep in it, with his head at its -z end
     std::string station; // recipes ask for this name, so two buildings can be the same station
 };

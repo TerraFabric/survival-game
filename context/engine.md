@@ -33,6 +33,9 @@ The draw functions only make a list. `Renderer::present` draws it:
 - Surfaces should look pixelated, and not be one flat color. A model gets its colors from the images in its `.glb`, times the color of its corners.
   Shapes made in code only have colors in their corners. A shape has one `Surface` for each texture.
 - Meshes and textures live on the graphics card. They can't be copied, and the scene has to own them longer than the entities that point to them.
+- `Renderer::drawLight` lights up a place for one frame, such as around a fire. It falls off in rings, like the steps of the sunlight. It makes no shadows, and shines
+  through things. Only the 16 closest to the camera's target count. Three shaders have the same `lampLight` function, so change it in all of them.
+- `Burst::glows` is for flames: particles that are as bright at night as in the day.
 - Shaders are compiled when the game starts, so a build doesn't find mistakes in them. The game shows the error in a window. A Debug build reads
   shaders and assets from the project folder, so a change in them needs no new build, only a restart.
 - Some structs are also written in a shader, with a comment that says "Must match". Change both.
@@ -45,11 +48,11 @@ Use `Ui::toUi` for the mouse and `Ui::size` for the screen. Never use window pix
 ## Behaviors
 
 ```cpp
-class Campfire : public Behavior {
+class Flag : public Behavior {
     void start() override;               // once
     void update(float seconds) override; // every frame. lateUpdate comes after the update of all others
 };
-addBehavior<Campfire>(registry, entity);
+addBehavior<Flag>(registry, entity);
 ```
 
 Inside, `get<T>()` is another component of the same entity, and `registry()`, `entity()`, `input()` and `particles()` are there too.
@@ -59,6 +62,7 @@ Don't keep a reference to a component, because EnTT moves them in memory. Don't 
 ## Animations
 
 `Animator::play` plays a clip on the whole body. `Animator::playOnTop` plays another one on a bone and all that hangs on it, such as an arm that carries something.
+`Attached` lets a model follow a bone, and `pointOf` says where a point of it is in the world, such as the flame of a torch.
 
 ## Input
 

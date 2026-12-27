@@ -58,6 +58,10 @@ public:
 
     void drawParticles(const Particles& particles);
 
+    // Lights up what is around this place, such as a fire does. It makes no shadows, and shines through things.
+    // Only the ones closest to the camera's target count, see mostLights.
+    void drawLight(glm::vec3 position, glm::vec3 color, float radius);
+
     // Flat ground. The image covers a square of this size around the middle of the world,
     // and outside of it, it goes on as in a mirror, so there is no visible border.
     void drawGround(const Texture& texture, float size);
@@ -108,12 +112,18 @@ private:
         std::vector<Quad> quads;
     };
 
+    struct Light {
+        glm::vec3 position, color;
+        float radius;
+    };
+
     struct Dot { // one particle. Must match particle.vert
         glm::vec4 position, color, size;
     };
 
     void addQuad(const Texture& texture, const Quad& quad);
     void drawShape(const Shader& shader, const Shape& shape);
+    void sendLights();
     void drawSurfaces(const std::vector<Surface>& surfaces); // of the vertex array that is bound
     void drawAnimatedShapes(const Shader& shader, bool onlySilhouettes);
     void drawSilhouettes();
@@ -136,6 +146,7 @@ private:
     std::vector<AnimatedShape> animatedShapes;
     std::vector<QuadGroup> quadGroups;
     std::vector<Dot> dots;
+    std::vector<Light> lights;
 
     std::unique_ptr<Shader> shadowShader;
     std::unique_ptr<Shader> meshShader;

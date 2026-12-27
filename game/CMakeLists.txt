@@ -39,6 +39,7 @@ add_executable(game
     src/client/world/daylight.cpp
     src/client/world/effects.cpp
     src/client/world/grass.cpp
+    src/client/world/lamp_glow.cpp
     src/client/world/looks.cpp
     src/client/world/mouse_ray.cpp
     src/client/world/tree_motion.cpp
@@ -47,6 +48,7 @@ add_executable(game
     src/server/actions/chop_action.cpp
     src/server/actions/craft_action.cpp
     src/server/actions/item_actions.cpp
+    src/server/actions/lamp_actions.cpp
     src/server/actions/pick_action.cpp
     src/server/actions/player_action.cpp
     src/server/actions/sleep_action.cpp
@@ -64,6 +66,7 @@ add_executable(game
     src/shared/grass.cpp
     src/shared/items.cpp
     src/shared/knowledge.cpp
+    src/shared/lamps.cpp
     src/shared/movement.cpp
     src/shared/needs.cpp
     src/shared/path.cpp

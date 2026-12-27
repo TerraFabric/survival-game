@@ -8,5 +8,6 @@ class PlayerOutfit : public Behavior {
 
     // What he shows now, or null
     entt::entity held = entt::null;    // in the right hand
+    entt::entity lamp = entt::null;    // in the left hand, or in the right one if the left arm holds something on the shoulder
     entt::entity carried = entt::null; // on the shoulder, because it is too large for a hand
 };

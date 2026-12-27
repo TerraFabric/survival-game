@@ -4,6 +4,7 @@
 #include "client/building/site_screen.h"
 #include "client/crafting/craft_screen.h"
 #include "shared/items.h"
+#include "shared/lamps.h"
 #include "shared/building.h"
 #include "shared/plants.h"
 #include "shared/trees.h"
@@ -124,6 +125,7 @@ void WorldPointer::render(Renderer& renderer, const entt::registry& registry) co
     std::vector<std::string> lines{item        ? nameOf(*item)
                                    : blueprint ? typeOf(blueprint->id).name + " (blueprint)"
                                                : typeOf(registry.get<Building>(pointed).id).name};
+    if (std::string text = lampText(registry, pointed); !text.empty()) lines.push_back(text);
     if (item) lines.push_back("Right click to take or place it");
     else lines.push_back("Right click for what you can do");
     drawTooltip(renderer.ui, mouse, screen, lines);

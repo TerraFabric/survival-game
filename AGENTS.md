@@ -25,7 +25,7 @@ Some tools load these by themselves. If yours doesn't, open the file before you 
 | Add an item, recipe, building, tree or skill | [add-data-entry](.claude/skills/add-data-entry/SKILL.md) |
 | Make or change a 3D model | [make-blender-model](.claude/skills/make-blender-model/SKILL.md) |
 | Let the player do something new that takes time | [add-player-action](.claude/skills/add-player-action/SKILL.md) |
-| Give one thing in the world its own logic, such as a campfire that smokes | [add-behavior](.claude/skills/add-behavior/SKILL.md) |
+| Give one thing in the world its own logic, such as a windmill that turns | [add-behavior](.claude/skills/add-behavior/SKILL.md) |
 | Send something new from the server to the players | [add-synced-component](.claude/skills/add-synced-component/SKILL.md) |
 | Add a window to the interface | [add-ui-window](.claude/skills/add-ui-window/SKILL.md) |
 

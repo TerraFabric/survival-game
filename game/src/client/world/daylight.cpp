@@ -27,4 +27,4 @@ void shine(entt::registry& registry, float hour) {
     for (auto [entity, sight] : registry.view<Sight>().each()) sight.color = glm::mix(Sight().color, {0.03f, 0.05f, 0.10f}, dark);
 }
 
-glm::vec3 paperLight(float hour) { return glm::mix(glm::vec3(1), glm::vec3(0.68f, 0.70f, 0.80f), darkness(hour)); }
+glm::vec3 paperLight(float dark) { return glm::mix(glm::vec3(1), glm::vec3(0.68f, 0.70f, 0.80f), dark); }

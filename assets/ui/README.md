@@ -1,7 +1,7 @@
 # Notebook style: how to use the art
 
 Target look: `target-look.png` and `main-menu-2560x1080.png`.
-The game needs only `notebook.png` (RGBA, 1024 x 666) and `notebook.json`. `licenses/` belongs to the two fonts in it.
+The game needs only `notebook.png` (RGBA, 1024 x 667) and `notebook.json`. `licenses/` belongs to the two fonts in it.
 
 **notebook.json**
 - `pictures`: `at` and `size` in pixels from the top left of the image.

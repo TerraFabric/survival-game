@@ -8,6 +8,7 @@
 #include "shared/crafting.h"
 #include "shared/items.h"
 #include "shared/knowledge.h"
+#include "shared/lamps.h"
 #include "shared/needs.h"
 #include "shared/player.h"
 #include "shared/trees.h"
@@ -175,7 +176,7 @@ Situation Server::situationOf(const Client& client) {
     situation.now[Situation::Busy] = task && !task->walking && !asleep;
     situation.now[Situation::Idle] = !task && !walking;
     situation.now[Situation::Sleeping] = asleep;
-    situation.now[Situation::Dark] = darkness(hourOf(days));
+    situation.now[Situation::Dark] = darkness(hourOf(days)) * (1 - lightAt(registry, registry.get<Transform>(client.player).position));
     return situation;
 }
 
@@ -217,6 +218,7 @@ void Server::tick() {
     }
     changed |= moveFallingTrees(registry);
     changed |= growPlants(registry, seconds);
+    changed |= burnLamps(registry, seconds);
     if (changed) sendWorld();
     // Twice per second is enough for a bar that fills up. But a new level can change his speed, and his own game has to know that at once.
     if (++ticks % 10 == 0 || newLevels) sendSkills();

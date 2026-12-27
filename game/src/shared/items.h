@@ -1,4 +1,5 @@
 #pragma once
+#include "lamps.h"
 #include "needs.h"
 #include <entt/entt.hpp>
 #include <glm/glm.hpp>
@@ -36,10 +37,13 @@ struct ItemType {
 
     std::optional<Meal> meal; // if you can eat or drink it, or read it for fun
 
+    std::optional<LampType> light; // if it can burn or shine
+
     std::optional<Slot> wear; // where, if you can wear it
     float holds = 0;          // kg. 0 if nothing can go inside
     bool isContainer() const { return holds > 0 || wear; } // what is worn is always one, even if nothing fits in it
     Size largestInside = Size::Small;
+    bool stacks() const { return !isContainer() && !light; } // the others are all different: in what is inside, or how long they still burn
 
     // How it looks. Only the client uses this, but a new item should be complete with one entry in the file.
     std::string sprite;            // for the interface: the name of a picture in assets/ui/notebook.json
@@ -114,7 +118,7 @@ Room roomToWear(const entt::registry& registry, entt::entity carrier, entt::enti
 
 // Nowhere yet, put it somewhere right after. It can be worn and hold things if its type says so.
 entt::entity addItem(entt::registry& registry, ItemId id, int count);
-// The same, but bags and clothes don't stack, so each of those is an item of its own.
+// The same, but some things don't stack, so each of those is an item of its own.
 std::vector<entt::entity> addItems(entt::registry& registry, ItemId id, int count);
 // These two move as many as there is room for.
 void putInside(entt::registry& registry, entt::entity carrier, entt::entity item, entt::entity container);

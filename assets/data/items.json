@@ -166,7 +166,7 @@
     "category": "Magazine",
     "weight": 0.2,
     "size": "small",
-    "teaches": ["nails", "axe_head", "anvil"],
+    "teaches": ["nails", "axe_head", "anvil", "lantern"],
     "sprite": "item_smith_magazine"
   },
   "water_bottle": {
@@ -215,5 +215,32 @@
     "size": "small",
     "read": { "seconds": 20, "lowers": { "boredom": 40, "stress": 15, "sadness": 5 } },
     "sprite": "item_comic"
+  },
+  "torch": {
+    "name": "Torch",
+    "category": "Light",
+    "weight": 0.6,
+    "size": "medium",
+    "grip": -0.2,
+    "light": { "color": [1.0, 0.60, 0.28], "radius": 6.5, "at": [0.27, 0.045, 0], "minutes": 10, "fire": 0.06 },
+    "sprite": "item_torch"
+  },
+  "lantern": {
+    "name": "Lantern",
+    "category": "Light",
+    "weight": 1.2,
+    "size": "medium",
+    "light": {
+      "color": [1.0, 0.78, 0.46], "radius": 7.5, "at": [0, 0.14, 0],
+      "minutes": 40, "fuel": { "lamp_oil": 40 }, "leaves": "empty_bottle", "hangs": true
+    },
+    "sprite": "item_lantern"
+  },
+  "lamp_oil": {
+    "name": "Lamp oil",
+    "category": "Material",
+    "weight": 0.5,
+    "size": "small",
+    "sprite": "item_lamp_oil"
   }
 }

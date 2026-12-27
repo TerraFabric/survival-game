@@ -1,4 +1,5 @@
 #include "engine/animation/animator.h"
+#include <glm/gtc/matrix_transform.hpp>
 
 void Animator::play(const std::string& name, float newSpeed, float newFadeSeconds) {
     speed = newSpeed;
@@ -30,6 +31,14 @@ static Pose blend(const Pose& from, const Pose& to, float amount) {
         result[i].scale = glm::mix(from[i].scale, to[i].scale, amount);
     }
     return result;
+}
+
+glm::vec3 pointOf(const entt::registry& registry, const Attached& attached, glm::vec3 point) {
+    const Animator& animator = registry.get<Animator>(attached.to);
+    const Transform& transform = animator.drawnAt ? *animator.drawnAt : registry.get<Transform>(attached.to);
+    if (animator.matrices.empty()) return transform.position;
+    const glm::vec4 onHim = animator.matrices[attached.bone] * attached.place * glm::vec4(point, 1);
+    return transform.position + glm::vec3(glm::rotate(glm::mat4(1), transform.angles.y, glm::vec3(0, 1, 0)) * onHim);
 }
 
 void animate(entt::registry& registry, float seconds) {

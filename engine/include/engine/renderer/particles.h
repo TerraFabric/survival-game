@@ -21,6 +21,7 @@ struct Burst {
     float wind = 0;    // 1 is carried along as fast as the air
     float flutter = 0; // from side to side like a leaf, in units per second
     float fadeIn = 0;  // seconds. All of them fade out at the end
+    bool glows = false; // such as a flame: as bright at night as in the day
 };
 
 // Small colored squares that move by themselves. They are only for the eye: nothing can touch them.
@@ -36,6 +37,7 @@ private:
         glm::vec4 color;
         glm::vec2 size;
         float gravity, drag, wind, flutter, fadeIn;
+        bool glows;
         float phase;       // so they don't all flutter at the same moment
         float age, seconds;
         float solid = 1;   // from the fading

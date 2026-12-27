@@ -23,7 +23,7 @@ public:
     // A Place has no position yet, because the player still has to choose it.
     std::optional<ItemAction> update(const entt::registry& registry, entt::entity player, const Input& input, float seconds, bool covered);
     void render(Ui& ui, const entt::registry& registry, entt::entity player) const;
-    std::optional<Task> wantedTask() const { return task; } // after update(): what he wants to make with an item
+    std::optional<Task> wantedTask() const { return task; } // after update(): what he wants to do with an item, if it is not an ItemAction
     bool letGoInWorld() const { return inWorld; } // was that action from dragging an item to a spot in the world?
     bool isOpen() const { return windows[0].open || windows[1].open; }
     void show(const entt::registry& registry, entt::entity player, entt::entity container); // opens both windows with this one in Nearby. Null is the ground
@@ -57,7 +57,7 @@ private:
         // Options of one group go together in a second menu, with a shorter label. A single one stays in the first menu.
         std::string group{}, inGroup{};
         std::vector<std::string> tip{};
-        int recipe = -1; // to make this instead of the action, or -1
+        std::optional<Task> task{}; // to do this instead of the action
         int repeat = 0;  // 1 to make all of it. That option comes right after the one to make it once
     };
 
@@ -78,6 +78,7 @@ private:
     void lookUp(const entt::registry& registry, entt::entity player);
     std::vector<entt::entity> itemsIn(const entt::registry& registry, entt::entity player, entt::entity container) const;
     void makeOptions(const entt::registry& registry, entt::entity player);
+    void addLampOptions(const entt::registry& registry, entt::entity player, bool isFar);
     void addSplits(const entt::registry& registry);
     void addRecipes(const entt::registry& registry, entt::entity player, bool isFar);
     void findTarget(const entt::registry& registry, entt::entity player);

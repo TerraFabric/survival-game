@@ -6,6 +6,9 @@ uniform mat4 sunMatrix;
 uniform vec3 toSun;
 uniform vec3 sunLight;
 uniform vec3 sunShade;
+uniform vec4 lights[16]; // where, and how far each reaches. As many as mostLights in renderer.cpp
+uniform vec3 lightColors[16];
+uniform float lightCount;
 uniform float edgeLines; // 1 or 0
 in vec3 worldPosition;
 in vec3 worldNormal;
@@ -20,6 +23,22 @@ bool inShadow(vec3 position) {
     return texture(shadowMap, seen.xy).r < seen.z - 0.0005;        // the small gap stops surfaces shading themselves
 }
 
+// What the fires and lamps around here add. Position: of this pixel in the world. The same function is in mesh.frag, quad.frag and particle.frag.
+vec3 lampLight(vec3 position, vec3 normal) {
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < int(lightCount); ++i) {
+        vec3 way = lights[i].xyz - position;
+        float near = 1.0 - length(way) / lights[i].w; // 1 at the light, 0 where it ends
+        if (near <= 0.0) continue;
+        // Rings with a short fade between them, like the steps of the sunlight in mesh.frag.
+        float ring = near * 5.0;
+        near = (floor(ring) + smoothstep(0.0, 0.3, fract(ring))) / 5.0;
+        // What faces away gets nothing. What the light only grazes gets most of it, so grass is as bright as the ground.
+        sum += lightColors[i] * near * smoothstep(-0.6, 0.2, dot(normal, normalize(way)));
+    }
+    return sum;
+}
+
 void main() {
     // 1 when the surface faces the sun, 0 when the light only grazes it, below 0 when it faces away.
     vec3 normal = normalize(worldNormal);
@@ -30,6 +49,8 @@ void main() {
     float sunlight = 0.5 * smoothstep(0.0, 0.15, facing) + 0.5 * smoothstep(0.5, 0.7, facing);
     if (facing > 0.0 && inShadow(worldPosition + normal * 0.05)) sunlight = 0.0;
     vec3 light = mix(sunShade, sunLight, sunlight);
+
+    light += lampLight(worldPosition, normal) * (1.0 - 0.65 * min(dot(light, vec3(0.333)), 1.0)); // in the sun we hardly notice it
 
     color = vec4(surfaceColor * texture(image, uv).rgb * light, 1.0);
     normalOut = vec4(normal * 0.5 + 0.5, edgeLines); // -1 to 1 becomes 0 to 1, so it fits in a texture

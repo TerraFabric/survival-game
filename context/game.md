@@ -13,6 +13,7 @@ Functions about the world that the server uses to decide and the client uses to 
 | `crafting`, `building`, `trees`, `skills`, `knowledge` | one system each, with its data file |
 | `plants` | what you can pick from, such as a berry bush, and how it grows back |
 | `day` | the hour, darkness, and who sleeps. The server counts the days |
+| `lamps` | everything that gives light: the `light` of an item or building, its `Lamp`, fuel, and how bright it is somewhere (`lightAt`) |
 | `needs` | hunger, tiredness, mood and so on: the `Condition` of a player, and what eating does. `partLeft` says how much weaker the player is |
 | `player`, `movement`, `vault`, `path` | walking. `stepPlayer` has to give the same result on server and client |
 | `placing`, `grass`, `shape`, `components` | putting items down, high grass, boxes from data files, the other components |
@@ -42,7 +43,7 @@ Nothing is saved to disk yet, except the options and the player ID.
 | Folder | What |
 | --- | --- |
 | `scenes/` | `MenuScene` and `WorldScene`, which puts everything else together |
-| `world/` | `Looks` gives every entity its model. Effects, grass, moving trees, `Windmill`, and `mouse_ray` for what is under the mouse |
+| `world/` | `Looks` gives every entity its model. Effects, grass, moving trees, `lamp_glow` (light, flames and smoke), `Windmill`, and `mouse_ray` for what is under the mouse |
 | `player/` | the components of our own player and the camera: `PlayerMovement`, `PlayerLook`, `PlayerCamera`. `PlayerOutfit` shows what each player wears and holds. Also prediction, automatic walking, other players, animations, the bar above the head |
 | `inventory/`, `crafting/`, `building/`, `skills/` | the windows, and placing things in the world. `WorldPointer` handles clicks in the world |
 | `ui/` | what the windows are made of: `Panel`, `Menu` (right click), `SearchField`, `TextEditor`, `style` (colors and paper), `art` (pictures and fonts) |

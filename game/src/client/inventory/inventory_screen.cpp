@@ -120,14 +120,31 @@ void InventoryScreen::addRecipes(const entt::registry& registry, entt::entity pl
         bool usesIt = std::any_of(recipe.materials.begin(), recipe.materials.end(), isIt) || std::any_of(recipe.tools.begin(), recipe.tools.end(), isUse);
         if (!usesIt || !knows(registry, player, recipe)) continue;
         std::string problem = recipeProblem(registry, player, usable, recipe, isFar);
-        options.push_back({"Make " + recipe.name, ItemAction::Put, entt::null, {problem.empty() ? 1 : 0, problem}, 0, "Make", recipe.name, recipeTip(recipe), i});
+        options.push_back({"Make " + recipe.name, ItemAction::Put, entt::null, {problem.empty() ? 1 : 0, problem}, 0, "Make", recipe.name, recipeTip(recipe),
+                           Task{Task::Craft, i, menuItem}}); // the item is where he walks to first, if it lies far away
         const int times = timesPossible(registry, usable, recipe);
         if (problem.empty() && (isFar || times > 1)) {
             Option all = options.back();
             all.inGroup = isFar ? "All" : allText(times);
-            all.repeat = 1;
+            all.repeat = all.task->repeat = 1;
             options.push_back(all);
         }
+    }
+}
+
+void InventoryScreen::addLampOptions(const entt::registry& registry, entt::entity player, bool isFar) {
+    const LampType* type = lampTypeOf(registry, menuItem);
+    if (!type || type->minutes == 0 || !registry.all_of<Lamp>(menuItem)) return;
+    auto add = [&](const std::string& label, const std::string& group, const std::string& inGroup, const Task& what, const std::string& problem, const std::string& tip) {
+        options.push_back({label, ItemAction::Put, entt::null, {problem.empty() ? 1 : 0, problem}, 0, group, inGroup, {tip}, what});
+    };
+    const bool light = !registry.get<Lamp>(menuItem).on;
+    add(light ? "Light" : "Put out", "", "", {Task::Light, light, menuItem}, isFar ? "" : lightProblem(registry, player, menuItem, light), lampText(registry, menuItem));
+    const std::vector<entt::entity> usable = usableItems(registry, player);
+    for (int i = 0; i < int(type->fuels.size()); ++i) {
+        const std::string& name = typeOf(findItem(type->fuels[i].item)).name;
+        add("Add " + name, "Add fuel", name, {Task::Fuel, i, menuItem}, isFar ? "" : fuelProblem(registry, player, usable, menuItem, i),
+            std::format("Burns {:g} minutes", type->fuels[i].minutes));
     }
 }
 
@@ -180,6 +197,7 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
         for (const NeedAmount& less : meal->lowers) tip.push_back((less.amount > 0 ? "Less " : "More ") + typeOf(less.need).name);
         options.push_back({meal->kind == Meal::Drink ? "Drink" : meal->kind == Meal::Eat ? "Eat" : "Read", ItemAction::Eat, entt::null, {1}, 0, "", "", tip});
     }
+    addLampOptions(registry, player, isFar);
     addRecipes(registry, player, isFar);
     int count = registry.get<Item>(menuItem).count;
     options.push_back({"Place", ItemAction::Place, entt::null, {1}, 0, "Place", "All"});
@@ -210,8 +228,8 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
 
 void InventoryScreen::act(const Option& option, entt::entity item) {
     if (!option.room.problem.empty()) say(option.room.problem);
-    if (option.recipe >= 0) { // the item is where he walks to first, if it lies far away
-        if (option.room.count > 0) task = Task{Task::Craft, option.recipe, item, option.repeat};
+    if (option.task) {
+        if (option.room.count > 0) task = option.task;
         return;
     }
     wanted = ItemAction{option.action, item, option.container, option.count};

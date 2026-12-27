@@ -44,6 +44,7 @@ static ItemType readType(Entry& entry) {
     if (entry.has("eat")) type.meal = readMeal(entry.inside("eat"), Meal::Eat);
     if (entry.has("drink")) type.meal = readMeal(entry.inside("drink"), Meal::Drink);
     if (entry.has("read")) type.meal = readMeal(entry.inside("read"), Meal::Read);
+    if (entry.has("light")) type.light = readLamp(entry.inside("light"));
     if (entry.has("wear")) type.wear = Slot(entry.choice("wear", slotNames));
     if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
 
@@ -57,6 +58,8 @@ void loadItems() {
     readDataFile("items.json", [](Entry& entry) { types.push_back(readType(entry)); });
     for (const ItemType& type : types)
         if (type.meal && !type.meal->leaves.empty()) findItem(type.meal->leaves); // throws if it doesn't exist
+    for (const ItemType& type : types)
+        if (type.light) checkLamp(*type.light);
 }
 
 int itemTypeCount() { return int(types.size()); }
@@ -145,7 +148,7 @@ Room roomInside(const entt::registry& registry, entt::entity carrier, entt::enti
 
 std::vector<entt::entity> sameBeside(const entt::registry& registry, entt::entity item) {
     std::vector<entt::entity> same;
-    if (registry.all_of<Container>(item)) return same; // bags don't stack
+    if (!registry.get<Item>(item).type().stacks()) return same;
     for (auto [entity, container] : registry.view<const Container>().each()) {
         if (!contains(container.items, item)) continue;
         for (entt::entity other : container.items)
@@ -176,11 +179,12 @@ entt::entity addItem(entt::registry& registry, ItemId id, int count) {
     const ItemType& type = typeOf(id);
     if (type.isContainer()) registry.emplace<Container>(item, type.name, type.holds, type.largestInside);
     if (type.wear) registry.emplace<Wearable>(item, *type.wear);
+    if (type.light) registry.emplace<Lamp>(item, newLamp(*type.light));
     return item;
 }
 
 std::vector<entt::entity> addItems(entt::registry& registry, ItemId id, int count) {
-    if (!typeOf(id).isContainer()) return {addItem(registry, id, count)};
+    if (typeOf(id).stacks()) return {addItem(registry, id, count)};
     std::vector<entt::entity> items;
     for (int i = 0; i < count; ++i) items.push_back(addItem(registry, id, 1));
     return items;
@@ -205,9 +209,9 @@ void putInside(entt::registry& registry, entt::entity carrier, entt::entity enti
     int count = roomInside(registry, carrier, entity, to).count;
     if (count == 0) return;
 
-    // Things that hold something stay on their own. The rest joins a stack of the same type.
+    // Some things stay on their own. The rest joins a stack of the same type.
     ItemId id = registry.get<Item>(entity).id;
-    if (!registry.all_of<Container>(entity))
+    if (typeOf(id).stacks())
         for (entt::entity other : registry.get<Container>(to).items)
             if (registry.get<Item>(other).id == id) {
                 registry.get<Item>(other).count += count;

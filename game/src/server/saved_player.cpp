@@ -23,6 +23,7 @@ static SavedItem saveItem(const entt::registry& registry, entt::entity entity) {
     SavedItem saved{item.type().id, item.count};
     if (const Container* container = registry.try_get<Container>(entity))
         for (entt::entity inside : container->items) saved.inside.push_back(saveItem(registry, inside));
+    if (const Lamp* lamp = registry.try_get<Lamp>(entity)) saved.lamp = *lamp;
     return saved;
 }
 
@@ -57,6 +58,7 @@ void removePlayer(entt::registry& registry, entt::entity player) {
 
 static entt::entity restoreItem(entt::registry& registry, const SavedItem& saved) {
     entt::entity item = addItem(registry, findItem(saved.id), saved.count);
+    if (saved.lamp) registry.emplace_or_replace<Lamp>(item, *saved.lamp);
     for (const SavedItem& inside : saved.inside) {
         entt::entity entity = restoreItem(registry, inside);
         registry.get<Container>(item).items.push_back(entity);
