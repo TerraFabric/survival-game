@@ -26,9 +26,6 @@ static Collider readCollider(Entry& entry, const std::vector<Box>& shape) {
 
 static BuildingType readType(Entry& entry) {
     BuildingType type;
-    type.id = entry.id;
-    type.name = entry.text("name");
-    type.category = entry.text("category");
     readWork(entry, "materials", type);
     type.shape = readShape(entry);
     type.collider = readCollider(entry, type.shape);

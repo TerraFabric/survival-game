@@ -38,6 +38,10 @@ const Json& Entry::get(const std::string& name, Json::Kind kind) {
 
 std::string Entry::text(const std::string& name) { return get(name, Json::Text).text; }
 
+bool Entry::isText(const std::string& name) { return has(name) && json.find(name)->kind == Json::Text; }
+
+bool Entry::yes(const std::string& name) { return has(name) && get(name, Json::Bool).yes; }
+
 float Entry::number(const std::string& name) {
     const Json& value = get(name, Json::Number);
     if (!(value.number > 0 && value.number < 1e6)) fail("\"" + name + "\" should be more than 0", value.line);

@@ -57,7 +57,7 @@ void WorldPointer::update(const entt::registry& registry, entt::entity player, c
     else if (right) site.show(registry, pointed);
     else if (registry.all_of<Item>(pointed)) inventory.show(registry, player, entt::null); // null is the ground
     else if (registry.all_of<Container>(pointed)) inventory.show(registry, player, pointed);
-    else if (building && !typeOf(building->id).station.empty()) craft.show(typeOf(building->id).station);
+    else if (building && !typeOf(building->id).station.empty()) craft.show(registry, player, typeOf(building->id).station);
     else site.show(registry, pointed);
 }
 

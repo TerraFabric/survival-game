@@ -2,6 +2,7 @@
   "planks": {
     "name": "Planks",
     "category": "Wood",
+    "learn": "start",
     "ingredients": { "log": 1 },
     "tools": ["cutting wood"],
     "skill": "carpentry",
@@ -12,6 +13,7 @@
   "nailed_club": {
     "name": "Nailed club",
     "category": "Weapons",
+    "learn": { "level": 1 },
     "ingredients": { "plank": 1, "nails": 6 },
     "tools": ["hammering"],
     "station": "workbench",
@@ -24,6 +26,7 @@
   "metal_plate": {
     "name": "Metal plate",
     "category": "Metal",
+    "learn": { "reading": true },
     "ingredients": { "scrap_metal": 3 },
     "station": "furnace",
     "skill": "metallurgy",
@@ -34,6 +37,7 @@
   "nails": {
     "name": "Nails",
     "category": "Metal",
+    "learn": { "reading": true },
     "ingredients": { "metal_plate": 1 },
     "tools": ["hammering"],
     "station": "anvil",
@@ -45,6 +49,7 @@
   "axe_head": {
     "name": "Axe head",
     "category": "Metal",
+    "learn": { "level": 2, "reading": true },
     "ingredients": { "metal_plate": 1 },
     "tools": ["hammering"],
     "station": "anvil",
@@ -57,6 +62,7 @@
   "axe": {
     "name": "Axe",
     "category": "Tools",
+    "learn": { "reading": true },
     "ingredients": { "axe_head": 1, "plank": 1 },
     "tools": ["hammering"],
     "station": "workbench",
@@ -69,6 +75,7 @@
   "rags": {
     "name": "Rags",
     "category": "Cloth",
+    "learn": "start",
     "ingredients": { "jeans": 1 },
     "seconds": 3,
     "makes": { "rag": 3 }

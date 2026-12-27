@@ -1,4 +1,6 @@
 #include "inventory_screen.h"
+#include "client/ui/work_details.h"
+#include "shared/knowledge.h"
 #include <algorithm>
 #include <engine/platform/input.h>
 #include <engine/scene/components.h>
@@ -118,6 +120,10 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
             if (room.count > 0 && !room.problem.empty()) label += std::format(" (only {})", room.count);
             options.push_back({label, ItemAction::Put, entity, room});
         }
+    ItemId id = registry.get<Item>(menuItem).id;
+    if (!typeOf(id).teaches.empty())
+        options.push_back({"Read", ItemAction::Read, entt::null,
+                           teachesSomethingNew(registry, player, id) ? Room{1} : Room{0, "There is nothing new for you in it"}});
     int count = registry.get<Item>(menuItem).count;
     options.push_back({count > 1 ? "Place all" : "Place", ItemAction::Place, entt::null, {1}});
     if (count > 1) options.push_back({"Place one by one", ItemAction::Place, entt::null, {1}, 1});
@@ -195,7 +201,7 @@ void InventoryScreen::show(const entt::registry& registry, entt::entity player, 
 void InventoryScreen::say(const std::string& text, glm::vec4 color) {
     message = text;
     messageColor = color;
-    messageSeconds = 3;
+    messageSeconds = glm::max(3.0f, 0.07f * float(text.size())); // longer ones take longer to read
 }
 
 std::optional<ItemAction> InventoryScreen::update(const entt::registry& registry, entt::entity player, const Input& input, float seconds, bool covered) {
@@ -270,6 +276,7 @@ std::vector<std::string> InventoryScreen::describe(const entt::registry& registr
         lines.push_back("Holds: " + weightText(registry, entity));
         lines.push_back(std::format("Takes items up to {}", sizeNames[int(container->largest)]));
     }
+    if (!item.type().teaches.empty()) lines.push_back("Right click to read it");
     return lines;
 }
 
@@ -380,7 +387,14 @@ void InventoryScreen::render(Ui& ui, const entt::registry& registry, entt::entit
             }
     }
 
+    if (const Task* task = registry.try_get<Task>(player); task && task->kind == Task::Read) {
+        Rect place{{screen.x / 2 - 70, screen.y - 66}, {140, 22}};
+        const Item* item = registry.valid(task->target) ? registry.try_get<Item>(task->target) : nullptr;
+        drawFrame(ui, place);
+        drawTask(ui, place.position + glm::ivec2(6, 4), place.size.x - 12, item ? "Reading " + item->type().name : "Reading", *task);
+    }
     if (messageSeconds > 0) {
+        std::string message = fitText(this->message, screen.x - 40);
         int width = Ui::textWidth(message) + 11;
         Rect place{{screen.x / 2 - width / 2, screen.y - 40}, {width, 14}};
         drawFrame(ui, place);

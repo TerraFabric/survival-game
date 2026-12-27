@@ -292,5 +292,77 @@
       { "at": [0, 0.05, 0], "size": [0.2, 0.08, 0.34], "color": [0.58, 0.6, 0.64] },
       { "at": [0, 0.05, -0.14], "size": [0.12, 0.1, 0.12], "color": [0.46, 0.48, 0.53] }
     ]
+  },
+  "wood_magazine": {
+    "name": "Working with Wood",
+    "category": "Magazine",
+    "weight": 0.2,
+    "size": "small",
+    "teaches": ["workbench", "crate", "axe"],
+    "icon": [
+      "..........",
+      ".eeeeeee..",
+      ".ecccccec.",
+      ".eeeeeeec.",
+      ".eEEEEEec.",
+      ".eEcccEec.",
+      ".eEEEEEec.",
+      ".eeeeeeec.",
+      "..ccccccc.",
+      ".........."
+    ],
+    "shape": [
+      { "at": [0, 0.02, 0], "size": [0.34, 0.04, 0.46], "color": [0.88, 0.86, 0.80] },
+      { "at": [0, 0.045, 0], "size": [0.36, 0.01, 0.48], "color": [0.45, 0.62, 0.30] },
+      { "at": [0, 0.052, -0.14], "size": [0.26, 0.006, 0.08], "color": [0.92, 0.90, 0.84] }
+    ]
+  },
+  "metal_magazine": {
+    "name": "Scrap and Fire",
+    "category": "Magazine",
+    "weight": 0.2,
+    "size": "small",
+    "teaches": ["metal_plate", "furnace"],
+    "icon": [
+      "..........",
+      ".rrrrrrr..",
+      ".rcccccrc.",
+      ".rrrrrrrc.",
+      ".rRRRRRrc.",
+      ".rRcccRrc.",
+      ".rRRRRRrc.",
+      ".rrrrrrrc.",
+      "..ccccccc.",
+      ".........."
+    ],
+    "shape": [
+      { "at": [0, 0.02, 0], "size": [0.34, 0.04, 0.46], "color": [0.88, 0.86, 0.80] },
+      { "at": [0, 0.045, 0], "size": [0.36, 0.01, 0.48], "color": [0.78, 0.30, 0.24] },
+      { "at": [0, 0.052, -0.14], "size": [0.26, 0.006, 0.08], "color": [0.92, 0.90, 0.84] }
+    ]
+  },
+  "smith_magazine": {
+    "name": "Iron at Home",
+    "category": "Magazine",
+    "weight": 0.2,
+    "size": "small",
+    "teaches": ["nails", "axe_head", "anvil"],
+    "icon": [
+      "..........",
+      ".jjjjjjj..",
+      ".jcccccjc.",
+      ".jjjjjjjc.",
+      ".jJJJJJjc.",
+      ".jJcccJjc.",
+      ".jJJJJJjc.",
+      ".jjjjjjjc.",
+      "..ccccccc.",
+      ".........."
+    ],
+    "shape": [
+      { "at": [0, 0.02, 0], "size": [0.34, 0.04, 0.46], "color": [0.88, 0.86, 0.80] },
+      { "at": [0, 0.045, 0], "size": [0.36, 0.01, 0.48], "color": [0.34, 0.47, 0.70] },
+      { "at": [0, 0.052, -0.14], "size": [0.26, 0.006, 0.08], "color": [0.92, 0.90, 0.84] }
+    ]
   }
 }

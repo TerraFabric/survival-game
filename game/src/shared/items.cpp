@@ -31,6 +31,7 @@ static ItemType readType(Entry& entry) {
     type.size = Size(entry.choice("size", sizes));
     if (entry.has("inHands")) type.inHands = entry.count("inHands");
     type.uses = entry.texts("uses");
+    type.teaches = entry.texts("teaches");
     if (entry.has("wear")) type.wear = Slot(entry.choice("wear", {"legs", "back"}));
     if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
     if (type.wear && !type.holds) entry.fail("for now, something you \"wear\" also needs \"holds\"");

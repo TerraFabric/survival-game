@@ -8,7 +8,6 @@
 // No code knows a particular building, only what it can do.
 
 struct BuildingType : Work {
-    std::string id, name, category;
     std::vector<Box> shape;
     Collider collider; // the ground it takes up
 

@@ -2,6 +2,7 @@
   "fence": {
     "name": "Fence",
     "category": "Walls",
+    "learn": "start",
     "materials": { "plank": 4, "nails": 8 },
     "tools": ["hammering"],
     "skill": "carpentry",
@@ -20,6 +21,7 @@
   "wall": {
     "name": "Wooden wall",
     "category": "Walls",
+    "learn": { "level": 1 },
     "materials": { "plank": 6, "nails": 12 },
     "tools": ["hammering"],
     "skill": "carpentry",
@@ -45,6 +47,7 @@
   "crate": {
     "name": "Crate",
     "category": "Storage",
+    "learn": { "level": 2, "reading": true },
     "materials": { "plank": 5, "nails": 10 },
     "tools": ["hammering"],
     "skill": "carpentry",
@@ -62,6 +65,7 @@
   "workbench": {
     "name": "Workbench",
     "category": "Stations",
+    "learn": { "level": 1, "reading": true },
     "materials": { "plank": 6, "nails": 10 },
     "tools": ["hammering"],
     "skill": "carpentry",
@@ -79,6 +83,7 @@
   "furnace": {
     "name": "Furnace",
     "category": "Stations",
+    "learn": { "level": 3, "reading": true },
     "materials": { "scrap_metal": 10, "metal_plate": 4 },
     "tools": ["hammering"],
     "skill": "metallurgy",
@@ -97,6 +102,7 @@
   "anvil": {
     "name": "Anvil",
     "category": "Stations",
+    "learn": { "level": 3, "reading": true },
     "materials": { "log": 1, "metal_plate": 6 },
     "tools": ["hammering"],
     "skill": "blacksmithing",

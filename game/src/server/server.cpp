@@ -5,6 +5,7 @@
 #include "shared/placing.h"
 #include "shared/crafting.h"
 #include "shared/items.h"
+#include "shared/knowledge.h"
 #include "shared/player.h"
 #include "shared/world_message.h"
 #include <algorithm>
@@ -59,6 +60,8 @@ entt::entity Server::addPlayer(int number, const std::string& name) {
     registry.emplace<Player>(player).name = cleanName(name, number);
     registry.emplace<Collider>(player, Collider{.radius = 0.3f, .moves = true});
     registry.emplace<Skills>(player);
+    registry.emplace<Known>(player);
+    learnFromSkills(registry, player);
 
     const float noLimit = 1000;
     entt::entity hands = registry.create();
@@ -101,7 +104,7 @@ bool Server::receive(int number, Message message) {
     }
     if (kind != MessageKind::Item) return false;
     ItemAction action = message.get<ItemAction>();
-    if (!message.isAllRead() || action.kind < ItemAction::Put || action.kind > ItemAction::Place) return false;
+    if (!message.isAllRead() || action.kind < ItemAction::Put || action.kind > ItemAction::Read) return false;
     bool finite = std::isfinite(action.angle);
     for (int axis = 0; axis < 3; ++axis) finite &= std::isfinite(action.position[axis]);
     if (!finite || action.count < 0) return false;
@@ -139,6 +142,10 @@ bool Server::receiveCommands(Client& client, Message& message) {
 void Server::perform(entt::entity player, const ItemAction& action) {
     if (!registry.valid(action.item) || !registry.all_of<Item>(action.item) || !canReach(registry, player, action.item)) return;
 
+    if (action.kind == ItemAction::Read) {
+        startTask(player, {Task::Read, 0, action.item});
+        return;
+    }
     if (action.kind == ItemAction::Put) {
         if (!registry.valid(action.container) || !registry.all_of<Container>(action.container)) return;
         if (canOpen(registry, player, action.container)) putInside(registry, player, action.item, action.container);
@@ -159,7 +166,7 @@ void Server::build(entt::entity player, const BuildAction& action) {
     if (action.kind == BuildAction::Place) {
         Transform place = placeOnGrid(action.position, action.turns);
         BuildingId id = BuildingId(action.building);
-        if (!placeProblem(registry, player, id, place).empty()) return;
+        if (!knows(registry, player, typeOf(id)) || !placeProblem(registry, player, id, place).empty()) return;
         addBlueprint(registry, id, place);
     } else {
         if (!registry.valid(action.target) || !registry.all_of<Blueprint>(action.target) || !isInReach(registry, player, action.target)) return;
@@ -174,6 +181,10 @@ void Server::build(entt::entity player, const BuildAction& action) {
 bool Server::canDo(entt::entity player, const Task& task) const {
     if (task.kind == Task::Craft) return canCraft(registry, player, usableItems(registry, player), allRecipes()[task.recipe]);
     if (!registry.valid(task.target)) return false;
+    if (task.kind == Task::Read) {
+        const Item* item = registry.try_get<Item>(task.target);
+        return item && canReach(registry, player, task.target) && teachesSomethingNew(registry, player, item->id);
+    }
     if (task.kind == Task::Build) return registry.all_of<Blueprint>(task.target) && buildProblem(registry, player, task.target).empty();
     return registry.all_of<Building>(task.target) && takeApartProblem(registry, player, task.target).empty();
 }
@@ -186,6 +197,7 @@ void Server::startTask(entt::entity player, Task task) {
     task.time = 0;
     if (task.kind == Task::Craft) task.seconds = allRecipes()[task.recipe].seconds;
     else if (task.kind == Task::Build) task.seconds = typeOf(registry.get<Blueprint>(task.target).id).seconds;
+    else if (task.kind == Task::Read) task.seconds = readingSeconds(registry.get<Item>(task.target).id);
     else task.seconds = takeApartSeconds(typeOf(registry.get<Building>(task.target).id));
     registry.emplace<Task>(player, task);
 }
@@ -213,6 +225,10 @@ void Server::finishTask(Client& client, const Task& task) {
     } else if (task.kind == Task::Build) {
         work = &typeOf(registry.get<Blueprint>(task.target).id);
         finish(registry, task.target);
+    } else if (task.kind == Task::Read) {
+        learnFromReading(registry, client.player, registry.get<Item>(task.target).id);
+        client.newSkills = true;
+        return; // nothing in the world is different
     } else {
         takeApart(registry, client.player, task.target);
     }
@@ -252,7 +268,9 @@ void Server::tick() {
 void Server::gain(Client& client, SkillId skill, float experience) {
     if (experience <= 0) return;
     client.newSkills = true;
-    if (addExperience(registry, client.player, skill, experience)) changed = true; // his limits can be higher now
+    if (!addExperience(registry, client.player, skill, experience)) return;
+    learnFromSkills(registry, client.player);
+    changed = true; // his limits can be higher now
 }
 
 void Server::sendSkills() {
@@ -264,6 +282,9 @@ void Server::sendSkills() {
             message.put(skill.level);
             message.put(skill.experience);
         }
+        const std::set<std::string>& known = registry.get<Known>(client.player).ids;
+        message.put(int(known.size()));
+        for (const std::string& id : known) message.putText(id);
         letters.push_back({number, message, true});
     }
 }

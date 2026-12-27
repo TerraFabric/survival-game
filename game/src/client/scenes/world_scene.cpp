@@ -5,6 +5,7 @@
 #include "client/player/other_players.h"
 #include <algorithm>
 #include "shared/crafting.h"
+#include "shared/knowledge.h"
 #include <engine/animation/animator.h>
 #include <engine/physics/collider.h>
 #include <engine/platform/input.h>
@@ -72,13 +73,24 @@ void WorldScene::readSkills(Message& message) {
         skill.level = std::clamp(message.get<int>(), 0, maxLevel);
         skill.experience = message.get<float>();
     }
+    Known known;
+    for (int left = message.get<int>(); left > 0 && !message.broken(); --left) known.ids.insert(message.getText());
     if (!message.isAllRead() || player == entt::null) return;
 
+    std::string news;
     if (const Skills* old = registry.try_get<Skills>(player)) // not the first time, or everything would be news
         for (int i = 0; i < skillCount(); ++i)
             if (skills.list[i].level > old->list[i].level)
-                inventory.say(typeOf(SkillId(i)).name + " is now level " + std::to_string(skills.list[i].level), green);
+                news += typeOf(SkillId(i)).name + " is now level " + std::to_string(skills.list[i].level) + ". ";
+    if (const Known* old = registry.try_get<Known>(player)) {
+        std::string learned;
+        for (const std::string& id : known.ids)
+            if (!old->ids.contains(id)) learned += (learned.empty() ? "" : ", ") + workName(id);
+        if (!learned.empty()) news += "You can now make: " + learned;
+    }
+    if (!news.empty()) inventory.say(news, green);
     registry.emplace_or_replace<Skills>(player, skills);
+    registry.emplace_or_replace<Known>(player, known);
 }
 
 void WorldScene::update(const Input& input, float seconds) {
@@ -116,7 +128,7 @@ void WorldScene::play(const Input& input, float seconds) {
     if (request.action) send(*request.action);
     if (request.task) send(*request.task);
     bool covered = siteScreen.hasMouse();
-    if (std::optional<BuildingId> building = buildScreen.update(input, covered)) {
+    if (std::optional<BuildingId> building = buildScreen.update(registry, player, input, covered)) {
         itemPlacer.stop();
         placer.start(*building);
     }

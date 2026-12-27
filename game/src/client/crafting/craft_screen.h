@@ -5,13 +5,13 @@
 #include <entt/entt.hpp>
 #include <optional>
 
-// The window with the recipes. From left to right: what to show, the recipes, and everything about the selected one.
+// The window with the recipes that the player knows. From left to right: what to show, the recipes, and everything about the selected one.
 // It only shows and asks: the rules are in crafting.h, and the server does it.
 class CraftScreen {
 public:
     CraftScreen();
     void toggle() { panel.open = !panel.open; }
-    void show(const std::string& station); // opens it, with only the recipes for this one
+    void show(const entt::registry& registry, entt::entity player, const std::string& station); // opens it, with only the recipes for this one
 
     // Returns the task that the player wants to start, or an empty one to stop, or nothing.
     std::optional<Task> update(const entt::registry& registry, entt::entity player, const Input& input, bool covered);
@@ -31,13 +31,13 @@ private:
     Rect filterRow(int line) const;
     Rect recipeRow(int line) const;
     Rect button() const;
-    void lookUp(); // which recipes to show
+    void lookUp(const entt::registry& registry, entt::entity player); // which recipes to show
     void drawDetails(Ui& ui, const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable) const;
 
     Panel panel{{210, 170}};
     std::vector<Filter> filters;
     int filter = 0;
-    std::vector<int> shown; // numbers of the recipes that fit the filter
+    std::vector<int> shown; // numbers of the recipes that he knows and that fit the filter
     int scroll = 0;         // how many of them are above the top
     int selected = 0;       // the number of a recipe
     bool wasOpen = false;

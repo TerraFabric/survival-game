@@ -36,7 +36,7 @@ private:
         int playerNumber;
         std::deque<Numbered> waiting; // commands that are not carried out yet
         unsigned lastReceived = 0, lastDone = 0;
-        bool newSkills = true; // since we last told him
+        bool newSkills = true; // or something new that he knows, since we last told him
         int messages = 0;  // since the last tick
         double time = 0;   // the seconds of all commands so far
         float allowed = 0; // seconds that he may still move, so nobody gets faster by sending more commands

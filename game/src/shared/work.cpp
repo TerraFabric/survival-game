@@ -27,7 +27,25 @@ static bool someItemHas(const std::string& use) {
     return false;
 }
 
+static Work::Learn readLearn(Entry& entry) {
+    if (entry.isText("learn")) {
+        entry.choice("learn", {"start"});
+        return {.fromStart = true};
+    }
+    Entry how = entry.inside("learn");
+    Work::Learn learn{.level = how.level("level"), .reading = how.yes("reading")};
+    how.checkNames();
+    if (!learn.level && !learn.reading) entry.fail("\"learn\" should be \"start\", or have a \"level\", \"reading\": true, or both");
+    if (learn.level > maxLevel) entry.fail("the highest \"level\" is " + std::to_string(maxLevel));
+    return learn;
+}
+
 void readWork(Entry& entry, const std::string& materialsName, Work& work) {
+    work.id = entry.id;
+    work.name = entry.text("name");
+    work.category = entry.text("category");
+    work.learn = readLearn(entry);
+    if (work.learn.level && !entry.has("skill")) entry.fail("it is learned at a level, so it also needs a \"skill\"");
     work.materials = readParts(entry, materialsName);
     work.tools = entry.texts("tools");
     for (const std::string& use : work.tools)

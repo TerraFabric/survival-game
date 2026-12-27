@@ -18,6 +18,8 @@ public:
     int count(const std::string& name, const Json& value); // the same, for one that is somewhere inside this entry
     int level(const std::string& name);     // a whole number, 0 or more. 0 if it isn't there
     std::vector<std::string> texts(const std::string& name); // a list of them. Empty if it isn't there
+    bool isText(const std::string& name); // or something else, for what can be written in two ways
+    bool yes(const std::string& name);    // true or false. False if it isn't there
     const Json& get(const std::string& name, Json::Kind kind); // anything else
     int choice(const std::string& name, const std::vector<std::string>& choices); // which one of these it is
 

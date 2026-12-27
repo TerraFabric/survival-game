@@ -1,5 +1,6 @@
 #include "build_screen.h"
 #include "client/ui/work_details.h"
+#include "shared/knowledge.h"
 #include <algorithm>
 #include <engine/platform/input.h>
 #include <format>
@@ -8,18 +9,22 @@
 static const int listWidth = 112, detailWidth = 164, rowHeight = 12, visibleRows = 14;
 static const glm::ivec2 windowSize(listWidth + detailWidth, Panel::titleHeight + visibleRows * rowHeight + 2);
 
-// The categories come from the buildings, so a new one shows up by itself.
-BuildScreen::BuildScreen() {
-    auto isKnown = [&](const std::string& category) {
-        return std::any_of(rows.begin(), rows.end(), [&](const Row& row) { return row.category == category; });
-    };
-    for (int i = 0; i < buildingTypeCount(); ++i) {
-        const std::string& category = typeOf(BuildingId(i)).category;
-        if (isKnown(category)) continue;
+// The categories come from the buildings that he knows, so a new one shows up by itself.
+void BuildScreen::lookUp(const entt::registry& registry, entt::entity player) {
+    std::vector<BuildingId> known;
+    for (int i = 0; i < buildingTypeCount(); ++i)
+        if (knows(registry, player, typeOf(BuildingId(i)))) known.push_back(BuildingId(i));
+    if (!known.empty() && std::find(known.begin(), known.end(), selected) == known.end()) selected = known.front();
+
+    rows.clear();
+    for (BuildingId id : known) {
+        const std::string& category = typeOf(id).category;
+        if (std::any_of(rows.begin(), rows.end(), [&](const Row& row) { return row.category == category; })) continue;
         rows.push_back({category});
-        for (int other = i; other < buildingTypeCount(); ++other)
-            if (typeOf(BuildingId(other)).category == category) rows.push_back({"", BuildingId(other)});
+        for (BuildingId other : known)
+            if (typeOf(other).category == category) rows.push_back({"", other});
     }
+    scroll = std::clamp(scroll, 0, std::max(0, int(rows.size()) - visibleRows));
 }
 
 Rect BuildScreen::listRow(int line) const {
@@ -27,10 +32,12 @@ Rect BuildScreen::listRow(int line) const {
 }
 Rect BuildScreen::button() const { return {panel.position + windowSize - glm::ivec2(52, 20), {46, 14}}; }
 
-std::optional<BuildingId> BuildScreen::update(const Input& input, bool covered) {
+std::optional<BuildingId> BuildScreen::update(const entt::registry& registry, entt::entity player, const Input& input, bool covered) {
     if (input.wasPressed(Key::B)) toggle();
     panel.update(input, windowSize, covered);
-    if (!panel.open || !panel.hasMouse()) return {};
+    if (!panel.open) return {};
+    lookUp(registry, player);
+    if (!panel.hasMouse()) return {};
 
     scroll = std::clamp(scroll - int(input.wheel()), 0, std::max(0, int(rows.size()) - visibleRows));
     if (!input.wasPressed(Key::MouseLeft) || rows.empty()) return {};
@@ -44,7 +51,10 @@ std::optional<BuildingId> BuildScreen::update(const Input& input, bool covered) 
 void BuildScreen::render(Ui& ui, const entt::registry& registry, entt::entity player) const {
     if (!panel.open) return;
     panel.draw(ui, "Building");
-    if (rows.empty()) return;
+    if (rows.empty()) {
+        ui.text(listRow(0).position + glm::ivec2(5, 3), "Nothing you know yet", dim);
+        return;
+    }
 
     for (int line = 0; line < visibleRows && line + scroll < int(rows.size()); ++line) {
         const Row& row = rows[line + scroll];

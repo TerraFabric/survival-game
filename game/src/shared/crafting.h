@@ -4,7 +4,6 @@
 // Making items out of other items. The recipes come from assets/data/recipes.json.
 
 struct Recipe : Work {
-    std::string id, name, category;
     std::string station; // a building with this station has to be in reach. Empty: it is made by hand
     std::vector<Part> makes;
 };

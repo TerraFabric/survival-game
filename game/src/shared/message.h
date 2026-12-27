@@ -11,9 +11,9 @@ enum class MessageKind : unsigned char {
     Commands, // to the server: how the player moves
     Item,     // to the server: an ItemAction
     World,    // to a client: everything there is, when something changed
-    Skills,   // to a client: the level and experience of each of his own skills
+    Skills,   // to a client: his own skills, and the recipes and buildings he knows
     Moves,    // to a client: where the players are and what they are making, every tick
-    Task,     // to the server: a Task to start, or none to stop
+    Task,     // to the server: a Task to start, or none to stop. Reading starts with an ItemAction
     Build,    // to the server: a BuildAction
 };
 

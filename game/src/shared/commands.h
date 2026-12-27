@@ -17,9 +17,9 @@ const int mostUnanswered = 60; // commands that a client sends without an answer
 // Something that takes time, one at a time. The player stands still for it. None stops the current one.
 // A client only fills in the first three, and the server puts it on the player as a component.
 struct Task {
-    enum Kind { None, Craft, Build, TakeApart } kind = None;
+    enum Kind { None, Craft, Build, TakeApart, Read } kind = None;
     int recipe = 0;                   // its number, only for Craft
-    entt::entity target = entt::null; // the blueprint or building, for the other two
+    entt::entity target = entt::null; // the blueprint, building or item, for the others
     float time = 0, seconds = 0;      // how far it is, and how long it takes
 };
 
@@ -35,7 +35,7 @@ struct BuildAction {
 
 // Moves an item, once.
 struct ItemAction {
-    enum Kind { Put, Wear, Drop, Place } kind;
+    enum Kind { Put, Wear, Drop, Place, Read } kind;
     entt::entity item;
     entt::entity container = entt::null; // only for Put
     // Only for Place. The server finds the height of what is under the position.

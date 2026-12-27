@@ -22,6 +22,8 @@ struct ItemType {
     int inHands = 1; // only for bulky ones: how many fill the hands of someone with strength 1
     std::vector<std::string> uses; // what it can do as a tool, such as "cut wood"
 
+    std::vector<std::string> teaches; // the ids of recipes and buildings, for something to read
+
     std::optional<Slot> wear; // where, if you can wear it
     float holds = 0;          // kg. 0 if nothing can go inside
     Size largestInside = Size::Small;

@@ -10,6 +10,15 @@
 // What a recipe and a building have in common: making it takes materials, tools, skill and time.
 
 struct Work {
+    std::string id, name, category;
+
+    // How a player learns that it can be made. Only the last two can go together, then either is enough.
+    struct Learn {
+        bool fromStart = false;
+        int level = 0; // of its skill, 0 if a level doesn't teach it
+        bool reading = false;
+    } learn;
+
     struct Part {
         ItemId item;
         int count;

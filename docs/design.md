@@ -45,6 +45,13 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - It takes time. Walking away stops it, and nothing is used up until it is finished.
 - Items and recipes can be added later without changing the code.
 
+**Discovering recipes**
+- You don't know every recipe and building at the start. A few basics are known, and the rest is discovered.
+- Some come by themselves at a level of their skill. Others are taught by books and magazines, and some by either.
+- Knowing something doesn't make you good enough for it: the level it needs is separate.
+- Each player knows their own things. Reading doesn't use up the magazine, so friends can share it.
+- Anyone can help with a blueprint, also without knowing that building.
+
 **Building**
 - You place a blueprint in the world, then bring the materials to it. A blueprint blocks nobody.
 - Several players can bring materials to the same one. Cancelling it drops them on the ground.

@@ -2,6 +2,7 @@
 #include "shared/components.h"
 #include "shared/items.h"
 #include "shared/building.h"
+#include "shared/placing.h"
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
 
@@ -50,7 +51,13 @@ void buildMap(entt::registry& registry) {
     addBuilding(registry, findBuilding("workbench"), {4.4f, 0, -1.4f});
     addBuilding(registry, findBuilding("furnace"), {6.6f, 0, -1.6f});
     addBuilding(registry, findBuilding("anvil"), {5.8f, 0, 0.8f}, 0.3f);
-    putOnGround(registry, addItem(registry, findItem("scrap_metal"), 30), {7.4f, 0, 0.2f}, 0.5f);
+    // Something to read: on the workbench, next to the furnace, and close to where the players start.
+    glm::vec3 onWorkbench(4.2f, 5, -1.4f);
+    onWorkbench.y = surfaceUnder(registry, onWorkbench);
+    putOnGround(registry, addItem(registry, findItem("smith_magazine"), 1), onWorkbench, 0.3f);
+    putOnGround(registry, addItem(registry, findItem("metal_magazine"), 1), {8.2f, 0, -0.6f}, -0.4f);
+    putOnGround(registry, addItem(registry, findItem("wood_magazine"), 1), {-1.2f, 0, 2.4f}, 0.6f);
+    putOnGround(registry, addItem(registry, findItem("scrap_metal"), 100), {7.4f, 0, 0.2f}, 0.5f);
     putOnGround(registry, addItem(registry, findItem("log"), 1), {3.0f, 0, 2.6f}, 1.2f);
     putOnGround(registry, addItem(registry, findItem("log"), 1), {3.4f, 0, 2.4f}, 1.3f);
 
