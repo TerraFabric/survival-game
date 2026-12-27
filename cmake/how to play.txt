@@ -26,5 +26,5 @@ F11          window or fullscreen
 Alt+F4       quit
 All keys can be changed in the options, but not the mouse, Escape and F11.
 
-The licenses folder has the licenses of the libraries inside the game. The character is "Characters Matt" by Quaternius (CC0).
+The licenses folder has the licenses of the libraries inside the game.
 The handwriting is "Patrick Hand" and "Permanent Marker". Their licenses are in assets/ui/licenses.

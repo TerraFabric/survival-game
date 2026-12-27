@@ -49,7 +49,7 @@ void Looks::add(entt::registry& registry, entt::entity ownPlayer) {
     for (auto [entity, item] : registry.view<Item>(entt::exclude<Model>).each())
         registry.emplace<Model>(entity, &items[int(item.id)]);
     for (auto [entity, player] : registry.view<Player>(entt::exclude<Animator>).each()) {
-        Animator& animator = registry.emplace<Animator>(entity, &matt);
+        Animator& animator = registry.emplace<Animator>(entity, &survivor);
         animator.silhouette = entity == ownPlayer; // so we never lose sight of him
         animator.play("Idle");
     }

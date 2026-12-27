@@ -23,7 +23,7 @@ public:
 private:
     const Mesh& meshOf(int propKind) const;
 
-    AnimatedModel matt{assetPath("matt/matt.glb"), 1.3f}; // about 30 pixels tall
+    AnimatedModel survivor{assetPath("survivor/survivor.glb"), 1.15f}; // made by tools/blender/make_survivor.py
     Mesh windmill, wheel, tree, stump, bush, darkBush;
     std::deque<Mesh> items, buildings; // in the order of ItemId and BuildingId. A deque, because a Mesh can't be moved in memory
 };

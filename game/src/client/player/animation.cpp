@@ -5,7 +5,7 @@
 
 void animatePlayers(entt::registry& registry) {
     // How fast the clips go by themselves. Other speeds play them faster or slower, so the feet slide less.
-    const float walkClipSpeed = 1.6f, runClipSpeed = 5;
+    const float walkClipSpeed = 1.85f, runClipSpeed = 5.75f;
 
     for (auto [entity, player, animator] : registry.view<Player, Animator>().each()) {
         if (const Vault* vault = registry.try_get<Vault>(entity)) {
