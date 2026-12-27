@@ -7,6 +7,18 @@
     "skill": "woodcutting",
     "experience": { "hit": 2, "felled": 15 },
     "alsoTrains": { "skill": "strength", "hit": 3, "belowLevel": 3 },
-    "drops": { "log": 3 }
+    "drops": { "log": 3 },
+    "accidents": [
+      { "wound": "scratch", "chance": 0.01, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
+      { "wound": "cut", "chance": 0.003, "parts": ["shin_r", "shin_l", "foot_r", "foot_l"] }
+    ],
+    "fallsOn": {
+      "length": 5.5,
+      "accidents": [
+        { "wound": "bruise", "chance": 1, "parts": ["chest", "belly", "upper_arm_r", "upper_arm_l"] },
+        { "wound": "fracture", "chance": 0.7, "parts": ["upper_arm_r", "upper_arm_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l", "shin_r", "shin_l"] },
+        { "wound": "deep_wound", "chance": 0.4, "parts": ["head", "chest", "thigh_r", "thigh_l"] }
+      ]
+    }
   }
 }

@@ -14,15 +14,16 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - `wear`: `head`, `torso`, `legs`, `feet` or `back`. `holds`: `{ "weight": kg, "largest": size }`.
 - `grip`: where the hand holds it, along x.
 - `eat`, `drink` or `read` (for fun, and it stays): `{ "seconds": 3, "lowers": { "thirst": 50 }, "leaves": "empty_bottle" }`. A number below 0 makes that need worse, and `leaves` can be missing.
-
+- `treats`: it helps against wounds: `kind` is `bandage`, `disinfect`, `stitch` or `splint`, with `seconds`, `skill` and `experience`. A bandage also has `minutes`, how long it stays clean.
+  `leaves` is the item that is left, for a bandage when it comes off.
 - `light`: it gives light, see below. Such items don't stack, because each burns on its own.
 
-**recipes.json** and **buildings.json** share: `name`, `category`, `learn`, `tools`, `skill`, `level`, `experience`, `seconds`.
+**recipes.json** and **buildings.json** share: `name`, `category`, `learn`, `tools`, `skill`, `level`, `experience`, `seconds`, and maybe `accidents`.
 - `learn` is `"start"`, or an object with `"level"`, `"reading": true`, or both. A level needs a `skill`. For reading, some item has to have it in its `teaches`.
 - `level` and `experience` only make sense with a `skill`.
 - An id can't be both a recipe and a building.
 - Recipes also have `ingredients` and `makes`, such as `{ "plank": 4 }`, and `station`, or none to make it by hand.
-- Buildings also have `materials`, `shape`, and maybe `collider` (width and depth), `vaultable`, `holds`, `station`, `bed` (someone can sleep in it) and `light`.
+- Buildings also have `materials`, `shape`, and maybe `collider` (width and depth), `vaultable`, `jumpAccidents` (for who jumps over it), `holds`, `station`, `bed` (someone can sleep in it) and `light`.
 
 **`light`**, of an item or a building:
 - `color`, `radius` (units) and `at`: where the light comes from, in the space of the model.
@@ -38,6 +39,19 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
   or while it is `dark`. A new situation is code: `Situation` in `shared/needs.h`, and `Server::situationOf`.
 - `levels`: from the mildest to the worst. `from` is where it starts, and below `until` it ends. `walking`, `running`, `carrying`, `working` and `seeing` are the part that is left, so 0.8 is a fifth less.
   `adds` is what it adds to other needs per minute.
+
+- `health` in a level: what it adds to his health per minute, so -3 costs 3. Everyone gets 2 back by themselves.
+- `measures`, instead of `perMinute`: it doesn't grow, but shows his `harm`, `bleeding`, `pain` or `infection`. `easedBy` is another need that is taken away from it.
+- Without any `levels`, the player never sees it, such as `relief` from painkillers.
+
+**body.json**: the parts of the body. `vital` is how much of a wound there also costs his whole health, and `lowers` how much he loses of `walking`, `working` and so on
+when that part is ruined, both from 0 to 1. `sprite`, `at` and `size` are its place in the picture of the health window.
+
+**wounds.json**: `harm` (to the part) and `pain` from 0 to 100, `bleeds` (health per minute), `infects` (minutes until dirt gets an open wound infected),
+`heals` (minutes, with care) and `needs`: `stitches` or `splint`.
+
+**`accidents`**, of a tree (each hit), plant, recipe or building: a list of `{ "wound": "cut", "chance": 0.01, "parts": ["hand_r", "hand_l"] }`. The chance is from 0 to 1.
+Tired or hurt players have more of them, and a high skill level gives fewer. `fallsOn` of a tree has the ones for who stands under it.
 
 Only `tiredness` is known to the code by name. How long a day is, and how fast a night goes by, is in `shared/day.h`.
 

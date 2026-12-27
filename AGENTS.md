@@ -43,7 +43,7 @@ cmake --build build
    Playing alone uses the same server.
 2. **`game/src/shared` and `game/src/server` never include anything from `client/`.**
 3. **The game only includes `<engine/...>`, EnTT and GLM.** SDL3, OpenGL, cgltf and ENet stay inside `engine/src`.
-4. **Items, recipes, buildings, trees, plants, needs and skills are data**, in `assets/data`. Don't write code that knows a particular one, such as `if (item == "axe")`.
+4. **Items, recipes, buildings, trees, plants, needs, wounds and skills are data**, in `assets/data`. Don't write code that knows a particular one, such as `if (item == "axe")`.
    Code asks what a thing can do, such as "is there a tool for cutting wood".
 5. **Everything from the network can be wrong or evil.** Check it before you use it.
 6. **A new .cpp file has to be added** to `engine/CMakeLists.txt` or `game/CMakeLists.txt`.

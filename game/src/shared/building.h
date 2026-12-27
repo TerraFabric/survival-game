@@ -14,6 +14,7 @@ struct BuildingType : Work {
 
     // What it can do. All of these are optional.
     bool vaultable = false;
+    std::vector<Accident> jumpAccidents; // for who jumps over it
     float holds = 0; // kg. 0 if nothing can go inside
     Size largestInside = Size::Small;
     std::optional<LampType> light; // if it can burn or shine

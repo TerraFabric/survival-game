@@ -94,6 +94,25 @@ void WorldScene::readSkills(Message& message) {
         need = need > 0 ? std::min(need, mostNeed) : 0; // also when it is not a number
     }
     for (int i = 0; i < needCount(); ++i) condition.levels[i] = std::clamp(message.get<int>(), -1, int(typeOf(NeedId(i)).levels.size()) - 1);
+    Health health;
+    health.whole = message.get<float>();
+    health.whole = health.whole > 0 ? std::min(health.whole, mostHealth) : 0;
+    health.lived = message.get<float>();
+    if (!std::isfinite(health.lived)) health.lived = 0;
+    health.hits = message.get<int>();
+    for (float& left : health.left) {
+        left = message.get<float>();
+        left = left > 0 ? std::min(left, 1.0f) : 0;
+    }
+    for (Health::Cover& cover : health.covers) {
+        cover = message.get<Health::Cover>();
+        if (cover.item >= itemTypeCount()) cover.item = -1;
+    }
+    for (int left = message.get<int>(); left > 0 && !message.broken(); --left) {
+        const Wound wound = message.get<Wound>();
+        const bool known = int(wound.id) >= 0 && int(wound.id) < woundTypeCount() && int(wound.part) >= 0 && int(wound.part) < partCount();
+        if (known && std::isfinite(wound.left) && std::isfinite(wound.infection)) health.wounds.push_back(wound);
+    }
     if (!message.isAllRead() || player == entt::null) return;
 
     std::string news;
@@ -108,6 +127,11 @@ void WorldScene::readSkills(Message& message) {
         if (!learned.empty()) news += "You can now make: " + learned;
     }
     if (!news.empty()) inventory.say(news, greenInk);
+    if (const Health* old = registry.try_get<Health>(player); old && health.hits > old->hits && !health.wounds.empty()) {
+        const Wound& newest = health.wounds.back();
+        inventory.say(typeOf(newest.part).name + ": " + woundText(health, newest));
+    }
+    registry.emplace_or_replace<Health>(player, health);
     registry.emplace_or_replace<Skills>(player, skills);
     registry.emplace_or_replace<Known>(player, known);
     registry.emplace_or_replace<Condition>(player, condition);
@@ -165,15 +189,27 @@ SearchField* WorldScene::typingIn() {
 }
 
 void WorldScene::updateInterface(const Input& input, float seconds) {
+    if (registry.get<Player>(player).dead) { // only the options still work
+        placer.stop();
+        itemPlacer.stop();
+        if (input.wasPressed(Key::Escape)) optionsScreen.toggle();
+        if (deathScreen.update(input, seconds, optionsScreen.hasMouse())) connection.send(Message(MessageKind::Again), true);
+        mouseUse = {true, true, true};
+        return;
+    }
+    deathScreen.reset();
     Hud::Button clicked = hud.update(input, registry.try_get<Condition>(player), seconds);
     if (clicked == Hud::Inventory) inventory.toggle();
     if (clicked == Hud::SkillList) skillsScreen.toggle();
     if (clicked == Hud::Craft) craftScreen.toggle();
     if (clicked == Hud::Build) buildScreen.toggle();
+    if (clicked == Hud::Body) healthScreen.toggle();
     // From the front to the back
-    const bool hadMenu = buildingMenu.isOpen(); // also in the frame of the click that closes it
-    bool covered = hadMenu || optionsScreen.hasMouse();
+    const bool hadMenu = buildingMenu.isOpen() || healthScreen.hasMenu(); // also in the frame of the click that closes it
+    bool covered = buildingMenu.isOpen() || optionsScreen.hasMouse();
     if (std::optional<Task> task = buildingMenu.update(registry, player, input)) send(*task);
+    if (std::optional<Task> task = healthScreen.update(registry, player, input, covered)) send(*task);
+    covered |= healthScreen.hasMouse();
     if (std::optional<Task> task = siteScreen.update(registry, player, input, covered)) send(*task);
     covered |= siteScreen.hasMouse();
     if (std::optional<BuildingId> building = buildScreen.update(registry, player, input, covered)) {
@@ -244,10 +280,13 @@ void WorldScene::render(Renderer& renderer) {
     if (asleep > 0.01f) renderer.ui.box({0, 0}, Ui::size(windowSize) + 1, {0.01f, 0.02f, 0.05f, 0.75f * asleep}); // below the interface
     const float light = player != entt::null ? lightAt(registry, registry.get<Transform>(player).position) : 0;
     renderer.ui.setLight(paperLight(darkness(hourOf(days)) * (1 - 0.7f * light))); // he reads better next to a fire
-    if (player != entt::null) {
+    if (player != entt::null && registry.get<Player>(player).dead) {
+        const Health* health = registry.try_get<Health>(player);
+        deathScreen.render(renderer.ui, health ? health->lived : 0);
+    } else if (player != entt::null) {
         drawBlueprintSigns(renderer.ui, registry, player, windowSize, time); // first, so the windows are in front
         drawNames(renderer);
-        hud.render(renderer.ui, {inventory.isOpen(), skillsScreen.isOpen(), craftScreen.isOpen(), buildScreen.isOpen()}, burden(registry, player), registry.try_get<Condition>(player));
+        hud.render(renderer.ui, {inventory.isOpen(), skillsScreen.isOpen(), craftScreen.isOpen(), buildScreen.isOpen(), healthScreen.isOpen()}, burden(registry, player), registry.try_get<Condition>(player));
         pointer.render(renderer, registry);
         placer.render(renderer, looks);
         itemPlacer.render(renderer, registry);
@@ -256,6 +295,7 @@ void WorldScene::render(Renderer& renderer) {
         craftScreen.render(renderer.ui, registry, player);
         buildScreen.render(renderer.ui, registry, player);
         siteScreen.render(renderer.ui, registry, player);
+        if (const Health* health = registry.try_get<Health>(player)) healthScreen.render(renderer.ui, *health);
         buildingMenu.render(renderer.ui);
         drawTaskBar(renderer.ui, registry, player, windowSize); // last, so no window hides it
     }

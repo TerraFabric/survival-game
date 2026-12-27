@@ -49,6 +49,7 @@ private:
         std::deque<Numbered> waiting; // commands that are not carried out yet
         unsigned lastReceived = 0, lastDone = 0;
         bool newSkills = true; // or what he knows, or his needs, since we last told him
+        int hits = 0;      // that we saw in his Health
         int messages = 0;  // since the last tick
         float silence = 0; // seconds since the last one
         double time = 0;   // the seconds of all commands so far
@@ -60,6 +61,7 @@ private:
     void build(entt::entity player, const BuildAction& action);
     PlayerTasks& tasksOf(const Client& client);
     Situation situationOf(const Client& client);
+    bool passBody(Client& client, float seconds); // his needs, his wounds, and maybe his death. True if his own game has to know at once
     void tellNews(Client& client); // what happened in his PlayerTasks
     void send(const Client& client, const Message& message);
     void sendWorld();

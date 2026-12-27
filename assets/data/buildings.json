@@ -5,10 +5,19 @@
     "learn": "start",
     "materials": { "plank": 4, "nails": 8 },
     "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
     "skill": "carpentry",
     "experience": 20,
     "seconds": 6,
     "vaultable": true,
+    "jumpAccidents": [
+      { "wound": "bruise", "chance": 0.02, "parts": ["shin_r", "shin_l", "foot_r", "foot_l"] },
+      { "wound": "scratch", "chance": 0.02, "parts": ["hand_r", "hand_l", "thigh_r", "thigh_l"] },
+      { "wound": "fracture", "chance": 0.001, "parts": ["shin_r", "shin_l"] }
+    ],
     "collider": [4, 0.24],
     "shape": [
       { "at": [-2, 0.55, 0], "size": [0.16, 1.1, 0.16], "color": [0.5, 0.42, 0.34] },
@@ -24,6 +33,10 @@
     "learn": { "level": 1 },
     "materials": { "plank": 6, "nails": 12 },
     "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
     "skill": "carpentry",
     "level": 1,
     "experience": 30,
@@ -50,6 +63,10 @@
     "learn": { "level": 2, "reading": true },
     "materials": { "plank": 5, "nails": 10 },
     "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
     "skill": "carpentry",
     "level": 1,
     "experience": 25,
@@ -68,6 +85,10 @@
     "learn": { "level": 1, "reading": true },
     "materials": { "plank": 6, "nails": 10 },
     "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
     "skill": "carpentry",
     "experience": 30,
     "seconds": 10,
@@ -86,6 +107,10 @@
     "learn": { "level": 3, "reading": true },
     "materials": { "scrap_metal": 10, "metal_plate": 4 },
     "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
     "skill": "metallurgy",
     "level": 2,
     "experience": 50,
@@ -106,6 +131,10 @@
     "learn": { "level": 3, "reading": true },
     "materials": { "log": 1, "metal_plate": 6 },
     "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
     "skill": "blacksmithing",
     "level": 2,
     "experience": 50,
@@ -124,6 +153,10 @@
     "learn": { "level": 3 },
     "materials": { "log": 4, "plank": 8, "nails": 20 },
     "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
     "skill": "carpentry",
     "level": 3,
     "experience": 60,
@@ -147,6 +180,10 @@
     "learn": { "level": 1 },
     "materials": { "plank": 6, "nails": 12, "rag": 6 },
     "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
     "skill": "carpentry",
     "level": 1,
     "experience": 30,

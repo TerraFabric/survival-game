@@ -7,6 +7,7 @@ struct PlantType {
     std::string id, name;
     float seconds;                 // to pick it
     std::vector<Work::Part> gives; // each time
+    std::vector<Accident> accidents; // from picking it
     float minutes;                 // until there is something on it again
     std::string ripeModel, pickedModel; // names in assets/props/props.glb. Only the client uses them
 };

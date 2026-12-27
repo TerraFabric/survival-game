@@ -8,6 +8,8 @@ add_executable(game
     src/client/building/site_screen.cpp
     src/client/crafting/craft_screen.cpp
     src/client/crafting/recipe_text.cpp
+    src/client/health/death_screen.cpp
+    src/client/health/health_screen.cpp
     src/client/inventory/inventory_screen.cpp
     src/client/inventory/item_placer.cpp
     src/client/inventory/world_pointer.cpp
@@ -44,6 +46,7 @@ add_executable(game
     src/client/world/mouse_ray.cpp
     src/client/world/tree_motion.cpp
     src/client/world/windmill.cpp
+    src/server/accidents.cpp
     src/server/actions/building_actions.cpp
     src/server/actions/chop_action.cpp
     src/server/actions/craft_action.cpp
@@ -65,6 +68,7 @@ add_executable(game
     src/shared/day.cpp
     src/shared/data_file.cpp
     src/shared/grass.cpp
+    src/shared/health.cpp
     src/shared/items.cpp
     src/shared/knowledge.cpp
     src/shared/lamps.cpp

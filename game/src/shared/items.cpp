@@ -44,6 +44,7 @@ static ItemType readType(Entry& entry) {
     if (entry.has("eat")) type.meal = readMeal(entry.inside("eat"), Meal::Eat);
     if (entry.has("drink")) type.meal = readMeal(entry.inside("drink"), Meal::Drink);
     if (entry.has("read")) type.meal = readMeal(entry.inside("read"), Meal::Read);
+    if (entry.has("treats")) type.treatment = readTreatment(entry.inside("treats"));
     if (entry.has("light")) type.light = readLamp(entry.inside("light"));
     if (entry.has("wear")) type.wear = Slot(entry.choice("wear", slotNames));
     if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
@@ -58,6 +59,8 @@ void loadItems() {
     readDataFile("items.json", [](Entry& entry) { types.push_back(readType(entry)); });
     for (const ItemType& type : types)
         if (type.meal && !type.meal->leaves.empty()) findItem(type.meal->leaves); // throws if it doesn't exist
+    for (const ItemType& type : types)
+        if (type.treatment && !type.treatment->leaves.empty()) findItem(type.treatment->leaves);
     for (const ItemType& type : types)
         if (type.light) checkLamp(*type.light);
 }

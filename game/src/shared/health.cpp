@@ -1,0 +1,265 @@
+#include "health.h"
+#include "data_file.h"
+#include "items.h"
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+#include <stdexcept>
+#include <utility>
+
+static std::vector<PartType> parts; // in the order of the files
+static std::vector<WoundType> woundTypes;
+
+const char* const treatmentNames[4] = {"Bandage", "Disinfect", "Stitch", "Splint"}; // in the order of Treatment::Kind
+
+// --- Reading the files
+
+static float partOfOne(Entry& entry, const std::string& name) {
+    const Json& json = entry.get(name, Json::Number);
+    if (json.number < 0 || json.number > 1) entry.fail("\"" + name + "\" should be from 0 to 1", json.line);
+    return float(json.number);
+}
+
+static glm::ivec2 readPair(Entry& entry, const std::string& name) {
+    const Json& list = entry.get(name, Json::List);
+    if (list.values.size() != 2 || list.values[0].kind != Json::Number || list.values[1].kind != Json::Number)
+        entry.fail("\"" + name + "\" should have 2 numbers", list.line);
+    return {int(list.values[0].number), int(list.values[1].number)};
+}
+
+static PartType readPart(Entry& entry) {
+    PartType part;
+    part.id = entry.id;
+    part.name = entry.text("name");
+    part.vital = partOfOne(entry, "vital");
+    Entry lowers = entry.inside("lowers");
+    for (int i = 0; i < effectCount; ++i)
+        if (lowers.has(effectNames[i])) part.lowers[i] = partOfOne(lowers, effectNames[i]);
+    lowers.checkNames();
+    part.sprite = entry.text("sprite");
+    part.at = readPair(entry, "at");
+    part.size = readPair(entry, "size");
+    return part;
+}
+
+static WoundType readWound(Entry& entry) {
+    WoundType type;
+    type.id = entry.id;
+    type.name = entry.text("name");
+    type.harm = entry.number("harm");
+    type.pain = entry.number("pain");
+    if (entry.has("bleeds")) type.bleeds = entry.number("bleeds");
+    if (entry.has("infects")) type.infects = entry.number("infects");
+    type.heals = entry.number("heals");
+    if (entry.has("needs")) type.needs = WoundType::Care(1 + entry.choice("needs", {"stitches", "splint"}));
+    return type;
+}
+
+void loadHealth() {
+    parts.clear();
+    woundTypes.clear();
+    readDataFile("body.json", [](Entry& entry) { parts.push_back(readPart(entry)); });
+    readDataFile("wounds.json", [](Entry& entry) { woundTypes.push_back(readWound(entry)); });
+}
+
+int partCount() { return int(parts.size()); }
+int woundTypeCount() { return int(woundTypes.size()); }
+const PartType& typeOf(PartId id) { return parts[int(id)]; }
+const WoundType& typeOf(WoundId id) { return woundTypes[int(id)]; }
+
+PartId findPart(const std::string& id) {
+    for (int i = 0; i < partCount(); ++i)
+        if (parts[i].id == id) return PartId(i);
+    throw std::runtime_error("There is no part \"" + id + "\" in body.json");
+}
+
+WoundId findWound(const std::string& id) {
+    for (int i = 0; i < woundTypeCount(); ++i)
+        if (woundTypes[i].id == id) return WoundId(i);
+    throw std::runtime_error("There is no wound \"" + id + "\" in wounds.json");
+}
+
+std::vector<Accident> readAccidents(Entry& entry, const std::string& name) {
+    std::vector<Accident> accidents;
+    if (!entry.has(name)) return accidents;
+    for (const Json& json : entry.get(name, Json::List).values) {
+        if (json.kind != Json::Object) entry.fail("\"" + name + "\" should be a list of { \"wound\", \"chance\", \"parts\" }", json.line);
+        Entry one = entry.element(json);
+        const std::string wound = one.text("wound");
+        const float chance = partOfOne(one, "chance");
+        const std::vector<std::string> names = one.texts("parts");
+        one.checkNames();
+        if (names.empty()) entry.fail("an accident needs at least one of the \"parts\" of the body", json.line);
+        try {
+            Accident accident{findWound(wound), chance};
+            for (const std::string& part : names) accident.parts.push_back(findPart(part));
+            accidents.push_back(accident);
+        } catch (const std::exception& error) {
+            entry.fail(error.what(), json.line);
+        }
+    }
+    return accidents;
+}
+
+Treatment readTreatment(Entry entry) {
+    Treatment treatment;
+    treatment.kind = Treatment::Kind(entry.choice("kind", {"bandage", "disinfect", "stitch", "splint"}));
+    treatment.seconds = entry.number("seconds");
+    if (treatment.kind == Treatment::Bandage) treatment.minutes = entry.number("minutes");
+    if (entry.has("leaves")) treatment.leaves = entry.text("leaves");
+    try {
+        treatment.skill = findSkill(entry.text("skill"));
+    } catch (const std::exception& error) {
+        entry.fail(error.what());
+    }
+    treatment.experience = entry.number("experience");
+    entry.checkNames();
+    return treatment;
+}
+
+// --- Questions
+
+static const Health::Cover& coverOf(const Health& health, PartId part) { return health.covers[int(part)]; }
+
+static float harmOf(const Wound& wound) {
+    const float withCare = wound.cared ? 0.5f : 1; // a splint holds the bone, so he can use the leg a bit
+    return typeOf(wound.id).harm * wound.left * withCare;
+}
+
+float healthOf(const Health& health, PartId part) {
+    float left = mostHealth;
+    for (const Wound& wound : health.wounds)
+        if (wound.part == part) left -= harmOf(wound) + 20 * wound.infection;
+    return std::max(left, 0.0f);
+}
+
+float bleeding(const Health& health, const Wound& wound) {
+    if (wound.cared) return 0;
+    const WoundType& type = typeOf(wound.id);
+    if (coverOf(health, wound.part).item < 0) return type.bleeds * wound.left;
+    return type.needs == WoundType::Stitches ? 0.2f * type.bleeds * wound.left : 0; // it goes through the bandage
+}
+
+std::string woundText(const Health& health, const Wound& wound) {
+    const WoundType& type = typeOf(wound.id);
+    std::string text = type.name;
+    if (bleeding(health, wound) > 0.1f) text += ", bleeding";
+    if (wound.infection > 0) text += ", infected";
+    else if (wound.dirt > 0.4f) text += ", dirty";
+    if (type.needs == WoundType::Stitches) text += wound.cared ? ", stitched" : ", needs stitches";
+    if (type.needs == WoundType::Splint) text += wound.cared ? ", in a splint" : ", needs a splint";
+    return text;
+}
+
+float measure(const Health& health, NeedType::Measure what) {
+    float sum = 0;
+    if (what == NeedType::Harm) sum = mostHealth - health.whole;
+    for (const Wound& wound : health.wounds) {
+        if (what == NeedType::Bleeding) sum += 10 * bleeding(health, wound);
+        if (what == NeedType::Infection) sum += 100 * wound.infection;
+        if (what == NeedType::Pain) sum += typeOf(wound.id).pain * wound.left * (wound.cared ? 0.6f : 1.0f) + 25 * wound.infection;
+    }
+    return std::clamp(sum, 0.0f, mostNeed);
+}
+
+// --- What happens to him
+
+// How much his wounds leave of what he can do. He notices small steps no more than we do, and each one has to be sent.
+static bool updateEffects(Health& health) {
+    bool changed = false;
+    for (int effect = 0; effect < effectCount; ++effect) {
+        float left = 1;
+        for (int i = 0; i < partCount(); ++i) left *= 1 - parts[i].lowers[effect] * (1 - healthOf(health, PartId(i)) / mostHealth);
+        left = std::round(left * 20) / 20;
+        changed |= left != health.left[effect];
+        health.left[effect] = left;
+    }
+    return changed;
+}
+
+void addWound(entt::registry& registry, entt::entity player, WoundId id, PartId part) {
+    Health& health = registry.get<Health>(player);
+    std::erase_if(health.wounds, [&](const Wound& old) { return old.id == id && old.part == part; }); // the same again opens it again
+    health.wounds.push_back({id, part});
+    health.whole = std::max(health.whole - typeOf(id).harm * typeOf(part).vital, 0.0f);
+    ++health.hits;
+}
+
+bool passHealth(entt::registry& registry, entt::entity player, float seconds) {
+    Health& health = registry.get<Health>(player);
+    const Condition& condition = registry.get<Condition>(player);
+    const float minutes = seconds / 60;
+    health.lived += seconds;
+
+    float perMinute = 2; // he gets better by himself, if he eats and drinks
+    for (int i = 0; i < needCount(); ++i)
+        if (const int level = condition.levels[i]; level >= 0) perMinute += typeOf(NeedId(i)).levels[level].health;
+    for (Wound& wound : health.wounds) {
+        const WoundType& type = typeOf(wound.id);
+        const Health::Cover& cover = coverOf(health, wound.part);
+        perMinute -= bleeding(health, wound) + 4 * wound.infection;
+        if (type.isOpen()) {
+            const bool isClean = cover.item >= 0 && cover.clean > 0;
+            wound.dirt = std::clamp(wound.dirt + (isClean ? -0.1f : 1 / type.infects) * minutes, 0.0f, 1.0f);
+            wound.infection = std::clamp(wound.infection + (wound.dirt >= 1 ? 0.05f : -0.07f) * minutes, 0.0f, 1.0f);
+        }
+        float speed = 1;
+        if (type.needs != WoundType::None && !wound.cared) speed *= 0.15f;
+        if (type.isOpen() && cover.item < 0 && !wound.cared) speed *= 0.5f;
+        if (wound.infection > 0) speed *= 0.2f;
+        wound.left -= speed * minutes / type.heals;
+    }
+    std::erase_if(health.wounds, [](const Wound& wound) { return wound.left <= 0; });
+    for (Health::Cover& cover : health.covers) cover.clean = std::max(cover.clean - minutes, 0.0f);
+    health.whole = std::clamp(health.whole + perMinute * minutes, 0.0f, mostHealth);
+    return updateEffects(health);
+}
+
+// --- Taking care of it
+
+static bool helps(const Treatment& treatment, const Wound& wound) {
+    const WoundType& type = typeOf(wound.id);
+    switch (treatment.kind) {
+    case Treatment::Bandage: return type.isOpen();
+    case Treatment::Disinfect: return type.isOpen() && (wound.dirt > 0 || wound.infection > 0);
+    case Treatment::Stitch: return type.needs == WoundType::Stitches && !wound.cared;
+    default: return type.needs == WoundType::Splint && !wound.cared;
+    }
+}
+
+std::string treatProblem(const entt::registry& registry, entt::entity player, const Treatment& treatment, PartId part) {
+    const Health* health = registry.try_get<Health>(player); // a client gets it a moment after the player
+    if (!health || std::none_of(health->wounds.begin(), health->wounds.end(), [&](const Wound& wound) { return wound.part == part && helps(treatment, wound); }))
+        return "There is nothing it would help against";
+    const bool underBandage = treatment.kind != Treatment::Splint && coverOf(*health, part).item >= 0;
+    return underBandage ? "Take the old bandage off first" : "";
+}
+
+float treatSeconds(const entt::registry& registry, entt::entity player, const Treatment& treatment) {
+    const float fasterPerLevel = 0.1f; // twice as fast at level 10
+    return treatment.seconds / (1 + fasterPerLevel * float(registry.get<Skills>(player)[treatment.skill].level));
+}
+
+static void leave(entt::registry& registry, entt::entity player, const Treatment& treatment) {
+    if (!treatment.leaves.empty()) store(registry, player, addItem(registry, findItem(treatment.leaves), 1));
+}
+
+void treat(entt::registry& registry, entt::entity player, entt::entity item, PartId part) {
+    const ItemId id = registry.get<Item>(item).id;
+    const Treatment& treatment = *typeOf(id).treatment;
+    Health& health = registry.get<Health>(player);
+    if (treatment.kind == Treatment::Bandage) health.covers[int(part)] = {int(id), treatment.minutes};
+    for (Wound& wound : health.wounds) {
+        if (wound.part != part || !helps(treatment, wound)) continue;
+        if (treatment.kind == Treatment::Disinfect) wound.dirt = 0, wound.infection *= 0.5f; // the rest goes away while it stays clean
+        if (treatment.kind == Treatment::Stitch || treatment.kind == Treatment::Splint) wound.cared = true;
+    }
+    removeSome(registry, item, 1);
+    if (treatment.kind != Treatment::Bandage) leave(registry, player, treatment); // a bandage leaves it when he takes it off
+}
+
+void takeOffBandage(entt::registry& registry, entt::entity player, PartId part) {
+    Health::Cover& cover = registry.get<Health>(player).covers[int(part)];
+    const int item = std::exchange(cover, {}).item;
+    if (item >= 0 && typeOf(ItemId(item)).treatment) leave(registry, player, *typeOf(ItemId(item)).treatment);
+}

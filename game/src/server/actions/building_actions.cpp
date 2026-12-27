@@ -1,4 +1,5 @@
 #include "player_action.h"
+#include "server/accidents.h"
 #include "shared/building.h"
 #include "shared/items.h"
 
@@ -23,6 +24,7 @@ class FinishBuilding : public PlayerAction {
     Outcome finish(entt::registry& registry, const Doing& doing) const override {
         const BuildingType& type = plannedIn(registry, doing.task);
         ::finish(registry, doing.task.target);
+        riskAccident(registry, doing.player, type.accidents, type.skill);
         Outcome outcome;
         if (type.skill) outcome.learned.push_back({*type.skill, type.experience});
         return outcome;
@@ -78,7 +80,9 @@ class TakeApart : public PlayerAction {
         return {typeOf(registry.get<Building>(task.target).id).tools};
     }
     Outcome finish(entt::registry& registry, const Doing& doing) const override {
+        const BuildingType& type = typeOf(registry.get<Building>(doing.task.target).id);
         takeApart(registry, doing.player, doing.task.target);
+        riskAccident(registry, doing.player, type.accidents, type.skill);
         return {};
     }
 };

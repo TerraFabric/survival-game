@@ -15,6 +15,7 @@ Functions about the world that the server uses to decide and the client uses to 
 | `day` | the hour, darkness, and who sleeps. The server counts the days |
 | `lamps` | everything that gives light: the `light` of an item or building, its `Lamp`, fuel, and how bright it is somewhere (`lightAt`) |
 | `needs` | hunger, tiredness, mood and so on: the `Condition` of a player, and what eating does. `partLeft` says how much weaker the player is |
+| `health` | the body: `Health` with its `Wound`s, healing, infection, and what treating does. What a wound makes worse comes through `needs` and `partLeft` |
 | `player`, `movement`, `vault`, `path` | walking. `stepPlayer` has to give the same result on server and client |
 | `placing`, `grass`, `shape`, `components` | putting items down, high grass, boxes from data files, the other components |
 | `commands` | what a player can ask for: `Command`, `Task`, `ItemAction`, `BuildAction` |
@@ -26,13 +27,14 @@ Patterns you will meet:
 - A function called `...Problem` returns why something is not possible, as text for the player, or an empty text. Ask it before you call the action.
 - An item with a `Transform` lies in the world. Without one, it is inside a `Container`. Clothes and bags are items and containers at once.
 - `usable` is the list of items that a player can use from where they are, see `usableItems`.
-- `ItemId`, `BuildingId`, `SkillId` and `TreeId` are places in a list. They change when the file changes, so save the text `id` and not the number.
+- `ItemId`, `BuildingId`, `SkillId`, `WoundId` and the like are places in a list. They change when the file changes, so save the text `id` and not the number.
 
 ## `server/`
 
 - `server` has the players and the messages, and moves the world each tick.
 - `player_tasks` is a component on each player: what they do now and what comes next. `actions/` has the rules, with a class for each kind of `Task`.
 - `grabbing` finds out what a player has to take first, and takes it.
+- `accidents` throws the dice when something can go wrong, such as with each hit of an axe. `Server::passBody` lets time pass for a player, and notices when he dies.
 - `map` builds the world at the start. `saved_player` keeps a player who left. `saved_world` turns the whole world into the text of a file and back, and `Host` decides when.
 - `host` lets players in: version, password, at most 8.
 
@@ -46,7 +48,7 @@ the game closes. What is missing in an older file gets a usual value. A change t
 | `scenes/` | `MenuScene` and `WorldScene`, which puts everything else together |
 | `world/` | `Looks` gives every entity its model. Effects, grass, moving trees, `lamp_glow` (light, flames and smoke), `Windmill`, and `mouse_ray` for what is under the mouse |
 | `player/` | the components of our own player and the camera: `PlayerMovement`, `PlayerLook`, `PlayerCamera`. `PlayerOutfit` shows what each player wears and holds. Also prediction, automatic walking, other players, animations, the bar above the head |
-| `inventory/`, `crafting/`, `building/`, `skills/` | the windows, and placing things in the world. `WorldPointer` handles clicks in the world |
+| `inventory/`, `crafting/`, `building/`, `skills/`, `health/` | the windows, what you see after you died, and placing things in the world. `WorldPointer` handles clicks in the world |
 | `ui/` | what the windows are made of: `Panel`, `Menu` (right click), `SearchField`, `TextEditor`, `style` (colors and paper), `art` (pictures and fonts) |
 | `settings/` | options and keys |
 | `network/` | `Connection`, and the player ID |

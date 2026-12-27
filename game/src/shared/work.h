@@ -29,6 +29,7 @@ struct Work {
     int level = 0;        // of the skill, at least
     float experience = 0; // for the skill, when it is finished
     float seconds = 0;
+    std::vector<Accident> accidents; // each time it is done
 };
 
 // These read a part of an entry in a data file.

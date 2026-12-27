@@ -3,6 +3,7 @@
 #include "client/scenes/world_scene.h"
 #include "client/settings/settings.h"
 #include "client/ui/art.h"
+#include "shared/health.h"
 #include "shared/items.h"
 #include "shared/needs.h"
 #include "shared/plants.h"
@@ -55,8 +56,9 @@ int main(int count, char** words) {
         options.world = userPath("world" + std::to_string(player) + ".json"); // each has his own, so two windows don't save over each other
 
         loadNeeds();
-        loadItems();
         loadSkills();
+        loadHealth();
+        loadItems();
         loadTrees();
         loadPlants();
         loadBuildings();

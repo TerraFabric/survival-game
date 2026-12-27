@@ -197,7 +197,7 @@ void PlayerTasks::continueTask() {
     entt::entity held = grab(registry, player, task, {task.grabbing, task.count});
     news.worldChanged = true;
     if (held == entt::null) return stop("There is no room for it in your hands");
-    if (task.kind == Task::Read || task.kind == Task::Eat) task.target = held; // one of a stack is another item than the stack was
+    if (task.kind == Task::Read || task.kind == Task::Eat || task.kind == Task::Treat) task.target = held; // one of a stack is another item than the stack was
     if (task.kind == Task::Place) {
         // He took more than one of it, and what is still waiting is about those too.
         for (Job& job : jobs)

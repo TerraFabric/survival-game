@@ -97,7 +97,8 @@ void buildMap(entt::registry& registry) {
         addItem(registry, findItem("empty_bottle"), 2), addItem(registry, findItem("chocolate"), 2),
         addItem(registry, findItem("comic"), 1), addItem(registry, findItem("whiskey"), 1),
         addItem(registry, findItem("torch"), 1), addItem(registry, findItem("torch"), 1), addItem(registry, findItem("lantern"), 1),
-        addItem(registry, findItem("lamp_oil"), 2)};
+        addItem(registry, findItem("lamp_oil"), 2), addItem(registry, findItem("bandage"), 3),
+        addItem(registry, findItem("suture_kit"), 1), addItem(registry, findItem("painkillers"), 4)};
 
     // Other clothes, to try them on.
     putOnGround(registry, addItem(registry, findItem("jacket"), 1), {-3.2f, 0, 2.2f}, 0.4f);

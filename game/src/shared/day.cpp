@@ -27,6 +27,7 @@ bool isAsleep(const entt::registry& registry, entt::entity player) {
 bool isEveryoneAsleep(const entt::registry& registry) {
     bool someone = false;
     for (auto [entity, player] : registry.view<Player>().each()) {
+        if (player.dead) continue;
         if (!isAsleep(registry, entity)) return false;
         someone = true;
     }

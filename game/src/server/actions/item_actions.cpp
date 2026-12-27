@@ -1,6 +1,7 @@
 #include "item_actions.h"
 #include "player_action.h"
 #include "server/grabbing.h"
+#include "shared/health.h"
 #include "shared/items.h"
 #include "shared/knowledge.h"
 #include "shared/needs.h"
@@ -55,6 +56,41 @@ class EatAction : public AboutItem {
         return {.tellHim = true};
     }
     bool canWaitTwice() const override { return true; }
+};
+
+static bool isPart(int number) { return number >= 0 && number < partCount(); } // anyone can send any number
+
+// Uses something on one of his wounds, such as a bandage.
+class TreatAction : public AboutItem {
+    static const Treatment& treatmentOf(const entt::registry& registry, const Doing& doing) { return *registry.get<Item>(doing.task.target).type().treatment; }
+
+    bool isThere(const entt::registry& registry, const Doing& doing) const override {
+        return isPart(doing.task.recipe) && AboutItem::isThere(registry, doing) && registry.get<Item>(doing.task.target).type().treatment;
+    }
+    std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>&) const override {
+        if (!canReach(registry, doing.player, doing.task.target)) return "Too far away";
+        return treatProblem(registry, doing.player, treatmentOf(registry, doing), PartId(doing.task.recipe));
+    }
+    float seconds(const entt::registry& registry, const Doing& doing) const override { return treatSeconds(registry, doing.player, treatmentOf(registry, doing)); }
+    Needs needs(const entt::registry&, const std::vector<entt::entity>&, const Task& task) const override { return {{}, {}, task.target}; }
+    Outcome finish(entt::registry& registry, const Doing& doing) const override {
+        const Treatment& treatment = treatmentOf(registry, doing);
+        treat(registry, doing.player, doing.task.target, PartId(doing.task.recipe));
+        return {.learned = {{treatment.skill, treatment.experience}}, .tellHim = true};
+    }
+};
+
+class TakeOffAction : public PlayerAction {
+    bool isThere(const entt::registry&, const Doing& doing) const override { return isPart(doing.task.recipe); }
+    std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>&) const override {
+        return registry.get<Health>(doing.player).covers[doing.task.recipe].item >= 0 ? "" : "There is no bandage";
+    }
+    entt::entity tooFarFrom(const entt::registry&, const Doing&) const override { return entt::null; } // it is on him
+    float seconds(const entt::registry&, const Doing&) const override { return 1.5f; }
+    Outcome finish(entt::registry& registry, const Doing& doing) const override {
+        takeOffBandage(registry, doing.player, PartId(doing.task.recipe));
+        return {.tellHim = true};
+    }
 };
 
 // Everything that an ItemAction can ask, except reading, eating and placing: put it somewhere, wear, drop, split or join it.
@@ -135,6 +171,14 @@ class PlaceAction : public AboutItem {
     bool canWaitTwice() const override { return true; }
 };
 
+const PlayerAction& treatAction() {
+    static const TreatAction action;
+    return action;
+}
+const PlayerAction& takeOffAction() {
+    static const TakeOffAction action;
+    return action;
+}
 const PlayerAction& readAction() {
     static const ReadAction action;
     return action;

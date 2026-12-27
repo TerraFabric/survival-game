@@ -1,4 +1,62 @@
 {
+  "harm": {
+    "name": "Health",
+    "measures": "harm",
+    "sprite": "icon_health",
+    "levels": [
+      { "from": 15, "until": 10, "name": "Hurt", "about": ["Look after your wounds, and eat and drink."] },
+      { "from": 40, "name": "Badly hurt", "about": ["You are weak.", "Look after your wounds, and eat and drink."],
+        "carrying": 0.85, "running": 0.85, "working": 0.9, "adds": { "stress": 2 } },
+      { "from": 65, "name": "Very weak", "about": ["You can hardly stand.", "Stop the bleeding, eat, drink and rest."],
+        "carrying": 0.7, "running": 0.6, "walking": 0.9, "working": 0.75, "adds": { "stress": 4, "sadness": 2 } },
+      { "from": 85, "name": "Dying", "about": ["This is the end, if nothing helps soon."],
+        "carrying": 0.5, "running": 0, "walking": 0.75, "working": 0.6, "seeing": 0.7, "adds": { "stress": 8, "sadness": 4 } }
+    ]
+  },
+  "bleeding": {
+    "name": "Bleeding",
+    "measures": "bleeding",
+    "sprite": "icon_bleeding",
+    "levels": [
+      { "from": 2, "until": 1, "name": "Bleeding a bit", "about": ["Put a bandage on it, or a rag."] },
+      { "from": 20, "name": "Bleeding", "about": ["You lose health.", "Put a bandage on it, or a rag."],
+        "adds": { "stress": 4 } },
+      { "from": 50, "name": "Bleeding heavily", "about": ["You will bleed to death!", "Put a bandage on it, and stitch it."],
+        "adds": { "stress": 6, "panic": 25 } }
+    ]
+  },
+  "pain": {
+    "name": "Pain",
+    "measures": "pain",
+    "easedBy": "relief",
+    "sprite": "icon_pain",
+    "levels": [
+      { "from": 8, "name": "Some pain", "about": ["Something hurts. Look at your health."] },
+      { "from": 30, "name": "Pain", "about": ["You work slower.", "Painkillers help, and so does whiskey."],
+        "working": 0.9, "walking": 0.95, "adds": { "stress": 1 } },
+      { "from": 60, "name": "Strong pain", "about": ["Every step hurts.", "Painkillers help, and so does whiskey."],
+        "working": 0.75, "walking": 0.85, "running": 0.7, "adds": { "stress": 3, "sadness": 2 } },
+      { "from": 85, "name": "Agony", "about": ["You can't think of anything else.", "Painkillers help, and so does whiskey."],
+        "working": 0.55, "walking": 0.7, "running": 0, "adds": { "stress": 5, "sadness": 4 } }
+    ]
+  },
+  "infection": {
+    "name": "Infection",
+    "measures": "infection",
+    "sprite": "icon_infection",
+    "levels": [
+      { "from": 3, "until": 1, "name": "Infected wound", "about": ["It doesn't heal like this.", "Disinfect it, and put a clean bandage on it."] },
+      { "from": 35, "name": "Fever", "about": ["You are thirsty and tired, and lose health.", "Disinfect it, and put a clean bandage on it."],
+        "working": 0.85, "adds": { "thirst": 1.5, "tiredness": 1 } },
+      { "from": 75, "name": "High fever", "about": ["It is killing you.", "Disinfect it, and put a clean bandage on it."],
+        "working": 0.65, "walking": 0.85, "seeing": 0.8, "adds": { "thirst": 3, "tiredness": 2 } }
+    ]
+  },
+  "relief": {
+    "name": "Pain relief",
+    "perMinute": -4,
+    "levels": []
+  },
   "hunger": {
     "name": "Hunger",
     "perMinute": 1.5,
@@ -6,11 +64,11 @@
     "sprite": "icon_hunger",
     "levels": [
       { "from": 30, "name": "Peckish", "about": ["You could eat something."] },
-      { "from": 50, "name": "Hungry", "about": ["You can carry less, and your mood gets worse."],
+      { "from": 50, "name": "Hungry", "health": -1, "about": ["You can carry less, and your mood gets worse."],
         "carrying": 0.9, "working": 0.95, "adds": { "sadness": 3 } },
-      { "from": 75, "name": "Very hungry", "about": ["You are weak: you carry less, and work and walk slower."],
+      { "from": 75, "name": "Very hungry", "health": -2, "about": ["You are weak: you carry less, and work and walk slower."],
         "carrying": 0.75, "working": 0.85, "walking": 0.95, "adds": { "sadness": 4, "stress": 2 } },
-      { "from": 95, "name": "Starving", "about": ["You can barely do anything. Eat!"],
+      { "from": 95, "name": "Starving", "health": -3, "about": ["You are dying of hunger. Eat!"],
         "carrying": 0.6, "working": 0.7, "walking": 0.85, "adds": { "sadness": 6, "stress": 4 } }
     ]
   },
@@ -21,11 +79,11 @@
     "sprite": "icon_thirst",
     "levels": [
       { "from": 30, "name": "A bit thirsty", "about": ["You could drink something."] },
-      { "from": 50, "name": "Thirsty", "about": ["You work slower, and your mood gets worse."],
+      { "from": 50, "name": "Thirsty", "health": -1, "about": ["You work slower, and your mood gets worse."],
         "working": 0.9, "adds": { "sadness": 3 } },
-      { "from": 75, "name": "Very thirsty", "about": ["You are dizzy: you work and walk slower."],
+      { "from": 75, "name": "Very thirsty", "health": -2, "about": ["You are dizzy: you work and walk slower."],
         "working": 0.8, "walking": 0.9, "adds": { "sadness": 4, "stress": 2 } },
-      { "from": 95, "name": "Parched", "about": ["You can barely do anything. Drink!"],
+      { "from": 95, "name": "Parched", "health": -3, "about": ["You are dying of thirst. Drink!"],
         "carrying": 0.8, "working": 0.65, "walking": 0.8, "adds": { "sadness": 6, "stress": 4 } }
     ]
   },

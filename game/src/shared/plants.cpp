@@ -6,7 +6,7 @@ static std::vector<PlantType> types; // in the order of the file
 void loadPlants() {
     types.clear();
     readDataFile("plants.json", [](Entry& entry) {
-        types.push_back({entry.id, entry.text("name"), entry.number("seconds"), readParts(entry, "gives"), entry.number("minutes"),
+        types.push_back({entry.id, entry.text("name"), entry.number("seconds"), readParts(entry, "gives"), readAccidents(entry, "accidents"), entry.number("minutes"),
                          entry.text("ripeModel"), entry.text("pickedModel")});
     });
 }

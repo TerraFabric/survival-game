@@ -7,7 +7,7 @@ void drawSprite(Ui& ui, const std::string& name, glm::ivec2 position, float soli
 }
 
 void drawIcon(Ui& ui, Icon icon, glm::ivec2 position, float solid, bool big) {
-    static const char* const names[] = {"backpack", "skills", "craft", "build", "hammer", "hands", "crate", "ground", "weight"}; // in the order of Icon
+    static const char* const names[] = {"backpack", "skills", "craft", "build", "hammer", "hands", "crate", "ground", "weight", "health"}; // in the order of Icon
     drawPicture(ui, std::string("icon_") + names[int(icon)] + (big ? "" : "_small"), position, {1, 1, 1, solid});
 }
 

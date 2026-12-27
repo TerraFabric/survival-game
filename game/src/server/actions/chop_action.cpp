@@ -1,4 +1,5 @@
 #include "player_action.h"
+#include "server/accidents.h"
 #include "server/falling_trees.h"
 #include "shared/trees.h"
 #include <engine/scene/components.h>
@@ -21,6 +22,7 @@ class ChopAction : public PlayerAction {
         const TreeType& type = typeOf(tree.id);
         tree.direction = registry.get<Transform>(doing.player).angles.y; // he looks at it
         ++tree.hits;
+        riskAccident(registry, doing.player, type.accidents, type.skill);
 
         Outcome outcome{.learned = {{type.skill, type.hitExperience}}};
         if (type.alsoTrains && registry.get<Skills>(doing.player)[*type.alsoTrains].level < type.alsoBelow)

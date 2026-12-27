@@ -1,4 +1,5 @@
 #pragma once
+#include "health.h"
 #include "lamps.h"
 #include "needs.h"
 #include <entt/entt.hpp>
@@ -36,6 +37,8 @@ struct ItemType {
     std::vector<std::string> teaches; // the ids of recipes and buildings, for something to read
 
     std::optional<Meal> meal; // if you can eat or drink it, or read it for fun
+
+    std::optional<Treatment> treatment; // if it helps against wounds
 
     std::optional<LampType> light; // if it can burn or shine
 

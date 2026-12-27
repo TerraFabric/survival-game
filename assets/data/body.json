@@ -1,0 +1,138 @@
+{
+  "head": {
+    "name": "Head",
+    "vital": 0.8,
+    "lowers": { "working": 0.2, "seeing": 0.5 },
+    "sprite": "body_head",
+    "at": [27, 0],
+    "size": [18, 20]
+  },
+  "neck": {
+    "name": "Neck",
+    "vital": 0.8,
+    "lowers": { "carrying": 0.2 },
+    "sprite": "body_neck",
+    "at": [31, 20],
+    "size": [10, 6]
+  },
+  "chest": {
+    "name": "Chest",
+    "vital": 0.6,
+    "lowers": { "running": 0.5, "carrying": 0.3, "working": 0.2 },
+    "sprite": "body_chest",
+    "at": [22, 26],
+    "size": [28, 24]
+  },
+  "belly": {
+    "name": "Belly",
+    "vital": 0.5,
+    "lowers": { "running": 0.4, "carrying": 0.3 },
+    "sprite": "body_belly",
+    "at": [24, 50],
+    "size": [24, 18]
+  },
+  "groin": {
+    "name": "Groin",
+    "vital": 0.4,
+    "lowers": { "walking": 0.3, "running": 0.4 },
+    "sprite": "body_groin",
+    "at": [24, 68],
+    "size": [24, 12]
+  },
+  "upper_arm_r": {
+    "name": "Right upper arm",
+    "vital": 0.2,
+    "lowers": { "carrying": 0.3, "working": 0.3 },
+    "sprite": "body_upper_arm_r",
+    "at": [11, 27],
+    "size": [11, 24]
+  },
+  "forearm_r": {
+    "name": "Right forearm",
+    "vital": 0.15,
+    "lowers": { "carrying": 0.25, "working": 0.35 },
+    "sprite": "body_forearm_r",
+    "at": [8, 51],
+    "size": [10, 22]
+  },
+  "hand_r": {
+    "name": "Right hand",
+    "vital": 0.1,
+    "lowers": { "carrying": 0.2, "working": 0.4 },
+    "sprite": "body_hand_r",
+    "at": [6, 73],
+    "size": [10, 12]
+  },
+  "upper_arm_l": {
+    "name": "Left upper arm",
+    "vital": 0.2,
+    "lowers": { "carrying": 0.3, "working": 0.3 },
+    "sprite": "body_upper_arm_l",
+    "at": [50, 27],
+    "size": [11, 24]
+  },
+  "forearm_l": {
+    "name": "Left forearm",
+    "vital": 0.15,
+    "lowers": { "carrying": 0.25, "working": 0.35 },
+    "sprite": "body_forearm_l",
+    "at": [54, 51],
+    "size": [10, 22]
+  },
+  "hand_l": {
+    "name": "Left hand",
+    "vital": 0.1,
+    "lowers": { "carrying": 0.2, "working": 0.4 },
+    "sprite": "body_hand_l",
+    "at": [56, 73],
+    "size": [10, 12]
+  },
+  "thigh_r": {
+    "name": "Right thigh",
+    "vital": 0.3,
+    "lowers": { "walking": 0.5, "running": 1 },
+    "sprite": "body_thigh_r",
+    "at": [24, 80],
+    "size": [12, 28]
+  },
+  "shin_r": {
+    "name": "Right shin",
+    "vital": 0.2,
+    "lowers": { "walking": 0.5, "running": 1 },
+    "sprite": "body_shin_r",
+    "at": [24, 108],
+    "size": [11, 26]
+  },
+  "foot_r": {
+    "name": "Right foot",
+    "vital": 0.1,
+    "lowers": { "walking": 0.4, "running": 0.8 },
+    "sprite": "body_foot_r",
+    "at": [20, 134],
+    "size": [14, 10]
+  },
+  "thigh_l": {
+    "name": "Left thigh",
+    "vital": 0.3,
+    "lowers": { "walking": 0.5, "running": 1 },
+    "sprite": "body_thigh_l",
+    "at": [36, 80],
+    "size": [12, 28]
+  },
+  "shin_l": {
+    "name": "Left shin",
+    "vital": 0.2,
+    "lowers": { "walking": 0.5, "running": 1 },
+    "sprite": "body_shin_l",
+    "at": [37, 108],
+    "size": [11, 26]
+  },
+  "foot_l": {
+    "name": "Left foot",
+    "vital": 0.1,
+    "lowers": { "walking": 0.4, "running": 0.8 },
+    "sprite": "body_foot_l",
+    "at": [38, 134],
+    "size": [14, 10]
+  }
+}

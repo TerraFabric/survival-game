@@ -40,6 +40,7 @@ SavedPlayer savePlayer(const entt::registry& registry, entt::entity player) {
     saved.skills = registry.get<Skills>(player);
     saved.known = registry.get<Known>(player);
     saved.condition = registry.get<Condition>(player);
+    saved.health = registry.get<Health>(player);
     return saved;
 }
 
@@ -79,12 +80,10 @@ static glm::vec3 freePlace(entt::registry& registry, entt::entity player, glm::v
     return wanted;
 }
 
-entt::entity restorePlayer(entt::registry& registry, const SavedPlayer& saved, const std::string& name) {
-    entt::entity player = registry.create();
-    registry.emplace<Player>(player, name, saved.number);
-    registry.emplace<Collider>(player, Collider{.radius = 0.3f, .moves = true});
+// Everything about him, and where he is.
+static void fill(entt::registry& registry, entt::entity player, const SavedPlayer& saved) {
     glm::vec3 position = freePlace(registry, player, saved.position);
-    registry.emplace<Transform>(player, position, glm::vec3(0, saved.angle, 0));
+    registry.emplace_or_replace<Transform>(player, position, glm::vec3(0, saved.angle, 0));
 
     const float noLimit = 1000;
     entt::entity hands = registry.create();
@@ -96,13 +95,34 @@ entt::entity restorePlayer(entt::registry& registry, const SavedPlayer& saved, c
         (registry.all_of<Container, Wearable>(item) ? containers : held).push_back(item); // maybe he can no longer wear it
     }
     registry.emplace<Container>(hands, "Hands", noLimit, Size::Bulky, true, held);
-    registry.emplace<Carrier>(player).containers = containers;
+    registry.emplace_or_replace<Carrier>(player).containers = containers;
 
-    registry.emplace<Skills>(player, saved.skills);
-    registry.emplace<Known>(player, saved.known);
-    registry.emplace<Condition>(player, saved.condition);
+    registry.emplace_or_replace<Skills>(player, saved.skills);
+    registry.emplace_or_replace<Known>(player, saved.known);
+    registry.emplace_or_replace<Condition>(player, saved.condition);
+    registry.emplace_or_replace<Health>(player, saved.health);
+    registry.get<Player>(player).dead = saved.health.whole <= 0;
     applyStrength(registry, player);
     applyCondition(registry, player);
     learnFromSkills(registry, player);
+}
+
+entt::entity restorePlayer(entt::registry& registry, const SavedPlayer& saved, const std::string& name) {
+    entt::entity player = registry.create();
+    registry.emplace<Player>(player, name, saved.number);
+    registry.emplace<Collider>(player, Collider{.radius = 0.3f, .moves = true});
+    fill(registry, player, saved);
     return player;
+}
+
+void startAgain(entt::registry& registry, entt::entity player) {
+    for (entt::entity container : std::vector(registry.get<Carrier>(player).containers)) {
+        if (!registry.get<Container>(container).hands) {
+            drop(registry, player, container); // with everything in it
+            continue;
+        }
+        for (entt::entity held : std::vector(registry.get<Container>(container).items)) drop(registry, player, held);
+        registry.destroy(container);
+    }
+    fill(registry, player, newPlayer(registry.get<Player>(player).number));
 }

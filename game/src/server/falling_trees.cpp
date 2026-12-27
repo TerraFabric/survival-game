@@ -1,4 +1,5 @@
 #include "falling_trees.h"
+#include "accidents.h"
 #include "shared/components.h"
 #include "shared/items.h"
 #include "shared/placing.h"
@@ -25,6 +26,16 @@ void startFalling(entt::registry& registry, entt::entity tree) {
     registry.emplace<Transform>(stump, Transform(registry.get<Transform>(tree)));
 }
 
+// Everyone who stands where the trunk comes down.
+static void crush(entt::registry& registry, const TreeType& type, glm::vec3 foot, glm::vec3 direction) {
+    const float width = 0.7f; // to each side
+    for (auto [player, component, transform] : registry.view<Player, Transform>().each()) {
+        const glm::vec3 way = transform.position - foot;
+        const float along = glm::dot(way, direction), beside = glm::abs(way.x * direction.z - way.z * direction.x);
+        if (!component.dead && along > 0 && along < type.length && beside < width) riskAccident(registry, player, type.crushes);
+    }
+}
+
 bool moveFallingTrees(entt::registry& registry) {
     bool changed = false;
     for (auto [entity, tree, falling, transform] : registry.view<Tree, Falling, Transform>().each()) {
@@ -34,6 +45,7 @@ bool moveFallingTrees(entt::registry& registry) {
         // What it leaves lies one after the other, along the trunk.
         glm::vec3 direction(glm::sin(tree.direction), 0, glm::cos(tree.direction));
         glm::vec3 place = transform.position;
+        crush(registry, typeOf(tree.id), place, direction);
         const float edge = mapSize / 2 - 0.5f;
         for (const Work::Part& part : typeOf(tree.id).drops)
             for (int i = 0; i < part.count; ++i) {

@@ -89,6 +89,30 @@ static Json playerJson(const std::string& id, const SavedPlayer& player) {
     }
     for (const std::string& work : player.known.ids) known.values.push_back(word(work));
     for (int i = 0; i < needCount(); ++i) add(needs, typeOf(NeedId(i)).id, number(player.condition.needs[i]));
+    Json health{Json::Object}, wounds{Json::List}, covers{Json::Object};
+    for (const Wound& wound : player.health.wounds) {
+        Json one{Json::Object};
+        add(one, "type", word(typeOf(wound.id).id));
+        add(one, "part", word(typeOf(wound.part).id));
+        add(one, "left", number(wound.left));
+        add(one, "dirt", number(wound.dirt));
+        add(one, "infection", number(wound.infection));
+        add(one, "cared", yes(wound.cared));
+        wounds.values.push_back(one);
+    }
+    for (int i = 0; i < partCount(); ++i) {
+        const Health::Cover& cover = player.health.covers[i];
+        if (cover.item < 0) continue;
+        Json one{Json::Object};
+        add(one, "type", word(typeOf(ItemId(cover.item)).id));
+        add(one, "clean", number(cover.clean));
+        add(covers, typeOf(PartId(i)).id, one);
+    }
+    add(health, "whole", number(player.health.whole));
+    add(health, "lived", number(player.health.lived));
+    add(health, "wounds", wounds);
+    add(health, "bandages", covers);
+    add(json, "health", health);
     add(json, "skills", skills);
     add(json, "known", known);
     add(json, "needs", needs);
@@ -219,6 +243,23 @@ static std::vector<SavedItem> itemsIn(const Json& json, const std::string& name)
     return items;
 }
 
+static Health readHealth(const Json& json) {
+    Health health;
+    health.whole = between(json, "whole", 0, mostHealth);
+    health.lived = between(json, "lived", 0, 1e9f);
+    for (const Json& one : listIn(json, "wounds")) {
+        const std::optional<WoundId> id = typeIn(one, findWound);
+        for (int i = 0; id && i < partCount(); ++i)
+            if (typeOf(PartId(i)).id == wordIn(one, "part"))
+                health.wounds.push_back({*id, PartId(i), between(one, "left", 0, 1), between(one, "dirt", 0, 1), between(one, "infection", 0, 1), yesIn(one, "cared")});
+    }
+    if (const Json* covers = json.find("bandages"))
+        for (int i = 0; i < partCount(); ++i)
+            if (const Json* one = covers->find(typeOf(PartId(i)).id))
+                if (const std::optional<ItemId> item = typeIn(*one, findItem)) health.covers[i] = {int(*item), between(*one, "clean", 0, 1e6f)};
+    return health;
+}
+
 static SavedPlayer readPlayer(const Json& json) {
     SavedPlayer player;
     player.number = int(between(json, "number", 0, 1e6f));
@@ -235,6 +276,7 @@ static SavedPlayer readPlayer(const Json& json) {
         if (work.kind == Json::Text) player.known.ids.insert(work.text);
     if (const Json* needs = json.find("needs"))
         for (int i = 0; i < needCount(); ++i) player.condition.needs[i] = between(*needs, typeOf(NeedId(i)).id, 0, mostNeed);
+    if (const Json* health = json.find("health")) player.health = readHealth(*health);
     return player;
 }
 

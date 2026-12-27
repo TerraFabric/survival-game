@@ -5,6 +5,8 @@
 #include "client/building/placer.h"
 #include "client/building/site_screen.h"
 #include "client/crafting/craft_screen.h"
+#include "client/health/death_screen.h"
+#include "client/health/health_screen.h"
 #include "client/inventory/inventory_screen.h"
 #include "client/inventory/item_placer.h"
 #include "client/inventory/world_pointer.h"
@@ -59,6 +61,8 @@ private:
     Hud hud;
     InventoryScreen inventory;
     SkillsScreen skillsScreen;
+    HealthScreen healthScreen;
+    DeathScreen deathScreen;
     CraftScreen craftScreen;
     BuildingMenu buildingMenu;
     BuildScreen buildScreen;

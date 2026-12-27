@@ -114,6 +114,7 @@
     "category": "Material",
     "weight": 0.15,
     "size": "small",
+    "treats": { "kind": "bandage", "seconds": 4, "minutes": 6, "leaves": "dirty_rag", "skill": "first_aid", "experience": 8 },
     "sprite": "item_rag"
   },
   "nailed_club": {
@@ -205,7 +206,8 @@
     "category": "Drink",
     "weight": 0.8,
     "size": "small",
-    "drink": { "seconds": 4, "lowers": { "stress": 35, "sadness": 15, "boredom": 10, "drunkenness": -45 }, "leaves": "empty_bottle" },
+    "drink": { "seconds": 4, "lowers": { "stress": 35, "sadness": 15, "boredom": 10, "drunkenness": -45, "relief": -25 }, "leaves": "empty_bottle" },
+    "treats": { "kind": "disinfect", "seconds": 4, "leaves": "empty_bottle", "skill": "first_aid", "experience": 12 },
     "sprite": "item_whiskey"
   },
   "comic": {
@@ -242,5 +244,44 @@
     "weight": 0.5,
     "size": "small",
     "sprite": "item_lamp_oil"
+  },
+  "dirty_rag": {
+    "name": "Dirty rag",
+    "category": "Material",
+    "weight": 0.15,
+    "size": "small",
+    "sprite": "item_dirty_rag"
+  },
+  "bandage": {
+    "name": "Bandage",
+    "category": "Medical",
+    "weight": 0.1,
+    "size": "small",
+    "treats": { "kind": "bandage", "seconds": 4, "minutes": 20, "leaves": "dirty_rag", "skill": "first_aid", "experience": 12 },
+    "sprite": "item_bandage"
+  },
+  "suture_kit": {
+    "name": "Suture kit",
+    "category": "Medical",
+    "weight": 0.1,
+    "size": "small",
+    "treats": { "kind": "stitch", "seconds": 10, "skill": "first_aid", "experience": 30 },
+    "sprite": "item_suture_kit"
+  },
+  "splint": {
+    "name": "Splint",
+    "category": "Medical",
+    "weight": 0.6,
+    "size": "small",
+    "treats": { "kind": "splint", "seconds": 8, "skill": "first_aid", "experience": 25 },
+    "sprite": "item_splint"
+  },
+  "painkillers": {
+    "name": "Painkillers",
+    "category": "Medical",
+    "weight": 0.05,
+    "size": "small",
+    "eat": { "seconds": 2, "lowers": { "relief": -60 } },
+    "sprite": "item_painkillers"
   }
 }

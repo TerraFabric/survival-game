@@ -1,4 +1,5 @@
 #include "player_action.h"
+#include "server/accidents.h"
 #include "shared/building.h"
 #include "shared/crafting.h"
 #include "shared/items.h"
@@ -18,6 +19,7 @@ class CraftAction : public PlayerAction {
     Outcome finish(entt::registry& registry, const Doing& doing) const override {
         const Recipe& recipe = recipeOf(doing.task);
         craft(registry, doing.player, recipe);
+        riskAccident(registry, doing.player, recipe.accidents, recipe.skill);
         Outcome outcome{.again = doing.task.repeat != 0};
         if (recipe.skill) outcome.learned.push_back({*recipe.skill, recipe.experience});
         return outcome;

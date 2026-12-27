@@ -132,6 +132,16 @@ void InventoryScreen::addRecipes(const entt::registry& registry, entt::entity pl
     }
 }
 
+// For each part of his body that it would help.
+void InventoryScreen::addTreatments(const entt::registry& registry, entt::entity player) {
+    const std::optional<Treatment>& treatment = registry.get<Item>(menuItem).type().treatment;
+    for (int i = 0; treatment && i < partCount(); ++i) {
+        if (!treatProblem(registry, player, *treatment, PartId(i)).empty()) continue;
+        const std::string name = treatmentNames[treatment->kind], &part = typeOf(PartId(i)).name;
+        options.push_back({name + ": " + part, ItemAction::Put, entt::null, {1}, 0, name, part, {}, Task{Task::Treat, i, menuItem}});
+    }
+}
+
 void InventoryScreen::addLampOptions(const entt::registry& registry, entt::entity player, bool isFar) {
     const LampType* type = lampTypeOf(registry, menuItem);
     if (!type || type->minutes == 0 || !registry.all_of<Lamp>(menuItem)) return;
@@ -197,6 +207,7 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
         for (const NeedAmount& less : meal->lowers) tip.push_back((less.amount > 0 ? "Less " : "More ") + typeOf(less.need).name);
         options.push_back({meal->kind == Meal::Drink ? "Drink" : meal->kind == Meal::Eat ? "Eat" : "Read", ItemAction::Eat, entt::null, {1}, 0, "", "", tip});
     }
+    addTreatments(registry, player);
     addLampOptions(registry, player, isFar);
     addRecipes(registry, player, isFar);
     int count = registry.get<Item>(menuItem).count;

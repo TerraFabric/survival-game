@@ -9,7 +9,7 @@ static const int windowWidth = 280, resetY = rowsStart + actionCount * rowHeight
 
 static const char* const pageNames[] = {"Graphics", "Keys"};
 static const char* const actionLabels[actionCount] = // in the order of Action
-    {"Walk up", "Walk left", "Walk down", "Walk right", "Run", "Jump over a fence", "Inventory", "Skills", "Crafting", "Building", "Turn what you place", "Hold to move the camera"};
+    {"Walk up", "Walk left", "Walk down", "Walk right", "Run", "Jump over a fence", "Inventory", "Skills", "Crafting", "Building", "Health", "Turn what you place", "Hold to move the camera"};
 static const int frameLimits[] = {0, 30, 60, 120, 144, 240}; // 0 is none
 
 Rect OptionsScreen::tab(int number) const { return {panel.position + glm::ivec2(Panel::side + 6 + number * 90, Panel::titleHeight), {80, 20}}; }

@@ -11,12 +11,13 @@ enum class MessageKind : unsigned char {
     Commands, // to the server: how the player moves
     Item,     // to the server: an ItemAction
     World,    // to a client: everything there is, when something changed
-    Skills,   // to a client: his own skills, the recipes and buildings he knows, and his needs, such as hunger
+    Skills,   // to a client: his own skills, the recipes and buildings he knows, his needs, such as hunger, and his health
     Moves,    // to a client: where the players are and what they are making, every tick
     Task,     // to the server: a Task to start, or none to stop. Reading starts with an ItemAction
     Build,    // to the server: a BuildAction
     Say,      // to a client: a short text for the player, such as why he had to stop
     Arrived,  // to a client: he is at the thing he wanted to walk to
+    Again,    // to the server: he died, and wants to start as someone new
 };
 
 // Why the server ended the connection. Add new ones at the end, so older games still understand the rest.

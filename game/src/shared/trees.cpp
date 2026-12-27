@@ -24,6 +24,13 @@ static TreeType readType(Entry& entry) {
         type.alsoBelow = also.count("belowLevel");
         also.checkNames();
     }
+    type.accidents = readAccidents(entry, "accidents");
+    if (entry.has("fallsOn")) {
+        Entry falls = entry.inside("fallsOn");
+        type.length = falls.number("length");
+        type.crushes = readAccidents(falls, "accidents");
+        falls.checkNames();
+    }
     return type;
 }
 

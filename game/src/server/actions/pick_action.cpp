@@ -1,4 +1,5 @@
 #include "player_action.h"
+#include "server/accidents.h"
 #include "shared/plants.h"
 #include <engine/scene/components.h>
 
@@ -11,6 +12,7 @@ class PickAction : public PlayerAction {
     float seconds(const entt::registry& registry, const Doing& doing) const override { return typeOf(registry.get<Plant>(doing.task.target).id).seconds; }
     Outcome finish(entt::registry& registry, const Doing& doing) const override {
         pick(registry, doing.player, doing.task.target);
+        riskAccident(registry, doing.player, typeOf(registry.get<Plant>(doing.task.target).id).accidents);
         return {};
     }
 };

@@ -1,0 +1,40 @@
+{
+  "bruise": {
+    "name": "Bruise",
+    "harm": 15,
+    "pain": 12,
+    "heals": 6
+  },
+  "scratch": {
+    "name": "Scratch",
+    "harm": 10,
+    "pain": 8,
+    "bleeds": 0.6,
+    "infects": 20,
+    "heals": 10
+  },
+  "cut": {
+    "name": "Cut",
+    "harm": 30,
+    "pain": 20,
+    "bleeds": 3.5,
+    "infects": 14,
+    "heals": 20
+  },
+  "deep_wound": {
+    "name": "Deep wound",
+    "harm": 55,
+    "pain": 45,
+    "bleeds": 8,
+    "infects": 10,
+    "heals": 40,
+    "needs": "stitches"
+  },
+  "fracture": {
+    "name": "Broken bone",
+    "harm": 70,
+    "pain": 60,
+    "heals": 60,
+    "needs": "splint"
+  }
+}

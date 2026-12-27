@@ -1,5 +1,6 @@
 #pragma once
 #include <entt/entt.hpp>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,6 +24,7 @@ struct NeedAmount {
 // Running comes on top of walking, and with 0 he can't run at all.
 enum class Effect { Walking, Running, Carrying, Working, Seeing };
 const int effectCount = 5;
+extern const char* const effectNames[effectCount]; // in the data files
 
 // What a player is doing or where he is, because that changes his needs. Each goes from 0, not at all, to 1.
 struct Situation {
@@ -38,12 +40,16 @@ struct NeedType {
         std::vector<std::string> about; // lines for the interface
         float left[effectCount] = {1, 1, 1, 1, 1};
         std::vector<NeedAmount> adds; // to other needs, per minute
+        float health = 0;             // per minute, less than 0 costs some
     };
     std::string id, name;
-    float perMinute; // how much it grows by itself. Less than 0 if it gets better by itself
+    // Some don't grow, but show how his body is doing, see health.h.
+    enum Measure { Nothing, Harm, Bleeding, Pain, Infection } measures = Nothing;
+    std::optional<NeedId> easedBy; // then this other need is taken away from it, such as painkillers
+    float perMinute = 0; // how much it grows by itself. Less than 0 if it gets better by itself
     float when[Situation::count] = {}; // and in these situations as well, per minute
     std::string sprite;    // of its sign on the screen: the name of a picture in assets/ui/notebook.json
-    std::vector<Level> levels;     // the worst one last
+    std::vector<Level> levels;     // the worst one last. Without any, he never notices it
 };
 
 void loadNeeds(); // before the items. Throws if there is a mistake in the file

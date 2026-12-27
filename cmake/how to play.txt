@@ -14,6 +14,7 @@ Tab          inventory
 K            skills
 C            crafting
 B            building. R turns it, a right click or Escape stops placing
+H            health. Click on a part of the body to bandage it, or to do something else for it
 Left click   walk to and open a crate, a bag, a workbench, a blueprint, or things on the ground
 Left click   on a tree: chop it, with an axe
 Left click   on a bush with berries: pick them

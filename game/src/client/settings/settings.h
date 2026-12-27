@@ -5,13 +5,13 @@
 
 // What the player chose on the options page. It is kept in settings.json, in the folder of this user.
 
-enum class Action { Up, Left, Down, Right, Run, Jump, Inventory, Skills, Crafting, Building, Turn, TurnCamera };
-const int actionCount = 12;
+enum class Action { Up, Left, Down, Right, Run, Jump, Inventory, Skills, Crafting, Building, Health, Turn, TurnCamera };
+const int actionCount = 13;
 
 struct Settings {
     Graphics graphics;
     bool showFrameRate = false;
-    Key keys[actionCount] = {Key::W, Key::A, Key::S, Key::D, Key::Shift, Key::Space, Key::Tab, Key::K, Key::C, Key::B, Key::R, Key::MouseMiddle}; // for each Action
+    Key keys[actionCount] = {Key::W, Key::A, Key::S, Key::D, Key::Shift, Key::Space, Key::Tab, Key::K, Key::C, Key::B, Key::H, Key::R, Key::MouseMiddle}; // for each Action
 };
 
 Settings& settings();

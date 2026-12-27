@@ -71,6 +71,7 @@ void readWork(Entry& entry, const std::string& materialsName, Work& work) {
         work.experience = entry.number("experience");
     }
     work.seconds = entry.number("seconds");
+    work.accidents = readAccidents(entry, "accidents");
 }
 
 // --- Questions

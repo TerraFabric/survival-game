@@ -17,6 +17,11 @@ struct TreeType {
     std::optional<SkillId> alsoTrains;
     float alsoExperience = 0;
     int alsoBelow = 0;
+
+    std::vector<Accident> accidents; // with each hit
+    // For who stands where it falls
+    float length = 0;
+    std::vector<Accident> crushes;
 };
 
 // The place of a type in the list.

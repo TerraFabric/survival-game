@@ -5,9 +5,9 @@
 #include <engine/platform/input.h>
 
 static const Icon icons[] = // in the order of Button
-    {Icon::Backpack, Icon::Skills, Icon::Craft, Icon::Build};
-static const char* const names[] = {"Inventory", "Skills", "Crafting", "Building"};
-static const Action actions[] = {Action::Inventory, Action::Skills, Action::Crafting, Action::Building};
+    {Icon::Backpack, Icon::Skills, Icon::Craft, Icon::Build, Icon::Health};
+static const char* const names[] = {"Inventory", "Skills", "Crafting", "Building", "Health"};
+static const Action actions[] = {Action::Inventory, Action::Skills, Action::Crafting, Action::Building, Action::Health};
 
 Hud::Button Hud::update(const Input& input, const Condition* condition, float seconds) {
     screen = Ui::size(input.windowSize());

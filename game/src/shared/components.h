@@ -23,6 +23,7 @@ struct Player {
     float speed = 0;
     bool running = false;
     bool backwards = false; // walks away from where he looks
+    bool dead = false; // lies there until he starts again
 };
 
 // Can be jumped over from the front and the back (its z sides). It needs a box Collider.

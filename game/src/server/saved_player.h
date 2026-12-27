@@ -1,4 +1,5 @@
 #pragma once
+#include "shared/health.h"
 #include "shared/knowledge.h"
 #include "shared/lamps.h"
 #include "shared/needs.h"
@@ -26,7 +27,8 @@ struct SavedPlayer {
     std::vector<SavedItem> hands, worn;
     Skills skills;
     Known known;
-    Condition condition; // stays the same while he is away
+    Condition condition; // these two stay the same while he is away
+    Health health;
 };
 
 SavedItem saveItem(const entt::registry& registry, entt::entity item);
@@ -38,3 +40,6 @@ void removePlayer(entt::registry& registry, entt::entity player); // with all he
 
 // Back at his place, or at the nearest free one if something was built there.
 entt::entity restorePlayer(entt::registry& registry, const SavedPlayer& saved, const std::string& name);
+
+// After he died: what he had stays on the ground, and he is someone new with the same name and number.
+void startAgain(entt::registry& registry, entt::entity player);

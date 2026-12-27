@@ -8,6 +8,10 @@
     "skill": "carpentry",
     "experience": 25,
     "seconds": 5,
+    "accidents": [
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] },
+      { "wound": "cut", "chance": 0.01, "parts": ["hand_r", "hand_l"] }
+    ],
     "makes": { "plank": 4 }
   },
   "nailed_club": {
@@ -21,6 +25,10 @@
     "level": 1,
     "experience": 15,
     "seconds": 4,
+    "accidents": [
+      { "wound": "bruise", "chance": 0.04, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
     "makes": { "nailed_club": 1 }
   },
   "metal_plate": {
@@ -44,6 +52,9 @@
     "skill": "blacksmithing",
     "experience": 25,
     "seconds": 5,
+    "accidents": [
+      { "wound": "bruise", "chance": 0.04, "parts": ["hand_r", "hand_l"] }
+    ],
     "makes": { "nails": 100 }
   },
   "axe_head": {
@@ -57,6 +68,10 @@
     "level": 1,
     "experience": 30,
     "seconds": 8,
+    "accidents": [
+      { "wound": "bruise", "chance": 0.04, "parts": ["hand_r", "hand_l"] },
+      { "wound": "cut", "chance": 0.01, "parts": ["hand_r", "hand_l"] }
+    ],
     "makes": { "axe_head": 1 }
   },
   "axe": {
@@ -70,6 +85,9 @@
     "level": 1,
     "experience": 20,
     "seconds": 6,
+    "accidents": [
+      { "wound": "bruise", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
     "makes": { "axe": 1 }
   },
   "rags": {
@@ -115,6 +133,51 @@
     "skill": "blacksmithing",
     "experience": 25,
     "seconds": 8,
+    "accidents": [
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
     "makes": { "lantern": 1 }
+  },
+  "wash_rag": {
+    "name": "Wash a rag",
+    "category": "Medical",
+    "learn": "start",
+    "ingredients": { "dirty_rag": 1 },
+    "station": "water",
+    "seconds": 3,
+    "makes": { "rag": 1 }
+  },
+  "bandage": {
+    "name": "Bandage",
+    "category": "Medical",
+    "learn": "start",
+    "ingredients": { "rag": 2 },
+    "station": "water",
+    "skill": "first_aid",
+    "experience": 8,
+    "seconds": 5,
+    "makes": { "bandage": 1 }
+  },
+  "splint": {
+    "name": "Splint",
+    "category": "Medical",
+    "learn": "start",
+    "ingredients": { "plank": 1, "rag": 1 },
+    "skill": "first_aid",
+    "experience": 10,
+    "seconds": 5,
+    "makes": { "splint": 1 }
+  },
+  "suture_kit": {
+    "name": "Suture kit",
+    "category": "Medical",
+    "learn": { "level": 1 },
+    "ingredients": { "scrap_metal": 1, "rag": 1 },
+    "tools": ["hammering"],
+    "skill": "first_aid",
+    "level": 1,
+    "experience": 15,
+    "seconds": 6,
+    "makes": { "suture_kit": 1 }
   }
 }

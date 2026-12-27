@@ -78,6 +78,7 @@ private:
     void lookUp(const entt::registry& registry, entt::entity player);
     std::vector<entt::entity> itemsIn(const entt::registry& registry, entt::entity player, entt::entity container) const;
     void makeOptions(const entt::registry& registry, entt::entity player);
+    void addTreatments(const entt::registry& registry, entt::entity player);
     void addLampOptions(const entt::registry& registry, entt::entity player, bool isFar);
     void addSplits(const entt::registry& registry);
     void addRecipes(const entt::registry& registry, entt::entity player, bool isFar);

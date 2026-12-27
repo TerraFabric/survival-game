@@ -1,4 +1,5 @@
 #include "server.h"
+#include "accidents.h"
 #include "falling_trees.h"
 #include "map.h"
 #include "shared/building.h"
@@ -85,6 +86,15 @@ bool Server::receive(int number, Message message) {
 
     MessageKind kind = message.get<MessageKind>();
     if (kind == MessageKind::Commands) return receiveCommands(client, message);
+    const bool dead = registry.get<Player>(client.player).dead;
+    if (kind == MessageKind::Again) {
+        if (!message.isAllRead()) return false;
+        if (!dead) return true; // a second click
+        startAgain(registry, client.player);
+        client.newSkills = changed = true;
+        return true;
+    }
+    if (dead && (kind == MessageKind::Task || kind == MessageKind::Build || kind == MessageKind::Item)) return true; // sent before he knew
     if (kind == MessageKind::Task) {
         Task task = message.get<Task>();
         if (!message.isAllRead() || task.kind < Task::None || task.kind > Task::Cancel) return false;
@@ -189,6 +199,31 @@ Situation Server::situationOf(const Client& client) {
     return situation;
 }
 
+bool Server::passBody(Client& client, float seconds) {
+    const Situation situation = situationOf(client);
+    bool isDifferent = passHealth(registry, client.player, seconds);
+    isDifferent |= passTime(registry, client.player, situation, seconds);
+    const Health& health = registry.get<Health>(client.player);
+    if (!health.wounds.empty() || health.whole < mostHealth) client.newSkills = true; // it changes all the time
+    if (health.hits > client.hits) { // it hurts, so he stops what he was doing
+        tasksOf(client).stopAll();
+        isDifferent = true;
+    }
+    client.hits = health.hits;
+    if (health.whole <= 0) {
+        tasksOf(client).stopAll();
+        registry.remove<Vault>(client.player);
+        Player& player = registry.get<Player>(client.player);
+        player.dead = true;
+        player.speed = 0;
+        player.running = player.backwards = false;
+        registry.get<Transform>(client.player).position.y = 0;
+        isDifferent = true;
+    }
+    if (isDifferent) applyCondition(registry, client.player);
+    return isDifferent;
+}
+
 void Server::tick() {
     // A night takes long, so it goes by quickly when nobody is awake to notice.
     const float seconds = tickSeconds * (isEveryoneAsleep(registry) ? sleepSpeed : 1);
@@ -205,7 +240,10 @@ void Server::tick() {
             Command command = next.command;
             const Task* task = registry.try_get<Task>(client.player);
             if (command.automatic && !(task && task->walking)) command.walk = {0, 0}; // that Task was stopped or is done
+            const Vault* vault = registry.try_get<Vault>(client.player);
+            const std::optional<Vault> jump = vault ? std::optional(*vault) : std::nullopt;
             stepPlayer(registry, client.player, command);
+            if (jump && !registry.all_of<Vault>(client.player)) riskJump(registry, client.player, *jump);
             // Walking with a heavy load makes strong: one point for each unit, up to two with the most he can carry.
             // Walking also trains perception, and looking around does it more. Who runs doesn't notice much.
             // It is about how far he really got, so pushing against a wall doesn't count, and neither do jumps.
@@ -221,11 +259,12 @@ void Server::tick() {
             client.lastDone = next.number;
             client.waiting.pop_front();
         }
-        if (passTime(registry, client.player, situationOf(client), seconds)) client.newSkills = newLevels = changed = true; // it also changes how much he can carry
+        if (registry.get<Player>(client.player).dead) continue;
         tasksOf(client).update();
         tellNews(client);
+        if (passBody(client, seconds)) client.newSkills = newLevels = changed = true; // it also changes how much he can carry
     }
-    changed |= moveFallingTrees(registry);
+    changed |= moveFallingTrees(registry); // it can hurt someone. The next tick notices that
     changed |= growPlants(registry, seconds);
     changed |= burnLamps(registry, seconds);
     if (changed) sendWorld();
@@ -255,6 +294,14 @@ void Server::sendSkills() {
         const Condition& condition = registry.get<Condition>(client.player);
         for (float need : condition.needs) message.put(need);
         for (int level : condition.levels) message.put(level);
+        const Health& health = registry.get<Health>(client.player);
+        message.put(health.whole);
+        message.put(health.lived);
+        message.put(health.hits);
+        for (float left : health.left) message.put(left);
+        for (const Health::Cover& cover : health.covers) message.put(cover);
+        message.put(int(health.wounds.size()));
+        for (const Wound& wound : health.wounds) message.put(wound);
         letters.push_back({number, message, true});
     }
 }

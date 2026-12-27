@@ -48,7 +48,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Strength raises the limits.
 
 **Skills**
-- Strength, perception, woodcutting (chopping trees), carpentry, metallurgy (making metal) and blacksmithing (making things from metal). Each goes from level 0 to 10.
+- Strength, perception, first aid, woodcutting (chopping trees), carpentry, metallurgy (making metal) and blacksmithing (making things from metal). Each goes from level 0 to 10.
 - You get better at something by doing it, as in Zomboid. There are no points to spend. Strength grows by walking with a heavy load,
   and up to level 3 also by chopping trees. Perception grows by walking, and faster while looking around, but not by running.
 
@@ -90,12 +90,27 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 **Hunger, thirst and mood**
 - Hunger and thirst grow with time, and thirst grows faster. Both have four levels, and each one is worse: you carry less, work slower and walk slower.
 - Being hungry or thirsty makes you sad. Sadness goes away by itself when you are fine, and sweets help. Being sad makes you work slower.
-- Nobody dies of them for now, because there is no health yet.
+- Starving or dying of thirst costs health. Without any food and water, you are dead after a bit more than a day.
 - A sign at the right edge of the screen shows each one that you should do something about. The worse it is, the redder the paper and the more marks. It shakes for a moment when it gets worse, like in Zomboid. There are no numbers.
 - Eating and drinking are actions: you take it in your hands first. An empty bottle stays, and you fill it at a well.
 - Time stands still for someone who left the game.
 - Berry bushes always give something to eat, but little. A picked bush has no berries, and they grow back after a while.
 - All numbers are in needs.json, and what each food does is in items.json.
+
+**Health**
+- As in Zomboid, the body has 17 parts, each with its own health and its own wounds: bruises, scratches, cuts, deep wounds and broken bones.
+- A wound also costs health of the whole body, on the head much more than on a hand. At 0 you die. Health comes back by itself while you eat and drink.
+- What you can do depends on where it is: a bad leg makes you slow, a bad arm makes you work slower and carry less.
+- Open wounds bleed until they have a bandage. Bandages get dirty, and dirt gets a wound infected. Then it costs health and doesn't heal, until it is clean again.
+- A rag is a simple bandage. Whiskey disinfects, deep wounds need stitches, and broken bones a splint. Painkillers only help against the pain.
+- Taking care of wounds gives experience in first aid, which makes you faster. For now, everyone can only do it for themselves.
+- For now, you get hurt by falling trees, thorns, accidents while working or jumping over a fence, hunger and thirst. Accidents happen more often when you are tired or hurt,
+  and less with a high skill. Getting hurt stops what you are doing.
+- The health window shows the body, each part in the color of its health. A click on a part shows what you can do for it. Pain, bleeding, infection and weakness are signs at the right edge.
+
+**Dying**
+- You lie where you died, until you start again as someone new. Your things stay on the ground there, and what you built stays.
+- The new survivor has the same name, but starts with no skills and only knows the basic recipes.
 
 **Crafting**
 - Some things are made by hand, and others need a station, such as an anvil.
@@ -137,7 +152,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 **Trees**
 - You chop a tree in hits, with a tool that cuts wood. The tree remembers the hits, and several players can chop the same one.
   Nothing shows how far it is: you judge that by your own hits.
-- It falls away from you, and leaves logs and a stump. A falling tree hurts nobody for now.
+- It falls away from you, and leaves logs and a stump. A falling tree can break your bones, so don't stand where it falls.
 - Each level of woodcutting makes you faster.
 
 **Discovering recipes**
@@ -173,7 +188,6 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 Ideas we like, without a design or a place in the order of work.
 
-- Damage for each part of the body
 - Voice and text chat
 - Vehicles
 - Farming and hunting

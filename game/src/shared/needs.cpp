@@ -1,10 +1,13 @@
 #include "needs.h"
 #include "data_file.h"
+#include "health.h"
 #include "items.h"
 #include <algorithm>
 #include <stdexcept>
 
 static std::vector<NeedType> types; // in the order of the file
+
+const char* const effectNames[effectCount] = {"walking", "running", "carrying", "working", "seeing"}; // in the order of Effect
 
 std::vector<NeedAmount> readAmounts(Entry& entry, const std::string& name) {
     std::vector<NeedAmount> amounts;
@@ -26,9 +29,9 @@ static NeedType::Level readLevel(Entry entry) {
     if (level.until > level.from) entry.fail("\"until\" should not be more than \"from\"");
     level.name = entry.text("name");
     level.about = entry.texts("about");
-    const char* const names[effectCount] = {"walking", "running", "carrying", "working", "seeing"}; // in the order of Effect
     for (int i = 0; i < effectCount; ++i)
-        if (entry.has(names[i])) level.left[i] = std::clamp(float(entry.get(names[i], Json::Number).number), 0.0f, 1.0f);
+        if (entry.has(effectNames[i])) level.left[i] = std::clamp(float(entry.get(effectNames[i], Json::Number).number), 0.0f, 1.0f);
+    if (entry.has("health")) level.health = float(entry.get("health", Json::Number).number);
     if (level.left[int(Effect::Working)] <= 0) entry.fail("\"working\" has to be more than 0, or nothing would ever be done");
     level.adds = readAmounts(entry, "adds");
     entry.checkNames();
@@ -37,7 +40,14 @@ static NeedType::Level readLevel(Entry entry) {
 
 static void readType(Entry& entry, NeedType& type) {
     type.name = entry.text("name");
-    type.perMinute = float(entry.get("perMinute", Json::Number).number);
+    if (entry.has("measures")) type.measures = NeedType::Measure(1 + entry.choice("measures", {"harm", "bleeding", "pain", "infection"}));
+    else type.perMinute = float(entry.get("perMinute", Json::Number).number);
+    if (entry.has("easedBy")) {
+        const std::string other = entry.text("easedBy");
+        for (int i = 0; i < needCount(); ++i)
+            if (types[i].id == other) type.easedBy = NeedId(i);
+        if (!type.easedBy) entry.fail("there is no need \"" + other + "\" in needs.json");
+    }
     if (entry.has("when")) {
         Entry when = entry.inside("when");
         const char* const names[Situation::count] = {"running", "heavy", "working", "busy", "idle", "sleeping", "dark"}; // in the order of Situation::Kind
@@ -45,7 +55,8 @@ static void readType(Entry& entry, NeedType& type) {
             if (when.has(names[i])) type.when[i] = float(when.get(names[i], Json::Number).number);
         when.checkNames();
     }
-    type.sprite = entry.text("sprite");
+    const bool isShown = !entry.get("levels", Json::List).values.empty();
+    if (isShown) type.sprite = entry.text("sprite");
     for (const Json& level : entry.get("levels", Json::List).values) {
         type.levels.push_back(readLevel(Entry("needs.json", entry.id, level)));
         const size_t count = type.levels.size();
@@ -78,6 +89,7 @@ static int levelAfter(const NeedType& type, float value, int level) {
 
 float partLeft(const entt::registry& registry, entt::entity player, Effect effect) {
     float left = 1;
+    if (const Health* health = registry.try_get<Health>(player)) left = health->left[int(effect)];
     if (const Condition* condition = registry.try_get<Condition>(player))
         for (int i = 0; i < needCount(); ++i)
             if (int level = condition->levels[i]; level >= 0) left *= types[i].levels[level].left[int(effect)];
@@ -107,7 +119,17 @@ bool passTime(entt::registry& registry, entt::entity player, const Situation& si
         if (before[i] < 0) continue;
         for (const NeedAmount& other : types[i].levels[before[i]].adds) added[int(other.need)] += other.amount;
     }
-    for (int i = 0; i < needCount(); ++i) change(condition, NeedId(i), added[i] * minutes);
+    const Health& health = registry.get<Health>(player);
+    for (int i = 0; i < needCount(); ++i) {
+        const NeedType& type = types[i];
+        if (type.measures == NeedType::Nothing) {
+            change(condition, NeedId(i), added[i] * minutes);
+            continue;
+        }
+        const float eased = type.easedBy ? condition.needs[int(*type.easedBy)] : 0;
+        condition.needs[i] = 0;
+        change(condition, NeedId(i), std::max(measure(health, type.measures) - eased, 0.0f));
+    }
     const bool changed = condition.levels != before;
     if (changed) applyCondition(registry, player);
     return changed;
