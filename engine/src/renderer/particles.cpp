@@ -17,7 +17,7 @@ void Particles::add(const Burst& burst) {
         particle.flutter = burst.flutter;
         particle.fadeIn = burst.fadeIn;
         particle.phase = side(random) * glm::pi<float>();
-        particle.seconds = burst.seconds * (1 + 0.25f * side(random));
+        particle.seconds = burst.seconds * (1 + burst.secondsSpread * side(random));
         list.push_back(particle);
     }
 }

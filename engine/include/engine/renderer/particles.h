@@ -13,7 +13,8 @@ struct Burst {
     glm::vec4 color{1};                       // the last number is how solid it looks
     float shades = 0.15f;                     // how much lighter or darker each can be
     glm::vec2 size{2};                        // whole pixels
-    float seconds = 1;                        // until it is gone. A quarter more or less for each
+    float seconds = 1;                        // until it is gone
+    float secondsSpread = 0.25f;              // more or less for each, as a part of that
 
     float gravity = 0; // units per second, for each second. It lies still when it reaches the ground
     float drag = 0;    // how quickly the air slows it down. Without it, the next two do nothing

@@ -8,4 +8,4 @@
 void treeIsHit(Particles& particles, glm::vec3 tree, float direction);
 void treeLands(Particles& particles, glm::vec3 tree, float direction);
 void walkThroughGrass(Particles& particles, entt::registry& registry, float seconds); // every frame, for all players
-void blowAroundWindmills(Particles& particles, const entt::registry& registry, float seconds); // every frame
+void blowAroundWindmills(Particles& particles, entt::registry& registry, float seconds); // every frame
