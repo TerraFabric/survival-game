@@ -23,6 +23,7 @@ Renderer::Renderer()
       skinnedShader(std::make_unique<Shader>("skinned.vert", "mesh.frag")),
       silhouetteShader(std::make_unique<Shader>("skinned.vert", "silhouette.frag")),
       markShader(std::make_unique<Shader>("mesh.vert", "mark.frag")),
+      previewShader(std::make_unique<Shader>("mesh.vert", "preview.frag")),
       quadShader(std::make_unique<Shader>("quad.vert", "quad.frag")),
       finishShader(std::make_unique<Shader>("finish.vert", "finish.frag")),
       enlargeShader(std::make_unique<Shader>("finish.vert", "enlarge.frag")) {
@@ -126,6 +127,10 @@ void Renderer::drawOutline(const Mesh& mesh, glm::vec3 position, glm::vec3 angle
     outlines.push_back({{mesh.vertexArray, mesh.vertexCount, placeInWorld(camera, position, angles), false, false, false}, strength});
 }
 
+void Renderer::drawPreview(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, glm::vec4 color) {
+    previews.push_back({{mesh.vertexArray, mesh.vertexCount, placeInWorld(camera, position, angles), false, false, false}, color});
+}
+
 void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
     // The tilted camera makes upright things look shorter, so make the sprite taller to
     // cancel that out. Then each pixel of the image covers exactly one pixel of the picture.
@@ -191,7 +196,7 @@ void Renderer::present(int windowWidth, int windowHeight) {
     float wider = std::max({1.0f, float(pictureSize.x) / width, float(pictureSize.y) / height});
     glm::mat4 fromSun = sunMatrix(sun, middle, shadowArea * wider);
 
-    for (const Shader* shader : {shadowShader.get(), meshShader.get(), markShader.get()}) { // all, so shadows and outlines sway too
+    for (const Shader* shader : {shadowShader.get(), meshShader.get(), markShader.get(), previewShader.get()}) { // all, so shadows and outlines sway too
         shader->set("windStrength", wind.strength);
         shader->set("windTime", wind.time);
         shader->set("pixel", 1 / camera.pixelsPerUnit);
@@ -214,7 +219,7 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     const float none[] = {0, 0, 0, 0};
     glClearNamedFramebufferfv(framebuffer, GL_COLOR, 1, none); // the normals
-    for (const Shader* shader : {meshShader.get(), skinnedShader.get(), silhouetteShader.get(), quadShader.get()}) {
+    for (const Shader* shader : {meshShader.get(), skinnedShader.get(), silhouetteShader.get(), previewShader.get(), quadShader.get()}) {
         shader->set("camera", toScreen);
         shader->set("sunMatrix", fromSun);
         shader->set("toSun", glm::normalize(sun.direction));
@@ -230,6 +235,7 @@ void Renderer::present(int windowWidth, int windowHeight) {
         if (!shape.hidesCharacters) drawShape(*meshShader, shape);
     drawAnimatedShapes(*skinnedShader, false);
     drawQuads();
+    drawPreviews(); // last, because we can see the rest through them
     shapes.clear();
     animatedShapes.clear();
     quadGroups.clear();
@@ -294,6 +300,26 @@ void Renderer::drawSilhouettes() {
     glColorMaski(1, true, true, true, true);
     glDepthMask(true);
     glDepthFunc(GL_LESS);
+}
+
+void Renderer::drawPreviews() {
+    glColorMaski(1, false, false, false, false); // leave the normals as they are
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    for (const Preview& preview : previews) {
+        previewShader->set("tint", preview.color);
+        // Twice: first only how far away it is, and then the color, but only of what is closest.
+        // Or we would see the back of the shape through its front.
+        glColorMaski(0, false, false, false, false);
+        drawShape(*previewShader, preview.shape);
+        glColorMaski(0, true, true, true, true);
+        glDepthFunc(GL_EQUAL);
+        drawShape(*previewShader, preview.shape);
+        glDepthFunc(GL_LESS);
+    }
+    previews.clear();
+    glDisable(GL_BLEND);
+    glColorMaski(1, true, true, true, true);
 }
 
 // Only marks where the shapes are. finish.frag makes the line, from the pixels next to a marked one.

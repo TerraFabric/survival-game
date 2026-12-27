@@ -22,6 +22,12 @@ struct Model {
     bool hidesCharacters = true; // off for grass, or the feet in it would show as a silhouette
 };
 
+// Instead of a Model, for something that isn't really there yet. See Renderer::drawPreview.
+struct Preview {
+    const Mesh* mesh = nullptr; // owned by the scene
+    glm::vec4 color{1};         // the last number is how solid it looks
+};
+
 struct Sprite {
     const Texture* texture = nullptr; // owned by the scene
 };

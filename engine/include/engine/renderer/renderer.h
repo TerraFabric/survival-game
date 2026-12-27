@@ -45,6 +45,9 @@ public:
     // A bright line around a shape, also where something is in front of it. Strength 1 is the brightest.
     void drawOutline(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, float strength);
 
+    // A shape that isn't really there, such as something about to be placed: see-through, and mostly in one color.
+    void drawPreview(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, glm::vec4 color);
+
     // An upright image, standing with the middle of its bottom edge at position.
     void drawSprite(const Texture& texture, glm::vec3 position);
 
@@ -69,6 +72,11 @@ private:
     struct Outline {
         Shape shape;
         float strength;
+    };
+
+    struct Preview {
+        Shape shape;
+        glm::vec4 color;
     };
 
     struct AnimatedShape {
@@ -96,6 +104,7 @@ private:
     void drawSilhouettes();
     void drawQuads();
     void drawOutlines();
+    void drawPreviews();
     void resizePicture(glm::ivec2 size);
 
     Camera camera;
@@ -105,6 +114,7 @@ private:
     Wind wind;
     std::vector<Shape> shapes;
     std::vector<Outline> outlines;
+    std::vector<Preview> previews;
     std::vector<AnimatedShape> animatedShapes;
     std::vector<QuadGroup> quadGroups;
 
@@ -114,6 +124,7 @@ private:
     std::unique_ptr<Shader> skinnedShader;
     std::unique_ptr<Shader> silhouetteShader;
     std::unique_ptr<Shader> markShader; // shapes that get an outline
+    std::unique_ptr<Shader> previewShader;
     std::unique_ptr<Shader> quadShader; // sprites and ground
     std::unique_ptr<Shader> finishShader; // edge lines and fog
     std::unique_ptr<Shader> enlargeShader; // from the small picture to the window
