@@ -50,11 +50,11 @@ void buildMap(entt::registry& registry) {
     entt::entity crate = add(registry, Prop::Crate, {-2.0f, 0, 1.0f}, 0.2f);
     registry.emplace<Collider>(crate, Collider{.halfSize = {0.5f, 0.35f}});
     registry.emplace<Container>(crate, "Crate", 60.0f, Size::Large).items = {
-        addItem(registry, ItemId::Hammer, 1), addItem(registry, ItemId::Nails, 150), addItem(registry, ItemId::Food, 4)};
+        addItem(registry, findItem("hammer"), 1), addItem(registry, findItem("nails"), 150), addItem(registry, findItem("food"), 4)};
 
-    putOnGround(registry, addItem(registry, ItemId::Log, 1), {1.6f, 0, 1.6f}, 0.3f);
-    putOnGround(registry, addItem(registry, ItemId::Log, 1), {1.9f, 0, 2.1f}, 0.2f);
-    putOnGround(registry, addItem(registry, ItemId::Plank, 6), {2.2f, 0, 0.6f}, -0.2f);
-    putOnGround(registry, addItem(registry, ItemId::Nails, 50), {0.6f, 0, 1.3f});
-    putOnGround(registry, addItem(registry, ItemId::Axe, 1), {-0.6f, 0, 1.8f}, 0.5f);
+    putOnGround(registry, addItem(registry, findItem("log"), 1), {1.6f, 0, 1.6f}, 0.3f);
+    putOnGround(registry, addItem(registry, findItem("log"), 1), {1.9f, 0, 2.1f}, 0.2f);
+    putOnGround(registry, addItem(registry, findItem("plank"), 6), {2.2f, 0, 0.6f}, -0.2f);
+    putOnGround(registry, addItem(registry, findItem("nails"), 50), {0.6f, 0, 1.3f});
+    putOnGround(registry, addItem(registry, findItem("axe"), 1), {-0.6f, 0, 1.8f}, 0.5f);
 }

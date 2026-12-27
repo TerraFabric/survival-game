@@ -1,0 +1,230 @@
+{
+  "log": {
+    "name": "Log",
+    "category": "Material",
+    "weight": 14,
+    "size": "bulky",
+    "inHands": 1,
+    "icon": [
+      "..........",
+      "..........",
+      ".bbbbbbb..",
+      "bbBbbbbww.",
+      "bbbbBbwWWw",
+      "bBbbbbwWww",
+      "bbbbbBwWWw",
+      "BBbBBBBww.",
+      "..........",
+      ".........."
+    ],
+    "shape": [
+      { "at": [0, 0.15, 0], "size": [1.5, 0.3, 0.2], "color": [0.42, 0.3, 0.22] },
+      { "at": [0, 0.15, 0], "size": [1.5, 0.2, 0.3], "color": [0.42, 0.3, 0.22] },
+      { "at": [0, 0.15, 0], "size": [1.52, 0.18, 0.18], "color": [0.78, 0.62, 0.42] }
+    ]
+  },
+  "plank": {
+    "name": "Plank",
+    "category": "Material",
+    "weight": 3,
+    "size": "bulky",
+    "inHands": 4,
+    "icon": [
+      "..........",
+      ".......www",
+      ".....wwwwW",
+      "...wwwWwW.",
+      ".wwwwwwW..",
+      "wwWwwWW...",
+      "wwwwW.....",
+      "WwWW......",
+      ".W........",
+      ".........."
+    ],
+    "shape": [
+      { "at": [0, 0.05, 0], "size": [1.5, 0.1, 0.25], "color": [0.72, 0.55, 0.36] }
+    ]
+  },
+  "nails": {
+    "name": "Nails",
+    "category": "Material",
+    "weight": 0.01,
+    "size": "small",
+    "icon": [
+      "..........",
+      ".ggg......",
+      "..G...ggg.",
+      "..G....G..",
+      "..G.gggG..",
+      "..G..G.G..",
+      "..G..G.G..",
+      ".....G.G..",
+      ".....G....",
+      ".........."
+    ],
+    "shape": [
+      { "at": [0, 0.08, 0], "size": [0.25, 0.16, 0.2], "color": [0.55, 0.58, 0.64] }
+    ]
+  },
+  "food": {
+    "name": "Canned food",
+    "category": "Food",
+    "weight": 0.4,
+    "size": "medium",
+    "icon": [
+      "..........",
+      "..gggggg..",
+      ".gGGGGGGg.",
+      ".rgggggGR.",
+      ".rrrrrrRR.",
+      ".rccccrRR.",
+      ".rccccrRR.",
+      ".rrrrrrRR.",
+      ".gGGGGGGG.",
+      "..GGGGGG.."
+    ],
+    "shape": [
+      { "at": [0, 0.12, 0], "size": [0.2, 0.24, 0.2], "color": [0.75, 0.3, 0.24] },
+      { "at": [0, 0.25, 0], "size": [0.2, 0.03, 0.2], "color": [0.75, 0.76, 0.78] }
+    ]
+  },
+  "hammer": {
+    "name": "Hammer",
+    "category": "Tool",
+    "weight": 0.9,
+    "size": "medium",
+    "uses": ["drive nails"],
+    "icon": [
+      "..........",
+      "..GgggG...",
+      ".gggggggG.",
+      ".Gg.wW..G.",
+      "....wW....",
+      "....wW....",
+      "....wW....",
+      "....wW....",
+      "....wW....",
+      "....WW...."
+    ],
+    "shape": [
+      { "at": [0, 0.05, 0], "size": [0.5, 0.08, 0.08], "color": [0.6, 0.42, 0.26] },
+      { "at": [0.25, 0.07, 0], "size": [0.12, 0.14, 0.32], "color": [0.5, 0.52, 0.56] }
+    ]
+  },
+  "axe": {
+    "name": "Axe",
+    "category": "Tool",
+    "weight": 2,
+    "size": "large",
+    "uses": ["cut wood"],
+    "icon": [
+      "....gg....",
+      "..ggggw...",
+      ".gggggwW..",
+      ".ggGGgwW..",
+      ".gG..GwW..",
+      "......wW..",
+      "......wW..",
+      "......wW..",
+      "......wW..",
+      "......WW.."
+    ],
+    "shape": [
+      { "at": [0, 0.05, 0], "size": [0.95, 0.08, 0.08], "color": [0.6, 0.42, 0.26] },
+      { "at": [0.42, 0.06, 0.12], "size": [0.2, 0.08, 0.34], "color": [0.58, 0.6, 0.64] }
+    ]
+  },
+  "jeans": {
+    "name": "Jeans",
+    "category": "Clothing",
+    "weight": 0.6,
+    "size": "medium",
+    "wear": "legs",
+    "holds": { "weight": 1, "largest": "small" },
+    "icon": [
+      "..jjjjjj..",
+      "..JjjjjJ..",
+      "..jjjjjj..",
+      "..jjJJjj..",
+      "..jjJ.jj..",
+      "..jj..jj..",
+      "..jj..jj..",
+      "..jj..jj..",
+      "..jJ..Jj..",
+      "..JJ..JJ.."
+    ],
+    "shape": [
+      { "at": [0, 0.06, 0], "size": [0.45, 0.12, 0.35], "color": [0.25, 0.35, 0.55] }
+    ]
+  },
+  "backpack": {
+    "name": "Backpack",
+    "category": "Bag",
+    "weight": 1,
+    "size": "large",
+    "wear": "back",
+    "holds": { "weight": 12, "largest": "medium" },
+    "icon": [
+      "....OO....",
+      "..OooooO..",
+      ".OooooooO.",
+      ".OooooooO.",
+      ".OOOOOOOO.",
+      ".OooggooO.",
+      "OOoooooOOO",
+      "OOoOOOoOOO",
+      ".OooooooO.",
+      "..OOOOOO.."
+    ],
+    "shape": [
+      { "at": [0, 0.3, 0], "size": [0.45, 0.6, 0.28], "color": [0.36, 0.42, 0.28] },
+      { "at": [0, 0.2, 0.17], "size": [0.32, 0.26, 0.1], "color": [0.3, 0.35, 0.24] }
+    ]
+  },
+  "rag": {
+    "name": "Rag",
+    "category": "Material",
+    "weight": 0.15,
+    "size": "small",
+    "icon": [
+      "..........",
+      "..cccc....",
+      ".ccccccc..",
+      ".cccgcccc.",
+      "..cccccccg",
+      ".ccgccccc.",
+      ".cccccgcc.",
+      "..ccccccg.",
+      "....ccc...",
+      ".........."
+    ],
+    "shape": [
+      { "at": [0, 0.02, 0], "size": [0.34, 0.04, 0.26], "color": [0.8, 0.77, 0.7] },
+      { "at": [0.06, 0.05, 0.03], "size": [0.18, 0.03, 0.16], "color": [0.72, 0.69, 0.62] }
+    ]
+  },
+  "nailed_club": {
+    "name": "Nailed club",
+    "category": "Weapon",
+    "weight": 1.4,
+    "size": "large",
+    "icon": [
+      ".......g..",
+      "......wwg.",
+      ".....gwWw.",
+      "....wwWwg.",
+      "....gwWw..",
+      "...wwWg...",
+      "..wWW.....",
+      ".wW.......",
+      "wW........",
+      ".........."
+    ],
+    "shape": [
+      { "at": [0, 0.05, 0], "size": [0.85, 0.08, 0.09], "color": [0.66, 0.48, 0.31] },
+      { "at": [0.28, 0.06, 0], "size": [0.3, 0.12, 0.13], "color": [0.6, 0.44, 0.28] },
+      { "at": [0.34, 0.07, 0], "size": [0.05, 0.04, 0.24], "color": [0.62, 0.64, 0.7] },
+      { "at": [0.22, 0.07, 0], "size": [0.05, 0.22, 0.04], "color": [0.62, 0.64, 0.7] }
+    ]
+  }
+}

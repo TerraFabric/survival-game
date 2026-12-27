@@ -8,7 +8,7 @@
 Looks::Looks()
     : windmill(makeWindmill()), wheel(makeWindmillWheel()), fence(makeFence()), tree(makeTree({0.27f, 0.42f, 0.30f})),
       bush(makeBush({0.36f, 0.50f, 0.27f})), darkBush(makeBush({0.17f, 0.29f, 0.28f})), crate(makeCrate()) {
-    for (int i = 0; i < int(ItemId::Count); ++i) items.emplace_back(makeItem(ItemId(i)));
+    for (int i = 0; i < itemTypeCount(); ++i) items.emplace_back(makeItem(ItemId(i)));
 }
 
 const Mesh& Looks::meshOf(int propKind) const {

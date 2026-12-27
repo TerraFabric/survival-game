@@ -54,7 +54,7 @@ void Host::handle(NetworkEvent& event) {
 // The version comes first, because another version can have changed everything after it.
 void Host::letIn(int peer, Message hello) {
     if (hello.get<MessageKind>() != MessageKind::Hello) return sendAway(peer, BadMessage);
-    if (hello.getText() != gameVersion) return sendAway(peer, OtherVersion);
+    if (hello.getText() != gameVersion()) return sendAway(peer, OtherVersion);
     std::string name = hello.getText(), word = hello.getText();
     if (!hello.isAllRead()) return sendAway(peer, BadMessage);
     if (!password.empty() && word != password) return sendAway(peer, WrongPassword);

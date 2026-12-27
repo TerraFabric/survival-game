@@ -1,5 +1,7 @@
 #include "client/scenes/menu_scene.h"
 #include "client/scenes/world_scene.h"
+#include "shared/items.h"
+#include "shared/version.h"
 #include <engine/application.h>
 #include <engine/files.h>
 #include <exception>
@@ -24,6 +26,9 @@ int main(int count, char** words) {
             showError("Start it with nothing, with --alone, with --host, or with --join and an address.");
             return 1;
         }
+
+        loadItems();
+        gameVersion(); // now, because it depends on the data files that were just read
 
         Application app("Survival game", 1440, 810, place);
         if (first.empty()) app.run(std::make_unique<MenuScene>(options));

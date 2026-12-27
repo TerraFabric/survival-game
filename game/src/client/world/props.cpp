@@ -168,41 +168,8 @@ std::vector<Vertex> makeBush(glm::vec3 leaves) {
     return bush;
 }
 
-struct Box {
-    glm::vec3 center, size, color;
-};
-
-// Simple boxes for now.
 std::vector<Vertex> makeItem(ItemId id) {
-    std::vector<Box> boxes;
-    switch (id) {
-    case ItemId::Log:
-        boxes = {{{0, 0.15f, 0}, {1.5f, 0.30f, 0.20f}, {0.42f, 0.30f, 0.22f}},
-                 {{0, 0.15f, 0}, {1.5f, 0.20f, 0.30f}, {0.42f, 0.30f, 0.22f}},
-                 {{0, 0.15f, 0}, {1.52f, 0.18f, 0.18f}, {0.78f, 0.62f, 0.42f}}};
-        break;
-    case ItemId::Plank: boxes = {{{0, 0.05f, 0}, {1.5f, 0.10f, 0.25f}, {0.72f, 0.55f, 0.36f}}}; break;
-    case ItemId::Nails: boxes = {{{0, 0.08f, 0}, {0.25f, 0.16f, 0.20f}, {0.55f, 0.58f, 0.64f}}}; break;
-    case ItemId::Food:
-        boxes = {{{0, 0.12f, 0}, {0.20f, 0.24f, 0.20f}, {0.75f, 0.30f, 0.24f}},
-                 {{0, 0.25f, 0}, {0.20f, 0.03f, 0.20f}, {0.75f, 0.76f, 0.78f}}};
-        break;
-    case ItemId::Hammer:
-        boxes = {{{0, 0.05f, 0}, {0.50f, 0.08f, 0.08f}, {0.60f, 0.42f, 0.26f}},
-                 {{0.25f, 0.07f, 0}, {0.12f, 0.14f, 0.32f}, {0.50f, 0.52f, 0.56f}}};
-        break;
-    case ItemId::Axe:
-        boxes = {{{0, 0.05f, 0}, {0.95f, 0.08f, 0.08f}, {0.60f, 0.42f, 0.26f}},
-                 {{0.42f, 0.06f, 0.12f}, {0.20f, 0.08f, 0.34f}, {0.58f, 0.60f, 0.64f}}};
-        break;
-    case ItemId::Jeans: boxes = {{{0, 0.06f, 0}, {0.45f, 0.12f, 0.35f}, {0.25f, 0.35f, 0.55f}}}; break;
-    case ItemId::Backpack:
-        boxes = {{{0, 0.30f, 0}, {0.45f, 0.60f, 0.28f}, {0.36f, 0.42f, 0.28f}},
-                 {{0, 0.20f, 0.17f}, {0.32f, 0.26f, 0.10f}, {0.30f, 0.35f, 0.24f}}};
-        break;
-    default: break;
-    }
     std::vector<Vertex> vertices;
-    for (const Box& box : boxes) addBox(vertices, box.center, box.size, box.color);
+    for (const ItemType::Box& box : typeOf(id).shape) addBox(vertices, box.center, box.size, box.color);
     return vertices;
 }

@@ -29,7 +29,7 @@ void Connection::update(float seconds) {
             connected = true;
             text.clear();
             Message hello(MessageKind::Hello);
-            hello.putText(gameVersion);
+            hello.putText(gameVersion());
             hello.putText(options.name);
             hello.putText(options.password);
             send(hello, true);

@@ -11,4 +11,4 @@ std::vector<Vertex> makeFence();                // 4 units long, along x
 std::vector<Vertex> makeTree(glm::vec3 leaves); // about 5 units tall
 std::vector<Vertex> makeBush(glm::vec3 leaves); // about 1 unit tall
 std::vector<Vertex> makeCrate();                // 1 unit wide
-std::vector<Vertex> makeItem(ItemId id);
+std::vector<Vertex> makeItem(ItemId id);         // from the boxes in items.json

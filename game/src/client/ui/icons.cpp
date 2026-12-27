@@ -1,5 +1,6 @@
 #include "icons.h"
 #include <engine/renderer/ui.h>
+#include <vector>
 
 // Every letter is a color, and a dot is nothing.
 static glm::vec3 colorOf(char letter) {
@@ -25,78 +26,10 @@ static glm::vec3 colorOf(char letter) {
     }
 }
 
+using Picture = std::vector<std::string>; // the rows
+
 // In the same order as Icon.
-static const char* const pictures[][iconSize] = {
-    {"..........", // Log
-     "..........",
-     ".bbbbbbb..",
-     "bbBbbbbww.",
-     "bbbbBbwWWw",
-     "bBbbbbwWww",
-     "bbbbbBwWWw",
-     "BBbBBBBww.",
-     "..........",
-     ".........."},
-    {"..........", // Plank
-     ".......www",
-     ".....wwwwW",
-     "...wwwWwW.",
-     ".wwwwwwW..",
-     "wwWwwWW...",
-     "wwwwW.....",
-     "WwWW......",
-     ".W........",
-     ".........."},
-    {"..........", // Nails
-     ".ggg......",
-     "..G...ggg.",
-     "..G....G..",
-     "..G.gggG..",
-     "..G..G.G..",
-     "..G..G.G..",
-     ".....G.G..",
-     ".....G....",
-     ".........."},
-    {"..........", // Food
-     "..gggggg..",
-     ".gGGGGGGg.",
-     ".rgggggGR.",
-     ".rrrrrrRR.",
-     ".rccccrRR.",
-     ".rccccrRR.",
-     ".rrrrrrRR.",
-     ".gGGGGGGG.",
-     "..GGGGGG.."},
-    {"..........", // Hammer
-     "..GgggG...",
-     ".gggggggG.",
-     ".Gg.wW..G.",
-     "....wW....",
-     "....wW....",
-     "....wW....",
-     "....wW....",
-     "....wW....",
-     "....WW...."},
-    {"....gg....", // Axe
-     "..ggggw...",
-     ".gggggwW..",
-     ".ggGGgwW..",
-     ".gG..GwW..",
-     "......wW..",
-     "......wW..",
-     "......wW..",
-     "......wW..",
-     "......WW.."},
-    {"..jjjjjj..", // Jeans
-     "..JjjjjJ..",
-     "..jjjjjj..",
-     "..jjJJjj..",
-     "..jjJ.jj..",
-     "..jj..jj..",
-     "..jj..jj..",
-     "..jj..jj..",
-     "..jJ..Jj..",
-     "..JJ..JJ.."},
+static const Picture pictures[] = {
     {"....OO....", // Backpack
      "..OooooO..",
      ".OooooooO.",
@@ -107,6 +40,16 @@ static const char* const pictures[][iconSize] = {
      "OOoOOOoOOO",
      ".OooooooO.",
      "..OOOOOO.."},
+    {"..........", // Craft
+     ".gg....gg.",
+     ".Ggg..ggG.",
+     "..gGwwGg..",
+     "...wwWW...",
+     "...gwWg...",
+     "..gGWwGg..",
+     ".wWG..GWw.",
+     ".wW....Ww.",
+     ".........."},
     {"...s.s....", // Hands
      ".s.s.s.s..",
      ".s.s.s.s..",
@@ -149,9 +92,9 @@ static const char* const pictures[][iconSize] = {
      "GGGGGGGGGG"},
 };
 
-void drawIcon(Ui& ui, Icon icon, glm::ivec2 position, float solid) {
+static void drawPicture(Ui& ui, const Picture& picture, glm::ivec2 position, float solid) {
     for (int y = 0; y < iconSize; ++y) {
-        const char* row = pictures[int(icon)][y];
+        const std::string& row = picture[y];
         for (int x = 0; x < iconSize;) { // pixels of the same color in a row become one box
             int end = x;
             while (end < iconSize && row[end] == row[x]) ++end;
@@ -160,3 +103,6 @@ void drawIcon(Ui& ui, Icon icon, glm::ivec2 position, float solid) {
         }
     }
 }
+
+void drawIcon(Ui& ui, Icon icon, glm::ivec2 position, float solid) { drawPicture(ui, pictures[int(icon)], position, solid); }
+void drawIcon(Ui& ui, ItemId item, glm::ivec2 position, float solid) { drawPicture(ui, typeOf(item).icon, position, solid); }

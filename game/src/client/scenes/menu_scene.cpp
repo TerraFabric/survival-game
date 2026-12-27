@@ -82,7 +82,7 @@ void MenuScene::render(Renderer& renderer) {
     drawFrame(ui, panel());
     drawFrame(ui, {place, {width, 16}}, barColor);
     ui.text(place + glm::ivec2(left, 5), "Survival game", bright);
-    drawTextRight(ui, place + glm::ivec2(width - left, 5), std::string("version ") + gameVersion, dim);
+    drawTextRight(ui, place + glm::ivec2(width - left, 5), "version " + gameVersion(), dim);
 
     for (int i = 0; i < fieldCount; ++i) {
         Rect box = fieldBox(i);

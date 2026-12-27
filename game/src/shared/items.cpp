@@ -1,25 +1,68 @@
 #include "items.h"
+#include "data_file.h"
 #include <algorithm>
 #include <cmath>
 #include <engine/scene/components.h>
 #include <format>
+#include <stdexcept>
 
 const char* const sizeNames[4] = {"small", "medium", "large", "bulky"};
 
-// In the same order as ItemId: name, category, weight, size, and how many fill the hands.
-static const ItemType types[] = {
-    {"Log", "Material", 14, Size::Bulky, 1},
-    {"Plank", "Material", 3, Size::Bulky, 4},
-    {"Nails", "Material", 0.01f, Size::Small},
-    {"Canned food", "Food", 0.4f, Size::Medium},
-    {"Hammer", "Tool", 0.9f, Size::Medium},
-    {"Axe", "Tool", 2, Size::Large},
-    {"Jeans", "Clothing", 0.6f, Size::Medium},
-    {"Backpack", "Bag", 1, Size::Large},
-};
-static_assert(std::size(types) == size_t(ItemId::Count));
+// --- The types
+
+static std::vector<ItemType> types; // in the order of the file
+
+static glm::vec3 readVector(const Entry& entry, const std::string& name, const Json& box) {
+    const Json* list = box.find(name);
+    bool good = list && list->kind == Json::List && list->values.size() == 3;
+    for (int i = 0; good && i < 3; ++i) good = list->values[i].kind == Json::Number;
+    if (!good) entry.fail("each box of the \"shape\" needs \"" + name + "\" with 3 numbers", box.line);
+    return {list->values[0].number, list->values[1].number, list->values[2].number};
+}
+
+static ItemType readType(Entry& entry) {
+    const std::vector<std::string> sizes(std::begin(sizeNames), std::end(sizeNames));
+    ItemType type;
+    type.id = entry.id;
+    type.name = entry.text("name");
+    type.category = entry.text("category");
+    type.weight = entry.number("weight");
+    type.size = Size(entry.choice("size", sizes));
+    if (entry.has("inHands")) type.inHands = entry.count("inHands");
+    type.uses = entry.texts("uses");
+    if (entry.has("wear")) type.wear = Slot(entry.choice("wear", {"legs", "back"}));
+    if (entry.has("holds")) {
+        Entry holds("items.json", entry.id, entry.get("holds", Json::Object));
+        type.holds = holds.number("weight");
+        type.largestInside = Size(holds.choice("largest", sizes));
+        holds.checkNames();
+    }
+    if (type.wear && !type.holds) entry.fail("for now, something you \"wear\" also needs \"holds\"");
+
+    type.icon = entry.texts("icon");
+    bool square = type.icon.size() == 10;
+    for (const std::string& row : type.icon) square &= row.size() == 10;
+    if (!square) entry.fail("\"icon\" should have 10 rows of 10 letters");
+    for (const Json& box : entry.get("shape", Json::List).values)
+        type.shape.push_back({readVector(entry, "at", box), readVector(entry, "size", box), readVector(entry, "color", box)});
+    if (type.shape.empty()) entry.fail("\"shape\" needs at least one box");
+    return type;
+}
+
+void loadItems() {
+    types.clear();
+    readDataFile("items.json", [](Entry& entry) { types.push_back(readType(entry)); });
+}
+
+int itemTypeCount() { return int(types.size()); }
 
 const ItemType& typeOf(ItemId id) { return types[int(id)]; }
+
+ItemId findItem(const std::string& id) {
+    for (int i = 0; i < itemTypeCount(); ++i)
+        if (types[i].id == id) return ItemId(i);
+    throw std::runtime_error("There is no item \"" + id + "\" in items.json");
+}
 
 // --- Questions
 
@@ -114,6 +157,9 @@ Room roomToWear(const entt::registry& registry, entt::entity carrier, entt::enti
 entt::entity addItem(entt::registry& registry, ItemId id, int count) {
     entt::entity item = registry.create();
     registry.emplace<Item>(item, id, count);
+    const ItemType& type = typeOf(id);
+    if (type.holds > 0) registry.emplace<Container>(item, type.name, type.holds, type.largestInside);
+    if (type.wear) registry.emplace<Wearable>(item, *type.wear);
     return item;
 }
 

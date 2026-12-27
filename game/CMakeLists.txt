@@ -19,6 +19,7 @@ add_executable(game
     src/server/host.cpp
     src/server/map.cpp
     src/server/server.cpp
+    src/shared/data_file.cpp
     src/shared/items.cpp
     src/shared/movement.cpp
     src/shared/player.cpp

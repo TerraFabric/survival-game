@@ -75,7 +75,7 @@ void WorldCopy::read(Message& message) {
         getPart<Collider>(message, registry, entity);
         getPart<Item>(message, registry, entity);
         if (Item* item = registry.try_get<Item>(entity)) { // a strange host must not make us read outside of a list
-            if (item->id < ItemId(0) || item->id >= ItemId::Count) item->id = ItemId::Nails;
+            if (int(item->id) < 0 || int(item->id) >= itemTypeCount()) item->id = ItemId(0);
             item->count = std::max(item->count, 1);
         }
         getPart<Wearable>(message, registry, entity);

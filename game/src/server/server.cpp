@@ -61,15 +61,10 @@ entt::entity Server::addPlayer(int number, const std::string& name) {
     registry.emplace<Container>(hands, "Hands", noLimit, Size::Bulky, true);
     registry.emplace<Carrier>(player).containers.push_back(hands);
 
-    entt::entity jeans = addItem(registry, ItemId::Jeans, 1);
-    registry.emplace<Container>(jeans, "Jeans", 1.0f, Size::Small);
-    registry.emplace<Wearable>(jeans, Slot::Legs);
-    wear(registry, player, jeans);
-
-    entt::entity backpack = addItem(registry, ItemId::Backpack, 1);
-    registry.emplace<Container>(backpack, "Backpack", 12.0f, Size::Medium).items = {addItem(registry, ItemId::Food, 2)};
-    registry.emplace<Wearable>(backpack, Slot::Back);
+    wear(registry, player, addItem(registry, findItem("jeans"), 1));
+    entt::entity backpack = addItem(registry, findItem("backpack"), 1);
     wear(registry, player, backpack);
+    putInside(registry, player, addItem(registry, findItem("food"), 2), backpack);
     return player;
 }
 

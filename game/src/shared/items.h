@@ -1,26 +1,45 @@
 #pragma once
 #include <entt/entt.hpp>
 #include <glm/glm.hpp>
+#include <optional>
 #include <string>
 #include <vector>
 
-// The items, and the rules of what can be carried where. How they look is up to the client.
+// The items, and the rules of what can be carried where. The types come from assets/data/items.json.
 
 enum class Size { Small, Medium, Large, Bulky };
 extern const char* const sizeNames[4];
 
-// A number for each type, which is all that has to be stored or sent.
-enum class ItemId { Log, Plank, Nails, Food, Hammer, Axe, Jeans, Backpack, Count };
+enum class Slot { Legs, Back };
 
 // What all items of one type have in common.
 struct ItemType {
+    std::string id; // what the data files and our code call it, such as "axe"
     std::string name, category;
     float weight; // of one, in kg
     Size size;
     int inHands = 1; // only for bulky ones: how many fill the hands of someone with strength 1
+    std::vector<std::string> uses; // what it can do as a tool, such as "cut wood"
+
+    std::optional<Slot> wear; // where, if you can wear it
+    float holds = 0;          // kg. 0 if nothing can go inside
+    Size largestInside = Size::Small;
+
+    // How it looks. Only the client uses this, but a new item should be complete with one entry in the file.
+    struct Box {
+        glm::vec3 center, size, color;
+    };
+    std::vector<std::string> icon; // 10 x 10 letters, see icons.cpp for the colors
+    std::vector<Box> shape;        // lying on the ground, which is at 0
 };
 
-const ItemType& typeOf(ItemId id); // the list is in items.cpp
+// The place of a type in the list, which is all that has to be stored or sent.
+enum class ItemId : int {};
+
+void loadItems(); // before anything else here. Throws if there is a mistake in the file
+int itemTypeCount();
+const ItemType& typeOf(ItemId id);
+ItemId findItem(const std::string& id); // throws if there is no such type
 
 // --- Components. An item lies on the ground when it has a Transform, and is inside a Container when it doesn't.
 
@@ -39,7 +58,6 @@ struct Container {
     std::vector<entt::entity> items{};
 };
 
-enum class Slot { Legs, Back };
 struct Wearable {
     Slot slot; // you can wear one thing in each
 };
@@ -74,7 +92,8 @@ Room roomToWear(const entt::registry& registry, entt::entity carrier, entt::enti
 
 // --- Actions
 
-entt::entity addItem(entt::registry& registry, ItemId id, int count); // nowhere yet, put it somewhere right after
+// Nowhere yet, put it somewhere right after. It can be worn and hold things if its type says so.
+entt::entity addItem(entt::registry& registry, ItemId id, int count);
 // These two move as many as there is room for.
 void putInside(entt::registry& registry, entt::entity carrier, entt::entity item, entt::entity container);
 void wear(entt::registry& registry, entt::entity carrier, entt::entity item);
