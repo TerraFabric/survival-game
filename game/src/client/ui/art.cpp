@@ -74,6 +74,10 @@ void drawPicture(Ui& ui, const std::string& name, glm::ivec2 position, glm::vec4
     ui.picture(position, picture.size, picture.position, picture.size, tint);
 }
 
+void drawPart(Ui& ui, const std::string& name, Rect part, glm::ivec2 position) {
+    ui.picture(position, part.size, find(name).position + part.position, part.size);
+}
+
 // Which pixels of the picture go where, along one side of it.
 struct Piece {
     int from, to, size;

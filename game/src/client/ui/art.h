@@ -20,6 +20,8 @@ void loadArt(Ui& ui); // before anything else here. Throws if there is a mistake
 bool hasPicture(const std::string& name);
 void drawPicture(Ui& ui, const std::string& name, glm::ivec2 position, glm::vec4 tint = glm::vec4(1));
 
+void drawPart(Ui& ui, const std::string& name, Rect part, glm::ivec2 position); // only this part of the picture
+
 // Fills any size with it. A picture with a "border" keeps its corners, and what is between them repeats.
 // That is called a nine-slice. Without a border, all of it repeats.
 void drawFilled(Ui& ui, const std::string& name, Rect rect, glm::vec4 tint = glm::vec4(1), bool mirrored = false);

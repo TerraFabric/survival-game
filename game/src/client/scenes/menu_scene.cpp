@@ -5,52 +5,78 @@
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/scene_manager.h>
+#include <glm/gtc/constants.hpp>
 
-// In UI pixels, from the corner of the book. The lines of its paper are 18 apart, and everything stands on one.
+// In UI pixels, from the corner of the book. The lines of its paper are 18 apart, and the text stands on them.
 static const glm::ivec2 bookSize(481, 350);
-static const int fieldX = 22, fieldsY = 212, fieldWidth = 204, textX = 70, buttonX = 260, buttonsY = 118, lineStep = 36;
+static const int ringsX = 240, pageTop = 7, pageWidth = 232, pageHeight = 335; // the page turns around the rings
+static const int leftX = 22, rightX = 260, contentWidth = 200, textX = 70, lineStep = 36;
+static const int buttonsY = 94, fieldsY = 86, secondButtonsY = 220;
+static const float turnSeconds = 0.55f;
+
 static const char* const labels[] = {"Your name", "Address", "Password"};
 static const size_t longest[] = {16, 60, 30}; // letters in each field. The server checks the name again
 static const char* const buttons[] = {"Play alone", "Host a game", "Join a game", "Options", "Quit"};
-static const char* const hints[] = {
-    "No one else can join.",
-    "Friends join with your address, UDP port 7777.",
-    "Fill in the address of the host first.",
-    "Graphics and keys.",
-    "",
-};
+static const char* const hints[] = {"No one else can join.", "Your friends can join you.", "Play in the game of a friend.", "Graphics and keys.", ""};
 
-MenuScene::MenuScene(const GameOptions& options, const std::string& problem) : options(options), problem(problem) {}
+MenuScene::MenuScene(const GameOptions& options, const std::string& problem) : options(options), problem(problem) {
+    if (problem.empty() || options.mode == GameOptions::Alone) return;
+    second = true; // back where he was, because something there may have to be different
+    turned = 1;
+}
+
+std::vector<int> MenuScene::fields() const {
+    if (options.mode == GameOptions::JoinGame) return {Name, Address, Password};
+    return {Name, Password};
+}
 
 // Right of the middle, to leave room for the map, but always completely on the screen.
 glm::ivec2 MenuScene::book() const {
     glm::ivec2 room = screen - bookSize;
     return glm::max(glm::ivec2(std::min(room.x / 2 + 60, room.x - 8), room.y / 2), 0);
 }
-Rect MenuScene::fieldBox(int field) const { return {book() + glm::ivec2(fieldX, fieldsY + field * lineStep), {fieldWidth, 20}}; }
-Rect MenuScene::button(int number) const { return {book() + glm::ivec2(buttonX, buttonsY + number * lineStep), {200, lineStep}}; }
+Rect MenuScene::fieldBox(int line) const { return {book() + glm::ivec2(rightX, fieldsY + line * lineStep), {contentWidth, 20}}; }
+Rect MenuScene::button(int number) const { return {book() + glm::ivec2(rightX, buttonsY + number * lineStep), {contentWidth, lineStep}}; }
+Rect MenuScene::secondButton(int number) const { return {book() + glm::ivec2(rightX, secondButtonsY + number * lineStep), {contentWidth, lineStep}}; }
 
 std::string& MenuScene::textOf(int field) {
     return field == Name ? options.name : field == Address ? options.address : options.password;
 }
 
 void MenuScene::press(int button) {
-    if (button == Quit) {
-        scenes->quit();
-        return;
-    }
-    if (button == ShowOptions) {
-        optionsScreen.toggle();
-        return;
-    }
-    if (button == JoinIt && options.address.empty()) {
+    if (button == PlayAlone) start(GameOptions::Alone);
+    if (button == HostIt) turnTo(GameOptions::HostGame);
+    if (button == JoinIt) turnTo(GameOptions::JoinGame);
+    if (button == ShowOptions) optionsScreen.toggle();
+    if (button == Quit) scenes->quit();
+}
+
+void MenuScene::turnTo(GameOptions::Mode mode) {
+    options.mode = mode;
+    second = true;
+    problem.clear();
+    active = options.name.empty() ? Name : fields()[1]; // the first one that he still has to fill in
+}
+
+void MenuScene::start(GameOptions::Mode mode) {
+    if (mode == GameOptions::JoinGame && options.address.empty()) {
         problem = "Type the address of the host first.";
         active = Address;
         return;
     }
-    const GameOptions::Mode modes[] = {GameOptions::Alone, GameOptions::HostGame, GameOptions::JoinGame};
-    options.mode = modes[button];
+    options.mode = mode;
     scenes->change(std::make_unique<WorldScene>(options));
+}
+
+void MenuScene::type(const std::string& letters) {
+    for (char letter : letters) {
+        std::string& text = textOf(active);
+        bool known = letter >= ' ' && letter <= '~'; // what our font has
+        if (active == Address && letter == ' ') known = false; // easy to copy along by accident
+        if (letter == '\b' && !text.empty()) text.pop_back();
+        else if (known && text.size() < longest[active]) text += letter;
+        time = 0; // keep the cursor visible while typing
+    }
 }
 
 void MenuScene::update(const Input& input, float seconds) {
@@ -66,30 +92,92 @@ void MenuScene::update(const Input& input, float seconds) {
         return;
     }
 
-    for (char letter : input.typed()) {
-        std::string& text = textOf(active);
-        bool known = letter >= ' ' && letter <= '~'; // what our font has
-        if (active == Address && letter == ' ') known = false; // easy to copy along by accident
-        if (letter == '\b' && !text.empty()) text.pop_back();
-        else if (known && text.size() < longest[active]) text += letter;
-        time = 0; // keep the cursor visible while typing
+    const float step = seconds / turnSeconds;
+    turned = second ? std::min(turned + step, 1.0f) : std::max(turned - step, 0.0f);
+    if (second) type(input.typed()); // also while the page still turns, for someone who types fast
+    if (isTurning()) {
+        mouse = glm::ivec2(-1); // nothing is where it seems to be
+        return;
     }
-    if (input.wasPressed(Key::Tab)) active = (active + 1) % fieldCount;
-    if (input.wasPressed(Key::MouseLeft)) {
-        for (int i = 0; i < fieldCount; ++i)
-            if (fieldBox(i).has(mouse)) active = i;
-        for (int i = 0; i < buttonCount; ++i)
-            if (button(i).has(mouse)) {
-                press(i);
-                return;
-            }
+
+    const bool click = input.wasPressed(Key::MouseLeft);
+    if (!second) {
+        for (int i = 0; click && i < buttonCount; ++i)
+            if (button(i).has(mouse)) return press(i);
+        return;
     }
-    if (input.wasPressed(Key::Enter) && active != Name) press(JoinIt);
+    const std::vector<int> all = fields();
+    for (int i = 0; click && i < int(all.size()); ++i)
+        if (fieldBox(i).has(mouse)) active = all[i];
+    if (input.wasPressed(Key::Tab)) {
+        const size_t line = std::find(all.begin(), all.end(), active) - all.begin();
+        active = all[(line + 1) % all.size()];
+    }
+    if (input.wasPressed(Key::Escape) || (click && secondButton(1).has(mouse))) {
+        second = false;
+        problem.clear();
+    } else if (input.wasPressed(Key::Enter) || (click && secondButton(0).has(mouse))) {
+        start(options.mode);
+    }
 }
+
+// --- Drawing
 
 static void drawWithShadow(Ui& ui, const std::string& name, glm::ivec2 position, glm::ivec2 offset) {
     drawPicture(ui, name, position + offset, {0, 0, 0, 0.5f});
     drawPicture(ui, name, position);
+}
+
+static void drawBigButton(Ui& ui, Rect box, const std::string& label, glm::ivec2 mouse) {
+    drawText(ui, Font::HandBig, box.position + glm::ivec2(12, 0), label, ink);
+    if (box.has(mouse)) drawRing(ui, box.position + glm::ivec2(12, 0), textWidth(Font::HandBig, label), 38);
+}
+
+void MenuScene::drawFirstLeft(Ui& ui) const {
+    drawPart(ui, "menu_book", {{ringsX - pageWidth, pageTop}, {pageWidth, pageHeight}}, book() + glm::ivec2(ringsX - pageWidth, pageTop));
+    drawWithShadow(ui, "menu_photo", book() + glm::ivec2(18, 24), {3, 4});
+    drawPicture(ui, "tape1", book() + glm::ivec2(98, 20));
+}
+
+void MenuScene::drawFirstRight(Ui& ui) const {
+    drawPart(ui, "menu_book", {{ringsX, pageTop}, {pageWidth, pageHeight}}, book() + glm::ivec2(ringsX, pageTop));
+    drawText(ui, Font::Title, book() + glm::ivec2(260, 4), "Survival", ink);
+    drawText(ui, Font::Title, book() + glm::ivec2(302, 42), "game", ink);
+    for (int i = 0; i < buttonCount; ++i) drawBigButton(ui, button(i), buttons[i], mouse);
+}
+
+// The back of the page that turned: a few notes.
+void MenuScene::drawSecondLeft(Ui& ui) const {
+    drawPart(ui, "menu_book", {{ringsX - pageWidth, pageTop}, {pageWidth, pageHeight}}, book() + glm::ivec2(ringsX - pageWidth, pageTop));
+    const std::vector<std::string> join = {"A friend has to host a game first,", "and tell you the address.", "", "The password is only needed", "if your friend chose one."};
+    const std::vector<std::string> host = {"Friends join with your address,", "UDP port 7777. Windows has to let", "the game through its firewall.", "", "Without a password, everyone who", "knows your address can join."};
+    const std::vector<std::string>& notes = options.mode == GameOptions::JoinGame ? join : host;
+    for (int i = 0; i < int(notes.size()); ++i) drawText(ui, Font::Hand, book() + glm::ivec2(leftX, 68 + i * 18), notes[i], softInk);
+}
+
+void MenuScene::drawSecondRight(Ui& ui) {
+    drawPart(ui, "menu_book", {{ringsX, pageTop}, {pageWidth, pageHeight}}, book() + glm::ivec2(ringsX, pageTop));
+    const bool joins = options.mode == GameOptions::JoinGame;
+    const std::string title = joins ? "Join a game" : "Host a game";
+    const glm::ivec2 place = book() + glm::ivec2(rightX, 22);
+    drawText(ui, Font::HandBig, place, title, ink);
+    drawFilled(ui, "underline", {place + glm::ivec2(-3, 34), {textWidth(Font::HandBig, title) + 8, 3}});
+
+    const std::vector<int> all = fields();
+    for (int i = 0; i < int(all.size()); ++i) {
+        const Rect box = fieldBox(i);
+        const int room = contentWidth - textX;
+        drawText(ui, Font::Hand, box.position, labels[all[i]], softInk);
+        std::string text = all[i] == Password ? std::string(options.password.size(), '*') : textOf(all[i]);
+        while (textWidth(Font::Hand, text) > room - 4) text.erase(0, 1); // show the end of a long one
+        const glm::ivec2 start = box.position + glm::ivec2(textX, 0);
+        drawText(ui, Font::Hand, start, text, ink);
+        if (all[i] != active) continue;
+        drawFilled(ui, "underline", {start + glm::ivec2(-3, 18), {room, 3}});
+        if (glm::fract(time) < 0.5f) ui.box(start + glm::ivec2(textWidth(Font::Hand, text) + 1, 4), {1, 13}, ink);
+    }
+    drawBigButton(ui, secondButton(0), joins ? "Join" : "Start", mouse);
+    drawBigButton(ui, secondButton(1), "Back", mouse);
 }
 
 void MenuScene::render(Renderer& renderer) {
@@ -99,35 +187,32 @@ void MenuScene::render(Renderer& renderer) {
     drawWithShadow(ui, "menu_map", place + glm::ivec2(-230, 200), {4, 6});
     drawWithShadow(ui, "menu_pencil", place + glm::ivec2(-110, 20), {4, 5});
     drawWithShadow(ui, "menu_book", place, {5, 7});
-    drawWithShadow(ui, "menu_photo", place + glm::ivec2(18, 24), {3, 4});
-    drawPicture(ui, "tape1", place + glm::ivec2(98, 20));
-    drawText(ui, Font::Title, place + glm::ivec2(260, 14), "Survival", ink);
-    drawText(ui, Font::Title, place + glm::ivec2(302, 52), "game", ink);
 
-    for (int i = 0; i < fieldCount; ++i) {
-        const Rect box = fieldBox(i);
-        const int room = fieldWidth - textX;
-        drawText(ui, Font::Hand, box.position, labels[i], softInk);
-        std::string text = i == Password ? std::string(options.password.size(), '*') : textOf(i);
-        while (textWidth(Font::Hand, text) > room - 4) text.erase(0, 1); // show the end of a long one
-        const glm::ivec2 start = box.position + glm::ivec2(textX, 0);
-        drawText(ui, Font::Hand, start, text, ink);
-        if (i != active) continue;
-        drawFilled(ui, "underline", {start + glm::ivec2(-3, 18), {room, 3}});
-        if (glm::fract(time) < 0.5f) ui.box(start + glm::ivec2(textWidth(Font::Hand, text) + 1, 4), {1, 13}, ink);
-    }
+    // What lies flat: at the left the first pages until the turning one covers them, and at the right what it uncovers.
+    if (turned < 1) drawFirstLeft(ui);
+    else drawSecondLeft(ui);
+    if (turned > 0) drawSecondRight(ui);
+    else drawFirstRight(ui);
 
-    std::string hint = "The password is only for hosting and joining.";
-    for (int i = 0; i < buttonCount; ++i) {
-        const Rect box = button(i);
-        drawText(ui, Font::HandBig, box.position + glm::ivec2(12, 0), buttons[i], ink);
-        if (!box.has(mouse)) continue;
-        drawRing(ui, box.position + glm::ivec2(12, 0), textWidth(Font::HandBig, buttons[i]), 38);
-        hint = hints[i];
+    // The page in between has the right side of the first pages on its front, and the left side of the second ones on its back.
+    // We look straight down on it, so its width is the cosine of how far it has turned.
+    if (turned > 0 && turned < 1) {
+        const float angle = glm::smoothstep(0.0f, 1.0f, turned) * glm::pi<float>(), width = glm::cos(angle), dark = 0.3f * glm::sin(angle);
+        const bool front = width > 0;
+        const glm::ivec2 left = place + glm::ivec2(ringsX - pageWidth, pageTop), right = place + glm::ivec2(ringsX, pageTop);
+        ui.box(front ? right : left, {pageWidth, pageHeight}, {0, 0, 0, 0.5f * dark}); // its shadow on the page below
+        ui.fold(float(right.x), glm::abs(width));
+        if (front) drawFirstRight(ui);
+        else drawSecondLeft(ui);
+        ui.box(front ? right : left, {pageWidth, pageHeight}, {0, 0, 0, dark}); // less light on it, the more it stands up
+        ui.fold(0, 1);
     }
+    drawPart(ui, "menu_book", {{ringsX - 8, 0}, {16, bookSize.y}}, place + glm::ivec2(ringsX - 8, 0)); // the rings hold it, so they are in front
 
     // On the desk, around the book
-    ui.text({place.x + (bookSize.x - Ui::textWidth(hint)) / 2, place.y + bookSize.y + 11}, hint, dim);
+    for (int i = 0; i < buttonCount; ++i)
+        if (!second && button(i).has(mouse))
+            ui.text({place.x + (bookSize.x - Ui::textWidth(hints[i])) / 2, place.y + bookSize.y + 11}, hints[i], dim);
     if (!problem.empty()) {
         const int width = std::min(textWidth(Font::Hand, problem) + 24, screen.x - 8);
         const Rect note{{glm::clamp(place.x + (bookSize.x - width) / 2, 4, std::max(4, screen.x - width - 4)), std::max(place.y - 20, 2)}, {width, 26}};

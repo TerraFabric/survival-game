@@ -1,7 +1,7 @@
 Unpack the whole folder first, then start game.exe.
 
-To join a friend: type your name, the friend's address, and the password if there is one. Then click "Join a game".
-To host: click "Host a game". Friends need your address, and Windows has to let the game through its firewall.
+To join a friend: click "Join a game", and type your name, the friend's address, and the password if there is one.
+To host: click "Host a game", type your name, and a password if you want one. Friends need your address, and Windows has to let the game through its firewall.
 Everyone needs the same version. The menu shows it in the corner.
 
 W A S D      walk

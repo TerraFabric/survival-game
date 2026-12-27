@@ -38,6 +38,10 @@ public:
     // A negative number in artSize goes to the left or up from there, which mirrors it.
     void picture(glm::ivec2 position, glm::ivec2 size, glm::ivec2 artPosition, glm::ivec2 artSize, glm::vec4 tint = glm::vec4(1));
 
+    // Everything that is drawn after this gets narrower towards the vertical line at x, like a page that turns around it.
+    // A part of 1 is the normal width, and 0 is seen from its side.
+    void fold(float x, float part) { foldX = x, foldPart = part; }
+
     void present(glm::ivec2 windowSize); // Renderer calls this, after the game is in the window
 
 private:
@@ -47,7 +51,9 @@ private:
         glm::vec4 color;
         glm::vec2 imagePosition, imageSize;
     };
+    void add(Quad quad);
     std::vector<Quad> quads;
+    float foldX = 0, foldPart = 1;
 
     std::unique_ptr<Shader> shader;
     // The art, and the small font below it. One image for everything, so everything is one draw call.

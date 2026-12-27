@@ -72,19 +72,25 @@ int Ui::textWidth(const std::string& text) {
     return width;
 }
 
+void Ui::add(Quad quad) {
+    quad.position.x = foldX + (quad.position.x - foldX) * foldPart;
+    quad.size.x *= foldPart;
+    quads.push_back(quad);
+}
+
 void Ui::box(glm::ivec2 position, glm::ivec2 size, glm::vec4 color) {
-    quads.push_back({position, size, color, {glyphCount * glyphWidth + 1, fontStart + 1}, {0, 0}});
+    add({position, size, color, {glyphCount * glyphWidth + 1, fontStart + 1}, {0, 0}});
 }
 
 void Ui::picture(glm::ivec2 position, glm::ivec2 size, glm::ivec2 artPosition, glm::ivec2 artSize, glm::vec4 tint) {
-    quads.push_back({position, size, tint, artPosition, artSize});
+    add({position, size, tint, artPosition, artSize});
 }
 
 void Ui::text(glm::ivec2 position, const std::string& text, glm::vec4 color) {
     for (char letter : text) {
         Glyph glyph = findGlyph(letter);
         glm::vec2 size(glyph.width, glyphHeight);
-        if (letter != ' ') quads.push_back({position, size, color, {glyph.number * glyphWidth + glyph.first, fontStart}, size});
+        if (letter != ' ') add({position, size, color, {glyph.number * glyphWidth + glyph.first, fontStart}, size});
         position.x += glyph.width + 1;
     }
 }

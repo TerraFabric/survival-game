@@ -4,7 +4,8 @@
 #include "client/ui/style.h"
 #include <engine/scene/scene.h>
 
-// The first thing you see: play alone, host a game, or join one.
+// The first thing you see: a notebook where you choose to play alone, host a game, or join one.
+// The last two turn its page, to one that asks for what they need.
 class MenuScene : public Scene {
 public:
     // Filled in with these options. The problem is why the last game ended, or empty.
@@ -16,16 +17,29 @@ private:
     enum { Name, Address, Password, fieldCount };
     enum { PlayAlone, HostIt, JoinIt, ShowOptions, Quit, buttonCount };
 
+    std::vector<int> fields() const; // the ones on the second page
     std::string& textOf(int field);
-    void press(int button);
+    void press(int button);  // on the first page
+    void turnTo(GameOptions::Mode mode); // the second page, for this
+    void start(GameOptions::Mode mode);
+    void type(const std::string& letters);
+    bool isTurning() const { return turned != (second ? 1.0f : 0.0f); }
     glm::ivec2 book() const; // its top left corner
-    Rect fieldBox(int field) const;
+    Rect fieldBox(int line) const;
     Rect button(int number) const;
+    Rect secondButton(int number) const; // to start, and to go back
+
+    void drawFirstLeft(Ui& ui) const;
+    void drawFirstRight(Ui& ui) const;
+    void drawSecondLeft(Ui& ui) const;
+    void drawSecondRight(Ui& ui);
 
     GameOptions options;
     OptionsScreen optionsScreen;
     std::string problem;
     int active = Name; // the field that gets what you type
+    bool second = false; // is the second page the one to show?
+    float turned = 0;    // how far the page is on its way there, from 0 to 1
     float time = 0;    // makes the cursor blink
     glm::ivec2 screen{0}, mouse{0}; // in UI pixels
 };
