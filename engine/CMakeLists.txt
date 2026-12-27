@@ -18,6 +18,7 @@ add_library(engine STATIC
     src/renderer/shader.cpp
     src/renderer/image.cpp
     src/renderer/texture.cpp
+    src/renderer/ui.cpp
     src/scene/scene.cpp
     src/scene/scene_manager.cpp)
 

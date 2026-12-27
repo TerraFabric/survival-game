@@ -166,8 +166,7 @@ static glm::mat4 sunMatrix(const Sun& sun, glm::vec3 target, float area) {
 void Renderer::present(int windowWidth, int windowHeight) {
     // How many pixels of the window one pixel of the picture covers. A whole number when the zoom rests,
     // so every pixel is a square of the same size, and something in between while it moves.
-    int fit = std::max(1, std::min(windowWidth / width, windowHeight / height));
-    float scale = std::max(float(camera.smallestScale({windowWidth, windowHeight})), fit + camera.zoom);
+    float scale = std::max(float(camera.smallestScale({windowWidth, windowHeight})), Ui::scale({windowWidth, windowHeight}) + camera.zoom);
 
     // Enough pixels to fill the window at the whole number below, so the textures stay the same
     // on the way from one step to the next. Rounded up to an even number, or the middle of the picture
@@ -253,6 +252,9 @@ void Renderer::present(int windowWidth, int windowHeight) {
     enlargeShader->set("scale", scale);
     enlargeShader->use();
     glDrawArrays(GL_TRIANGLES, 0, 3);
+
+    // 5. The UI goes on top, straight into the window.
+    ui.present({windowWidth, windowHeight});
     glEnable(GL_DEPTH_TEST);
 }
 

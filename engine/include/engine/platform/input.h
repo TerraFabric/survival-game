@@ -1,22 +1,28 @@
 #pragma once
+#include <glm/glm.hpp>
 
 union SDL_Event; // private to the engine
 
-enum class Key { W, A, S, D, Space, Shift, Escape, Count };
+enum class Key { W, A, S, D, Space, Shift, Tab, Escape, MouseLeft, Count };
 
-// Remembers which keys are held, and how far the mouse wheel turned.
+// Remembers which keys and mouse buttons are held, and what the mouse does.
 class Input {
 public:
     bool isDown(Key key) const { return down[int(key)]; }        // held right now
     bool wasPressed(Key key) const { return pressed[int(key)]; } // went down this frame
     int wheel() const { return wheelSteps; }                     // steps this frame, positive is away from you
 
+    glm::vec2 mouse() const { return mousePosition; }            // in window pixels, from the top left corner
+    glm::ivec2 windowSize() const { return window; }
+
     // Application calls these.
-    void newFrame();
+    void newFrame(glm::ivec2 windowSize);
     void handleEvent(const SDL_Event& event);
 
 private:
     bool down[int(Key::Count)] = {};
     bool pressed[int(Key::Count)] = {};
     int wheelSteps = 0;
+    glm::vec2 mousePosition{0};
+    glm::ivec2 window{0};
 };

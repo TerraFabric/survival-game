@@ -4,6 +4,7 @@
 #include "engine/renderer/mesh.h"
 #include "engine/renderer/sun.h"
 #include "engine/renderer/texture.h"
+#include "engine/renderer/ui.h"
 #include "engine/renderer/wind.h"
 #include <glm/glm.hpp>
 #include <memory>
@@ -46,6 +47,8 @@ public:
 
     // Flat ground around the middle of the world, with the image repeated over it.
     void drawGround(const Texture& texture, float sizeX, float sizeZ);
+
+    Ui ui; // boxes and text over the game
 
     // Application calls this after the scene's render.
     void present(int windowWidth, int windowHeight);

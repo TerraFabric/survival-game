@@ -11,18 +11,25 @@ static Key toKey(SDL_Scancode code) {
     case SDL_SCANCODE_D: return Key::D;
     case SDL_SCANCODE_SPACE: return Key::Space;
     case SDL_SCANCODE_LSHIFT: return Key::Shift;
+    case SDL_SCANCODE_TAB: return Key::Tab;
     case SDL_SCANCODE_ESCAPE: return Key::Escape;
     default: return Key::Count; // a key we don't use
     }
 }
 
-void Input::newFrame() {
+void Input::newFrame(glm::ivec2 windowSize) {
+    window = windowSize;
     std::fill(std::begin(pressed), std::end(pressed), false);
     wheelSteps = 0;
 }
 
 void Input::handleEvent(const SDL_Event& event) {
     if (event.type == SDL_EVENT_MOUSE_WHEEL) wheelSteps += event.wheel.integer_y;
+    if (event.type == SDL_EVENT_MOUSE_MOTION) mousePosition = {event.motion.x, event.motion.y};
+    if ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) && event.button.button == SDL_BUTTON_LEFT) {
+        if (event.button.down) pressed[int(Key::MouseLeft)] = true;
+        down[int(Key::MouseLeft)] = event.button.down;
+    }
     if (event.type != SDL_EVENT_KEY_DOWN && event.type != SDL_EVENT_KEY_UP) return;
     Key key = toKey(event.key.scancode);
     if (key == Key::Count) return;
