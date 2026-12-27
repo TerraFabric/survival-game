@@ -19,7 +19,7 @@ static Needs needsOf(const entt::registry& registry, const std::vector<entt::ent
     if (task.kind == Task::Build) return {typeOf(registry.get<Blueprint>(task.target).id).tools};
     if (task.kind == Task::TakeApart) return {typeOf(registry.get<Building>(task.target).id).tools};
     // Deliver: one material at a time
-    std::optional<size_t> next = nextMaterial(registry, usable, task.target);
+    std::optional<size_t> next = nextMaterial(registry, usable, task.target, task.recipe);
     if (!next) return {};
     const Blueprint& blueprint = registry.get<Blueprint>(task.target);
     const Work::Part& part = typeOf(blueprint.id).materials[*next];

@@ -51,9 +51,10 @@ Transform placeOnGrid(glm::vec2 position, int turns);
 std::string placeProblem(const entt::registry& registry, BuildingId id, const Transform& place);
 bool isComplete(const Blueprint& blueprint); // has all materials
 // Which material he can add next: its place in the type's list. Nothing if all are there, or none is in reach.
-std::optional<size_t> nextMaterial(const entt::registry& registry, const std::vector<entt::entity>& usable, entt::entity blueprint);
+// Only: one of its materials, by its place in the list. -1 is all of them.
+std::optional<size_t> nextMaterial(const entt::registry& registry, const std::vector<entt::entity>& usable, entt::entity blueprint, int only);
 bool isSomeoneInside(const entt::registry& registry, entt::entity blueprint);
-std::string deliverProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity blueprint);
+std::string deliverProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity blueprint, int only);
 std::string buildProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity blueprint);
 std::string takeApartProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity building);
 float takeApartSeconds(const BuildingType& type);
@@ -62,7 +63,7 @@ float takeApartSeconds(const BuildingType& type);
 
 entt::entity addBuilding(entt::registry& registry, BuildingId id, glm::vec3 position, float angle = 0); // finished
 void addBlueprint(entt::registry& registry, BuildingId id, const Transform& place, int builder);
-void deliver(entt::registry& registry, entt::entity player, entt::entity blueprint); // the next material, as far as he carries it
+void deliver(entt::registry& registry, entt::entity player, entt::entity blueprint, int only); // the next material, as far as he carries it
 void finish(entt::registry& registry, entt::entity blueprint);
 void cancel(entt::registry& registry, entt::entity player, entt::entity blueprint);      // drops what was delivered
 void takeApart(entt::registry& registry, entt::entity player, entt::entity building);    // drops half of the materials

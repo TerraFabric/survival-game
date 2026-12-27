@@ -218,6 +218,8 @@ std::string Server::goneProblem(const Client& client, const Task& task) const {
     if (there && task.kind == Task::TakeApart) there = registry.all_of<Building>(target);
     if (there && (task.kind == Task::Build || task.kind == Task::Deliver || task.kind == Task::Cancel)) there = registry.all_of<Blueprint>(target);
     if (there && task.kind == Task::Approach) there = registry.all_of<Transform>(target) && registry.any_of<Item, Building, Blueprint>(target);
+    if (there && task.kind == Task::Deliver) // anyone can send any number
+        there = task.recipe >= Task::allMaterials && task.recipe < int(typeOf(registry.get<Blueprint>(target).id).materials.size());
     return there ? "" : "It is no longer there";
 }
 
@@ -266,7 +268,7 @@ std::string Server::taskProblem(const Client& client, const std::vector<entt::en
     if (task.kind == Task::Approach || task.kind == Task::Cancel) return isInReach(registry, player, task.target) ? "" : "Too far away";
     if (task.kind == Task::Chop) return chopProblem(registry, player, usable, task.target);
     if (task.kind == Task::TakeApart) return takeApartProblem(registry, player, usable, task.target);
-    return task.kind == Task::Build ? buildProblem(registry, player, usable, task.target) : deliverProblem(registry, player, usable, task.target);
+    return task.kind == Task::Build ? buildProblem(registry, player, usable, task.target) : deliverProblem(registry, player, usable, task.target, task.recipe);
 }
 
 float Server::workSeconds(const Client& client, const Task& task) const {
@@ -283,7 +285,7 @@ float Server::workSeconds(const Client& client, const Task& task) const {
 void Server::plan(Client& client, const Job& job) {
     const size_t most = 50;
     auto isSame = [&](const Task& other) { // a second click changes nothing. Making or moving more than once is fine
-        return job.task.kind != Task::Craft && job.task.kind != Task::Move && job.task.kind != Task::Place && other.kind == job.task.kind && other.target == job.task.target;
+        return job.task.kind != Task::Craft && job.task.kind != Task::Move && job.task.kind != Task::Place && other.kind == job.task.kind && other.target == job.task.target && other.recipe == job.task.recipe;
     };
     const Task* now = registry.try_get<Task>(client.player);
     if (now && isSame(*now)) return;
@@ -460,9 +462,10 @@ void Server::finishTask(Client& client, const Task& task) {
         if (!registry.get<Tree>(task.target).falling) startTask(client, {Task::Chop, 0, task.target}); // the next hit
         return;
     } else if (task.kind == Task::Deliver) {
-        deliver(registry, client.player, task.target);
+        deliver(registry, client.player, task.target, task.recipe);
         changed = true;
-        if (deliverProblem(registry, client.player, usableItems(registry, client.player), task.target).empty()) startTask(client, {Task::Deliver, 0, task.target}); // the next material
+        if (deliverProblem(registry, client.player, usableItems(registry, client.player), task.target, task.recipe).empty())
+            startTask(client, {Task::Deliver, task.recipe, task.target}); // the next material
         return;
     } else if (task.kind == Task::Move || task.kind == Task::Place) {
         moveItem(client.player, client.move);

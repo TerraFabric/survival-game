@@ -97,18 +97,20 @@ bool isSomeoneInside(const entt::registry& registry, entt::entity blueprint) {
     return false;
 }
 
-std::optional<size_t> nextMaterial(const entt::registry& registry, const std::vector<entt::entity>& usable, entt::entity entity) {
+std::optional<size_t> nextMaterial(const entt::registry& registry, const std::vector<entt::entity>& usable, entt::entity entity, int only) {
     const Blueprint& blueprint = registry.get<Blueprint>(entity);
     const std::vector<Work::Part>& materials = typeOf(blueprint.id).materials;
     for (size_t i = 0; i < materials.size(); ++i)
-        if (blueprint.delivered[i] < materials[i].count && countOf(registry, usable, materials[i].item) > 0) return i;
+        if ((only < 0 || int(i) == only) && blueprint.delivered[i] < materials[i].count && countOf(registry, usable, materials[i].item) > 0) return i;
     return {};
 }
 
-std::string deliverProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity entity) {
+std::string deliverProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity entity, int only) {
     if (!isInReach(registry, player, entity)) return "Too far away";
     if (isComplete(registry.get<Blueprint>(entity))) return "It already has all materials";
-    if (!nextMaterial(registry, usable, entity)) return "There are no materials for it in reach";
+    const Blueprint& blueprint = registry.get<Blueprint>(entity);
+    if (only >= 0 && blueprint.delivered[only] >= typeOf(blueprint.id).materials[only].count) return "It already has enough of this";
+    if (!nextMaterial(registry, usable, entity, only)) return only >= 0 ? "There is none of this in reach" : "There are no materials for it in reach";
     return "";
 }
 
@@ -159,8 +161,8 @@ void addBlueprint(entt::registry& registry, BuildingId id, const Transform& plac
     registry.emplace<Collider>(entity, collider);
 }
 
-void deliver(entt::registry& registry, entt::entity player, entt::entity entity) {
-    std::optional<size_t> next = nextMaterial(registry, usableItems(registry, player), entity);
+void deliver(entt::registry& registry, entt::entity player, entt::entity entity, int only) {
+    std::optional<size_t> next = nextMaterial(registry, usableItems(registry, player), entity, only);
     if (!next) return;
     std::vector<entt::entity> carried = usableItems(registry, player);
     std::erase_if(carried, [&](entt::entity item) { return !isCarried(registry, player, item); });

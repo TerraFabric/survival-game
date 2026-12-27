@@ -27,7 +27,7 @@ std::optional<Task> SiteScreen::update(const entt::registry& registry, entt::ent
 
     if (!panel.open || !input.wasPressed(Key::MouseLeft)) return {};
 
-    if (isBlueprint && panel.isOver(button(Add))) return Task{Task::Deliver, 0, target};
+    if (isBlueprint && panel.isOver(button(Add))) return Task{Task::Deliver, Task::allMaterials, target};
     if (isBlueprint && panel.isOver(button(Build)) && buildProblem(registry, player, usableItems(registry, player), target).empty()) return Task{Task::Build, 0, target};
     if (panel.isOver(button(Remove))) {
         if (isBlueprint) return Task{Task::Cancel, 0, target};

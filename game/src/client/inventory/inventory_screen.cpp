@@ -110,24 +110,40 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
             const Container& container = registry.get<Container>(entity);
             if (contains(container.items, menuItem)) continue;
             Room room = roomInside(registry, player, menuItem, entity);
-            std::string label = container.hands ? (registry.get<Item>(menuItem).count > 1 ? "Take all in hands" : "Take in hands") : "Put in " + container.name;
-            if (room.count > 0 && !room.problem.empty()) label += std::format(" (only {})", room.count);
-            options.push_back({label, ItemAction::Put, entity, room});
-            if (container.hands && registry.get<Item>(menuItem).count > 1)
-                options.push_back({"Take one in hands", ItemAction::Put, entity, room.count > 0 ? Room{1} : room, 1});
+            std::string only = room.count > 0 && !room.problem.empty() ? std::format(" (only {})", room.count) : "";
+            if (!container.hands) {
+                options.push_back({"Put in " + container.name + only, ItemAction::Put, entity, room, 0, "Put in", container.name + only});
+                continue;
+            }
+            const std::string take = "Take in hands";
+            options.push_back({take + only, ItemAction::Put, entity, room, 0, take, "All" + only});
+            if (registry.get<Item>(menuItem).count > 1)
+                options.push_back({take, ItemAction::Put, entity, room.count > 0 ? Room{1} : room, 1, take, "One"});
         }
     ItemId id = registry.get<Item>(menuItem).id;
     if (!typeOf(id).teaches.empty())
         options.push_back({"Read", ItemAction::Read, entt::null,
                            teachesSomethingNew(registry, player, id) ? Room{1} : Room{0, "There is nothing new for you in it"}});
     int count = registry.get<Item>(menuItem).count;
-    options.push_back({count > 1 ? "Place all" : "Place", ItemAction::Place, entt::null, {1}});
-    if (count > 1) options.push_back({"Place one by one", ItemAction::Place, entt::null, {1}, 1});
+    options.push_back({"Place", ItemAction::Place, entt::null, {1}, 0, "Place", "All"});
+    if (count > 1) options.push_back({"Place", ItemAction::Place, entt::null, {1}, 1, "Place", "One by one"});
     if (!registry.all_of<Transform>(menuItem)) options.push_back({"Drop", ItemAction::Drop, entt::null, {1}});
-    for (const Option& option : options) {
-        const std::string& problem = option.room.problem;
-        menu.lines.push_back({option.label, option.room.count > 0, problem.empty() ? std::vector<std::string>{} : std::vector{problem}});
+    for (int i = 0; i < int(options.size()); ++i) {
+        const Option& option = options[i];
+        Menu::Line line{option.label, i, option.room.count > 0};
+        if (!option.room.problem.empty()) line.tip = {option.room.problem};
+        auto isSame = [&](const Option& other) { return !option.group.empty() && other.group == option.group; };
+        if (std::count_if(options.begin(), options.end(), isSame) < 2) {
+            menu.lines.push_back(line);
+            continue;
+        }
+        auto first = std::find_if(menu.lines.begin(), menu.lines.end(), [&](const Menu::Line& other) { return other.label == option.group; });
+        if (first == menu.lines.end()) first = menu.lines.insert(first, {option.group, 0, false});
+        line.label = option.inGroup;
+        first->possible |= line.possible;
+        first->more.push_back(line);
     }
+    menu.update(mouse, screen);
 }
 
 // --- Doing things
@@ -158,8 +174,10 @@ void InventoryScreen::findTarget(const entt::registry& registry, entt::entity pl
 }
 
 void InventoryScreen::click(const entt::registry& registry) {
-    if (menuItem != entt::null) { // a click always closes the menu
-        if (int line = menu.lineAt(mouse, screen); line >= 0) act(options[line], menuItem);
+    if (menuItem != entt::null) { // a click closes the menu, except on a line that only opens more
+        int picked = menu.pick();
+        if (picked == Menu::opensMore) return;
+        if (picked != Menu::nothing) act(options[picked], menuItem);
         menuItem = entt::null;
         return;
     }
@@ -193,7 +211,7 @@ void InventoryScreen::toggle() {
 void InventoryScreen::showMenu(const entt::registry& registry, entt::entity player, entt::entity item) {
     lookUp(registry, player); // where it can go. Without the windows, nobody has looked yet
     menuItem = item;
-    menu.position = mouse;
+    menu.open(mouse);
     makeOptions(registry, player); // the menu is drawn before the next update
 }
 
@@ -246,7 +264,7 @@ std::optional<ItemAction> InventoryScreen::update(const entt::registry& registry
     if (input.wasPressed(Key::MouseLeft) && !covered) click(registry);
     if (input.wasPressed(Key::MouseRight) && !covered && dragged == entt::null) {
         menuItem = itemUnderMouse(registry);
-        menu.position = mouse;
+        menu.open(mouse);
     }
     if (dragged != entt::null) {
         dragMoved |= glm::abs(mouse.x - dragStart.x) + glm::abs(mouse.y - dragStart.y) > 3;
@@ -370,7 +388,7 @@ void InventoryScreen::render(Ui& ui, const entt::registry& registry, entt::entit
         if (windows[side].open) drawWindow(ui, registry, player, side);
 
     if (menuItem != entt::null) {
-        menu.draw(ui, mouse, screen);
+        menu.draw(ui);
     } else if (dragged != entt::null && dragMoved) {
         const Item& item = registry.get<Item>(dragged);
         drawIcon(ui, item.id, mouse + glm::ivec2(-5, -5), 0.8f);

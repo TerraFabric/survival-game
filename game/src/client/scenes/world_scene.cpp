@@ -153,7 +153,8 @@ void WorldScene::play(const Input& input, float seconds) {
     if (clicked == Hud::Craft) craftScreen.toggle();
     if (clicked == Hud::Build) buildScreen.toggle();
     // From the front to the back
-    bool covered = buildingMenu.isOpen(); // also in the frame of the click that closes it
+    const bool hadMenu = buildingMenu.isOpen(); // also in the frame of the click that closes it
+    bool covered = hadMenu;
     if (std::optional<Task> task = buildingMenu.update(registry, player, input)) send(*task);
     if (std::optional<Task> task = siteScreen.update(registry, player, input, covered)) send(*task);
     covered |= siteScreen.hasMouse();
@@ -183,7 +184,7 @@ void WorldScene::play(const Input& input, float seconds) {
     // After the camera has moved. While placing, a click in the world is only about that.
     bool overUi = overWindow || hud.hasMouse();
     bool placing = placer.isActive() || itemPlacer.isActive();
-    if (input.wasPressed(Key::Escape) && !placing) send(Task{}); // stops everything he is doing
+    if (input.wasPressed(Key::Escape) && !placing && !hadMenu) send(Task{}); // stops everything he is doing
     if (std::optional<BuildAction> action = placer.update(registry, player, input, overUi)) send(*action);
     if (std::optional<ItemAction> action = itemPlacer.update(registry, player, input, overUi)) send(*action);
     if (std::optional<Task> task = pointer.update(registry, player, input, inventory, craftScreen, siteScreen, buildingMenu, overUi || placing)) send(*task);

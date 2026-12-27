@@ -50,6 +50,8 @@ private:
         entt::entity container;
         Room room; // a count of 0 makes it gray
         int count = 0; // how many each time, or 0 for all
+        // Options of one group go together in a second menu, with a shorter label. A single one stays in the first menu.
+        std::string group{}, inGroup{};
     };
 
     // Where the parts are
