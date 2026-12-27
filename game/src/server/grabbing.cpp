@@ -115,8 +115,10 @@ std::string grabProblem(const entt::registry& registry, entt::entity player, con
     return "";
 }
 
-float grabSeconds(const entt::registry& registry, const Grab& grab) {
-    return 0.5f + 0.15f * weightOf(registry, grab.item) / registry.get<Item>(grab.item).count * grab.count;
+float handleSeconds(const entt::registry& registry, const Grab& grab) {
+    const float perKilo = 0.1f;
+    const Item& item = registry.get<Item>(grab.item);
+    return item.type().seconds + perKilo * weightOf(registry, grab.item) / item.count * grab.count;
 }
 
 // In something he wears if it fits there, and on the ground at his feet if not.

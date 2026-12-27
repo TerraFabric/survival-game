@@ -20,6 +20,7 @@ struct ItemType {
     float weight; // of one, in kg
     Size size;
     int inHands = 1; // only for bulky ones: how many fill the hands of someone with strength 1
+    float seconds;   // to take it or put it down, without what its weight adds
     std::vector<std::string> uses; // what it can do as a tool, such as "cut wood"
 
     std::vector<std::string> teaches; // the ids of recipes and buildings, for something to read

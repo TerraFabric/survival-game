@@ -30,6 +30,8 @@ static ItemType readType(Entry& entry) {
     type.weight = entry.number("weight");
     type.size = Size(entry.choice("size", sizes));
     if (entry.has("inHands")) type.inHands = entry.count("inHands");
+    const float usual[] = {0.3f, 0.5f, 0.8f, 1.2f}; // for each size, if the entry has no "seconds" of its own
+    type.seconds = entry.has("seconds") ? entry.number("seconds") : usual[int(type.size)];
     type.uses = entry.texts("uses");
     type.teaches = entry.texts("teaches");
     if (entry.has("wear")) type.wear = Slot(entry.choice("wear", {"legs", "back"}));

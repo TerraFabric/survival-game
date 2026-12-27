@@ -220,13 +220,13 @@ std::string Server::taskProblem(const Client& client, const Task& task) const {
 }
 
 float Server::workSeconds(const Client& client, const Task& task) const {
-    if (task.kind == Task::Move) return grabSeconds(registry, {task.target, moveCount(client.player, client.move)});
+    if (task.kind == Task::Move || task.kind == Task::Place) return handleSeconds(registry, {task.target, moveCount(client.player, client.move)});
     if (task.kind == Task::Craft) return allRecipes()[task.recipe].seconds;
     if (task.kind == Task::Read) return readingSeconds(registry.get<Item>(task.target).id);
     if (task.kind == Task::Chop) return chopSeconds(registry, client.player, typeOf(registry.get<Tree>(task.target).id));
     if (task.kind == Task::Build) return typeOf(registry.get<Blueprint>(task.target).id).seconds;
     if (task.kind == Task::TakeApart) return takeApartSeconds(typeOf(registry.get<Building>(task.target).id));
-    return 0.5f; // Place, or one material of Deliver
+    return 0.5f; // Deliver, for each material
 }
 
 void Server::plan(Client& client, const Job& job) {
@@ -277,7 +277,7 @@ void Server::nextStep(Client& client, Task task) {
     task.walking = 0;
     task.grabbing = grabs.empty() ? entt::entity(entt::null) : grabs[0].item;
     task.count = !grabs.empty() ? grabs[0].count : task.kind == Task::Move ? moveCount(player, client.move) : 0;
-    task.seconds = grabs.empty() ? workSeconds(client, task) : grabSeconds(registry, grabs[0]);
+    task.seconds = grabs.empty() ? workSeconds(client, task) : handleSeconds(registry, grabs[0]);
     if (grabs.empty() && task.kind == Task::Place) {
         auto path = findPath(registry, player, client.move.position);
         if (!path) {

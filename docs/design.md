@@ -43,7 +43,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
   and up to level 3 also by chopping trees.
 
 **Doing things**
-- Every action first grabs what it needs, one thing after the other, and then does the work. Heavier things take longer to grab.
+- Every action first grabs what it needs, one thing after the other, and then does the work. How long grabbing, moving and placing take depends on the size and weight of the item, and an item can have its own time.
 - Tools and things to read go to the hands, also out of a bag, and stay there. Materials only have to be somewhere on you.
 - Only bulky things fill the hands. What is in the way there goes in a bag if it fits, or on the ground.
 - To place an item, the player takes it in the hands, walks to the spot around what is in the way, and puts it down there.
