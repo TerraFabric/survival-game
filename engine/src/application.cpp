@@ -18,6 +18,7 @@ void Application::run(std::unique_ptr<Scene> firstScene) {
 
         handleEvents();
         scenes.update(input, std::min(seconds, 0.1f)); // no huge jump after the game was paused, such as while dragging the window
+        if (scenes.isQuitting()) break;
 
         scenes.render(renderer);
         renderer.present(window->width(), window->height());

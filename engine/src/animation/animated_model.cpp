@@ -1,4 +1,5 @@
 #include "engine/animation/animated_model.h"
+#include "engine/files.h"
 #include "engine/renderer/image.h"
 #include <algorithm>
 #include <cstddef>
@@ -122,16 +123,17 @@ static Clip readClip(const cgltf_animation& animation, const BoneNumbers& number
     return clip;
 }
 
-AnimatedModel::AnimatedModel(const char* path, float scale) : scale(scale) {
+AnimatedModel::AnimatedModel(const std::string& path, float scale) : scale(scale) {
+    std::string bytes = readFile(path);
     cgltf_options options{};
     cgltf_data* loaded = nullptr;
-    cgltf_result result = cgltf_parse_file(&options, path, &loaded);
+    cgltf_result result = cgltf_parse(&options, bytes.data(), bytes.size(), &loaded);
     std::unique_ptr<cgltf_data, decltype(&cgltf_free)> file(loaded, cgltf_free); // freed at the end, also after an error
-    if (result == cgltf_result_success) result = cgltf_load_buffers(&options, loaded, path);
+    if (result == cgltf_result_success) result = cgltf_load_buffers(&options, loaded, path.c_str());
     if (result == cgltf_result_success) result = cgltf_validate(loaded);
-    if (result != cgltf_result_success) throw std::runtime_error(std::string("Could not load ") + path);
+    if (result != cgltf_result_success) throw std::runtime_error("Could not load " + path);
     if (file->skins_count != 1 || file->images_count != 1 || !file->images[0].buffer_view)
-        throw std::runtime_error(std::string(path) + " should have one skeleton and one image inside it");
+        throw std::runtime_error(path + " should have one skeleton and one image inside it");
 
     BoneNumbers numbers;
     for (size_t i = 0; i < file->nodes_count; ++i)

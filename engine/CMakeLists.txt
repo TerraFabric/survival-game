@@ -8,6 +8,7 @@ find_path(CGLTF_FOLDER cgltf.h REQUIRED)
 
 add_library(engine STATIC
     src/application.cpp
+    src/files.cpp
     src/animation/animated_model.cpp
     src/animation/animator.cpp
     src/network/network.cpp
@@ -32,4 +33,4 @@ target_include_directories(engine SYSTEM PUBLIC "${CMAKE_BINARY_DIR}/api")
 
 target_link_libraries(engine PRIVATE SDL3::SDL3 glad::glad unofficial::enet::enet ws2_32 winmm) # only the engine can include these
 target_include_directories(engine SYSTEM PRIVATE "${CGLTF_FOLDER}")
-target_compile_definitions(engine PRIVATE SHADERS="${CMAKE_CURRENT_SOURCE_DIR}/shaders/") # read straight from the project folder
+target_compile_definitions(engine PRIVATE $<$<CONFIG:Debug>:PROJECT_FOLDER="${CMAKE_SOURCE_DIR}">) # see files.h

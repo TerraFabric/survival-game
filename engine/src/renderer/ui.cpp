@@ -7,7 +7,7 @@
 // All letters side by side in one image, then a filled one that boxes use.
 static const int imageWidth = (glyphCount + 1) * glyphWidth;
 
-Ui::Ui() : shader(std::make_unique<Shader>(SHADERS "ui.vert", SHADERS "ui.frag")) {
+Ui::Ui() : shader(std::make_unique<Shader>("ui.vert", "ui.frag")) {
     std::vector<unsigned char> image(imageWidth * glyphHeight, 255);
     for (int x = 0; x < glyphCount * glyphWidth; ++x)
         for (int y = 0; y < glyphHeight; ++y)

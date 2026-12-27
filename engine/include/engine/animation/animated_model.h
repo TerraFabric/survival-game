@@ -42,7 +42,7 @@ struct Clip {
 // A shape with a skeleton and its animations, from a glTF file (.glb).
 class AnimatedModel {
 public:
-    AnimatedModel(const char* path, float scale);
+    AnimatedModel(const std::string& path, float scale); // everything has to be in one .glb file
     ~AnimatedModel();
     AnimatedModel(const AnimatedModel&) = delete;
     AnimatedModel& operator=(const AnimatedModel&) = delete;

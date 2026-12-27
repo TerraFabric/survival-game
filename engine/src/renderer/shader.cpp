@@ -1,14 +1,11 @@
 #include "shader.h"
+#include "engine/files.h"
 #include <glad/glad.h>
-#include <fstream>
-#include <iterator>
 #include <stdexcept>
 #include <string>
 
-static GLuint compile(GLenum type, const char* path) {
-    std::ifstream file(path);
-    if (!file) throw std::runtime_error(std::string("Could not open ") + path);
-    std::string text{std::istreambuf_iterator<char>(file), {}};
+static GLuint compile(GLenum type, const std::string& name) {
+    std::string text = readFile(shaderPath(name));
 
     GLuint shader = glCreateShader(type);
     const char* code = text.c_str();
@@ -20,14 +17,14 @@ static GLuint compile(GLenum type, const char* path) {
     if (!ok) {
         char log[1024];
         glGetShaderInfoLog(shader, sizeof log, nullptr, log);
-        throw std::runtime_error(std::string(path) + " does not compile:\n" + log);
+        throw std::runtime_error(name + " does not compile:\n" + log);
     }
     return shader;
 }
 
-Shader::Shader(const char* vertexPath, const char* fragmentPath) {
-    GLuint vertex = compile(GL_VERTEX_SHADER, vertexPath);
-    GLuint fragment = compile(GL_FRAGMENT_SHADER, fragmentPath);
+Shader::Shader(const std::string& vertexName, const std::string& fragmentName) {
+    GLuint vertex = compile(GL_VERTEX_SHADER, vertexName);
+    GLuint fragment = compile(GL_FRAGMENT_SHADER, fragmentName);
     id = glCreateProgram();
     glAttachShader(id, vertex);
     glAttachShader(id, fragment);

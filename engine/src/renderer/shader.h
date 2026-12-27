@@ -1,10 +1,11 @@
 #pragma once
 #include <glm/glm.hpp>
+#include <string>
 
 // A program that runs on the graphics card.
 class Shader {
 public:
-    Shader(const char* vertexPath, const char* fragmentPath);
+    Shader(const std::string& vertexName, const std::string& fragmentName); // files in the shaders folder
     ~Shader();
     Shader(const Shader&) = delete;
     Shader& operator=(const Shader&) = delete;

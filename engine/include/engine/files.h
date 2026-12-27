@@ -1,0 +1,10 @@
+#pragma once
+#include <string>
+
+// Where the game's files are. A Debug build reads them straight from the project folder, so a change needs no copying.
+// A Release build looks next to the .exe, so the folder works on any computer.
+std::string assetPath(const std::string& name);  // such as "ground.png"
+std::string shaderPath(const std::string& name);
+
+std::string readFile(const std::string& path); // all of it. Throws if it isn't there
+void showError(const std::string& text);       // in a small window, for when the game can't go on

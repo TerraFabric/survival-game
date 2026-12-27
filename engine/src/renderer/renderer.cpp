@@ -17,15 +17,15 @@ static GLuint makeTarget(GLenum format, glm::ivec2 size) {
 }
 
 Renderer::Renderer()
-    : shadowShader(std::make_unique<Shader>(SHADERS "mesh.vert", SHADERS "shadow.frag")),
-      meshShader(std::make_unique<Shader>(SHADERS "mesh.vert", SHADERS "mesh.frag")),
-      skinnedShadowShader(std::make_unique<Shader>(SHADERS "skinned.vert", SHADERS "shadow.frag")),
-      skinnedShader(std::make_unique<Shader>(SHADERS "skinned.vert", SHADERS "mesh.frag")),
-      silhouetteShader(std::make_unique<Shader>(SHADERS "skinned.vert", SHADERS "silhouette.frag")),
-      markShader(std::make_unique<Shader>(SHADERS "mesh.vert", SHADERS "mark.frag")),
-      quadShader(std::make_unique<Shader>(SHADERS "quad.vert", SHADERS "quad.frag")),
-      finishShader(std::make_unique<Shader>(SHADERS "finish.vert", SHADERS "finish.frag")),
-      enlargeShader(std::make_unique<Shader>(SHADERS "finish.vert", SHADERS "enlarge.frag")) {
+    : shadowShader(std::make_unique<Shader>("mesh.vert", "shadow.frag")),
+      meshShader(std::make_unique<Shader>("mesh.vert", "mesh.frag")),
+      skinnedShadowShader(std::make_unique<Shader>("skinned.vert", "shadow.frag")),
+      skinnedShader(std::make_unique<Shader>("skinned.vert", "mesh.frag")),
+      silhouetteShader(std::make_unique<Shader>("skinned.vert", "silhouette.frag")),
+      markShader(std::make_unique<Shader>("mesh.vert", "mark.frag")),
+      quadShader(std::make_unique<Shader>("quad.vert", "quad.frag")),
+      finishShader(std::make_unique<Shader>("finish.vert", "finish.frag")),
+      enlargeShader(std::make_unique<Shader>("finish.vert", "enlarge.frag")) {
     fog.strength = 0;
     wind.strength = 0;
     // present() makes the textures for these, because it knows the size.

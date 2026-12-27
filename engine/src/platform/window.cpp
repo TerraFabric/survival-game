@@ -29,6 +29,7 @@ Window::Window(const char* title, int width, int height, WindowPlace place) {
     context = SDL_GL_CreateContext(window);
     check(context);
     SDL_GL_SetSwapInterval(1); // vsync
+    SDL_StartTextInput(window); // so typing also arrives as text, see Input::typed
 
     // Find the OpenGL functions in the graphics driver.
     if (!gladLoadGLLoader((GLADloadproc)SDL_GL_GetProcAddress))

@@ -9,11 +9,15 @@ public:
     // ask for it from its own update.
     void change(std::unique_ptr<Scene> scene);
 
+    void quit() { quitting = true; } // closes the game
+
     // Application calls these.
+    bool isQuitting() const { return quitting; }
     void update(const Input& input, float seconds);
     void render(Renderer& renderer);
 
 private:
     std::unique_ptr<Scene> current;
     std::unique_ptr<Scene> next;
+    bool quitting = false;
 };
