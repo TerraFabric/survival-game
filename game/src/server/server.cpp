@@ -166,14 +166,22 @@ std::string Server::moveProblem(entt::entity player, const ItemAction& action) c
 
 int Server::moveCount(entt::entity player, const ItemAction& action) const {
     int all = registry.get<Item>(action.item).count;
-    if (action.kind == ItemAction::Put) return roomInside(registry, player, action.item, action.container).count;
-    return action.kind == ItemAction::Place && action.count > 0 ? std::min(action.count, all) : all;
+    if (action.count > 0 && (action.kind == ItemAction::Put || action.kind == ItemAction::Place)) all = std::min(action.count, all);
+    if (action.kind == ItemAction::Put) return std::min(all, roomInside(registry, player, action.item, action.container).count);
+    return all;
 }
 
 // Ask moveProblem first.
 void Server::moveItem(entt::entity player, const ItemAction& action) {
     if (action.kind == ItemAction::Put) {
-        putInside(registry, player, action.item, action.container);
+        entt::entity item = action.item;
+        const int count = moveCount(player, action);
+        if (action.count > 0 && count > 0 && count < registry.get<Item>(item).count) { // the rest of the stack stays where it is
+            const ItemId id = registry.get<Item>(item).id;
+            removeSome(registry, item, count);
+            item = addItem(registry, id, count);
+        }
+        putInside(registry, player, item, action.container);
     } else if (action.kind == ItemAction::Wear) {
         wear(registry, player, action.item);
     } else if (action.kind == ItemAction::Place) {

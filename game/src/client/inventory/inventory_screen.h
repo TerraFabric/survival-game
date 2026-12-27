@@ -49,7 +49,7 @@ private:
         ItemAction::Kind action;
         entt::entity container;
         Room room; // a count of 0 makes it gray
-        int count = 0; // only for Place: how many each time, or 0 for all
+        int count = 0; // how many each time, or 0 for all
     };
 
     // Where the parts are

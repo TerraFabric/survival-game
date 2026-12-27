@@ -110,9 +110,11 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
             const Container& container = registry.get<Container>(entity);
             if (contains(container.items, menuItem)) continue;
             Room room = roomInside(registry, player, menuItem, entity);
-            std::string label = container.hands ? "Take in hands" : "Put in " + container.name;
+            std::string label = container.hands ? (registry.get<Item>(menuItem).count > 1 ? "Take all in hands" : "Take in hands") : "Put in " + container.name;
             if (room.count > 0 && !room.problem.empty()) label += std::format(" (only {})", room.count);
             options.push_back({label, ItemAction::Put, entity, room});
+            if (container.hands && registry.get<Item>(menuItem).count > 1)
+                options.push_back({"Take one in hands", ItemAction::Put, entity, room.count > 0 ? Room{1} : room, 1});
         }
     ItemId id = registry.get<Item>(menuItem).id;
     if (!typeOf(id).teaches.empty())
