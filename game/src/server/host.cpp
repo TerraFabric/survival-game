@@ -1,24 +1,61 @@
 #include "host.h"
 #include "shared/components.h"
 #include "shared/version.h"
+#include <engine/files.h>
+#include <exception>
+#include <stdexcept>
 #include <utility>
 
 // The clients' numbers: 0 is the player at this computer, and the others are their peer number + 1.
 
-Host::Host(const std::string& id, const std::string& name) {
+static Server open(const std::string& file) {
+    if (!fileExists(file)) return Server();
+    try {
+        return Server(readFile(file));
+    } catch (const std::exception& error) {
+        throw std::runtime_error(std::string("Can't open the saved world: ") + error.what());
+    }
+}
+
+Host::Host(const std::string& file, const std::string& id, const std::string& name) : file(file), server(open(file)) {
     server.join(0, id, name);
     server.tick(); // so the first frame already has a world
     deliver();
 }
 
-Host::Host(const std::string& id, const std::string& name, int port, const std::string& password) : Host(id, name) {
+Host::Host(const std::string& file, const std::string& id, const std::string& name, int port, const std::string& password) : Host(file, id, name) {
     this->password = password;
     // More than can play, so there is room to tell someone that the game is full.
     network = Network::listen(port, 4 * maxPlayers);
     network->closeReason = HostClosed;
 }
 
+Host::~Host() {
+    try {
+        save();
+    } catch (const std::exception& error) {
+        showError(std::string("The world could not be saved. ") + error.what());
+    }
+}
+
+// First next to the old one, and then in its place. So when the computer stops in the middle of it, one of them is still good.
+void Host::save() {
+    sinceSave = 0;
+    writeFile(file + ".new", server.save());
+    moveFile(file + ".new", file);
+}
+
 void Host::update(float seconds) {
+    sinceSave += seconds;
+    if (sinceSave > 120) { // so a crash costs two minutes at most
+        try {
+            save();
+        } catch (const std::exception& error) {
+            Message message(MessageKind::Say);
+            message.putText(std::string("The world could not be saved. ") + error.what());
+            forUs.push_back(message);
+        }
+    }
     if (network) {
         for (NetworkEvent& event : network->poll()) handle(event);
         for (auto stranger = strangers.begin(); stranger != strangers.end();) {

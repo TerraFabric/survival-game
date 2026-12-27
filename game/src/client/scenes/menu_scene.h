@@ -16,13 +16,14 @@ public:
 
 private:
     enum { Name, Address, Password, fieldCount };
-    enum { PlayAlone, HostIt, JoinIt, ShowOptions, Quit, buttonCount };
+    enum { PlayAlone, HostIt, JoinIt, NewWorld, ShowOptions, Quit, buttonCount };
 
     std::vector<int> fields() const; // the ones on the second page
     std::string& textOf(int field);
     void press(int button);  // on the first page
     void turnTo(GameOptions::Mode mode); // the second page, for this
     void start(GameOptions::Mode mode);
+    void putWorldAway(); // so the next game starts in a new one
     std::string shownText(int field); // stars for the password
     void activate(int field);         // select it, so typing replaces what is there
     bool isTurning() const { return turned != (second ? 1.0f : 0.0f); }
@@ -40,6 +41,7 @@ private:
     GameOptions options;
     OptionsScreen optionsScreen;
     std::string problem;
+    bool sure = false; // did he click on the new world once? The second time does it
     int active = Name; // the field that gets what you type
     TextEditor editor; // for that one
     bool second = false; // is the second page the one to show?

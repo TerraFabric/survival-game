@@ -18,7 +18,16 @@
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
 
-Server::Server() { buildMap(registry); }
+Server::Server(const std::string& file) {
+    if (file.empty()) buildMap(registry);
+    else readWorldFile(file, registry, days, people);
+}
+
+std::string Server::save() const {
+    People everyone = people;
+    for (const auto& [number, client] : clients) everyone[client.id] = savePlayer(registry, client.player);
+    return writeWorldFile(registry, days, everyone);
+}
 
 // --- Coming and going
 

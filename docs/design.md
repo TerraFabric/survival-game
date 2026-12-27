@@ -18,7 +18,13 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - The host's game runs the server, and the server decides everything. The others send what they want to do, and get the state of the world back.
 - Playing alone uses the same server, on your own computer.
 - Someone who leaves takes their things out of the world, and gets them back at the same place when they join again.
-  For now the host forgets it when the game closes. Saving to a file comes later.
+  The host saves this too, so it also works after the game was closed.
+
+**The saved world**
+- There is one world on each computer. Playing alone and hosting use the same one, so friends can join what you built alone.
+- It saves by itself: every two minutes, when you leave the game, and when you close it. There is no button for it.
+- Everything is in it: what is built, placed and planted, trees, fires, the time of the day, and everyone's things, skills and needs. Only what someone was just doing is not.
+- "New world" in the main menu starts over, and asks once more. The old world stays in a file until the next time.
 
 **Story.** A virus broke out. It is really a biological weapon that got out of control, and the government hid it.
 
@@ -111,7 +117,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
   building also materials. It never finds anything that the player hasn't discovered.
 - Every text field works like in other programs: Ctrl+A, selecting with Shift or the mouse, and copy, cut and paste. A password can't be copied.
 - The options are in the main menu, and behind Escape while playing: graphics and keys. Audio comes when there is sound.
-  While playing, they also have the button to leave the game, back to the main menu. It asks once more, because nothing is saved yet.
+  While playing, they also have the button to leave the game, back to the main menu. It asks once more, because friends in your game have to stop too.
 
 **Moving**
 - High grass slows everyone down, the higher the more. Paths and short grass don't.

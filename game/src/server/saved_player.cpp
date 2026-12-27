@@ -18,7 +18,7 @@ SavedPlayer newPlayer(int number) {
 
 // --- From the world
 
-static SavedItem saveItem(const entt::registry& registry, entt::entity entity) {
+SavedItem saveItem(const entt::registry& registry, entt::entity entity) {
     const Item& item = registry.get<Item>(entity);
     SavedItem saved{item.type().id, item.count};
     if (const Container* container = registry.try_get<Container>(entity))
@@ -56,9 +56,10 @@ void removePlayer(entt::registry& registry, entt::entity player) {
 
 // --- Back into the world
 
-static entt::entity restoreItem(entt::registry& registry, const SavedItem& saved) {
+entt::entity restoreItem(entt::registry& registry, const SavedItem& saved) {
     entt::entity item = addItem(registry, findItem(saved.id), saved.count);
-    if (saved.lamp) registry.emplace_or_replace<Lamp>(item, *saved.lamp);
+    if (saved.lamp && registry.all_of<Lamp>(item)) registry.emplace_or_replace<Lamp>(item, *saved.lamp);
+    if (!registry.all_of<Container>(item)) return item; // the data files can have changed since it was saved
     for (const SavedItem& inside : saved.inside) {
         entt::entity entity = restoreItem(registry, inside);
         registry.get<Container>(item).items.push_back(entity);
@@ -89,9 +90,12 @@ entt::entity restorePlayer(entt::registry& registry, const SavedPlayer& saved, c
     entt::entity hands = registry.create();
     std::vector<entt::entity> held;
     for (const SavedItem& item : saved.hands) held.push_back(restoreItem(registry, item));
-    registry.emplace<Container>(hands, "Hands", noLimit, Size::Bulky, true, held);
     std::vector<entt::entity> containers{hands};
-    for (const SavedItem& item : saved.worn) containers.push_back(restoreItem(registry, item));
+    for (const SavedItem& worn : saved.worn) {
+        const entt::entity item = restoreItem(registry, worn);
+        (registry.all_of<Container, Wearable>(item) ? containers : held).push_back(item); // maybe he can no longer wear it
+    }
+    registry.emplace<Container>(hands, "Hands", noLimit, Size::Bulky, true, held);
     registry.emplace<Carrier>(player).containers = containers;
 
     registry.emplace<Skills>(player, saved.skills);

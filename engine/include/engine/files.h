@@ -11,5 +11,6 @@ std::string userPath(const std::string& name);
 
 bool fileExists(const std::string& path);
 void writeFile(const std::string& path, const std::string& text); // instead of what was in it. Throws if that is not possible
+void moveFile(const std::string& from, const std::string& to);        // instead of what was there. Throws too
 std::string readFile(const std::string& path); // all of it. Throws if it isn't there
 void showError(const std::string& text);       // in a small window, for when the game can't go on

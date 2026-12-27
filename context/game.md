@@ -33,10 +33,11 @@ Patterns you will meet:
 - `server` has the players and the messages, and moves the world each tick.
 - `player_tasks` is a component on each player: what they do now and what comes next. `actions/` has the rules, with a class for each kind of `Task`.
 - `grabbing` finds out what a player has to take first, and takes it.
-- `map` builds the world at the start. `saved_player` keeps a player who left, for as long as the host's game runs.
+- `map` builds the world at the start. `saved_player` keeps a player who left. `saved_world` turns the whole world into the text of a file and back, and `Host` decides when.
 - `host` lets players in: version, password, at most 8.
 
-Nothing is saved to disk yet, except the options and the player ID.
+The world is in `%APPDATA%\Survival game\world1.json`. A new component that belongs to the world has to be written and read in `saved_world.cpp`, or it is lost when
+the game closes. What is missing in an older file gets a usual value. A change to `map.cpp` or `firstMorning` only shows in a new world.
 
 ## `client/`
 
@@ -58,4 +59,4 @@ Nothing is saved to disk yet, except the options and the player ID.
 ## The player ID
 
 `%APPDATA%\Survival game` has a random ID that lets a player get their things back from a host. Anyone who has it can join as that player.
-Never log it, show it, send it to other clients or commit it.
+Never log it, show it, send it to other clients or commit it. The file of a world has the IDs of everyone who played in it, so the same goes for that file.

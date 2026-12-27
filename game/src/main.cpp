@@ -52,6 +52,7 @@ int main(int count, char** words) {
             return 1;
         }
         options.id = playerId(player);
+        options.world = userPath("world" + std::to_string(player) + ".json"); // each has his own, so two windows don't save over each other
 
         loadNeeds();
         loadItems();

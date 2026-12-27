@@ -2,6 +2,7 @@ Unpack the whole folder first, then start game.exe.
 
 To join a friend: click "Join a game", and type your name, the friend's address, and the password if there is one.
 To host: click "Host a game", type your name, and a password if you want one. Friends need your address, and Windows has to let the game through its firewall.
+Your world saves by itself, also when you close the game. "New world" in the menu starts over.
 Everyone needs the same version. The menu shows it in the corner.
 
 W A S D      walk

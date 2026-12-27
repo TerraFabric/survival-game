@@ -64,7 +64,7 @@ float takeApartSeconds(const BuildingType& type);
 // --- Actions. These don't ask if it is possible.
 
 entt::entity addBuilding(entt::registry& registry, BuildingId id, glm::vec3 position, float angle = 0); // finished
-void addBlueprint(entt::registry& registry, BuildingId id, const Transform& place, int builder);
+entt::entity addBlueprint(entt::registry& registry, BuildingId id, const Transform& place, int builder);
 void deliver(entt::registry& registry, entt::entity player, entt::entity blueprint, int only); // the next material, as far as he carries it
 void finish(entt::registry& registry, entt::entity blueprint);
 void cancel(entt::registry& registry, entt::entity player, entt::entity blueprint);      // drops what was delivered

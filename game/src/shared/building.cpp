@@ -157,13 +157,14 @@ entt::entity addBuilding(entt::registry& registry, BuildingId id, glm::vec3 posi
     return entity;
 }
 
-void addBlueprint(entt::registry& registry, BuildingId id, const Transform& place, int builder) {
+entt::entity addBlueprint(entt::registry& registry, BuildingId id, const Transform& place, int builder) {
     entt::entity entity = registry.create();
     registry.emplace<Transform>(entity, place);
     registry.emplace<Blueprint>(entity, id, std::vector<int>(typeOf(id).materials.size()), builder);
     Collider collider = typeOf(id).collider;
     collider.solid = false;
     registry.emplace<Collider>(entity, collider);
+    return entity;
 }
 
 void deliver(entt::registry& registry, entt::entity player, entt::entity entity, int only) {

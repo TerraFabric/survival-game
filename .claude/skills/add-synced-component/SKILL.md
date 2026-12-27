@@ -22,6 +22,7 @@ First choose how:
 4. If it has an entity in it, write and read it by hand: the client has other numbers. See how `Container` does it with `putList` and `getList`.
 5. On the server, set `changed = true` when it changes. The whole world is sent then, so don't do that every tick.
 6. If it belongs to a player and should stay after they leave, add it to `SavedPlayer`.
+7. To keep it when the game closes, write and read it in `server/saved_world.cpp`, also for a player. Use text ids there, and give it a usual value for older files.
 
 ## A new message
 

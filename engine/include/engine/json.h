@@ -17,3 +17,4 @@ struct Json {
 
 // Throws a std::runtime_error that starts with the line, such as "line 12: expected a comma or }".
 Json parseJson(const std::string& text);
+std::string writeJson(const Json& json); // the other way around

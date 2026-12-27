@@ -2,6 +2,8 @@
 #include "world_scene.h"
 #include "shared/version.h"
 #include <algorithm>
+#include <engine/files.h>
+#include <exception>
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/scene_manager.h>
@@ -16,8 +18,9 @@ static const float turnSeconds = 0.55f;
 
 static const char* const labels[] = {"Your name", "Address", "Password"};
 static const size_t longest[] = {16, 60, 30}; // letters in each field. The server checks the name again
-static const char* const buttons[] = {"Play alone", "Host a game", "Join a game", "Options", "Quit"};
-static const char* const hints[] = {"No one else can join.", "Your friends can join you.", "Play in the game of a friend.", "Graphics and keys.", ""};
+static const char* const buttons[] = {"Play alone", "Host a game", "Join a game", "New world", "Options", "Quit"};
+static const char* const hints[] = {"Go on in your world. No one else can join.", "Go on in your world, and your friends can join you.", "Play in the game of a friend.",
+                                    "Start over. Your old world is put away.", "Graphics and keys.", ""};
 
 MenuScene::MenuScene(const GameOptions& options, const std::string& problem) : options(options), problem(problem) {
     if (problem.empty() || options.mode == GameOptions::Alone) return;
@@ -49,8 +52,25 @@ void MenuScene::press(int button) {
     if (button == PlayAlone) start(GameOptions::Alone);
     if (button == HostIt) turnTo(GameOptions::HostGame);
     if (button == JoinIt) turnTo(GameOptions::JoinGame);
+    if (button == NewWorld) {
+        if (sure || !fileExists(options.world)) putWorldAway();
+        else problem = "You lose your world and everyone's things in it. Click again if you are sure.";
+        sure = !sure && fileExists(options.world);
+    } else {
+        sure = false;
+    }
     if (button == ShowOptions) optionsScreen.toggle();
     if (button == Quit) scenes->quit();
+}
+
+// It stays next to the new one until the next time, for someone who didn't mean it.
+void MenuScene::putWorldAway() {
+    try {
+        if (fileExists(options.world)) moveFile(options.world, options.world + ".old");
+        problem = "Your next game starts in a new world.";
+    } catch (const std::exception& error) {
+        problem = error.what();
+    }
 }
 
 void MenuScene::turnTo(GameOptions::Mode mode) {

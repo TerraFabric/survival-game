@@ -23,7 +23,8 @@ the rules, the server or the engine's API change, see `cmake/version.cmake`.
 The host's computer and router have to let UDP port 7777 through. Messages, and the password, are not encrypted.
 
 The game makes a random player ID the first time, and keeps it in `%APPDATA%\Survival game`. With it, a host gives you
-your things back when you join again. Hosts keep that only while their game runs. Don't share the file: with it, anyone can join as you.
+your things back when you join again. Don't share the file: with it, anyone can join as you.
+The same folder has your world, `world1.json`. Don't share that either, because it has the IDs of everyone who played in it.
 
 The models in `assets/survivor`, `assets/items`, `assets/buildings` and `assets/props` are made by the Python scripts in
 `tools/blender`, which Blender runs without opening its window. Change a script and run it again to change a model, its
@@ -39,7 +40,7 @@ To build only the engine: `cmake --build build --target engine`
 - `engine/shaders/` holds the programs that run on the graphics card.
 - `game/src/` is the game, in three parts, so it can be played over a network:
   - `shared/` is the rules: walking, vaulting, items, and the commands that players send, and the messages.
-  - `server/` runs the world with those rules, 20 times per second, and builds the map. `Host` runs it inside the game.
+  - `server/` runs the world with those rules, 20 times per second, builds the map, and saves the world. `Host` runs it inside the game.
   - `client/` is everything on your screen: input, drawing and the interface. It has a copy of the server's world,
     and `network/` is its way to the server.
 

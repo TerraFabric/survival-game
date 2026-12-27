@@ -12,10 +12,14 @@ struct Falling {
     float time = 0; // seconds
 };
 
-void startFalling(entt::registry& registry, entt::entity tree) {
+void letFall(entt::registry& registry, entt::entity tree) {
     registry.get<Tree>(tree).falling = true;
     registry.remove<Collider>(tree);
     registry.emplace<Falling>(tree);
+}
+
+void startFalling(entt::registry& registry, entt::entity tree) {
+    letFall(registry, tree);
     entt::entity stump = registry.create(); // without a Collider, so it is in nobody's way
     registry.emplace<Prop>(stump, Prop::Stump);
     registry.emplace<Transform>(stump, Transform(registry.get<Transform>(tree)));

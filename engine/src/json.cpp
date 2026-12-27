@@ -1,6 +1,7 @@
 #include "engine/json.h"
 #include <charconv>
 #include <cstring>
+#include <format>
 #include <stdexcept>
 
 const Json* Json::find(const std::string& name) const {
@@ -101,4 +102,42 @@ Json parseJson(const std::string& text) {
     Json result = reader.value();
     if (reader.next() != '\0') reader.fail("there is something after the end");
     return result;
+}
+
+static std::string inQuotes(const std::string& text) {
+    std::string result = "\"";
+    for (char letter : text) {
+        if (letter == '"' || letter == '\\') result += '\\';
+        if (letter == '\n') result += "\\n";
+        else result += letter;
+    }
+    return result + '"';
+}
+
+// Short lists and objects stay on one line, so a person can read the file.
+static void write(std::string& text, const Json& json, int depth) {
+    if (json.kind == Json::Null) text += "null";
+    else if (json.kind == Json::Bool) text += json.yes ? "true" : "false";
+    else if (json.kind == Json::Text) text += inQuotes(json.text);
+    else if (json.kind == Json::Number) // one that was a float gets as few digits as a float needs
+        text += double(float(json.number)) == json.number ? std::format("{}", float(json.number)) : std::format("{}", json.number);
+    else {
+        const bool object = json.kind == Json::Object;
+        const bool lines = depth < 2; // the first two levels, so each thing of the outer lists has its own line
+        text += object ? '{' : '[';
+        for (size_t i = 0; i < json.values.size(); ++i) {
+            if (i > 0) text += lines ? "," : ", ";
+            if (lines) text += "\n" + std::string(2 * (depth + 1), ' ');
+            if (object) text += inQuotes(json.names[i]) + ": ";
+            write(text, json.values[i], depth + 1);
+        }
+        if (lines && !json.values.empty()) text += "\n" + std::string(2 * depth, ' ');
+        text += object ? '}' : ']';
+    }
+}
+
+std::string writeJson(const Json& json) {
+    std::string text;
+    write(text, json, 0);
+    return text + "\n";
 }

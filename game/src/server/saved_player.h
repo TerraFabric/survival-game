@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-// Everything about a player that stays when he leaves. Plain data without entities, so it can also go into a file one day.
+// Everything about a player that stays when he leaves. Plain data without entities, so it can also go into a file, see saved_world.h.
 // What he built or placed is not in here: that is part of the world, and knows him by his number.
 
 struct SavedItem {
@@ -28,6 +28,9 @@ struct SavedPlayer {
     Known known;
     Condition condition; // stays the same while he is away
 };
+
+SavedItem saveItem(const entt::registry& registry, entt::entity item);
+entt::entity restoreItem(entt::registry& registry, const SavedItem& saved); // nowhere yet
 
 SavedPlayer newPlayer(int number); // with what everyone starts with
 SavedPlayer savePlayer(const entt::registry& registry, entt::entity player);

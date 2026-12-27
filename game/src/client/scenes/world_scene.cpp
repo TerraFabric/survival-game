@@ -114,9 +114,9 @@ void WorldScene::readSkills(Message& message) {
 }
 
 std::vector<std::string> WorldScene::leaveWarning() const {
-    if (options.mode == GameOptions::JoinGame) return {"The host remembers you", "until that game closes."};
-    if (options.mode == GameOptions::HostGame) return {"Nothing is saved yet, and", "your friends have to stop."};
-    return {"Nothing is saved yet."};
+    if (options.mode == GameOptions::JoinGame) return {"The host keeps your things", "until you come back."};
+    if (options.mode == GameOptions::HostGame) return {"The world is saved, but", "your friends have to stop."};
+    return {"The world is saved."};
 }
 
 void WorldScene::update(const Input& input, float seconds) {

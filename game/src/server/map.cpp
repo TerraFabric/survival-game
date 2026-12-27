@@ -9,24 +9,27 @@
 #include <engine/scene/components.h>
 #include <random>
 
-static entt::entity add(entt::registry& registry, Prop::Kind kind, glm::vec3 position, float angle = 0) {
+entt::entity addProp(entt::registry& registry, Prop::Kind kind, glm::vec3 position, float angle) {
     entt::entity entity = registry.create();
     registry.emplace<Transform>(entity, position, glm::vec3(0, angle, 0));
     registry.emplace<Prop>(entity, kind);
+    if (kind == Prop::Windmill) registry.emplace<Collider>(entity, Collider{.halfSize = {1.35f, 1.35f}});
     return entity;
 }
 
-static void addTree(entt::registry& registry, glm::vec3 position, float angle = 0) {
+entt::entity addTree(entt::registry& registry, TreeId id, glm::vec3 position, float angle) {
     entt::entity tree = registry.create();
     registry.emplace<Transform>(tree, position, glm::vec3(0, angle, 0));
-    registry.emplace<Tree>(tree, findTree("tree"));
+    registry.emplace<Tree>(tree, id);
     registry.emplace<Collider>(tree, Collider{.radius = 0.25f}); // only the trunk, so you can walk under the leaves
+    return tree;
 }
 
-static void addPlant(entt::registry& registry, const std::string& id, glm::vec3 position, float angle = 0) {
+entt::entity addPlant(entt::registry& registry, PlantId id, glm::vec3 position, float angle) {
     entt::entity plant = registry.create();
     registry.emplace<Transform>(plant, position, glm::vec3(0, angle, 0));
-    registry.emplace<Plant>(plant, findPlant(id));
+    registry.emplace<Plant>(plant, id);
+    return plant;
 }
 
 // Between the trees, so there is a reason to go there. Also the same places every time.
@@ -42,7 +45,7 @@ static void addForestBushes(entt::registry& registry) {
         for (glm::vec3 other : taken) good &= glm::distance(place, other) > 2.0f;
         if (!good) continue;
         taken.push_back(place);
-        addPlant(registry, "berry_bush", place, angle(random));
+        addPlant(registry, findPlant("berry_bush"), place, angle(random));
         --left;
     }
 }
@@ -58,35 +61,34 @@ static void addForest(entt::registry& registry) {
         for (glm::vec3 other : places) good &= glm::distance(place, other) > 3.5f;
         if (!good) continue;
         places.push_back(place);
-        addTree(registry, place, angle(random));
+        addTree(registry, findTree("tree"), place, angle(random));
     }
 }
 
 void buildMap(entt::registry& registry) {
-    entt::entity windmill = add(registry, Prop::Windmill, {-4.5f, 0, -3.0f}, 0.35f);
-    registry.emplace<Collider>(windmill, Collider{.halfSize = {1.35f, 1.35f}});
+    addProp(registry, Prop::Windmill, {-4.5f, 0, -3.0f}, 0.35f);
 
     // Along the front of the path, with a gap to walk through.
     addBuilding(registry, findBuilding("fence"), {4.0f, 0, 8.0f}, 0.15f);
     addBuilding(registry, findBuilding("fence"), {7.9f, 0, 7.4f}, 0.15f);
     addBuilding(registry, findBuilding("fence"), {-7.0f, 0, 12.0f}, 0.45f);
 
-    addTree(registry, {-11.5f, 0, -4.5f});
-    addTree(registry, {9.0f, 0, -7.5f}, 2.0f);
-    addTree(registry, {12.5f, 0, -3.5f}, 4.0f);
+    addTree(registry, findTree("tree"), {-11.5f, 0, -4.5f});
+    addTree(registry, findTree("tree"), {9.0f, 0, -7.5f}, 2.0f);
+    addTree(registry, findTree("tree"), {12.5f, 0, -3.5f}, 4.0f);
     addForest(registry);
     addForestBushes(registry);
 
-    addPlant(registry, "berry_bush", {-7.8f, 0, 3.0f});
-    addPlant(registry, "berry_bush", {0.5f, 0, 7.0f}, 1.5f);
-    addPlant(registry, "berry_bush", {5.5f, 0, -5.0f}, 3.0f);
-    addPlant(registry, "berry_bush", {-1.0f, 0, -8.0f}, 4.0f);
+    addPlant(registry, findPlant("berry_bush"), {-7.8f, 0, 3.0f});
+    addPlant(registry, findPlant("berry_bush"), {0.5f, 0, 7.0f}, 1.5f);
+    addPlant(registry, findPlant("berry_bush"), {5.5f, 0, -5.0f}, 3.0f);
+    addPlant(registry, findPlant("berry_bush"), {-1.0f, 0, -8.0f}, 4.0f);
 
     // Dark ones close to the camera frame the picture.
-    add(registry, Prop::DarkBush, {10.5f, 0, 9.5f});
-    add(registry, Prop::DarkBush, {12.0f, 0, 11.0f}, 2.0f);
-    add(registry, Prop::DarkBush, {-3.0f, 0, 12.5f}, 1.0f);
-    add(registry, Prop::DarkBush, {-6.5f, 0, -3.6f}, 2.5f);
+    addProp(registry, Prop::DarkBush, {10.5f, 0, 9.5f});
+    addProp(registry, Prop::DarkBush, {12.0f, 0, 11.0f}, 2.0f);
+    addProp(registry, Prop::DarkBush, {-3.0f, 0, 12.5f}, 1.0f);
+    addProp(registry, Prop::DarkBush, {-6.5f, 0, -3.6f}, 2.5f);
 
     // Something of everything to try the inventory, close to where the players start.
     entt::entity crate = addBuilding(registry, findBuilding("crate"), {-2.0f, 0, 1.0f}, 0.2f);

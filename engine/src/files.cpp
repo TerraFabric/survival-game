@@ -24,6 +24,10 @@ void writeFile(const std::string& path, const std::string& text) {
     if (!SDL_SaveFile(path.c_str(), text.data(), text.size())) throw std::runtime_error("Could not write " + path);
 }
 
+void moveFile(const std::string& from, const std::string& to) {
+    if (!SDL_RenamePath(from.c_str(), to.c_str())) throw std::runtime_error("Could not write " + to);
+}
+
 // With SDL, because it also opens folders with letters such as ã in their name.
 std::string readFile(const std::string& path) {
     size_t size = 0;
