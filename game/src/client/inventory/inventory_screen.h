@@ -24,6 +24,8 @@ public:
     bool letGoInWorld() const { return inWorld; } // was that action from dragging an item to a spot in the world?
     bool isOpen() const { return windows[0].open || windows[1].open; }
     void show(const entt::registry& registry, entt::entity player, entt::entity container); // opens both windows with this one in Nearby. Null is the ground
+    void showMenu(const entt::registry& registry, entt::entity player, entt::entity item); // at the mouse, also without the windows
+    entt::entity itemOfMenu() const { return menuItem; } // null when there is no menu
     void say(const std::string& text, glm::vec4 color = red); // a short message at the bottom of the screen
     bool hasMouse() const { return mouseTaken; } // is the mouse over a window, or busy with something of it?
     entt::entity itemUnderMouse(const entt::registry& registry) const;

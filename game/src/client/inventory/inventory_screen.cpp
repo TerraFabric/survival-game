@@ -187,6 +187,14 @@ void InventoryScreen::click(const entt::registry& registry) {
 void InventoryScreen::toggle() {
     bool open = !isOpen();
     for (Window& window : windows) window.open = open;
+    dragged = menuItem = entt::null;
+}
+
+void InventoryScreen::showMenu(const entt::registry& registry, entt::entity player, entt::entity item) {
+    lookUp(registry, player); // where it can go. Without the windows, nobody has looked yet
+    menuItem = item;
+    menuPosition = mouse;
+    makeOptions(registry, player); // the menu is drawn before the next update
 }
 
 void InventoryScreen::show(const entt::registry& registry, entt::entity player, entt::entity container) {
@@ -221,7 +229,7 @@ std::optional<ItemAction> InventoryScreen::update(const entt::registry& registry
         window.position = glm::max(glm::min(mouse - grabbed, screen - windowSize), glm::ivec2(0));
         window.offset = window.position - top;
     }
-    if (!isOpen()) {
+    if (!isOpen() && menuItem == entt::null) {
         mouseTaken = false;
         dragged = menuItem = entt::null;
         moving = -1;

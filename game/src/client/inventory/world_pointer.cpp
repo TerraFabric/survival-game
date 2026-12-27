@@ -53,8 +53,10 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
     mouse = Ui::toUi(input.mouse(), input.windowSize());
     showName = !overUi;
     forRightClick = false;
-    // Over a line of the Nearby window, outline the thing it stands for.
-    pointed = overUi ? inventory.itemUnderMouse(registry) : findUnderMouse(registry, input);
+    // Over a line of the Nearby window, outline the thing it stands for. With a menu, the one it is about.
+    if (!overUi) pointed = findUnderMouse(registry, input);
+    else if (inventory.itemOfMenu() != entt::null) pointed = inventory.itemOfMenu();
+    else pointed = inventory.itemUnderMouse(registry);
     if (pointed == entt::null || !registry.all_of<Transform>(pointed) || !meshOf(registry, pointed)) {
         pointed = entt::null;
         return {};
@@ -64,7 +66,8 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
     const Building* building = registry.try_get<Building>(pointed);
     const Tree* tree = registry.try_get<Tree>(pointed);
     problem = tree ? chopProblem(registry, player, pointed) : "";
-    forRightClick = building && inReach && !overUi;
+    const bool isItem = registry.all_of<Item>(pointed);
+    forRightClick = (building || isItem) && inReach && !overUi;
     right &= forRightClick; // anywhere else, the right button is for looking around
     if (overUi || (!left && !right)) return {};
     if (tree) {
@@ -73,8 +76,9 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
         return {};
     }
     if (!inReach) inventory.say("Too far away");
+    else if (right && isItem) inventory.showMenu(registry, player, pointed);
     else if (right) site.show(registry, pointed);
-    else if (registry.all_of<Item>(pointed)) inventory.show(registry, player, entt::null); // null is the ground
+    else if (isItem) inventory.show(registry, player, entt::null); // null is the ground
     else if (registry.all_of<Container>(pointed)) inventory.show(registry, player, pointed);
     else if (building && !typeOf(building->id).station.empty()) craft.show(registry, player, typeOf(building->id).station);
     else site.show(registry, pointed);
@@ -98,5 +102,6 @@ void WorldPointer::render(Renderer& renderer, const entt::registry& registry) co
                                                : typeOf(registry.get<Building>(pointed).id).name};
     if (!inReach) lines.push_back("Too far away");
     else if (registry.all_of<Building>(pointed)) lines.push_back("Right click to take it apart");
+    else if (item) lines.push_back("Right click to take or place it");
     drawTooltip(renderer.ui, mouse, screen, lines);
 }

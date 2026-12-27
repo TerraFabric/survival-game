@@ -11,7 +11,8 @@ class CraftScreen;
 class SiteScreen;
 
 // The mouse in the world: outlines the item, tree, building or blueprint under it, and opens it with a left click.
-// A right click on a building in reach is about the building itself, to take it apart.
+// A right click on a building in reach is about the building itself, to take it apart. On an item in reach,
+// it opens the same menu as in the inventory.
 class WorldPointer {
 public:
     // With overUi, the mouse belongs to the interface, and the world doesn't react.

@@ -34,6 +34,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Items have a weight and a size. A log doesn't fit in a backpack.
 - Every item can be placed at an exact spot in the world, turned as you like, on the ground or on top of something built.
   It is decoration and storage at once: anyone in reach can take it.
+- A right click on an item in the world opens the same menu as in the inventory: take it, put it somewhere, wear, read or place it.
 - Above a first weight limit you are slow and can't run. Above a second one you can't take more.
 - Strength raises the limits.
 
@@ -66,7 +67,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - You see what is in front of you. Fog covers what is behind you and far to the sides, except very close to you.
   Perception makes the view wider and the fog thinner.
 - Holding the right mouse button turns you towards the cursor. You walk slower then, in any direction, and can't run.
-  It starts at once. Only where a right click does something else, such as on a building in reach, it does that instead.
+  It starts at once. Only where a right click does something else, such as on an item or a building in reach, it does that instead.
 - While you do something that takes time, you look at your work.
 
 **Trees**
