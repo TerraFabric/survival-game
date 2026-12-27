@@ -43,8 +43,8 @@ private:
     entt::entity player = entt::null; // the one we play. Null until the server has told us
     OwnPlayer ownPlayer;
     AutoWalk autoWalk;
-    bool mouseOverUi = false; // in the last frame
-    bool canLook = false;     // the right button went down over the world, and not over a window
+    bool rightClickTaken = false; // in the last frame, by a window or by something under the mouse
+    bool looking = false;
     glm::ivec2 windowSize{0};
     float time = 0; // seconds since the scene started
 

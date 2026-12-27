@@ -11,7 +11,7 @@ class CraftScreen;
 class SiteScreen;
 
 // The mouse in the world: outlines the item, tree, building or blueprint under it, and opens it with a left click.
-// A right click on a building is about the building itself, to take it apart.
+// A right click on a building in reach is about the building itself, to take it apart.
 class WorldPointer {
 public:
     // With overUi, the mouse belongs to the interface, and the world doesn't react.
@@ -19,11 +19,13 @@ public:
     std::optional<Task> update(const entt::registry& registry, entt::entity player, const Input& input, InventoryScreen& inventory,
                                CraftScreen& craft, SiteScreen& site, bool overUi);
     void render(Renderer& renderer, const entt::registry& registry) const;
+    bool usesRightClick() const { return forRightClick; } // what is under the mouse does something with it
 
 private:
     entt::entity pointed = entt::null;
     bool inReach = false;
     bool showName = false;
+    bool forRightClick = false;
     std::string problem; // why a tree can't be chopped
     glm::ivec2 screen{0}, mouse{0}; // in UI pixels
 };

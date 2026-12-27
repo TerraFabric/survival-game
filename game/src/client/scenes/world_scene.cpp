@@ -125,9 +125,10 @@ void WorldScene::play(const Input& input, float seconds) {
     command.run = input.isDown(Key::Shift);
     command.vault = input.wasPressed(Key::Space);
     command.seconds = seconds;
-    // Holding the right button looks around. Not during a Task, because he looks at his work.
-    if (input.wasPressed(Key::MouseRight)) canLook = !mouseOverUi;
-    if (canLook && input.isHeld(Key::MouseRight) && !registry.all_of<Task>(player)) {
+    // The right button looks around, unless it does something else where it went down.
+    if (input.wasPressed(Key::MouseRight)) looking = !rightClickTaken;
+    looking &= input.isDown(Key::MouseRight);
+    if (looking && !registry.all_of<Task>(player)) { // during a Task, he looks at his work
         command.look = true;
         command.angle = angleToMouse(registry, player, input).value_or(registry.get<Transform>(player).angles.y);
     }
@@ -176,12 +177,13 @@ void WorldScene::play(const Input& input, float seconds) {
     bool overWindow = covered || inventory.hasMouse();
     zoomCamera(registry, overWindow ? 0 : input.wheel(), seconds); // over a list, the wheel scrolls it
     // After the camera has moved. While placing, a click in the world is only about that.
-    bool overUi = mouseOverUi = overWindow || hud.hasMouse();
+    bool overUi = overWindow || hud.hasMouse();
     bool placing = placer.isActive() || itemPlacer.isActive();
     if (input.wasPressed(Key::Escape) && !placing) send(Task{}); // stops everything he is doing
     if (std::optional<BuildAction> action = placer.update(registry, player, input, overUi)) send(*action);
     if (std::optional<ItemAction> action = itemPlacer.update(registry, player, input, overUi)) send(*action);
     if (std::optional<Task> task = pointer.update(registry, player, input, inventory, craftScreen, siteScreen, overUi || placing)) send(*task);
+    rightClickTaken = overUi || placing || pointer.usesRightClick();
     animatePlayers(registry);
     moveTrees(registry, particles, seconds);
     walkThroughGrass(particles, registry, seconds);

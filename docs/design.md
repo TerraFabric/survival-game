@@ -66,6 +66,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - You see what is in front of you. Fog covers what is behind you and far to the sides, except very close to you.
   Perception makes the view wider and the fog thinner.
 - Holding the right mouse button turns you towards the cursor. You walk slower then, in any direction, and can't run.
+  It starts at once. Only where a right click does something else, such as on a building in reach, it does that instead.
 - While you do something that takes time, you look at your work.
 
 **Trees**

@@ -30,5 +30,5 @@ void turnSight(entt::registry& registry, entt::entity player, float seconds) {
 
     // The short way around: from half a turn to the left, to half a turn to the right.
     float left = glm::mod(angle - sight->angle + glm::pi<float>(), glm::two_pi<float>()) - glm::pi<float>();
-    sight->angle += left * (1 - glm::exp(-12 * seconds));
+    sight->angle += left * (1 - glm::exp(-20 * seconds));
 }

@@ -24,21 +24,9 @@ static Key toKey(SDL_Scancode code) {
 
 void Input::newFrame(glm::ivec2 windowSize) {
     window = windowSize;
-    now = SDL_GetTicks();
     std::fill(std::begin(pressed), std::end(pressed), false);
-    std::fill(std::begin(clicked), std::end(clicked), false);
     wheelSteps = 0;
     text.clear();
-}
-
-void Input::change(Key key, bool isDown) {
-    if (isDown) {
-        pressed[int(key)] = true;
-        downSince[int(key)] = now;
-    } else if (down[int(key)]) {
-        clicked[int(key)] = now - downSince[int(key)] < clickTime;
-    }
-    down[int(key)] = isDown;
 }
 
 void Input::handleEvent(const SDL_Event& event) {
@@ -47,7 +35,8 @@ void Input::handleEvent(const SDL_Event& event) {
     if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
         if (event.button.button != SDL_BUTTON_LEFT && event.button.button != SDL_BUTTON_RIGHT) return;
         Key button = event.button.button == SDL_BUTTON_LEFT ? Key::MouseLeft : Key::MouseRight;
-        change(button, event.button.down);
+        if (event.button.down) pressed[int(button)] = true;
+        down[int(button)] = event.button.down;
     }
     if (event.type == SDL_EVENT_TEXT_INPUT) text += event.text.text; // follows the layout, unlike the keys below
     if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_BACKSPACE) text += '\b'; // again while it is held
@@ -61,5 +50,6 @@ void Input::handleEvent(const SDL_Event& event) {
     if (key == Key::Count) return;
 
     // Holding a key makes Windows repeat it. Only the first one is a press.
-    if (!event.key.repeat) change(key, event.key.down);
+    if (event.key.down && !event.key.repeat) pressed[int(key)] = true;
+    down[int(key)] = event.key.down;
 }

@@ -52,6 +52,7 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
     screen = Ui::size(input.windowSize());
     mouse = Ui::toUi(input.mouse(), input.windowSize());
     showName = !overUi;
+    forRightClick = false;
     // Over a line of the Nearby window, outline the thing it stands for.
     pointed = overUi ? inventory.itemUnderMouse(registry) : findUnderMouse(registry, input);
     if (pointed == entt::null || !registry.all_of<Transform>(pointed) || !meshOf(registry, pointed)) {
@@ -59,11 +60,13 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
         return {};
     }
     inReach = isInReach(registry, player, pointed);
-    bool left = input.wasPressed(Key::MouseLeft), right = input.wasClicked(Key::MouseRight);
+    bool left = input.wasPressed(Key::MouseLeft), right = input.wasPressed(Key::MouseRight);
     const Building* building = registry.try_get<Building>(pointed);
     const Tree* tree = registry.try_get<Tree>(pointed);
     problem = tree ? chopProblem(registry, player, pointed) : "";
-    if (overUi || (!left && !(right && (building || tree)))) return {};
+    forRightClick = building && inReach && !overUi;
+    right &= forRightClick; // anywhere else, the right button is for looking around
+    if (overUi || (!left && !right)) return {};
     if (tree) {
         if (problem.empty()) return Task{Task::Chop, 0, pointed};
         inventory.say(problem);
