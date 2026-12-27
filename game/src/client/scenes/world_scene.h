@@ -67,6 +67,6 @@ private:
     ItemPlacer itemPlacer;
     WorldPointer pointer;
     Looks looks;
-    Texture ground{groundImage()};
+    Texture ground{paintGround(groundImage(), mapSize)};
     Mesh grass{makeGrass(groundImage(), mapSize)};
 };

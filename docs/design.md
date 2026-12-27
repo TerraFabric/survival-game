@@ -79,6 +79,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Moving**
 - High grass slows everyone down, the higher the more. Paths and short grass don't.
+  It grows in patches with a clear border: dense, dark, with pale seeds, and on darker ground, so you can see it from every angle.
 
 **The camera**
 - It turns around the player and tilts with the middle mouse button. It starts at 45 degrees, and goes from 25 to 75.

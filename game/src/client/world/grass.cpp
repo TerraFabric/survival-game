@@ -13,9 +13,36 @@ static void addUpright(std::vector<Vertex>& vertices, glm::vec3 corner, float wi
         vertices.push_back({place, {0, 1, 0}, color, place.y > corner.y ? topSway : bottomSway, root});
 }
 
+// How high the grass is at every pixel of the ground, but only worked out once for each square of 4 by 4 of them, to start faster.
+class HighGrassMap {
+public:
+    HighGrassMap(const Image& ground, float size) : columns(ground.width / cell + 1) {
+        for (int y = 0; y < ground.height; y += cell)
+            for (int x = 0; x < columns * cell; x += cell)
+                heights.push_back(highGrass({(float(x) / ground.width - 0.5f) * size, 0, (float(y) / ground.height - 0.5f) * size}));
+    }
+    float at(int x, int y) const { return heights[y / cell * columns + x / cell]; }
+
+private:
+    static const int cell = 4;
+    int columns;
+    std::vector<float> heights;
+};
+
+Image paintGround(Image ground, float size) {
+    const HighGrassMap high(ground, size);
+    for (int y = 0; y < ground.height; ++y)
+        for (int x = 0; x < ground.width; ++x) {
+            if (high.at(x, y) == 0 || !isGreen(ground.color(x, y))) continue;
+            glm::u8vec4& pixel = ground.pixels[y * ground.width + x];
+            pixel = glm::u8vec4(glm::vec3(pixel) * glm::vec3(0.55f, 0.65f, 0.60f), pixel.a);
+        }
+    return ground;
+}
+
 std::vector<Vertex> makeGrass(const Image& ground, float size) {
     std::mt19937 random(3);
-    std::uniform_int_distribution<int> oneIn(0, 8), extra(0, 3), lean(-1, 1);
+    std::uniform_int_distribution<int> oneIn(0, 8), oneInHigh(0, 3), extra(0, 3), lean(-1, 1);
     std::uniform_real_distribution<float> tone(0.92f, 1.08f);
 
     // One pixel of the ground image is one pixel on the screen. Blades start exactly on a pixel
@@ -24,25 +51,36 @@ std::vector<Vertex> makeGrass(const Image& ground, float size) {
     float pixelZ = size / ground.height;
     float pixelY = pixelX / glm::cos(Camera().pitch); // the camera's tilt makes upright things look shorter
 
+    const glm::vec3 highColor(0.20f, 0.37f, 0.17f), highTip(0.40f, 0.56f, 0.24f), seeds(0.80f, 0.74f, 0.40f);
+    const HighGrassMap high(ground, size);
     std::vector<Vertex> vertices;
     for (int y = 0; y < ground.height; ++y)
         for (int x = 0; x < ground.width; ++x) {
-            if (oneIn(random) != 0) continue;
+            const float deep = high.at(x, y);
+            if ((deep > 0 ? oneInHigh(random) : oneIn(random)) != 0) continue;
             glm::vec3 color = ground.color(x, y);
             if (!isGreen(color)) continue;
 
             glm::vec3 root(x * pixelX - size / 2, 0, (y + 1) * pixelZ - size / 2);
-            float patch = grassPatch(root);
-            int height = 2 + extra(random) + int(glm::max(0.0f, patch) * 6); // in pixels
+            int height = 2 + extra(random) + int(deep * 11); // in pixels
             int tip = height / 2;
-            float sway = height * 0.35f; // tall blades bend further
+            float sway = glm::min(height * 0.35f, 3.0f); // tall blades bend further
             glm::vec2 windPoint(root.x, root.z);
-            color *= tone(random);
+            // High grass has its own colors and pale seeds at the top, so it also stands out from above and from far away.
+            glm::vec3 tipColor = color * 1.12f;
+            if (deep > 0) {
+                color = glm::mix(color, highColor, 0.8f);
+                tipColor = extra(random) == 0 ? seeds : highTip;
+                if (tipColor == seeds) tip = 3;
+            }
+            const float shade = tone(random);
+            color *= shade;
+            tipColor *= shade;
 
             // The lower part, then a lighter tip that may lean one pixel to a side.
             addUpright(vertices, root, pixelX, (height - tip) * pixelY, color, 0, sway * 0.4f, windPoint);
             root += glm::vec3(lean(random) * pixelX, (height - tip) * pixelY, 0);
-            addUpright(vertices, root, pixelX, tip * pixelY, color * 1.12f, sway * 0.4f, sway, windPoint);
+            addUpright(vertices, root, pixelX, tip * pixelY, tipColor, sway * 0.4f, sway, windPoint);
         }
     return vertices;
 }
