@@ -1,4 +1,5 @@
 #pragma once
+#include "ui/hud.h"
 #include "world/grass.h"
 #include "inventory/inventory_screen.h"
 #include "inventory/items.h"
@@ -27,6 +28,7 @@ private:
 
     entt::entity player;
 
+    Hud hud;
     InventoryScreen inventory;
     ItemTypes itemTypes;
     AnimatedModel matt{ASSETS "matt/matt.glb", 1.3f}; // about 30 pixels tall

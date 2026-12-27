@@ -1,5 +1,4 @@
 #include "engine/renderer/ui.h"
-#include "engine/renderer/renderer.h"
 #include "font.h"
 #include "shader.h"
 #include <algorithm>
@@ -28,7 +27,8 @@ Ui::~Ui() {
 }
 
 int Ui::scale(glm::ivec2 windowSize) {
-    return std::max(1, std::min(windowSize.x / Renderer::width, windowSize.y / Renderer::height));
+    int byHeight = int(glm::round(windowSize.y / pixelsInHeight));
+    return std::max(1, std::min(byHeight, windowSize.x / leastWidth));
 }
 
 // Which letter of the font to use, and which of its columns have pixels, so an i takes less room than an m.

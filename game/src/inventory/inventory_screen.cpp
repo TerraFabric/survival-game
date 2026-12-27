@@ -1,216 +1,388 @@
 #include "inventory_screen.h"
-#include "items.h"
 #include <algorithm>
 #include <engine/platform/input.h>
-#include <engine/renderer/renderer.h>
 #include <engine/scene/components.h>
 #include <format>
 
 static const float reach = 1.8f; // units between the player and what counts as nearby
-static const int headHeight = 28, padding = 6;
 
-// --- What is on the screen
+// Sizes in UI pixels
+static const int listWidth = 206, columnWidth = 20;
+static const int titleHeight = 13, headHeight = 11, rowHeight = 12, visibleRows = 10, footHeight = 13;
+static const glm::ivec2 windowSize(listWidth + columnWidth, titleHeight + headHeight + visibleRows * rowHeight + footHeight);
 
-glm::ivec2 InventoryScreen::panelSize() const { return {200, screen.y - 40}; }
+// Where the columns of a list start or end
+static const int nameX = 17, countEnd = 108, categoryX = 118, weightEnd = listWidth - 6;
 
-glm::ivec2 InventoryScreen::panelPosition(Side side) const {
-    const int gap = 40; // from the middle, so the player stays visible between the panels
-    return {side == You ? screen.x / 2 - gap - panelSize().x : screen.x / 2 + gap, 20};
+template <typename List>
+static bool contains(const List& list, entt::entity entity) {
+    return std::find(list.begin(), list.end(), entity) != list.end();
 }
 
-static bool isInside(glm::ivec2 point, glm::ivec2 position, glm::ivec2 size) {
-    return point.x >= position.x && point.y >= position.y && point.x < position.x + size.x && point.y < position.y + size.y;
+// --- Where the parts are
+
+Rect InventoryScreen::whole(Side side) const { return {windows[side].position, windowSize}; }
+Rect InventoryScreen::titleBar(Side side) const { return {windows[side].position, {windowSize.x, titleHeight}}; }
+Rect InventoryScreen::closeButton(Side side) const {
+    return {windows[side].position + glm::ivec2(windowSize.x - titleHeight, 0), glm::ivec2(titleHeight)};
+}
+Rect InventoryScreen::iconColumn(Side side) const { // at the outer side of each window
+    int x = side == Carried ? 0 : listWidth;
+    return {windows[side].position + glm::ivec2(x, titleHeight), {columnWidth, windowSize.y - titleHeight}};
+}
+Rect InventoryScreen::icon(Side side, int number) const {
+    return {iconColumn(side).position + glm::ivec2(1, 1 + number * 18), glm::ivec2(18)};
+}
+Rect InventoryScreen::row(Side side, int line) const {
+    int x = side == Carried ? columnWidth : 0;
+    return {windows[side].position + glm::ivec2(x, titleHeight + headHeight + line * rowHeight), {listWidth, rowHeight}};
+}
+Rect InventoryScreen::menu() const {
+    int width = 60;
+    for (const Option& option : options) width = std::max(width, Ui::textWidth(option.label) + 12);
+    glm::ivec2 size(width, int(options.size()) * rowHeight + 2);
+    return {glm::min(menuPosition, screen - size), size};
+}
+Rect InventoryScreen::option(int number) const {
+    Rect all = menu();
+    return {all.position + glm::ivec2(1, 1 + number * rowHeight), {all.size.x - 2, rowHeight}};
 }
 
-bool InventoryScreen::isOver(Side side) const { return isInside(mouse, panelPosition(side), panelSize()); }
+// --- What is under the mouse
 
-const InventoryScreen::Row* InventoryScreen::rowUnderMouse() const {
-    for (const Row& row : rows)
-        if (isInside(mouse, row.position, {panelSize().x, Ui::lineHeight})) return &row;
-    return nullptr;
+bool InventoryScreen::isOver(Side side) const {
+    if (side == Carried && isOver(Nearby)) return false; // that one is in front
+    return windows[side].open && whole(side).has(mouse);
 }
 
-// Puts the row below the last one of its side, or leaves it out when it is scrolled away.
-void InventoryScreen::addRow(Row row) {
-    int line = lines[row.side]++ - scroll[row.side];
-    int visible = (panelSize().y - headHeight) / Ui::lineHeight;
-    if (line < 0 || line >= visible) return;
-    row.position = panelPosition(row.side) + glm::ivec2(0, headHeight + line * Ui::lineHeight);
-    rows.push_back(row);
+bool InventoryScreen::hasMouse() const {
+    return isOver(Carried) || isOver(Nearby) || (menuItem != entt::null && menu().has(mouse));
 }
 
-static std::string nameOf(const Item& item) {
-    return item.count == 1 ? item.type->name : std::format("{} x{}", item.type->name, item.count);
+int InventoryScreen::iconUnderMouse(Side side) const {
+    if (!isOver(side)) return -1;
+    for (int i = 0; i < int(windows[side].containers.size()); ++i)
+        if (icon(side, i).has(mouse)) return i;
+    return -1;
 }
 
-void InventoryScreen::addContainer(const entt::registry& registry, Side side, entt::entity entity) {
-    const Container& container = registry.get<Container>(entity);
-    std::string weight = std::format("{:.1f}", weightInside(registry, entity));
-    if (!container.hands) weight += std::format(" / {:.0f} kg", container.maxWeight);
-    else weight += " kg";
-    entt::entity itself = registry.all_of<Item>(entity) ? entity : entt::entity(entt::null); // a backpack can be dragged, a crate can't
-    addRow({side, {}, std::format("{} (up to {})", container.name, sizeNames[int(container.largest)]), weight, entity, itself, true});
-    for (entt::entity item : container.items)
-        addRow({side, {}, nameOf(registry.get<Item>(item)), std::format("{:.1f}", weightOf(registry, item)), entity, item, false});
-    if (container.items.empty()) addRow({side, {}, "empty", "", entity, entt::null, false});
-}
-
-void InventoryScreen::makeRows(const entt::registry& registry, entt::entity player) {
-    rows.clear();
-    lines[You] = lines[Nearby] = 0;
-    for (entt::entity container : registry.get<Carrier>(player).containers) addContainer(registry, You, container);
-
-    glm::vec3 here = registry.get<Transform>(player).position;
-    auto isNear = [&](const Transform& transform) { return glm::distance(transform.position, here) < reach; };
-    for (auto [entity, transform, container] : registry.view<const Transform, const Container>().each())
-        if (isNear(transform)) addContainer(registry, Nearby, entity);
-
-    addRow({Nearby, {}, "Ground", "", entt::null, entt::null, true});
-    bool empty = true;
-    for (auto [entity, transform, item] : registry.view<const Transform, const Item>(entt::exclude<Container>).each())
-        if (isNear(transform)) {
-            addRow({Nearby, {}, nameOf(item), std::format("{:.1f}", weightOf(registry, entity)), entt::null, entity, false});
-            empty = false;
-        }
-    if (empty) addRow({Nearby, {}, "empty", "", entt::null, entt::null, false});
-}
-
-// --- Dragging
-
-// Where would the dragged item go if we let go now, and what stands in the way?
-void InventoryScreen::findTarget(const entt::registry& registry, entt::entity player) {
-    const Row* row = rowUnderMouse();
-    targetContainer = row ? row->container : entt::entity(entt::null);
-    problem.clear();
-    if (targetContainer != entt::null && targetContainer != dragged) {
-        target = Target::Container;
-        problem = roomInside(registry, player, dragged, targetContainer).problem;
-    } else if (isOver(You)) {
-        target = Target::Wear; // next to the lists, or on its own title
-        problem = roomToWear(registry, player, dragged).problem;
-    } else {
-        target = Target::Ground;
+entt::entity InventoryScreen::itemUnderMouse(const entt::registry& registry) const {
+    for (Side side : {Carried, Nearby}) {
+        if (!isOver(side)) continue;
+        const Window& window = windows[side];
+        for (int line = 0; line < visibleRows && line + window.scroll < int(window.items.size()); ++line)
+            if (row(side, line).has(mouse)) return window.items[line + window.scroll];
+        int number = iconUnderMouse(side); // a backpack is an item too, but the hands and a crate are not
+        if (number >= 0 && window.containers[number] != entt::null && registry.all_of<Item>(window.containers[number]))
+            return window.containers[number];
     }
+    return entt::null;
 }
 
-void InventoryScreen::drop(entt::registry& registry, entt::entity player, float mapSize) {
-    if (!problem.empty()) {
-        message = problem;
+// --- Looking up what there is
+
+static bool isNear(const entt::registry& registry, entt::entity player, const Transform& transform) {
+    return glm::distance(transform.position, registry.get<Transform>(player).position) < reach;
+}
+
+std::vector<entt::entity> InventoryScreen::itemsIn(const entt::registry& registry, entt::entity player, entt::entity container) const {
+    if (container != entt::null) return registry.get<Container>(container).items;
+    std::vector<entt::entity> items; // on the ground
+    for (auto [entity, transform, item] : registry.view<const Transform, const Item>().each())
+        if (isNear(registry, player, transform)) items.push_back(entity);
+    return items;
+}
+
+void InventoryScreen::lookUp(const entt::registry& registry, entt::entity player) {
+    windows[Carried].containers = registry.get<Carrier>(player).containers;
+    windows[Nearby].containers = {entt::null};
+    for (auto [entity, transform, container] : registry.view<const Transform, const Container>().each())
+        if (isNear(registry, player, transform)) windows[Nearby].containers.push_back(entity);
+
+    for (Window& window : windows) {
+        if (!contains(window.containers, window.selected)) { // the first time, or it is no longer here
+            window.selected = window.containers.front();
+            window.scroll = 0;
+        }
+        window.items = itemsIn(registry, player, window.selected);
+        window.scroll = std::clamp(window.scroll, 0, std::max(0, int(window.items.size()) - visibleRows));
+    }
+    // The player can walk away from things, and a stack can disappear into another one.
+    if (!isReachable(registry, player, dragged)) dragged = entt::null;
+    if (!isReachable(registry, player, menuItem)) menuItem = entt::null;
+}
+
+bool InventoryScreen::isReachable(const entt::registry& registry, entt::entity player, entt::entity item) const {
+    if (item == entt::null || !registry.valid(item)) return false;
+    for (const Window& window : windows)
+        for (entt::entity container : window.containers)
+            if (container == item || contains(itemsIn(registry, player, container), item)) return true;
+    return false;
+}
+
+// Everything that can be done with the item of the menu.
+void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity player) {
+    options.clear();
+    if (menuItem == entt::null) return;
+    if (registry.all_of<Wearable>(menuItem) && !contains(windows[Carried].containers, menuItem))
+        options.push_back({"Wear", Option::Wear, entt::null, roomToWear(registry, player, menuItem)});
+    for (const Window& window : windows)
+        for (entt::entity entity : window.containers) {
+            if (entity == entt::null || entity == menuItem) continue;
+            const Container& container = registry.get<Container>(entity);
+            if (contains(container.items, menuItem)) continue;
+            Room room = roomInside(registry, player, menuItem, entity);
+            std::string label = container.hands ? "Take in hands" : "Put in " + container.name;
+            if (room.count > 0 && !room.problem.empty()) label += std::format(" (only {})", room.count);
+            options.push_back({label, Option::Put, entity, room});
+        }
+    if (!registry.all_of<Transform>(menuItem)) options.push_back({"Drop", Option::Drop, entt::null, {1}});
+}
+
+// --- Doing things
+
+void InventoryScreen::act(entt::registry& registry, entt::entity player, const Option& option, entt::entity item, float mapSize) {
+    if (!option.room.problem.empty()) {
+        message = option.room.problem;
         messageSeconds = 3;
     }
-    if (target == Target::Container) {
-        putInside(registry, player, dragged, targetContainer);
-    } else if (target == Target::Wear) {
-        wear(registry, player, dragged);
-    } else if (!registry.all_of<Transform>(dragged)) { // not on the ground yet
+    if (option.action == Option::Put) {
+        putInside(registry, player, item, option.container);
+    } else if (option.action == Option::Wear) {
+        wear(registry, player, item);
+    } else if (!registry.all_of<Transform>(item)) { // not on the ground yet
         // Around the player, each at another angle, so they don't all lie on one spot.
-        float angle = float(entt::to_integral(dragged) % 100) * 2.4f;
+        float angle = float(entt::to_integral(item) % 100) * 2.4f;
         glm::vec3 place = registry.get<Transform>(player).position + 0.8f * glm::vec3(glm::sin(angle), 0, glm::cos(angle));
         float edge = mapSize / 2 - 0.5f;
-        place = {std::clamp(place.x, -edge, edge), 0, std::clamp(place.z, -edge, edge)};
-        putOnGround(registry, dragged, place, angle);
+        putOnGround(registry, item, {std::clamp(place.x, -edge, edge), 0, std::clamp(place.z, -edge, edge)}, angle);
     }
+}
+
+// What would happen if we let go of the dragged item here?
+void InventoryScreen::findTarget(const entt::registry& registry, entt::entity player) {
+    hasTarget = true;
+    for (Side side : {Carried, Nearby}) {
+        if (!isOver(side)) continue;
+        int number = iconUnderMouse(side);
+        if (side == Carried && number < 0 && iconColumn(side).has(mouse)) { // next to the icons of what he wears
+            target = {"", Option::Wear, entt::null, roomToWear(registry, player, dragged)};
+            return;
+        }
+        entt::entity container = number >= 0 ? windows[side].containers[number] : windows[side].selected;
+        if (container == dragged || titleBar(side).has(mouse)) hasTarget = false;
+        else if (container == entt::null) target = {"", Option::Drop, entt::null, {1}};
+        else target = {"", Option::Put, container, roomInside(registry, player, dragged, container)};
+        return;
+    }
+    target = {"", Option::Drop, entt::null, {1}}; // outside of the windows
+}
+
+void InventoryScreen::click(entt::registry& registry, entt::entity player, float mapSize) {
+    if (menuItem != entt::null) { // a click always closes the menu
+        for (int i = 0; i < int(options.size()); ++i)
+            if (option(i).has(mouse)) act(registry, player, options[i], menuItem, mapSize);
+        menuItem = entt::null;
+        return;
+    }
+    for (Side side : {Carried, Nearby}) {
+        if (!isOver(side)) continue;
+        if (closeButton(side).has(mouse)) {
+            windows[side].open = false;
+            return;
+        }
+        if (titleBar(side).has(mouse)) {
+            moving = side;
+            grabbed = mouse - windows[side].position;
+            return;
+        }
+        if (int number = iconUnderMouse(side); number >= 0) {
+            windows[side].selected = windows[side].containers[number];
+            windows[side].scroll = 0;
+        }
+    }
+    dragged = itemUnderMouse(registry);
+    dragStart = mouse;
+    dragMoved = false;
+}
+
+void InventoryScreen::toggle() {
+    bool open = !isOpen();
+    for (Window& window : windows) window.open = open;
 }
 
 void InventoryScreen::update(entt::registry& registry, entt::entity player, const Input& input, float mapSize, float seconds) {
-    if (input.wasPressed(Key::Tab)) {
-        open = !open;
-        dragged = entt::null;
-        messageSeconds = 0;
-    }
-    if (!open) return;
-
-    int scale = Ui::scale(input.windowSize());
-    screen = input.windowSize() / scale;
-    mouse = glm::ivec2(input.mouse()) / scale;
+    if (input.wasPressed(Key::Tab)) toggle();
+    screen = Ui::size(input.windowSize());
+    mouse = Ui::toUi(input.mouse(), input.windowSize());
     messageSeconds -= seconds;
-
-    for (Side side : {You, Nearby}) {
-        int visible = (panelSize().y - headHeight) / Ui::lineHeight;
-        if (isOver(side)) scroll[side] -= input.wheel();
-        scroll[side] = std::clamp(scroll[side], 0, std::max(0, lines[side] - visible));
-    }
-    makeRows(registry, player);
-
-    if (input.wasPressed(Key::MouseLeft))
-        if (const Row* row = rowUnderMouse()) dragged = row->item;
-    if (dragged == entt::null) return;
-
-    // The game goes on, so the player can walk away from an item on the ground or in a crate.
-    bool carried = false, near = false;
-    for (entt::entity container : registry.get<Carrier>(player).containers) {
-        const std::vector<entt::entity>& items = registry.get<Container>(container).items;
-        carried |= container == dragged || std::find(items.begin(), items.end(), dragged) != items.end();
-    }
-    glm::vec3 here = registry.get<Transform>(player).position;
-    for (auto [entity, transform] : registry.view<Transform>().each()) {
-        const Container* container = registry.try_get<Container>(entity);
-        bool holdsIt = container && std::find(container->items.begin(), container->items.end(), dragged) != container->items.end();
-        near |= (entity == dragged || holdsIt) && glm::distance(transform.position, here) < reach;
-    }
-    if (!carried && !near) {
-        dragged = entt::null;
+    if (!isOpen()) {
+        dragged = menuItem = entt::null;
+        moving = -1;
         return;
     }
 
-    findTarget(registry, player);
-    if (!input.isDown(Key::MouseLeft)) {
-        drop(registry, player, mapSize);
-        dragged = entt::null;
-        makeRows(registry, player); // show the change right away
+    // Worked out again every frame, so nothing special has to happen after a resize.
+    const glm::ivec2 top(screen.x / 2, 0);
+    if (!input.isDown(Key::MouseLeft)) moving = -1;
+    for (Window& window : windows) window.position = glm::max(glm::min(top + window.offset, screen - windowSize), glm::ivec2(0));
+    if (moving >= 0) {
+        Window& window = windows[moving];
+        window.position = glm::max(glm::min(mouse - grabbed, screen - windowSize), glm::ivec2(0));
+        window.offset = window.position - top;
     }
+
+    lookUp(registry, player);
+    makeOptions(registry, player);
+    for (Side side : {Carried, Nearby})
+        if (isOver(side)) windows[side].scroll -= input.wheel(); // lookUp() keeps it in range
+
+    if (input.wasPressed(Key::MouseLeft)) click(registry, player, mapSize);
+    if (input.wasPressed(Key::MouseRight) && dragged == entt::null) {
+        menuItem = itemUnderMouse(registry);
+        menuPosition = mouse;
+    }
+    if (dragged != entt::null) {
+        dragMoved |= glm::abs(mouse.x - dragStart.x) + glm::abs(mouse.y - dragStart.y) > 3;
+        findTarget(registry, player);
+        if (!input.isDown(Key::MouseLeft)) {
+            if (dragMoved && hasTarget) act(registry, player, target, dragged, mapSize);
+            dragged = entt::null;
+        }
+    }
+    lookUp(registry, player); // again, so that what we draw is up to date
+    makeOptions(registry, player);
 }
 
 // --- Drawing
 
-void InventoryScreen::render(Renderer& renderer, const entt::registry& registry, entt::entity player) const {
-    if (!open) return;
-    const glm::vec4 back(0.07f, 0.08f, 0.10f, 0.85f), line(0.35f, 0.38f, 0.42f, 1);
-    const glm::vec4 bright(0.92f, 0.90f, 0.84f, 1), dim(0.58f, 0.60f, 0.62f, 1);
-    const glm::vec4 yellow(0.95f, 0.78f, 0.35f, 1), red(0.95f, 0.45f, 0.38f, 1), marked(1, 1, 1, 0.12f);
-    Ui& ui = renderer.ui;
-    const int width = panelSize().x;
-    auto textRight = [&](glm::ivec2 end, const std::string& text, glm::vec4 color) {
-        ui.text({end.x - Ui::textWidth(text), end.y}, text, color);
-    };
+static std::string weightText(const entt::registry& registry, entt::entity entity) {
+    const Container& container = registry.get<Container>(entity);
+    if (container.hands) return std::format("{:.1f} kg", weightInside(registry, entity));
+    return std::format("{:.1f} / {:.0f} kg", weightInside(registry, entity), container.maxWeight);
+}
 
-    for (Side side : {You, Nearby}) {
-        glm::ivec2 place = panelPosition(side);
-        ui.box(place, panelSize(), back);
-        ui.text(place + glm::ivec2(padding, 5), side == You ? "You" : "Nearby", bright);
-        ui.box(place + glm::ivec2(padding, headHeight - 4), {width - 2 * padding, 1}, line);
+std::vector<std::string> InventoryScreen::describe(const entt::registry& registry, entt::entity entity) const {
+    const Item& item = registry.get<Item>(entity);
+    std::vector<std::string> lines{item.type->name, std::format("{}, {}", item.type->category, sizeNames[int(item.type->size)])};
+    lines.push_back(item.count == 1 ? std::format("Weight: {:.2f} kg", weightOf(registry, entity))
+                                    : std::format("Weight: {:.2f} kg, {:.2f} each", weightOf(registry, entity), item.type->weight));
+    if (const Container* container = registry.try_get<Container>(entity)) {
+        lines.push_back("Holds: " + weightText(registry, entity));
+        lines.push_back(std::format("Takes items up to {}", sizeNames[int(container->largest)]));
+    }
+    return lines;
+}
+
+void InventoryScreen::drawWindow(Ui& ui, const entt::registry& registry, entt::entity player, Side side) const {
+    const Window& window = windows[side];
+    drawFrame(ui, whole(side));
+
+    // The title bar: which container this is, and how full
+    std::string name = window.selected == entt::null ? "Ground" : registry.get<Container>(window.selected).name;
+    drawFrame(ui, titleBar(side), barColor);
+    ui.text(window.position + glm::ivec2(5, 3), (side == Carried ? "Inventory - " : "Nearby - ") + name, bright);
+    if (window.selected != entt::null)
+        drawTextRight(ui, window.position + glm::ivec2(windowSize.x - titleHeight - 3, 3), weightText(registry, window.selected), dim);
+    ui.text(closeButton(side).position + glm::ivec2(4, 3), "x", closeButton(side).has(mouse) ? red : dim);
+
+    // The icons of all containers
+    for (int i = 0; i < int(window.containers.size()); ++i) {
+        entt::entity container = window.containers[i];
+        Rect place = icon(side, i);
+        if (container == window.selected) drawFrame(ui, place, barColor);
+        bool dropHere = dragged != entt::null && dragMoved && hasTarget && target.action == Option::Put && target.container == container;
+        if (dropHere) ui.box(place.position, place.size, glm::vec4(glm::vec3(target.room.count > 0 ? green : red), 0.5f));
+        else if (isOver(side) && place.has(mouse)) ui.box(place.position, place.size, markColor);
+        drawIcon(ui, container == entt::null ? Icon::Ground : registry.get<Container>(container).icon, place.position + 4);
     }
 
-    // The total, and what it does to you.
-    const Carrier& carrier = registry.get<Carrier>(player);
-    glm::ivec2 you = panelPosition(You);
-    bool heavy = burden(registry, player) > 0;
-    textRight(you + glm::ivec2(width - padding, 5), std::format("{:.1f} / {:.0f} kg", carriedWeight(registry, player), carrier.comfortable()),
-              heavy ? yellow : bright);
-    std::string state = heavy ? std::format("Heavy: slower, no running. Most: {:.0f} kg", carrier.most()) : "";
-    ui.text(you + glm::ivec2(padding, 15), state, yellow);
+    // The heads of the columns
+    glm::ivec2 head = row(side, 0).position - glm::ivec2(0, headHeight);
+    ui.text(head + glm::ivec2(nameX, 2), "Name", dim);
+    ui.text(head + glm::ivec2(categoryX, 2), "Category", dim);
+    drawTextRight(ui, head + glm::ivec2(weightEnd, 2), "Weight", dim);
+    ui.box(head + glm::ivec2(1, headHeight - 1), {listWidth - 2, 1}, barColor);
 
-    const Row* under = rowUnderMouse();
-    for (const Row& row : rows) {
-        bool pointed = dragged == entt::null ? &row == under && row.item != entt::null
-                                             : row.title && target == Target::Container && row.container == targetContainer;
-        if (pointed) ui.box(row.position + glm::ivec2(2, 0), {width - 4, Ui::lineHeight}, marked);
-        int indent = row.title ? padding : padding + 8;
-        glm::vec4 color = row.item != entt::null && row.item == dragged ? dim : row.title ? yellow : row.item == entt::null ? dim : bright;
-        ui.text(row.position + glm::ivec2(indent, 2), row.name, color);
-        textRight(row.position + glm::ivec2(width - padding, 2), row.weight, row.title ? bright : dim);
+    // The items
+    for (int line = 0; line < visibleRows; ++line) {
+        Rect place = row(side, line);
+        if (line % 2 == 1) ui.box(place.position + glm::ivec2(1, 0), place.size - glm::ivec2(2, 0), shadeColor);
+        if (line + window.scroll >= int(window.items.size())) continue;
+
+        entt::entity entity = window.items[line + window.scroll];
+        const Item& item = registry.get<Item>(entity);
+        bool faded = entity == dragged && dragMoved;
+        bool marked = entity == menuItem || (menuItem == entt::null && dragged == entt::null && isOver(side) && place.has(mouse));
+        if (marked) ui.box(place.position + glm::ivec2(1, 0), place.size - glm::ivec2(2, 0), markColor);
+        drawIcon(ui, item.type->icon, place.position + glm::ivec2(4, 1), faded ? 0.4f : 1.0f);
+        ui.text(place.position + glm::ivec2(nameX, 3), item.type->name, faded ? dim : bright);
+        if (item.count > 1) drawTextRight(ui, place.position + glm::ivec2(countEnd, 3), std::format("x{}", item.count), dim);
+        ui.text(place.position + glm::ivec2(categoryX, 3), item.type->category, dim);
+        drawTextRight(ui, place.position + glm::ivec2(weightEnd, 3), std::format("{:.1f}", weightOf(registry, entity)), dim);
+    }
+    if (window.items.empty()) ui.text(row(side, 0).position + glm::ivec2(nameX, 3), "Empty", dim);
+
+    // How far the list is scrolled
+    if (int count = int(window.items.size()); count > visibleRows) {
+        int height = visibleRows * rowHeight;
+        ui.box(row(side, 0).position + glm::ivec2(listWidth - 4, height * window.scroll / count), {2, height * visibleRows / count}, frameColor);
     }
 
-    if (dragged != entt::null) {
-        std::string name = nameOf(registry.get<Item>(dragged));
-        glm::ivec2 place = mouse + glm::ivec2(8, 4);
-        ui.box(place, {std::max(Ui::textWidth(name), Ui::textWidth(problem)) + 7, problem.empty() ? 13 : 24}, back);
-        ui.text(place + glm::ivec2(4, 3), name, bright);
-        ui.text(place + glm::ivec2(4, 14), problem, red);
-    } else if (messageSeconds > 0) {
-        int length = Ui::textWidth(message);
-        glm::ivec2 place(screen.x / 2 - length / 2, screen.y - 15);
-        ui.box(place - glm::ivec2(4, 3), {length + 7, 13}, back);
-        ui.text(place, message, red);
+    // The foot of the first window: everything he carries. The bar ends at the most he can take.
+    glm::ivec2 foot = row(side, visibleRows).position;
+    if (side == Carried) {
+        const Carrier& carrier = registry.get<Carrier>(player);
+        float weight = carriedWeight(registry, player);
+        glm::vec4 color = weight <= carrier.comfortable() ? green : burden(registry, player) > 0.9f ? red : yellow;
+        ui.text(foot + glm::ivec2(6, 3), std::format("Total {:.1f} / {:.0f} kg", weight, carrier.comfortable()), color);
+        const int start = 100, width = weightEnd - start;
+        ui.box(foot + glm::ivec2(start, 4), {width, 5}, barColor);
+        ui.box(foot + glm::ivec2(start, 4), {int(width * glm::min(weight / carrier.most(), 1.0f)), 5}, color);
+        ui.box(foot + glm::ivec2(start + int(width * carrier.comfortable() / carrier.most()), 3), {1, 7}, bright); // heavy from here on
+    } else if (window.selected == entt::null) {
+        ui.text(foot + glm::ivec2(6, 3), std::format("{} {} in reach", window.items.size(), window.items.size() == 1 ? "thing" : "things"), dim);
+    } else {
+        ui.text(foot + glm::ivec2(6, 3), std::format("Takes items up to {}", sizeNames[int(registry.get<Container>(window.selected).largest)]), dim);
+    }
+}
+
+void InventoryScreen::render(Ui& ui, const entt::registry& registry, entt::entity player) const {
+    if (!isOpen()) return;
+    for (Side side : {Carried, Nearby})
+        if (windows[side].open) drawWindow(ui, registry, player, side);
+
+    if (menuItem != entt::null) {
+        drawFrame(ui, menu());
+        std::string problem;
+        for (int i = 0; i < int(options.size()); ++i) {
+            Rect place = option(i);
+            if (place.has(mouse)) {
+                ui.box(place.position, place.size, markColor);
+                problem = options[i].room.problem;
+            }
+            ui.text(place.position + glm::ivec2(5, 3), options[i].label, options[i].room.count > 0 ? bright : dim);
+        }
+        if (!problem.empty()) drawTooltip(ui, mouse, screen, {problem});
+    } else if (dragged != entt::null && dragMoved) {
+        const ItemType& type = *registry.get<Item>(dragged).type;
+        drawIcon(ui, type.icon, mouse + glm::ivec2(-5, -5), 0.8f);
+        if (hasTarget && !target.room.problem.empty()) drawTooltip(ui, mouse, screen, {type.name, target.room.problem});
+    } else if (entt::entity item = itemUnderMouse(registry); item != entt::null) {
+        drawTooltip(ui, mouse, screen, describe(registry, item));
+    } else {
+        for (Side side : {Carried, Nearby}) // the hands, a crate or the ground
+            if (int number = iconUnderMouse(side); number >= 0) {
+                entt::entity container = windows[side].containers[number];
+                if (container == entt::null) drawTooltip(ui, mouse, screen, {"Ground", "Everything lying in reach"});
+                else drawTooltip(ui, mouse, screen, {registry.get<Container>(container).name, "Holds: " + weightText(registry, container)});
+            }
+    }
+
+    if (messageSeconds > 0) {
+        int width = Ui::textWidth(message) + 11;
+        Rect place{{screen.x / 2 - width / 2, screen.y - 40}, {width, 14}};
+        drawFrame(ui, place);
+        ui.text(place.position + glm::ivec2(6, 4), message, red);
     }
 }

@@ -7,6 +7,9 @@ add_executable(game
     src/player/movement.cpp
     src/player/vault.cpp
     src/scenes/world_scene.cpp
+    src/ui/hud.cpp
+    src/ui/icons.cpp
+    src/ui/style.cpp
     src/world/grass.cpp
     src/world/props.cpp)
 target_include_directories(game PRIVATE src) # so includes start at src, such as "world/grass.h"

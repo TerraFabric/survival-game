@@ -3,7 +3,7 @@
 
 union SDL_Event; // private to the engine
 
-enum class Key { W, A, S, D, Space, Shift, Tab, Escape, MouseLeft, Count };
+enum class Key { W, A, S, D, Space, Shift, Tab, Escape, MouseLeft, MouseRight, Count };
 
 // Remembers which keys and mouse buttons are held, and what the mouse does.
 class Input {

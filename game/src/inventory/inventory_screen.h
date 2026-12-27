@@ -1,56 +1,85 @@
 #pragma once
+#include "items.h"
+#include "ui/style.h"
 #include <entt/entt.hpp>
-#include <glm/glm.hpp>
 #include <string>
 #include <vector>
 
 class Input;
-class Renderer;
 
-// Shows what the player carries and what is close by, and moves items by dragging. Tab opens and closes it.
+// Two small windows: what the player carries, and what is close by. Each shows one container at a time,
+// and the icons at its side pick which. Items move by dragging or with the right mouse button.
 // It only shows and asks: the rules are in items.h.
 class InventoryScreen {
 public:
+    void toggle(); // opens both windows, or closes them
     void update(entt::registry& registry, entt::entity player, const Input& input, float mapSize, float seconds);
-    void render(Renderer& renderer, const entt::registry& registry, entt::entity player) const;
-    bool isOpen() const { return open; }
+    void render(Ui& ui, const entt::registry& registry, entt::entity player) const;
+    bool isOpen() const { return windows[0].open || windows[1].open; }
+    bool hasMouse() const; // is the mouse over a window?
 
 private:
-    enum Side { You, Nearby };
-
-    // One line of a list: the title of a container, or an item inside it.
-    struct Row {
-        Side side;
-        glm::ivec2 position;
-        std::string name, weight;
-        entt::entity container; // null for the ground
-        entt::entity item;      // what you drag from here, null for nothing
-        bool title;
+    enum Side { Carried, Nearby };
+    struct Window {
+        bool open = false;
+        glm::ivec2 offset{0};   // from the middle of the top edge, so it keeps its place when the game's window is resized
+        glm::ivec2 position{0}; // the same from the top left corner, and moved so that all of it is on the screen
+        int scroll = 0;          // how many items are above the top
+        entt::entity selected = entt::null;
+        std::vector<entt::entity> containers; // null is the ground. This and the items are looked up every frame
+        std::vector<entt::entity> items;      // inside the selected one
     };
 
-    void makeRows(const entt::registry& registry, entt::entity player);
-    void addRow(Row row);
-    void addContainer(const entt::registry& registry, Side side, entt::entity container);
-    void findTarget(const entt::registry& registry, entt::entity player);
-    void drop(entt::registry& registry, entt::entity player, float mapSize);
+    // One line of the right click menu.
+    struct Option {
+        std::string label;
+        enum { Put, Wear, Drop } action;
+        entt::entity container;
+        Room room; // a count of 0 makes it gray
+    };
 
-    glm::ivec2 panelPosition(Side side) const;
-    glm::ivec2 panelSize() const;
-    const Row* rowUnderMouse() const;
+    // Where the parts are
+    Rect whole(Side side) const;
+    Rect titleBar(Side side) const;
+    Rect closeButton(Side side) const;
+    Rect iconColumn(Side side) const;
+    Rect icon(Side side, int number) const;
+    Rect row(Side side, int line) const;
+    Rect menu() const;
+    Rect option(int number) const;
+
+    // What is under the mouse
     bool isOver(Side side) const;
+    int iconUnderMouse(Side side) const; // -1 for none
+    entt::entity itemUnderMouse(const entt::registry& registry) const;
 
-    bool open = false;
-    glm::ivec2 screen{0}; // in UI pixels, like all positions here
-    glm::ivec2 mouse{0};
-    int scroll[2] = {}; // how many lines of each side are above the top
-    int lines[2] = {};
-    std::vector<Row> rows; // made again every frame
+    void lookUp(const entt::registry& registry, entt::entity player);
+    std::vector<entt::entity> itemsIn(const entt::registry& registry, entt::entity player, entt::entity container) const;
+    bool isReachable(const entt::registry& registry, entt::entity player, entt::entity item) const;
+    void makeOptions(const entt::registry& registry, entt::entity player);
+    void findTarget(const entt::registry& registry, entt::entity player);
+    void act(entt::registry& registry, entt::entity player, const Option& option, entt::entity item, float mapSize);
+    void click(entt::registry& registry, entt::entity player, float mapSize);
+
+    void drawWindow(Ui& ui, const entt::registry& registry, entt::entity player, Side side) const;
+    std::vector<std::string> describe(const entt::registry& registry, entt::entity item) const;
+
+    Window windows[2] = {{.offset = {-230, 4}}, {.offset = {4, 4}}};
+    glm::ivec2 screen{0}, mouse{0}; // in UI pixels, like all positions here
+
+    int moving = -1; // the window that is dragged by its title bar
+    glm::ivec2 grabbed{0};
 
     entt::entity dragged = entt::null;
-    enum class Target { Container, Wear, Ground } target = Target::Ground; // where the dragged item would go
-    entt::entity targetContainer = entt::null;
-    std::string problem; // why it can't go there, or not all of it
+    glm::ivec2 dragStart{0};
+    bool dragMoved = false; // or it is only a click
+    bool hasTarget = false;
+    Option target{};        // what letting go does
 
-    std::string message; // the problem of the last drop
+    entt::entity menuItem = entt::null;
+    glm::ivec2 menuPosition{0};
+    std::vector<Option> options;
+
+    std::string message; // why the last thing didn't work
     float messageSeconds = 0;
 };

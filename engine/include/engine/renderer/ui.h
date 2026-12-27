@@ -7,7 +7,7 @@
 class Shader; // private to the engine
 
 // Draws flat boxes and text over the game. It works in UI pixels, counted from the top left corner.
-// They are as big as the game's pixels without zoom, and zooming doesn't change them.
+// Zooming doesn't change them.
 class Ui {
 public:
     Ui();
@@ -15,9 +15,16 @@ public:
     Ui(const Ui&) = delete;
     Ui& operator=(const Ui&) = delete;
 
-    static int scale(glm::ivec2 windowSize); // how many window pixels one UI pixel covers
+    // The size of the whole interface: about this many UI pixels fit in the height of the window.
+    // A higher number makes everything smaller. It goes in steps, because one UI pixel always covers
+    // a whole number of window pixels: 540 makes that 2 on a screen of 1080, and 1080 makes it 1.
+    static constexpr float pixelsInHeight = 540;
+    static constexpr int leastWidth = 470; // UI pixels. In a narrow window the scale goes down until this fits
+
+    static int scale(glm::ivec2 windowSize); // how many window pixels one UI pixel covers. Ask every frame, a resize changes it
+    static glm::ivec2 size(glm::ivec2 windowSize) { return windowSize / scale(windowSize); } // of the window, in UI pixels
+    static glm::ivec2 toUi(glm::vec2 windowPixel, glm::ivec2 windowSize) { return glm::ivec2(windowPixel) / scale(windowSize); }
     static int textWidth(const std::string& text);
-    static constexpr int lineHeight = 11;
 
     // What is drawn later is in front. In a color, the last number is how solid it is: 0 can't be seen.
     void box(glm::ivec2 position, glm::ivec2 size, glm::vec4 color);

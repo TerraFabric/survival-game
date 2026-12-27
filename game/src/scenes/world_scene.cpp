@@ -78,16 +78,16 @@ void WorldScene::addThingsToCarry() {
     const float noLimit = 1000;
     registry.emplace<Carrier>(player);
     entt::entity hands = registry.create();
-    registry.emplace<Container>(hands, "Hands", noLimit, Size::Bulky, true);
+    registry.emplace<Container>(hands, "Hands", noLimit, Size::Bulky, Icon::Hands, true);
     registry.get<Carrier>(player).containers.push_back(hands);
 
     entt::entity jeans = addItem(itemTypes.jeans, 1);
-    registry.emplace<Container>(jeans, "Jeans", 1.0f, Size::Small);
+    registry.emplace<Container>(jeans, "Jeans", 1.0f, Size::Small, Icon::Jeans);
     registry.emplace<Wearable>(jeans, Slot::Legs);
     wear(registry, player, jeans);
 
     entt::entity backpack = addItem(itemTypes.backpack, 1);
-    registry.emplace<Container>(backpack, "Backpack", 12.0f, Size::Medium);
+    registry.emplace<Container>(backpack, "Backpack", 12.0f, Size::Medium, Icon::Backpack);
     registry.emplace<Wearable>(backpack, Slot::Back);
     wear(registry, player, backpack);
     putInside(registry, player, addItem(itemTypes.food, 2), backpack);
@@ -95,7 +95,7 @@ void WorldScene::addThingsToCarry() {
     // Something of everything to try it out, close to where the player starts.
     entt::entity box = add(crate, {-2.0f, 0, 1.0f}, 0.2f);
     registry.emplace<Collider>(box, Collider{.halfSize = {0.5f, 0.35f}});
-    registry.emplace<Container>(box, "Crate", 60.0f, Size::Large);
+    registry.emplace<Container>(box, "Crate", 60.0f, Size::Large, Icon::Crate);
     putInside(registry, player, addItem(itemTypes.hammer, 1), box);
     putInside(registry, player, addItem(itemTypes.nails, 150), box);
     putInside(registry, player, addItem(itemTypes.food, 4), box);
@@ -133,8 +133,9 @@ void WorldScene::update(const Input& input, float seconds) {
     collide(registry);
     keepPlayerOnMap(registry, mapSize);
     followPlayer(registry); // after moving, or the camera is a frame behind
+    if (hud.update(input)) inventory.toggle();
     inventory.update(registry, player, input, mapSize, seconds); // after moving, to know what is close
-    zoomCamera(registry, inventory.isOpen() ? 0 : input.wheel(), seconds); // when open, the wheel scrolls the lists
+    zoomCamera(registry, inventory.hasMouse() ? 0 : input.wheel(), seconds); // over a list, the wheel scrolls it
     animate(registry, seconds);
     spin(registry, seconds);
     blowWind(registry, seconds);
@@ -143,7 +144,8 @@ void WorldScene::update(const Input& input, float seconds) {
 void WorldScene::render(Renderer& renderer) {
     Scene::render(renderer); // the camera, the sun and the entities
     renderer.drawGround(ground, mapSize, mapSize);
-    inventory.render(renderer, registry, player);
+    hud.render(renderer.ui, inventory.isOpen(), burden(registry, player));
+    inventory.render(renderer.ui, registry, player);
 }
 
 entt::entity WorldScene::addPlant(const Mesh& mesh, glm::vec3 position, float angle) {

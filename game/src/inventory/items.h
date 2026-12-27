@@ -1,4 +1,5 @@
 #pragma once
+#include "ui/icons.h"
 #include <engine/renderer/mesh.h>
 #include <entt/entt.hpp>
 #include <string>
@@ -11,7 +12,8 @@ extern const char* const sizeNames[4];
 
 // What all items of one kind have in common.
 struct ItemType {
-    std::string name;
+    std::string name, category;
+    Icon icon;
     float weight; // of one, in kg
     Size size;
     Mesh mesh;
@@ -36,6 +38,7 @@ struct Container {
     std::string name;
     float maxWeight;
     Size largest;       // bigger items don't go in
+    Icon icon;
     bool hands = false; // bulky items also need free hands
     std::vector<entt::entity> items{};
 };

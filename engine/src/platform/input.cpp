@@ -26,9 +26,11 @@ void Input::newFrame(glm::ivec2 windowSize) {
 void Input::handleEvent(const SDL_Event& event) {
     if (event.type == SDL_EVENT_MOUSE_WHEEL) wheelSteps += event.wheel.integer_y;
     if (event.type == SDL_EVENT_MOUSE_MOTION) mousePosition = {event.motion.x, event.motion.y};
-    if ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) && event.button.button == SDL_BUTTON_LEFT) {
-        if (event.button.down) pressed[int(Key::MouseLeft)] = true;
-        down[int(Key::MouseLeft)] = event.button.down;
+    if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
+        if (event.button.button != SDL_BUTTON_LEFT && event.button.button != SDL_BUTTON_RIGHT) return;
+        Key button = event.button.button == SDL_BUTTON_LEFT ? Key::MouseLeft : Key::MouseRight;
+        if (event.button.down) pressed[int(button)] = true;
+        down[int(button)] = event.button.down;
     }
     if (event.type != SDL_EVENT_KEY_DOWN && event.type != SDL_EVENT_KEY_UP) return;
     Key key = toKey(event.key.scancode);

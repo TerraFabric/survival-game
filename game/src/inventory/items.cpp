@@ -18,23 +18,23 @@ static std::vector<Vertex> boxes(std::initializer_list<Box> list) {
 }
 
 ItemTypes::ItemTypes()
-    : log{"Log", 14, Size::Bulky,
+    : log{"Log", "Material", Icon::Log, 14, Size::Bulky,
           Mesh(boxes({{{0, 0.15f, 0}, {1.5f, 0.30f, 0.20f}, {0.42f, 0.30f, 0.22f}},
                       {{0, 0.15f, 0}, {1.5f, 0.20f, 0.30f}, {0.42f, 0.30f, 0.22f}},
                       {{0, 0.15f, 0}, {1.52f, 0.18f, 0.18f}, {0.78f, 0.62f, 0.42f}}})), 1},
-      plank{"Plank", 3, Size::Bulky, Mesh(boxes({{{0, 0.05f, 0}, {1.5f, 0.10f, 0.25f}, {0.72f, 0.55f, 0.36f}}})), 4},
-      nails{"Nails", 0.01f, Size::Small, Mesh(boxes({{{0, 0.08f, 0}, {0.25f, 0.16f, 0.20f}, {0.55f, 0.58f, 0.64f}}}))},
-      food{"Canned food", 0.4f, Size::Medium,
+      plank{"Plank", "Material", Icon::Plank, 3, Size::Bulky, Mesh(boxes({{{0, 0.05f, 0}, {1.5f, 0.10f, 0.25f}, {0.72f, 0.55f, 0.36f}}})), 4},
+      nails{"Nails", "Material", Icon::Nails, 0.01f, Size::Small, Mesh(boxes({{{0, 0.08f, 0}, {0.25f, 0.16f, 0.20f}, {0.55f, 0.58f, 0.64f}}}))},
+      food{"Canned food", "Food", Icon::Food, 0.4f, Size::Medium,
            Mesh(boxes({{{0, 0.12f, 0}, {0.20f, 0.24f, 0.20f}, {0.75f, 0.30f, 0.24f}},
                        {{0, 0.25f, 0}, {0.20f, 0.03f, 0.20f}, {0.75f, 0.76f, 0.78f}}}))},
-      hammer{"Hammer", 0.9f, Size::Medium,
+      hammer{"Hammer", "Tool", Icon::Hammer, 0.9f, Size::Medium,
              Mesh(boxes({{{0, 0.05f, 0}, {0.50f, 0.08f, 0.08f}, {0.60f, 0.42f, 0.26f}},
                          {{0.25f, 0.07f, 0}, {0.12f, 0.14f, 0.32f}, {0.50f, 0.52f, 0.56f}}}))},
-      axe{"Axe", 2, Size::Large,
+      axe{"Axe", "Tool", Icon::Axe, 2, Size::Large,
           Mesh(boxes({{{0, 0.05f, 0}, {0.95f, 0.08f, 0.08f}, {0.60f, 0.42f, 0.26f}},
                       {{0.42f, 0.06f, 0.12f}, {0.20f, 0.08f, 0.34f}, {0.58f, 0.60f, 0.64f}}}))},
-      jeans{"Jeans", 0.6f, Size::Medium, Mesh(boxes({{{0, 0.06f, 0}, {0.45f, 0.12f, 0.35f}, {0.25f, 0.35f, 0.55f}}}))},
-      backpack{"Backpack", 1, Size::Large,
+      jeans{"Jeans", "Clothing", Icon::Jeans, 0.6f, Size::Medium, Mesh(boxes({{{0, 0.06f, 0}, {0.45f, 0.12f, 0.35f}, {0.25f, 0.35f, 0.55f}}}))},
+      backpack{"Backpack", "Bag", Icon::Backpack, 1, Size::Large,
                Mesh(boxes({{{0, 0.30f, 0}, {0.45f, 0.60f, 0.28f}, {0.36f, 0.42f, 0.28f}},
                            {{0, 0.20f, 0.17f}, {0.32f, 0.26f, 0.10f}, {0.30f, 0.35f, 0.24f}}}))} {}
 
