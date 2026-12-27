@@ -1,5 +1,6 @@
 #pragma once
 #include "grass.h"
+#include "inventory_screen.h"
 #include "items.h"
 #include "props.h"
 #include <engine/animation/animated_model.h>
@@ -26,6 +27,7 @@ private:
 
     entt::entity player;
 
+    InventoryScreen inventory;
     ItemTypes itemTypes;
     AnimatedModel matt{ASSETS "matt/matt.glb", 1.3f}; // about 30 pixels tall
     Mesh windmill{makeWindmill()};

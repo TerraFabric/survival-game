@@ -212,10 +212,10 @@ static void followPlayer(entt::registry& registry) {
             cameraTransform.position = playerTransform.position * glm::vec3(1, 0, 1); // it stays level when he jumps
 }
 
-static void zoomCamera(entt::registry& registry, const Input& input, float seconds) {
+static void zoomCamera(entt::registry& registry, int steps, float seconds) {
     const int furthest = -1, closest = 3;
     for (auto [entity, camera] : registry.view<Camera>().each()) {
-        camera.zoomTarget = std::clamp(camera.zoomTarget + input.wheel(), furthest, closest);
+        camera.zoomTarget = std::clamp(camera.zoomTarget + steps, furthest, closest);
 
         // Go a part of the way that is left, so it starts fast and slows down at the end.
         float left = camera.zoomTarget - camera.zoom;
@@ -243,7 +243,8 @@ void WorldScene::update(const Input& input, float seconds) {
     collide(registry);
     keepPlayerOnMap(registry, mapSize);
     followPlayer(registry); // after moving, or the camera is a frame behind
-    zoomCamera(registry, input, seconds);
+    inventory.update(registry, player, input, mapSize, seconds); // after moving, to know what is close
+    zoomCamera(registry, inventory.isOpen() ? 0 : input.wheel(), seconds); // when open, the wheel scrolls the lists
     animate(registry, seconds);
     spin(registry, seconds);
     blowWind(registry, seconds);
@@ -252,6 +253,7 @@ void WorldScene::update(const Input& input, float seconds) {
 void WorldScene::render(Renderer& renderer) {
     Scene::render(renderer); // the camera, the sun and the entities
     renderer.drawGround(ground, mapSize, mapSize);
+    inventory.render(renderer, registry, player);
 }
 
 entt::entity WorldScene::addPlant(const Mesh& mesh, glm::vec3 position, float angle) {
