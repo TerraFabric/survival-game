@@ -68,10 +68,8 @@ Transform placeOnGrid(glm::vec2 position, int turns) {
     return {{position.x, 0, position.y}, {0, glm::half_pi<float>() * float(turns), 0}};
 }
 
-std::string placeProblem(const entt::registry& registry, entt::entity player, BuildingId id, const Transform& place) {
+std::string placeProblem(const entt::registry& registry, BuildingId id, const Transform& place) {
     Collider shape = typeOf(id).collider;
-    const float farthest = 8; // units
-    if (distanceTo(registry.get<Transform>(player).position, place, shape) > farthest) return "Too far away";
 
     // All of it has to be on the map. Turned, a box reaches differently far to the side and to the back.
     float c = glm::abs(glm::cos(place.angles.y)), s = glm::abs(glm::sin(place.angles.y));

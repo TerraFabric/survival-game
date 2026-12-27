@@ -67,22 +67,28 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
     const Tree* tree = registry.try_get<Tree>(pointed);
     problem = tree ? chopProblem(registry, player, pointed) : "";
     const bool isItem = registry.all_of<Item>(pointed);
-    forRightClick = (building || isItem) && inReach && !overUi;
+    forRightClick = (isItem || (building && inReach)) && !overUi;
     right &= forRightClick; // anywhere else, the right button is for looking around
     if (overUi || (!left && !right)) return {};
     if (tree) {
-        if (problem.empty()) return Task{Task::Chop, 0, pointed};
+        if (problem.empty() || !inReach) return Task{Task::Chop, 0, pointed}; // he walks there first
         inventory.say(problem);
         return {};
     }
-    if (!inReach) inventory.say("Too far away");
-    else if (right && isItem) inventory.showMenu(registry, player, pointed);
+    if (right && isItem) inventory.showMenu(registry, player, pointed);
     else if (right) site.show(registry, pointed);
-    else if (isItem) inventory.show(registry, player, entt::null); // null is the ground
-    else if (registry.all_of<Container>(pointed)) inventory.show(registry, player, pointed);
-    else if (building && !typeOf(building->id).station.empty()) craft.show(registry, player, typeOf(building->id).station);
-    else site.show(registry, pointed);
+    else if (!inReach) return Task{Task::Approach, 0, pointed}; // the server tells us when he is there
+    else open(registry, player, pointed, inventory, craft, site);
     return {};
+}
+
+void WorldPointer::open(const entt::registry& registry, entt::entity player, entt::entity thing, InventoryScreen& inventory, CraftScreen& craft,
+                        SiteScreen& site) const {
+    const Building* building = registry.try_get<Building>(thing);
+    if (registry.all_of<Item>(thing)) inventory.show(registry, player, entt::null); // null is the ground
+    else if (registry.all_of<Container>(thing)) inventory.show(registry, player, thing);
+    else if (building && !typeOf(building->id).station.empty()) craft.show(registry, player, typeOf(building->id).station);
+    else if (building || registry.all_of<Blueprint>(thing)) site.show(registry, thing);
 }
 
 void WorldPointer::render(Renderer& renderer, const entt::registry& registry) const {
@@ -93,15 +99,15 @@ void WorldPointer::render(Renderer& renderer, const entt::registry& registry) co
     const Item* item = registry.try_get<Item>(pointed);
     if (const Tree* tree = registry.try_get<Tree>(pointed)) {
         const TreeType& type = typeOf(tree->id);
-        drawTooltip(renderer.ui, mouse, screen, {type.name, problem.empty() ? "Click to chop" : problem});
+        drawTooltip(renderer.ui, mouse, screen, {type.name, problem.empty() || !inReach ? "Click to chop" : problem});
         return;
     }
     const Blueprint* blueprint = registry.try_get<Blueprint>(pointed);
     std::vector<std::string> lines{item        ? nameOf(*item)
                                    : blueprint ? typeOf(blueprint->id).name + " (blueprint)"
                                                : typeOf(registry.get<Building>(pointed).id).name};
-    if (!inReach) lines.push_back("Too far away");
+    if (item) lines.push_back("Right click to take or place it");
+    else if (!inReach) lines.push_back("Click to walk there");
     else if (registry.all_of<Building>(pointed)) lines.push_back("Right click to take it apart");
-    else if (item) lines.push_back("Right click to take or place it");
     drawTooltip(renderer.ui, mouse, screen, lines);
 }

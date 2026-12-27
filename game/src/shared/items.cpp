@@ -233,6 +233,13 @@ bool canReach(const entt::registry& registry, entt::entity carrier, entt::entity
     return false;
 }
 
+entt::entity lyingThing(const entt::registry& registry, entt::entity item) {
+    if (registry.all_of<Transform>(item)) return item;
+    for (auto [entity, container] : registry.view<const Container>().each())
+        if (contains(container.items, item)) return lyingThing(registry, entity);
+    return entt::null;
+}
+
 void putOnGround(entt::registry& registry, entt::entity item, glm::vec3 position, float angle) {
     takeAway(registry, item);
     registry.emplace<Transform>(item, position, glm::vec3(0, angle, 0));

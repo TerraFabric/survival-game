@@ -16,7 +16,8 @@ void ItemPlacer::start(entt::entity newItem, int newCount) {
 
 std::optional<ItemAction> ItemPlacer::update(const entt::registry& registry, entt::entity player, const Input& input, bool overUi) {
     if (input.wasPressed(Key::Escape) || (input.wasPressed(Key::MouseRight) && !overUi)) stop();
-    if (!registry.valid(item) || !canReach(registry, player, item)) stop(); // used up, taken by someone, or he walked away from it
+    // Used up, taken by someone, or he walked away from what it is in. If it lies in the world, he walks to it himself.
+    if (!registry.valid(item) || (!registry.all_of<Transform>(item) && !canReach(registry, player, item))) stop();
     if (!isActive()) return {};
     if (left < 0) left = registry.get<Item>(item).count;
     if (input.wasPressed(Key::R)) turns = (turns + 1) % 16;

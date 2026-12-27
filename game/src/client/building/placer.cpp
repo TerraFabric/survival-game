@@ -18,7 +18,7 @@ std::optional<BuildAction> Placer::update(const entt::registry& registry, entt::
     for (auto [entity, center, camera] : registry.view<const Transform, const Camera>().each())
         ground = camera.groundAt(input.mouse(), input.windowSize(), center.position);
     place = placeOnGrid({ground.x, ground.z}, turns);
-    problem = placeProblem(registry, player, *id, place); // the server asks the same
+    problem = placeProblem(registry, *id, place); // the server asks the same
     if (!input.wasPressed(Key::MouseLeft) || !problem.empty()) return {};
 
     BuildAction action{BuildAction::Place};

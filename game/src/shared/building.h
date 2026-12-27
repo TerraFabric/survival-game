@@ -48,7 +48,7 @@ bool stationInReach(const entt::registry& registry, entt::entity player, const s
 
 const float buildGrid = 1; // units. Buildings are placed on whole steps of it, and turned by quarters
 Transform placeOnGrid(glm::vec2 position, int turns);
-std::string placeProblem(const entt::registry& registry, entt::entity player, BuildingId id, const Transform& place);
+std::string placeProblem(const entt::registry& registry, BuildingId id, const Transform& place);
 bool isComplete(const Blueprint& blueprint); // has all materials
 // Which material he can add next: its place in the type's list. Nothing if all are there, or none is in reach.
 std::optional<size_t> nextMaterial(const entt::registry& registry, entt::entity player, entt::entity blueprint);

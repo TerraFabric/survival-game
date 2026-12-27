@@ -8,3 +8,5 @@
 // reach the place. Empty if he is already there, and nothing at all if there is no way.
 // This is the A* algorithm on a grid. The server uses it to know if there is a way, and the client to walk.
 std::optional<std::vector<glm::vec3>> findPath(entt::registry& registry, entt::entity walker, glm::vec3 place);
+// The same to the closest side of a thing. He stops next to a blueprint, not in it, or he would be in the way.
+std::optional<std::vector<glm::vec3>> findPathTo(entt::registry& registry, entt::entity walker, entt::entity thing);

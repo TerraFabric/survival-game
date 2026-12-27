@@ -19,11 +19,11 @@ const int mostUnanswered = 60; // commands that a client sends without an answer
 
 // Something that takes time. The player stands still for it. When he asks for more, the server keeps a waiting list
 // and does one after the other. None stops everything, and so does walking.
-// It goes in steps: first he grabs what it needs, one thing after the other. To place something, he then walks there.
-// Then he does the work.
+// It goes in steps: first he grabs what it needs, one thing after the other. If something is too far away, he walks there.
+// Then he does the work. Approach is only the walking, and then his own game opens what is there.
 // A client only fills in the first three, and the server puts it on the player as a component.
 struct Task {
-    enum Kind { None, Craft, Build, TakeApart, Read, Chop, Deliver, Move, Place } kind = None; // the last two come from an ItemAction
+    enum Kind { None, Craft, Build, TakeApart, Read, Chop, Deliver, Approach, Move, Place } kind = None; // the last two come from an ItemAction
     int recipe = 0;                   // its number, only for Craft
     entt::entity target = entt::null; // the blueprint, building, item or tree, for the others
     entt::entity grabbing = entt::null; // the item he takes in this step, or null during the work itself
@@ -31,7 +31,8 @@ struct Task {
     float time = 0, seconds = 0;        // how far this step is, and how long it takes. For Chop, one hit
     int amount = 1;                     // how many of the target he needs, for Place
     int walking = 0;                    // 1 while he walks to the place. No bool, because this goes over a network
-    glm::vec2 place{0};                 // x and z, only for Place
+    glm::vec2 place{0};                 // where he walks: x and z
+    entt::entity towards = entt::null;  // the thing he walks to, or null if it is only a place
     int waiting = 0;                    // how many tasks come after this one
 };
 

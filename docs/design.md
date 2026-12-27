@@ -45,6 +45,8 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Doing things**
 - Every action first grabs what it needs, one thing after the other, and then does the work. How long grabbing, moving and placing take depends on the size and weight of the item, and an item can have its own time.
+- What is too far away is no problem: the player walks there first, around what is in the way. Tools and materials that lie close
+  are grabbed before walking. If it would not work over there either, such as without an axe, the player says so and stays.
 - Tools and things to read go to the hands, also out of a bag, and stay there. Materials only have to be somewhere on you.
 - Only bulky things fill the hands. What is in the way there goes in a bag if it fits, or on the ground.
 - To place an item, the player takes it in the hands, walks to the spot around what is in the way, and puts it down there.

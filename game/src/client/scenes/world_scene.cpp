@@ -56,6 +56,9 @@ void WorldScene::read(Message message) {
         readSkills(message);
     } else if (kind == MessageKind::Say) {
         inventory.say(message.getText());
+    } else if (kind == MessageKind::Arrived) {
+        entt::entity thing = copy.find(message.get<entt::entity>());
+        if (player != entt::null && thing != entt::null) pointer.open(registry, player, thing, inventory, craftScreen, siteScreen);
     } else if (kind == MessageKind::Moves) {
         for (int left = message.get<int>(); left > 0; --left) {
             entt::entity entity = copy.find(message.get<entt::entity>());
@@ -67,6 +70,7 @@ void WorldScene::read(Message message) {
             if (entity == entt::null || !registry.all_of<Player, Transform, Collider>(entity)) continue; // the World message about him is still on its way
             task.target = copy.find(task.target);
             task.grabbing = copy.find(task.grabbing);
+            task.towards = copy.find(task.towards);
             bool known = task.kind != Task::Craft || (task.recipe >= 0 && task.recipe < int(allRecipes().size()));
             if (task.kind != Task::None && known) registry.emplace_or_replace<Task>(entity, task);
             else registry.remove<Task>(entity);

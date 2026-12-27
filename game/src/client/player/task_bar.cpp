@@ -10,7 +10,7 @@ static const int above = 12; // from the head to the bar, so the player's name f
 
 static std::string stepName(const entt::registry& registry, const Task& task) {
     if (task.grabbing != entt::null) return "Grabbing";
-    if (task.walking) return "Walking there";
+    if (task.walking || task.kind == Task::Approach) return "Walking there";
     if (task.kind == Task::Place) return "Placing";
     if (task.kind == Task::Craft) return "Crafting";
     if (task.kind == Task::Read) return "Reading";
@@ -31,7 +31,7 @@ void drawTaskBar(Ui& ui, const entt::registry& registry, entt::entity player, gl
         glm::ivec2 bar = place - glm::ivec2(barWidth / 2, above + barHeight);
         // Not for walking, because you can see how far that is, and not for chopping: he has to judge that by his hits.
         bool chopping = task->kind == Task::Chop && task->grabbing == entt::null;
-        if (!task->walking && !chopping) {
+        if (!task->walking && !chopping && task->kind != Task::Approach) {
             float progress = glm::clamp(task->time / glm::max(task->seconds, 0.01f), 0.0f, 1.0f);
             ui.box(bar, {barWidth, barHeight}, {0, 0, 0, 0.8f});
             ui.box(bar + 1, {int(float(barWidth - 2) * progress), barHeight - 2}, yellow);

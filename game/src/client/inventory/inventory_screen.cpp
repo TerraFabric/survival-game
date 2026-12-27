@@ -99,8 +99,10 @@ void InventoryScreen::lookUp(const entt::registry& registry, entt::entity player
         window.scroll = std::clamp(window.scroll, 0, std::max(0, int(window.items.size()) - visibleRows));
     }
     // The player can walk away from things, and a stack can disappear into another one.
-    for (entt::entity* item : {&dragged, &menuItem})
-        if (*item != entt::null && (!registry.valid(*item) || !canReach(registry, player, *item))) *item = entt::null;
+    // The menu can also be about an item in the world that is far away, because he walks there by himself.
+    if (dragged != entt::null && (!registry.valid(dragged) || !canReach(registry, player, dragged))) dragged = entt::null;
+    if (menuItem != entt::null && (!registry.valid(menuItem) || (!registry.all_of<Transform>(menuItem) && !canReach(registry, player, menuItem))))
+        menuItem = entt::null;
 }
 
 // Everything that can be done with the item of the menu.
@@ -109,9 +111,11 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
     if (menuItem == entt::null) return;
     if (registry.all_of<Wearable>(menuItem) && !contains(windows[Carried].containers, menuItem))
         options.push_back({"Wear", ItemAction::Wear, entt::null, roomToWear(registry, player, menuItem)});
+    const bool isFar = !canReach(registry, player, menuItem);
     for (const Window& window : windows)
         for (entt::entity entity : window.containers) {
             if (entity == entt::null || entity == menuItem) continue;
+            if (isFar && &window == &windows[Nearby]) continue; // what is close now, won't be when he is there
             const Container& container = registry.get<Container>(entity);
             if (contains(container.items, menuItem)) continue;
             Room room = roomInside(registry, player, menuItem, entity);
