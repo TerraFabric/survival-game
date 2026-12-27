@@ -18,7 +18,7 @@ Left click   on a tree: chop it, with an axe
 Right click  on something built or a blueprint: everything you can do with it, such as make something or take it apart. On an item, in the inventory or in the world: take, use, move or place it, or make something with it
 Drag         an item to another container, or out of the inventory to a spot in the world
 Escape       stop what you are doing, and everything that is waiting. Walking does the same.
-             When you are doing nothing: the options, for the graphics and to change these keys
+             When you are doing nothing: the options, for the graphics, to change these keys, and to leave the game
 Wheel        zoom
 F11          window or fullscreen
 Alt+F4       quit

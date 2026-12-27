@@ -73,6 +73,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - The art is in assets/ui, and its README says how to use it. A new item needs a 16 x 16 picture there called "item_" and its id.
   Until it has one, the small picture of letters from its entry in items.json shows.
 - The options are in the main menu, and behind Escape while playing: graphics and keys. Audio comes when there is sound.
+  While playing, they also have the button to leave the game, back to the main menu. It asks once more, because nothing is saved yet.
 
 **Moving**
 - High grass slows everyone down, the higher the more. Paths and short grass don't.

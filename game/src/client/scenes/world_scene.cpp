@@ -106,6 +106,12 @@ void WorldScene::readSkills(Message& message) {
     registry.emplace_or_replace<Known>(player, known);
 }
 
+std::vector<std::string> WorldScene::leaveWarning() const {
+    if (options.mode == GameOptions::JoinGame) return {"The host remembers you", "until that game closes."};
+    if (options.mode == GameOptions::HostGame) return {"Nothing is saved yet, and", "your friends have to stop."};
+    return {"Nothing is saved yet."};
+}
+
 void WorldScene::update(const Input& input, float seconds) {
     windowSize = input.windowSize();
     time += seconds;
@@ -120,6 +126,10 @@ void WorldScene::update(const Input& input, float seconds) {
     if (player != entt::null && connection.status().empty()) {
         const bool choosingKey = optionsScreen.isWaitingForKey(); // also in the frame where he presses it
         optionsScreen.update(input, scenes->graphics);
+        if (optionsScreen.wantsToLeave()) { // deleting this scene also closes the connection, and the server if it is ours
+            scenes->change(std::make_unique<MenuScene>(options, ""));
+            return;
+        }
         play(choosingKey ? input.withoutKeys() : input, seconds);
     }
     spin(registry, seconds);

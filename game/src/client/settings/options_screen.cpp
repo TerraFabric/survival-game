@@ -5,7 +5,7 @@
 
 // Sizes in UI pixels
 static const int rowHeight = 18, tabHeight = 24, rowsStart = Panel::titleHeight + tabHeight;
-static const glm::ivec2 windowSize(280, rowsStart + actionCount * rowHeight + 26 + Panel::bottom);
+static const int windowWidth = 280, resetY = rowsStart + actionCount * rowHeight + 6, leaveY = resetY + 26;
 
 static const char* const pageNames[] = {"Graphics", "Keys"};
 static const char* const actionLabels[actionCount] = // in the order of Action
@@ -14,13 +14,18 @@ static const int frameLimits[] = {0, 30, 60, 120, 144, 240}; // 0 is none
 
 Rect OptionsScreen::tab(int number) const { return {panel.position + glm::ivec2(Panel::side + 6 + number * 90, Panel::titleHeight), {80, 20}}; }
 Rect OptionsScreen::row(int line) const {
-    return {panel.position + glm::ivec2(Panel::side, rowsStart + line * rowHeight), {windowSize.x - 2 * Panel::side, rowHeight}};
+    return {panel.position + glm::ivec2(Panel::side, rowsStart + line * rowHeight), {windowWidth - 2 * Panel::side, rowHeight}};
 }
-Rect OptionsScreen::resetButton() const { return {panel.position + windowSize - glm::ivec2(Panel::side + 60, Panel::bottom + 20), {60, 18}}; }
+Rect OptionsScreen::resetButton() const { return {panel.position + glm::ivec2(windowWidth - Panel::side - 60, resetY), {60, 18}}; }
+Rect OptionsScreen::leaveButton() const { return {panel.position + glm::ivec2(windowWidth - Panel::side - 110, leaveY), {110, 18}}; }
+Rect OptionsScreen::sureButton() const { return {panel.position + glm::ivec2(windowWidth - Panel::side - 102, leaveY), {48, 18}}; }
+Rect OptionsScreen::stayButton() const { return {panel.position + glm::ivec2(windowWidth - Panel::side - 48, leaveY), {48, 18}}; }
+glm::ivec2 OptionsScreen::windowSize() const { return {windowWidth, (leaveWarning.empty() ? resetY : leaveY) + 20 + Panel::bottom}; }
 
 void OptionsScreen::toggle() {
     panel.open = !panel.open;
     waiting.reset();
+    asking = false;
 }
 
 std::vector<OptionsScreen::Line> OptionsScreen::lines(const Graphics& graphics) const {
@@ -62,9 +67,12 @@ void OptionsScreen::change(int line, Graphics& graphics) {
 }
 
 void OptionsScreen::update(const Input& input, Graphics& graphics) {
-    panel.update(input, windowSize, false);
-    if (!panel.open) waiting.reset();
-    if (!panel.open) return;
+    panel.update(input, windowSize(), false);
+    if (!panel.open) {
+        waiting.reset();
+        asking = false;
+        return;
+    }
 
     if (waiting) {
         const Key key = input.pressedKey();
@@ -79,6 +87,17 @@ void OptionsScreen::update(const Input& input, Graphics& graphics) {
         return;
     }
     if (!panel.hasMouse() || !input.wasPressed(Key::MouseLeft)) return;
+
+    if (asking) {
+        leaving = panel.isOver(sureButton());
+        if (leaving || panel.isOver(stayButton())) {
+            asking = false;
+            return;
+        }
+    } else if (!leaveWarning.empty() && panel.isOver(leaveButton())) {
+        asking = true;
+        return;
+    }
 
     for (int i = 0; i < pageCount; ++i)
         if (panel.isOver(tab(i))) page = Page(i);
@@ -120,5 +139,13 @@ void OptionsScreen::render(Ui& ui, const Graphics& graphics) const {
     const std::string hint = page == KeysPage ? "Click one, then press its new key" : "Click one to change it";
     ui.text({panel.position.x + Panel::side + 6, resetButton().position.y + 6}, hint, softInk);
     drawButton(ui, panel, resetButton(), "Reset", true);
+    if (asking) {
+        for (int i = 0; i < int(leaveWarning.size()); ++i)
+            ui.text(panel.position + glm::ivec2(Panel::side, leaveY + 1 + i * 10), leaveWarning[i], redInk);
+        drawButton(ui, panel, sureButton(), "Leave", true);
+        drawButton(ui, panel, stayButton(), "Stay", true);
+    } else if (!leaveWarning.empty()) {
+        drawButton(ui, panel, leaveButton(), "Leave the game", true);
+    }
     if (pointed && !pointed->tip.empty()) drawTooltip(ui, panel.mouse, panel.screen, pointed->tip);
 }

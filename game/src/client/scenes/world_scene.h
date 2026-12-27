@@ -38,6 +38,7 @@ private:
     void send(Task task);
     void send(BuildAction action);
     void drawNames(Renderer& renderer) const;
+    std::vector<std::string> leaveWarning() const; // what the player loses by leaving
 
     GameOptions options;
     Connection connection;
@@ -52,7 +53,7 @@ private:
 
     float frameSeconds = 1.0f / 60; // about how long a frame takes, for the frame rate
 
-    OptionsScreen optionsScreen;
+    OptionsScreen optionsScreen{leaveWarning()};
     Hud hud;
     InventoryScreen inventory;
     SkillsScreen skillsScreen;
