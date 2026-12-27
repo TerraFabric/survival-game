@@ -1,6 +1,7 @@
 # The game, built as a program: game.exe
 add_executable(game
     src/main.cpp
+    src/client/crafting/craft_screen.cpp
     src/client/inventory/inventory_screen.cpp
     src/client/inventory/world_pointer.cpp
     src/client/network/connection.cpp
@@ -13,6 +14,7 @@ add_executable(game
     src/client/skills/skills_screen.cpp
     src/client/ui/hud.cpp
     src/client/ui/icons.cpp
+    src/client/ui/panel.cpp
     src/client/ui/style.cpp
     src/client/world/grass.cpp
     src/client/world/looks.cpp

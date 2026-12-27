@@ -2,8 +2,8 @@
 #include "icons.h"
 #include <engine/platform/input.h>
 
-static const Icon icons[] = {Icon::Backpack, Icon::Skills};
-static const std::vector<std::string> tips[] = {{"Inventory", "Tab"}, {"Skills", "K"}};
+static const Icon icons[] = {Icon::Backpack, Icon::Skills, Icon::Craft};
+static const std::vector<std::string> tips[] = {{"Inventory", "Tab"}, {"Skills", "K"}, {"Crafting", "C"}};
 
 Hud::Button Hud::update(const Input& input) {
     screen = Ui::size(input.windowSize());

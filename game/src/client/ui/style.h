@@ -21,6 +21,7 @@ struct Rect {
 };
 
 void drawFrame(Ui& ui, Rect rect, glm::vec4 fill = backColor);
+std::string fitText(std::string text, int width); // cuts off the end if it is too long
 void drawTextRight(Ui& ui, glm::ivec2 end, const std::string& text, glm::vec4 color); // end is its top right corner
 // Lines of text in a box next to the mouse, moved so that all of it is on the screen. The first line is brighter.
 void drawTooltip(Ui& ui, glm::ivec2 mouse, glm::ivec2 screen, const std::vector<std::string>& lines);

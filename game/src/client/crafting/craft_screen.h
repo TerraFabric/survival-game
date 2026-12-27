@@ -1,0 +1,43 @@
+#pragma once
+#include "client/ui/panel.h"
+#include "shared/crafting.h"
+#include <entt/entt.hpp>
+#include <optional>
+
+// The window with the recipes. From left to right: what to show, the recipes, and everything about the selected one.
+// It only shows and asks: the rules are in crafting.h, and the server does it.
+class CraftScreen {
+public:
+    CraftScreen();
+    void toggle() { panel.open = !panel.open; }
+    void show(StationId station); // opens it, with only the recipes for this one
+
+    // Returns the number of the recipe that the player wants to make, or stopCrafting, or nothing.
+    std::optional<int> update(const entt::registry& registry, entt::entity player, const Input& input, bool covered);
+    void render(Ui& ui, const entt::registry& registry, entt::entity player) const;
+    bool isOpen() const { return panel.open; }
+    bool hasMouse() const { return panel.hasMouse(); }
+
+private:
+    // One line at the left: all recipes, a category, by hand, or a station.
+    struct Filter {
+        enum Kind { All, Category, ByHand, AtStation } kind;
+        std::string label;
+        StationId station{};
+        bool fits(const Recipe& recipe) const;
+    };
+
+    Rect filterRow(int line) const;
+    Rect recipeRow(int line) const;
+    Rect button() const;
+    void lookUp(); // which recipes to show
+    void drawDetails(Ui& ui, const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable) const;
+
+    Panel panel{{210, 170}};
+    std::vector<Filter> filters;
+    int filter = 0;
+    std::vector<int> shown; // numbers of the recipes that fit the filter
+    int scroll = 0;         // how many of them are above the top
+    int selected = 0;       // the number of a recipe
+    bool wasOpen = false;
+};

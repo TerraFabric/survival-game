@@ -1,4 +1,5 @@
 #pragma once
+#include "client/crafting/craft_screen.h"
 #include "client/inventory/inventory_screen.h"
 #include "client/inventory/world_pointer.h"
 #include "client/network/connection.h"
@@ -36,6 +37,7 @@ private:
     Hud hud;
     InventoryScreen inventory;
     SkillsScreen skillsScreen;
+    CraftScreen craftScreen;
     WorldPointer pointer;
     Looks looks;
     Image groundImage{assetPath("ground.png")}; // painted in one piece, for the whole map

@@ -9,6 +9,7 @@ static Key toKey(SDL_Scancode code) {
     case SDL_SCANCODE_A: return Key::A;
     case SDL_SCANCODE_S: return Key::S;
     case SDL_SCANCODE_D: return Key::D;
+    case SDL_SCANCODE_C: return Key::C;
     case SDL_SCANCODE_K: return Key::K;
     case SDL_SCANCODE_SPACE: return Key::Space;
     case SDL_SCANCODE_LSHIFT: return Key::Shift;

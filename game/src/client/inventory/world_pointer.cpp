@@ -1,6 +1,8 @@
 #include "world_pointer.h"
 #include "inventory_screen.h"
+#include "client/crafting/craft_screen.h"
 #include "shared/items.h"
+#include "shared/stations.h"
 #include "client/ui/style.h"
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
@@ -36,7 +38,7 @@ static entt::entity findUnderMouse(const entt::registry& registry, const Input& 
         float extra = 2 / camera.pixelsPerUnit; // 2 pixels around it, or nails would be hard to hit
         float closest = -std::numeric_limits<float>::infinity();
         for (auto [entity, transform, model] : registry.view<const Transform, const Model>().each()) {
-            if (!registry.any_of<Item, Container>(entity)) continue;
+            if (!registry.any_of<Item, Container, Station>(entity)) continue;
             float distance = hit(transform, *model.mesh, ground, camera.back(), extra);
             if (distance <= closest) continue;
             closest = distance;
@@ -46,7 +48,7 @@ static entt::entity findUnderMouse(const entt::registry& registry, const Input& 
     return found;
 }
 
-void WorldPointer::update(const entt::registry& registry, entt::entity player, const Input& input, InventoryScreen& inventory, bool overUi) {
+void WorldPointer::update(const entt::registry& registry, entt::entity player, const Input& input, InventoryScreen& inventory, CraftScreen& craft, bool overUi) {
     screen = Ui::size(input.windowSize());
     mouse = Ui::toUi(input.mouse(), input.windowSize());
     showName = !overUi;
@@ -58,7 +60,9 @@ void WorldPointer::update(const entt::registry& registry, entt::entity player, c
     }
     inReach = isInReach(registry, player, pointed);
     if (overUi || !input.wasPressed(Key::MouseLeft)) return;
-    if (inReach) inventory.show(registry, player, registry.all_of<Container>(pointed) ? pointed : entt::entity(entt::null)); // null is the ground
+    const Station* station = registry.try_get<Station>(pointed);
+    if (station && inReach) craft.show(station->id);
+    else if (inReach) inventory.show(registry, player, registry.all_of<Container>(pointed) ? pointed : entt::entity(entt::null)); // null is the ground
     else inventory.say("Too far away");
 }
 
@@ -68,7 +72,8 @@ void WorldPointer::render(Renderer& renderer, const entt::registry& registry) co
     renderer.drawOutline(*registry.get<Model>(pointed).mesh, transform.position, transform.angles, inReach ? 1.0f : 0.4f);
     if (!showName) return;
     const Item* item = registry.try_get<Item>(pointed);
-    std::vector<std::string> lines{item ? nameOf(*item) : registry.get<Container>(pointed).name};
+    const Station* station = registry.try_get<Station>(pointed);
+    std::vector<std::string> lines{item ? nameOf(*item) : station ? typeOf(station->id).name : registry.get<Container>(pointed).name};
     if (!inReach) lines.push_back("Too far away");
     drawTooltip(renderer.ui, mouse, screen, lines);
 }

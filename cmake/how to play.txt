@@ -9,7 +9,8 @@ Shift        run
 Space        jump over a fence
 Tab          inventory
 K            skills
-Left click   open a crate, a bag, or things on the ground
+C            crafting
+Left click   open a crate, a bag, a workbench, or things on the ground
 Wheel        zoom
 F11          window or fullscreen
 Alt+F4       quit

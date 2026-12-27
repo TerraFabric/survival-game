@@ -10,6 +10,12 @@ void drawFrame(Ui& ui, Rect rect, glm::vec4 fill) {
     ui.box(place + glm::ivec2(size.x - 1, 1), {1, size.y - 2}, frameColor);
 }
 
+std::string fitText(std::string text, int width) {
+    if (Ui::textWidth(text) <= width) return text;
+    while (!text.empty() && Ui::textWidth(text + "..") > width) text.pop_back();
+    return text + "..";
+}
+
 void drawTextRight(Ui& ui, glm::ivec2 end, const std::string& text, glm::vec4 color) {
     ui.text({end.x - Ui::textWidth(text), end.y}, text, color);
 }

@@ -35,11 +35,12 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Skills**
 - Strength, carpentry, metallurgy (making metal) and blacksmithing (making things from metal). Each goes from level 0 to 10.
-- You get better at something by doing it. Strength grows by walking with a heavy load.
+- You get better at something by doing it, as in Zomboid. There are no points to spend. Strength grows by walking with a heavy load.
 
 **Crafting**
 - Some things are made by hand, and others need a station, such as an anvil.
-- What you can make depends on your level in the skill for it.
+- What you can make depends on your level in the skill for it. Making it gives experience in that skill.
+- It takes time. Walking away stops it, and nothing is used up until it is finished.
 - Items and recipes can be added later without changing the code.
 
 **Building.** You place a blueprint in the world, then bring the materials to it.
@@ -66,6 +67,5 @@ Ideas we like, without a design or a place in the order of work.
 
 ## Open
 
-- **Are there also skill points to spend?** For now skills only grow by using them.
 - **What happens to a guild while its leader is offline?** To be figured out before guilds are built.
 - **What is the game called?**

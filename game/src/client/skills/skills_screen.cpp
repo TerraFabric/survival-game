@@ -3,32 +3,16 @@
 #include <format>
 
 // Sizes in UI pixels
-static const int width = 176, titleHeight = 13, rowHeight = 24, side = 6;
+static const int width = 176, rowHeight = 24, side = 6;
 static const int barWidth = width - 2 * side, cellWidth = barWidth / maxLevel;
 
-Rect SkillsScreen::whole() const { return {position, {width, titleHeight + skillCount() * rowHeight + 3}}; }
-Rect SkillsScreen::titleBar() const { return {position, {width, titleHeight}}; }
-Rect SkillsScreen::closeButton() const { return {position + glm::ivec2(width - titleHeight, 0), glm::ivec2(titleHeight)}; }
-Rect SkillsScreen::row(int number) const { return {position + glm::ivec2(1, titleHeight + number * rowHeight), {width - 2, rowHeight}}; }
+Rect SkillsScreen::row(int number) const {
+    return {panel.position + glm::ivec2(1, Panel::titleHeight + number * rowHeight), {width - 2, rowHeight}};
+}
 
-void SkillsScreen::update(const Input& input) {
+void SkillsScreen::update(const Input& input, bool covered) {
     if (input.wasPressed(Key::K)) toggle();
-    screen = Ui::size(input.windowSize());
-    mouse = Ui::toUi(input.mouse(), input.windowSize());
-
-    const glm::ivec2 most = screen - whole().size;
-    moving = moving && open && input.isDown(Key::MouseLeft);
-    if (moving) offset = glm::max(glm::min(mouse - grabbed, most), glm::ivec2(0));
-    position = glm::max(glm::min(offset, most), glm::ivec2(0));
-
-    mouseTaken = open && (moving || whole().has(mouse)); // before the click, because that can close it
-    if (!mouseTaken || !input.wasPressed(Key::MouseLeft)) return;
-    if (closeButton().has(mouse)) {
-        open = false;
-    } else if (titleBar().has(mouse)) {
-        moving = true;
-        grabbed = mouse - position;
-    }
+    panel.update(input, {width, Panel::titleHeight + skillCount() * rowHeight + 3}, covered);
 }
 
 static std::string progressText(const SkillType& type, const Skills::Skill& skill) {
@@ -37,11 +21,8 @@ static std::string progressText(const SkillType& type, const Skills::Skill& skil
 }
 
 void SkillsScreen::render(Ui& ui, const Skills& skills) const {
-    if (!open) return;
-    drawFrame(ui, whole());
-    drawFrame(ui, titleBar(), barColor);
-    ui.text(position + glm::ivec2(5, 3), "Skills", bright);
-    ui.text(closeButton().position + glm::ivec2(4, 3), "x", closeButton().has(mouse) ? red : dim);
+    if (!panel.open) return;
+    panel.draw(ui, "Skills");
 
     int pointed = -1;
     for (int i = 0; i < skillCount(); ++i) {
@@ -49,7 +30,7 @@ void SkillsScreen::render(Ui& ui, const Skills& skills) const {
         const Skills::Skill& skill = skills[SkillId(i)];
         Rect place = row(i);
         if (i % 2 == 1) ui.box(place.position, place.size, shadeColor);
-        if (mouseTaken && !moving && place.has(mouse)) {
+        if (panel.isOver(place)) {
             ui.box(place.position, place.size, markColor);
             pointed = i;
         }
@@ -70,5 +51,5 @@ void SkillsScreen::render(Ui& ui, const Skills& skills) const {
     std::vector<std::string> lines = typeOf(SkillId(pointed)).about;
     lines.insert(lines.begin(), typeOf(SkillId(pointed)).name);
     lines.push_back(progressText(typeOf(SkillId(pointed)), skills[SkillId(pointed)]));
-    drawTooltip(ui, mouse, screen, lines);
+    drawTooltip(ui, panel.mouse, panel.screen, lines);
 }

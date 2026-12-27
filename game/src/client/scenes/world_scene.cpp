@@ -107,8 +107,15 @@ void WorldScene::play(const Input& input, float seconds) {
     Hud::Button clicked = hud.update(input);
     if (clicked == Hud::Inventory) inventory.toggle();
     if (clicked == Hud::SkillList) skillsScreen.toggle();
-    skillsScreen.update(input); // first, because it is in front
-    if (auto action = inventory.update(registry, player, input, seconds, skillsScreen.hasMouse())) {
+    if (clicked == Hud::Craft) craftScreen.toggle();
+    // From the front to the back
+    if (std::optional<int> recipe = craftScreen.update(registry, player, input, false)) {
+        Message message(MessageKind::Craft);
+        message.put(*recipe);
+        connection.send(message, true);
+    }
+    skillsScreen.update(input, craftScreen.hasMouse());
+    if (auto action = inventory.update(registry, player, input, seconds, craftScreen.hasMouse() || skillsScreen.hasMouse())) {
         // The server has other numbers for the same things.
         action->item = registry.get<ServerId>(action->item).id;
         if (action->container != entt::null) action->container = registry.get<ServerId>(action->container).id;
@@ -116,9 +123,9 @@ void WorldScene::play(const Input& input, float seconds) {
         message.put(*action);
         connection.send(message, true);
     }
-    bool overWindow = inventory.hasMouse() || skillsScreen.hasMouse();
+    bool overWindow = inventory.hasMouse() || skillsScreen.hasMouse() || craftScreen.hasMouse();
     zoomCamera(registry, overWindow ? 0 : input.wheel(), seconds); // over a list, the wheel scrolls it
-    pointer.update(registry, player, input, inventory, overWindow || hud.hasMouse()); // after the camera has moved
+    pointer.update(registry, player, input, inventory, craftScreen, overWindow || hud.hasMouse()); // after the camera has moved
     animatePlayers(registry);
     animate(registry, seconds);
 }
@@ -128,10 +135,11 @@ void WorldScene::render(Renderer& renderer) {
     renderer.drawGround(ground, mapSize, mapSize);
     if (player != entt::null) {
         drawNames(renderer);
-        hud.render(renderer.ui, {inventory.isOpen(), skillsScreen.isOpen()}, burden(registry, player));
+        hud.render(renderer.ui, {inventory.isOpen(), skillsScreen.isOpen(), craftScreen.isOpen()}, burden(registry, player));
         pointer.render(renderer, registry);
         inventory.render(renderer.ui, registry, player);
         if (const Skills* skills = registry.try_get<Skills>(player)) skillsScreen.render(renderer.ui, *skills);
+        craftScreen.render(renderer.ui, registry, player);
     }
     if (const std::string& status = connection.status(); !status.empty()) {
         glm::ivec2 size(Ui::textWidth(status) + 17, 19);

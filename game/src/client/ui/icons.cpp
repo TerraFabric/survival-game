@@ -50,6 +50,16 @@ static const Picture pictures[] = {
      ".eE.eE.eE.",
      ".EE.EE.EE.",
      ".........."},
+    {"..........", // Craft
+     ".gg....gg.",
+     ".Ggg..ggG.",
+     "..gGwwGg..",
+     "...wwWW...",
+     "...gwWg...",
+     "..gGWwGg..",
+     ".wWG..GWw.",
+     ".wW....Ww.",
+     ".........."},
     {"...s.s....", // Hands
      ".s.s.s.s..",
      ".s.s.s.s..",
