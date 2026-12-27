@@ -15,7 +15,8 @@ To build only the engine: `cmake --build build --target engine`
   `renderer/` is everything OpenGL draws, `platform/` is the window and keyboard,
   `animation/` is characters with bones, `physics/` is what you can bump into, `scene/` is scenes, entities and components.
 - `engine/shaders/` holds the programs that run on the graphics card.
-- `game/` is the game.
+- `game/src/` is the game. `scenes/` is the parts of the game, such as the world, `inventory/` is items and carrying them,
+  `world/` is the shapes that stand on the map. `components.h` has the components that only the game needs.
 - `assets/` holds the images and models. `assets/matt/license.txt` says where the character is from.
 
 Libraries are listed in `vcpkg.json`: SDL3 opens the window and reads PNG files, glad loads the

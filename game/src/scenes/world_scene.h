@@ -1,8 +1,8 @@
 #pragma once
-#include "grass.h"
-#include "inventory_screen.h"
-#include "items.h"
-#include "props.h"
+#include "world/grass.h"
+#include "inventory/inventory_screen.h"
+#include "inventory/items.h"
+#include "world/props.h"
 #include <engine/animation/animated_model.h>
 #include <engine/renderer/mesh.h>
 #include <engine/renderer/texture.h>
