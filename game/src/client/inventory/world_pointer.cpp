@@ -66,7 +66,7 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
     bool left = input.wasPressed(Key::MouseLeft), right = input.wasPressed(Key::MouseRight);
     const Building* building = registry.try_get<Building>(pointed);
     const Tree* tree = registry.try_get<Tree>(pointed);
-    problem = tree ? chopProblem(registry, player, pointed) : "";
+    problem = tree ? chopProblem(registry, player, usableItems(registry, player), pointed) : "";
     const bool isItem = registry.all_of<Item>(pointed);
     const bool isStation = building && !typeOf(building->id).station.empty();
     forRightClick = (isItem || isStation || (building && inReach)) && !overUi;

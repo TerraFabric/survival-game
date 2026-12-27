@@ -236,30 +236,34 @@ entt::entity Server::tooFarFrom(const Client& client, const Task& task) const {
     return putsIt ? ifFar(client.move.container) : entt::entity(entt::null);
 }
 
-// What the problem would be if he stood there, so he doesn't walk for nothing.
+// What the problem would be if he stood there, with everything that is there and what he can take along from here.
+// So he doesn't grab things or walk for nothing.
 std::string Server::problemAt(const Client& client, const Task& task, glm::vec3 position) {
     glm::vec3& own = registry.get<Transform>(client.player).position;
+    std::vector<entt::entity> usable = usableItems(registry, client.player);
     const glm::vec3 before = std::exchange(own, position);
-    std::string problem = taskProblem(client, task);
-    if (problem.empty()) problem = grabProblem(registry, client.player, task, thingsToGrab(registry, client.player, task));
+    for (entt::entity item : usableItems(registry, client.player))
+        if (std::find(usable.begin(), usable.end(), item) == usable.end()) usable.push_back(item);
+    std::string problem = taskProblem(client, usable, task);
+    if (problem.empty()) problem = grabProblem(registry, client.player, usable, task, thingsToGrab(registry, client.player, usable, task));
     own = before;
     return problem;
 }
 
 // Why he can't do it from where he is, or an empty text if he can.
-std::string Server::taskProblem(const Client& client, const Task& task) const {
+std::string Server::taskProblem(const Client& client, const std::vector<entt::entity>& usable, const Task& task) const {
     const entt::entity player = client.player;
     if (task.kind == Task::Move || task.kind == Task::Place) return moveProblem(player, client.move);
-    if (task.kind == Task::Craft) return craftProblem(registry, player, usableItems(registry, player), allRecipes()[task.recipe]);
+    if (task.kind == Task::Craft) return craftProblem(registry, player, usable, allRecipes()[task.recipe]);
     if (std::string gone = goneProblem(client, task); !gone.empty()) return gone;
     if (task.kind == Task::Read) {
         if (!canReach(registry, player, task.target)) return "Too far away";
         return teachesSomethingNew(registry, player, registry.get<Item>(task.target).id) ? "" : "There is nothing new for you in it";
     }
     if (task.kind == Task::Approach) return isInReach(registry, player, task.target) ? "" : "Too far away";
-    if (task.kind == Task::Chop) return chopProblem(registry, player, task.target);
-    if (task.kind == Task::TakeApart) return takeApartProblem(registry, player, task.target);
-    return task.kind == Task::Build ? buildProblem(registry, player, task.target) : deliverProblem(registry, player, task.target);
+    if (task.kind == Task::Chop) return chopProblem(registry, player, usable, task.target);
+    if (task.kind == Task::TakeApart) return takeApartProblem(registry, player, usable, task.target);
+    return task.kind == Task::Build ? buildProblem(registry, player, usable, task.target) : deliverProblem(registry, player, usable, task.target);
 }
 
 float Server::workSeconds(const Client& client, const Task& task) const {
@@ -306,12 +310,12 @@ void Server::startTask(Client& client, const Task& wanted) {
     if (!problem.empty()) return say(client, problem);
     if (task.kind == Task::Place) task.amount = client.move.count = moveCount(client.player, client.move);
 
-    // From far away we can't say much yet: nextStep asks what the problem will be over there.
-    const bool isFar = tooFarFrom(client, task) != entt::null;
-    if (!isFar) problem = taskProblem(client, task);
-    if (problem.empty() && !(isFar && isAboutItem(task))) // before the first step
-        problem = grabProblem(registry, client.player, task, thingsToGrab(registry, client.player, task));
-    if (problem.empty() && !isFar && task.kind == Task::Build && isSomeoneInside(registry, task.target)) problem = "Someone is in the way";
+    if (tooFarFrom(client, task) == entt::null) { // or nextStep asks what the problem will be over there
+        std::vector<entt::entity> usable = usableItems(registry, client.player);
+        problem = taskProblem(client, usable, task);
+        if (problem.empty()) problem = grabProblem(registry, client.player, usable, task, thingsToGrab(registry, client.player, usable, task));
+        if (problem.empty() && task.kind == Task::Build && isSomeoneInside(registry, task.target)) problem = "Someone is in the way";
+    }
     if (problem.empty()) nextStep(client, task);
     else say(client, problem);
 }
@@ -322,8 +326,19 @@ void Server::startTask(Client& client, const Task& wanted) {
 void Server::nextStep(Client& client, Task task) {
     const entt::entity player = client.player;
     const entt::entity goal = tooFarFrom(client, task);
+    std::optional<std::vector<glm::vec3>> path;
+    auto stop = [&](const std::string& problem) {
+        registry.remove<Task>(player);
+        say(client, problem);
+    };
+    if (goal != entt::null) { // before he grabs anything
+        path = findPathTo(registry, player, goal);
+        if (!path) return stop("There is no way to get there");
+        if (!path->empty())
+            if (std::string problem = problemAt(client, task, path->back()); !problem.empty()) return stop(problem);
+    }
     std::vector<Grab> grabs;
-    if (goal == entt::null || !isAboutItem(task)) grabs = thingsToGrab(registry, player, task);
+    if (goal == entt::null || !isAboutItem(task)) grabs = thingsToGrab(registry, player, usableItems(registry, player), task);
     task.time = 0;
     task.walking = 0;
     task.towards = entt::null;
@@ -331,13 +346,8 @@ void Server::nextStep(Client& client, Task task) {
     task.count = !grabs.empty() ? grabs[0].count : task.kind == Task::Move ? moveCount(player, client.move) : 0;
     task.seconds = grabs.empty() ? workSeconds(client, task) : handleSeconds(registry, grabs[0]);
     if (grabs.empty() && (goal != entt::null || task.kind == Task::Place)) {
-        auto path = goal != entt::null ? findPathTo(registry, player, goal) : findPath(registry, player, client.move.position);
-        std::string problem = path ? "" : "There is no way to get there";
-        if (path && goal != entt::null && !path->empty()) problem = problemAt(client, task, path->back());
-        if (!problem.empty()) {
-            registry.remove<Task>(player);
-            return say(client, problem);
-        }
+        if (goal == entt::null) path = findPath(registry, player, client.move.position);
+        if (!path) return stop("There is no way to get there");
         glm::vec3 place = goal != entt::null ? registry.get<Transform>(goal).position : client.move.position;
         task.place = {place.x, place.z};
         task.towards = goal;
@@ -365,18 +375,19 @@ void Server::continueTask(Client& client) {
 
     // Asked again every time, because others can take things or finish it first. Nothing is used up before the end.
     if (std::string problem = goneProblem(client, task); !problem.empty()) return stop(problem);
+    const std::vector<entt::entity> usable = usableItems(registry, player);
     const entt::entity goal = tooFarFrom(client, task);
     const bool isFar = goal != entt::null;
     // While he walks to a thing, the rest has to wait until he stands there: some of it can be in reach before the rest is.
     const bool onTheWay = task.walking && task.towards != entt::null;
     if (!isFar && !onTheWay)
-        if (std::string problem = taskProblem(client, task); !problem.empty()) return stop(problem);
+        if (std::string problem = taskProblem(client, usable, task); !problem.empty()) return stop(problem);
     if (task.grabbing != entt::null) {
         const Item* item = registry.valid(task.grabbing) ? registry.try_get<Item>(task.grabbing) : nullptr;
         if (!item || item->count < task.count || !canReach(registry, player, task.grabbing)) return nextStep(client, task); // someone took it, but there is another
     } else if (isFar && !task.walking) {
         return nextStep(client, task); // someone moved it
-    } else if (!onTheWay && !thingsToGrab(registry, player, task).empty()) {
+    } else if (!onTheWay && !thingsToGrab(registry, player, usable, task).empty()) {
         return nextStep(client, task); // he put something away that he needs
     }
 
@@ -399,7 +410,7 @@ void Server::continueTask(Client& client) {
         finishTask(client, task);
         return;
     }
-    if (std::string problem = grabProblem(registry, player, task, {{task.grabbing, task.count}}); !problem.empty()) return stop(problem);
+    if (std::string problem = grabProblem(registry, player, usable, task, {{task.grabbing, task.count}}); !problem.empty()) return stop(problem);
     const bool wasCarried = isCarried(registry, player, task.grabbing);
     entt::entity held = grab(registry, player, task, {task.grabbing, task.count});
     changed = true;
@@ -446,7 +457,7 @@ void Server::finishTask(Client& client, const Task& task) {
     } else if (task.kind == Task::Deliver) {
         deliver(registry, client.player, task.target);
         changed = true;
-        if (deliverProblem(registry, client.player, task.target).empty()) startTask(client, {Task::Deliver, 0, task.target}); // the next material
+        if (deliverProblem(registry, client.player, usableItems(registry, client.player), task.target).empty()) startTask(client, {Task::Deliver, 0, task.target}); // the next material
         return;
     } else if (task.kind == Task::Move || task.kind == Task::Place) {
         moveItem(client.player, client.move);

@@ -64,7 +64,7 @@ private:
     void gain(Client& client, SkillId skill, float experience);
     void build(entt::entity player, const BuildAction& action);
     std::string goneProblem(const Client& client, const Task& task) const;
-    std::string taskProblem(const Client& client, const Task& task) const;
+    std::string taskProblem(const Client& client, const std::vector<entt::entity>& usable, const Task& task) const;
     std::string problemAt(const Client& client, const Task& task, glm::vec3 position);
     entt::entity tooFarFrom(const Client& client, const Task& task) const;
     float workSeconds(const Client& client, const Task& task) const;

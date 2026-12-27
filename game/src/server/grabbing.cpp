@@ -11,7 +11,7 @@ struct Needs {
     entt::entity item = entt::null; // this very one
 };
 
-static Needs needsOf(const entt::registry& registry, entt::entity player, const Task& task) {
+static Needs needsOf(const entt::registry& registry, const std::vector<entt::entity>& usable, const Task& task) {
     if (task.kind == Task::Craft) return {allRecipes()[task.recipe].tools, allRecipes()[task.recipe].materials};
     if (task.kind == Task::Move || task.kind == Task::Approach) return {};
     if (task.kind == Task::Read || task.kind == Task::Place) return {{}, {}, task.target};
@@ -19,7 +19,7 @@ static Needs needsOf(const entt::registry& registry, entt::entity player, const 
     if (task.kind == Task::Build) return {typeOf(registry.get<Blueprint>(task.target).id).tools};
     if (task.kind == Task::TakeApart) return {typeOf(registry.get<Building>(task.target).id).tools};
     // Deliver: one material at a time
-    std::optional<size_t> next = nextMaterial(registry, player, task.target);
+    std::optional<size_t> next = nextMaterial(registry, usable, task.target);
     if (!next) return {};
     const Blueprint& blueprint = registry.get<Blueprint>(task.target);
     const Work::Part& part = typeOf(blueprint.id).materials[*next];
@@ -38,8 +38,8 @@ static float handsFor(const entt::registry& registry, entt::entity item, int cou
 }
 
 // The bulky things in his hands that this task doesn't use. Only bulky things can fill the hands.
-static std::vector<entt::entity> inTheWay(const entt::registry& registry, entt::entity player, const Task& task) {
-    Needs needs = needsOf(registry, player, task);
+static std::vector<entt::entity> inTheWay(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Task& task) {
+    Needs needs = needsOf(registry, usable, task);
     std::vector<entt::entity> others;
     for (entt::entity held : registry.get<Container>(handsOf(registry, player)).items) {
         auto isIt = [&](const Work::Part& part) { return part.item == registry.get<Item>(held).id; };
@@ -49,9 +49,8 @@ static std::vector<entt::entity> inTheWay(const entt::registry& registry, entt::
     return others;
 }
 
-std::vector<Grab> thingsToGrab(const entt::registry& registry, entt::entity player, const Task& task) {
-    Needs needs = needsOf(registry, player, task);
-    std::vector<entt::entity> usable = usableItems(registry, player); // carried things come first
+std::vector<Grab> thingsToGrab(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Task& task) {
+    Needs needs = needsOf(registry, usable, task);
     const std::vector<entt::entity>& held = registry.get<Container>(handsOf(registry, player)).items;
     std::vector<Grab> grabs;
 
@@ -60,7 +59,7 @@ std::vector<Grab> thingsToGrab(const entt::registry& registry, entt::entity play
         // He walks away with it, so he takes as many of the stack as he can. The next ones can be for another place.
         if (task.kind == Task::Place && !isCarried(registry, player, needs.item)) {
             grab.count = registry.get<Item>(needs.item).count;
-            while (grab.count > task.amount && !grabProblem(registry, player, task, {grab}).empty()) --grab.count;
+            while (grab.count > task.amount && !grabProblem(registry, player, usable, task, {grab}).empty()) --grab.count;
         }
         grabs.push_back(grab);
     }
@@ -87,14 +86,14 @@ std::vector<Grab> thingsToGrab(const entt::registry& registry, entt::entity play
     }
     // Materials for a blueprint don't have to be carried all at once, so take what fits and walk the rest later.
     if (task.kind == Task::Deliver && !grabs.empty())
-        while (grabs[0].count > 1 && !grabProblem(registry, player, task, grabs).empty()) --grabs[0].count;
+        while (grabs[0].count > 1 && !grabProblem(registry, player, usable, task, grabs).empty()) --grabs[0].count;
 
     // Bulky things first, because those can mean putting others down, which also makes him lighter for the rest.
     std::stable_partition(grabs.begin(), grabs.end(), [&](const Grab& grab) { return isBulky(registry, grab.item); });
     return grabs;
 }
 
-std::string grabProblem(const entt::registry& registry, entt::entity player, const Task& task, const std::vector<Grab>& grabs) {
+std::string grabProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Task& task, const std::vector<Grab>& grabs) {
     if (grabs.empty()) return "";
     const Carrier& carrier = registry.get<Carrier>(player);
     const float extra = 0.001f; // because floats are not exact
@@ -105,7 +104,7 @@ std::string grabProblem(const entt::registry& registry, entt::entity player, con
         if (!isCarried(registry, player, grab.item)) added += weightOf(registry, grab.item) / registry.get<Item>(grab.item).count * grab.count;
     }
     if (wanted > 0 && hands + wanted > carrier.strength + extra) { // then he puts down what is in the way
-        for (entt::entity other : inTheWay(registry, player, task)) {
+        for (entt::entity other : inTheWay(registry, player, usable, task)) {
             hands -= handsFor(registry, other, registry.get<Item>(other).count);
             added -= weightOf(registry, other);
         }
@@ -136,7 +135,7 @@ static void putAway(entt::registry& registry, entt::entity player, entt::entity 
 entt::entity grab(entt::registry& registry, entt::entity player, const Task& task, const Grab& grab) {
     const entt::entity hands = handsOf(registry, player);
     if (isBulky(registry, grab.item) && roomInside(registry, player, grab.item, hands).count < grab.count)
-        for (entt::entity other : inTheWay(registry, player, task)) putAway(registry, player, other);
+        for (entt::entity other : inTheWay(registry, player, usableItems(registry, player), task)) putAway(registry, player, other);
     if (roomInside(registry, player, grab.item, hands).count < grab.count) return entt::null;
 
     entt::entity item = grab.item;

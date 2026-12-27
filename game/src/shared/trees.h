@@ -37,5 +37,5 @@ struct Tree {
 
 const float fallSeconds = 1.6f;
 
-std::string chopProblem(const entt::registry& registry, entt::entity player, entt::entity tree); // empty if he can
+std::string chopProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity tree); // empty if he can
 float chopSeconds(const entt::registry& registry, entt::entity player, const TreeType& type);     // for one hit of his

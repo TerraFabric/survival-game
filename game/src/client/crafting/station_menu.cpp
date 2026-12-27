@@ -35,7 +35,7 @@ void StationMenu::makeLines(const entt::registry& registry, entt::entity player)
         menu.lines.push_back({"You know nothing to make here", false});
         tasks.push_back({});
     }
-    std::string problem = isFar ? "" : takeApartProblem(registry, player, station);
+    std::string problem = isFar ? "" : takeApartProblem(registry, player, usable, station);
     menu.lines.push_back({"Take apart", problem.empty(), {problem.empty() ? "Gives back half of the materials" : problem}});
     tasks.push_back({Task::TakeApart, 0, station});
 }

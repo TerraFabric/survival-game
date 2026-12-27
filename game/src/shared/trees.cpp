@@ -41,11 +41,10 @@ TreeId findTree(const std::string& id) {
     throw std::runtime_error("There is no tree \"" + id + "\" in trees.json");
 }
 
-std::string chopProblem(const entt::registry& registry, entt::entity player, entt::entity entity) {
+std::string chopProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity entity) {
     const Tree& tree = registry.get<Tree>(entity);
     if (tree.falling) return "It is falling";
     if (!isInReach(registry, player, entity)) return "Too far away";
-    std::vector<entt::entity> usable = usableItems(registry, player);
     for (const std::string& use : typeOf(tree.id).tools)
         if (!hasTool(registry, usable, use)) return "You need something for " + use;
     return "";

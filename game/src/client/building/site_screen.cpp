@@ -28,10 +28,10 @@ SiteScreen::Request SiteScreen::update(const entt::registry& registry, entt::ent
     if (!panel.open || !input.wasPressed(Key::MouseLeft)) return {};
 
     if (isBlueprint && panel.isOver(button(Add))) return {{}, Task{Task::Deliver, 0, target}};
-    if (isBlueprint && panel.isOver(button(Build)) && buildProblem(registry, player, target).empty()) return {{}, Task{Task::Build, 0, target}};
+    if (isBlueprint && panel.isOver(button(Build)) && buildProblem(registry, player, usableItems(registry, player), target).empty()) return {{}, Task{Task::Build, 0, target}};
     if (panel.isOver(button(Remove))) {
         if (isBlueprint) return {BuildAction{BuildAction::Cancel, target}, {}};
-        if (takeApartProblem(registry, player, target).empty()) return {{}, Task{Task::TakeApart, 0, target}};
+        if (takeApartProblem(registry, player, usableItems(registry, player), target).empty()) return {{}, Task{Task::TakeApart, 0, target}};
     }
     return {};
 }
@@ -71,7 +71,7 @@ void SiteScreen::render(Ui& ui, const entt::registry& registry, entt::entity pla
     }
 
     // At the bottom: what is in the way, or how long it takes. How far it is, is above the player's head
-    std::string problem = blueprint ? buildProblem(registry, player, target) : takeApartProblem(registry, player, target);
+    std::string problem = blueprint ? buildProblem(registry, player, usable, target) : takeApartProblem(registry, player, usable, target);
     if (!problem.empty()) {
         ui.text(foot + glm::ivec2(0, 5), problem, red);
     } else if (blueprint && isSomeoneInside(registry, target)) {

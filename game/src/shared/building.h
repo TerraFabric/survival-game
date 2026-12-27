@@ -51,11 +51,11 @@ Transform placeOnGrid(glm::vec2 position, int turns);
 std::string placeProblem(const entt::registry& registry, BuildingId id, const Transform& place);
 bool isComplete(const Blueprint& blueprint); // has all materials
 // Which material he can add next: its place in the type's list. Nothing if all are there, or none is in reach.
-std::optional<size_t> nextMaterial(const entt::registry& registry, entt::entity player, entt::entity blueprint);
+std::optional<size_t> nextMaterial(const entt::registry& registry, const std::vector<entt::entity>& usable, entt::entity blueprint);
 bool isSomeoneInside(const entt::registry& registry, entt::entity blueprint);
-std::string deliverProblem(const entt::registry& registry, entt::entity player, entt::entity blueprint);
-std::string buildProblem(const entt::registry& registry, entt::entity player, entt::entity blueprint);
-std::string takeApartProblem(const entt::registry& registry, entt::entity player, entt::entity building);
+std::string deliverProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity blueprint);
+std::string buildProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity blueprint);
+std::string takeApartProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity building);
 float takeApartSeconds(const BuildingType& type);
 
 // --- Actions. These don't ask if it is possible.
