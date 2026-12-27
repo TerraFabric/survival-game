@@ -1,12 +1,10 @@
 #include "camera.h"
-#include "shared/components.h"
 #include <algorithm>
 #include <engine/scene/components.h>
 
-void followPlayer(entt::registry& registry) {
-    for (auto [player, playerTransform, tag] : registry.view<Transform, Player>().each())
-        for (auto [camera, cameraTransform, settings] : registry.view<Transform, Camera>().each())
-            cameraTransform.position = playerTransform.position * glm::vec3(1, 0, 1); // it stays level when he jumps
+void followPlayer(entt::registry& registry, glm::vec3 position) {
+    for (auto [entity, transform, camera] : registry.view<Transform, Camera>().each())
+        transform.position = position * glm::vec3(1, 0, 1); // it stays level when he jumps
 }
 
 void zoomCamera(entt::registry& registry, int steps, float seconds) {

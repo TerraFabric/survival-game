@@ -15,6 +15,12 @@ struct Transform {
     glm::vec3 angles{0};   // turned around x, y and z, in radians. All 0 faces the camera
 };
 
+// Where something was one fixed update ago. With this, it is drawn on the way from there to its Transform.
+// See Scene::blend.
+struct Previous {
+    glm::vec3 position{0};
+};
+
 struct Model {
     const Mesh* mesh = nullptr; // owned by the scene
     bool edgeLines = true;      // off for leaves, or every leaf gets an outline

@@ -1,42 +1,13 @@
 #include "world_scene.h"
-#include "server/map.h"
-#include "shared/components.h"
+#include "client/player/animation.h"
 #include "client/player/camera.h"
-#include "shared/movement.h"
-#include "shared/vault.h"
 #include <engine/animation/animator.h>
-#include <engine/physics/collider.h>
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/components.h>
 
-// Someone to play, with what he wears.
-static entt::entity addPlayer(entt::registry& registry) {
-    entt::entity player = registry.create();
-    registry.emplace<Transform>(player);
-    registry.emplace<Player>(player);
-    registry.emplace<Collider>(player, Collider{.radius = 0.3f, .moves = true});
-
-    const float noLimit = 1000;
-    entt::entity hands = registry.create();
-    registry.emplace<Container>(hands, "Hands", noLimit, Size::Bulky, true);
-    registry.emplace<Carrier>(player).containers.push_back(hands);
-
-    entt::entity jeans = addItem(registry, ItemId::Jeans, 1);
-    registry.emplace<Container>(jeans, "Jeans", 1.0f, Size::Small);
-    registry.emplace<Wearable>(jeans, Slot::Legs);
-    wear(registry, player, jeans);
-
-    entt::entity backpack = addItem(registry, ItemId::Backpack, 1);
-    registry.emplace<Container>(backpack, "Backpack", 12.0f, Size::Medium).items = {addItem(registry, ItemId::Food, 2)};
-    registry.emplace<Wearable>(backpack, Slot::Back);
-    wear(registry, player, backpack);
-    return player;
-}
-
 WorldScene::WorldScene() {
-    buildMap(registry);
-    player = addPlayer(registry);
+    player = server.addPlayer();
     looks.add(registry);
 
     entt::entity camera = registry.create();
@@ -65,18 +36,36 @@ static void blowWind(entt::registry& registry, float seconds) {
         wind.time += seconds; // the vertex shader does the rest
 }
 
+// Runs as many ticks as fit in the time that passed: none in most frames, and sometimes two after a slow one.
+// What is left over says how far we are on the way to the next tick, and things are drawn that far between the last two.
+void WorldScene::runTicks(float seconds) {
+    waiting += seconds;
+    while (waiting >= tickSeconds) {
+        for (auto [entity, transform, someone] : registry.view<Transform, Player>().each())
+            registry.emplace_or_replace<Previous>(entity, transform.position);
+        server.tick();
+        waiting -= tickSeconds;
+    }
+    blend = waiting / tickSeconds;
+}
+
 void WorldScene::update(const Input& input, float seconds) {
-    startVault(registry, input, mapSize);
-    movePlayer(registry, input, seconds);
-    vault(registry, seconds);
-    collide(registry);
-    keepPlayerOnMap(registry, mapSize);
-    followPlayer(registry); // after moving, or the camera is a frame behind
+    // 1. Tell the server what we want, and let it run.
+    Controls controls;
+    controls.walk = {input.isDown(Key::D) - input.isDown(Key::A), input.isDown(Key::S) - input.isDown(Key::W)};
+    controls.run = input.isDown(Key::Shift);
+    controls.vault = input.wasPressed(Key::Space);
+    server.setControls(player, controls);
+    runTicks(seconds);
+
+    // 2. Everything else is only for this screen, so it happens every frame.
+    looks.add(registry); // a tick can make new items, such as when a stack is split
+    followPlayer(registry, shownPosition(player)); // after moving, or the camera is a frame behind
     if (hud.update(input)) inventory.toggle();
-    inventory.update(registry, player, input, mapSize, seconds); // after moving, to know what is close
-    looks.add(registry); // splitting a stack makes a new item
+    if (auto action = inventory.update(registry, player, input, seconds)) server.ask(player, *action);
     zoomCamera(registry, inventory.hasMouse() ? 0 : input.wheel(), seconds); // over a list, the wheel scrolls it
     pointer.update(registry, player, input, inventory, inventory.hasMouse() || hud.hasMouse()); // after the camera has moved
+    animatePlayers(registry, blend);
     animate(registry, seconds);
     spin(registry, seconds);
     blowWind(registry, seconds);

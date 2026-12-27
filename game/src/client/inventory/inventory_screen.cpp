@@ -104,16 +104,8 @@ void InventoryScreen::lookUp(const entt::registry& registry, entt::entity player
         window.scroll = std::clamp(window.scroll, 0, std::max(0, int(window.items.size()) - visibleRows));
     }
     // The player can walk away from things, and a stack can disappear into another one.
-    if (!isReachable(registry, player, dragged)) dragged = entt::null;
-    if (!isReachable(registry, player, menuItem)) menuItem = entt::null;
-}
-
-bool InventoryScreen::isReachable(const entt::registry& registry, entt::entity player, entt::entity item) const {
-    if (item == entt::null || !registry.valid(item)) return false;
-    for (const Window& window : windows)
-        for (entt::entity container : window.containers)
-            if (container == item || contains(itemsIn(registry, player, container), item)) return true;
-    return false;
+    for (entt::entity* item : {&dragged, &menuItem})
+        if (*item != entt::null && (!registry.valid(*item) || !canReach(registry, player, *item))) *item = entt::null;
 }
 
 // Everything that can be done with the item of the menu.
@@ -121,7 +113,7 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
     options.clear();
     if (menuItem == entt::null) return;
     if (registry.all_of<Wearable>(menuItem) && !contains(windows[Carried].containers, menuItem))
-        options.push_back({"Wear", Option::Wear, entt::null, roomToWear(registry, player, menuItem)});
+        options.push_back({"Wear", ItemAction::Wear, entt::null, roomToWear(registry, player, menuItem)});
     for (const Window& window : windows)
         for (entt::entity entity : window.containers) {
             if (entity == entt::null || entity == menuItem) continue;
@@ -130,26 +122,16 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
             Room room = roomInside(registry, player, menuItem, entity);
             std::string label = container.hands ? "Take in hands" : "Put in " + container.name;
             if (room.count > 0 && !room.problem.empty()) label += std::format(" (only {})", room.count);
-            options.push_back({label, Option::Put, entity, room});
+            options.push_back({label, ItemAction::Put, entity, room});
         }
-    if (!registry.all_of<Transform>(menuItem)) options.push_back({"Drop", Option::Drop, entt::null, {1}});
+    if (!registry.all_of<Transform>(menuItem)) options.push_back({"Drop", ItemAction::Drop, entt::null, {1}});
 }
 
 // --- Doing things
 
-void InventoryScreen::act(entt::registry& registry, entt::entity player, const Option& option, entt::entity item, float mapSize) {
+void InventoryScreen::act(const Option& option, entt::entity item) {
     if (!option.room.problem.empty()) say(option.room.problem);
-    if (option.action == Option::Put) {
-        putInside(registry, player, item, option.container);
-    } else if (option.action == Option::Wear) {
-        wear(registry, player, item);
-    } else if (!registry.all_of<Transform>(item)) { // not on the ground yet
-        // Around the player, each at another angle, so they don't all lie on one spot.
-        float angle = float(entt::to_integral(item) % 100) * 2.4f;
-        glm::vec3 place = registry.get<Transform>(player).position + 0.8f * glm::vec3(glm::sin(angle), 0, glm::cos(angle));
-        float edge = mapSize / 2 - 0.5f;
-        putOnGround(registry, item, {std::clamp(place.x, -edge, edge), 0, std::clamp(place.z, -edge, edge)}, angle);
-    }
+    wanted = ItemAction{option.action, item, option.container};
 }
 
 // What would happen if we let go of the dragged item here?
@@ -159,22 +141,22 @@ void InventoryScreen::findTarget(const entt::registry& registry, entt::entity pl
         if (!isOver(side)) continue;
         int number = iconUnderMouse(side);
         if (side == Carried && number < 0 && iconColumn(side).has(mouse)) { // next to the icons of what he wears
-            target = {"", Option::Wear, entt::null, roomToWear(registry, player, dragged)};
+            target = {"", ItemAction::Wear, entt::null, roomToWear(registry, player, dragged)};
             return;
         }
         entt::entity container = number >= 0 ? windows[side].containers[number] : windows[side].selected;
         if (container == dragged || titleBar(side).has(mouse)) hasTarget = false;
-        else if (container == entt::null) target = {"", Option::Drop, entt::null, {1}};
-        else target = {"", Option::Put, container, roomInside(registry, player, dragged, container)};
+        else if (container == entt::null) target = {"", ItemAction::Drop, entt::null, {1}};
+        else target = {"", ItemAction::Put, container, roomInside(registry, player, dragged, container)};
         return;
     }
-    target = {"", Option::Drop, entt::null, {1}}; // outside of the windows
+    target = {"", ItemAction::Drop, entt::null, {1}}; // outside of the windows
 }
 
-void InventoryScreen::click(entt::registry& registry, entt::entity player, float mapSize) {
+void InventoryScreen::click(const entt::registry& registry) {
     if (menuItem != entt::null) { // a click always closes the menu
         for (int i = 0; i < int(options.size()); ++i)
-            if (option(i).has(mouse)) act(registry, player, options[i], menuItem, mapSize);
+            if (option(i).has(mouse)) act(options[i], menuItem);
         menuItem = entt::null;
         return;
     }
@@ -217,7 +199,8 @@ void InventoryScreen::say(const std::string& text) {
     messageSeconds = 3;
 }
 
-void InventoryScreen::update(entt::registry& registry, entt::entity player, const Input& input, float mapSize, float seconds) {
+std::optional<ItemAction> InventoryScreen::update(const entt::registry& registry, entt::entity player, const Input& input, float seconds) {
+    wanted.reset();
     if (input.wasPressed(Key::Tab)) toggle();
     screen = Ui::size(input.windowSize());
     mouse = Ui::toUi(input.mouse(), input.windowSize());
@@ -236,7 +219,7 @@ void InventoryScreen::update(entt::registry& registry, entt::entity player, cons
         mouseTaken = false;
         dragged = menuItem = entt::null;
         moving = -1;
-        return;
+        return wanted;
     }
 
     lookUp(registry, player);
@@ -246,7 +229,7 @@ void InventoryScreen::update(entt::registry& registry, entt::entity player, cons
 
     // Before the click, because that can close what is under the mouse.
     mouseTaken = isOver(Carried) || isOver(Nearby) || menuItem != entt::null || dragged != entt::null || moving >= 0;
-    if (input.wasPressed(Key::MouseLeft)) click(registry, player, mapSize);
+    if (input.wasPressed(Key::MouseLeft)) click(registry);
     if (input.wasPressed(Key::MouseRight) && dragged == entt::null) {
         menuItem = itemUnderMouse(registry);
         menuPosition = mouse;
@@ -255,12 +238,13 @@ void InventoryScreen::update(entt::registry& registry, entt::entity player, cons
         dragMoved |= glm::abs(mouse.x - dragStart.x) + glm::abs(mouse.y - dragStart.y) > 3;
         findTarget(registry, player);
         if (!input.isDown(Key::MouseLeft)) {
-            if (dragMoved && hasTarget) act(registry, player, target, dragged, mapSize);
+            if (dragMoved && hasTarget) act(target, dragged);
             dragged = entt::null;
         }
     }
-    lookUp(registry, player); // again, so that what we draw is up to date
+    lookUp(registry, player); // again, because the click can have picked another container
     makeOptions(registry, player);
+    return wanted;
 }
 
 // --- Drawing
@@ -300,7 +284,7 @@ void InventoryScreen::drawWindow(Ui& ui, const entt::registry& registry, entt::e
         entt::entity container = window.containers[i];
         Rect place = icon(side, i);
         if (container == window.selected) drawFrame(ui, place, barColor);
-        bool dropHere = dragged != entt::null && dragMoved && hasTarget && target.action == Option::Put && target.container == container;
+        bool dropHere = dragged != entt::null && dragMoved && hasTarget && target.action == ItemAction::Put && target.container == container;
         if (dropHere) ui.box(place.position, place.size, glm::vec4(glm::vec3(target.room.count > 0 ? green : red), 0.5f));
         else if (isOver(side) && place.has(mouse)) ui.box(place.position, place.size, markColor);
         drawIcon(ui, iconOfContainer(registry, container), place.position + 4);

@@ -1,5 +1,7 @@
 #pragma once
+#include "shared/commands.h"
 #include "shared/items.h"
+#include <optional>
 #include "client/ui/icons.h"
 #include "client/ui/style.h"
 #include <entt/entt.hpp>
@@ -14,7 +16,8 @@ class Input;
 class InventoryScreen {
 public:
     void toggle(); // opens both windows, or closes them
-    void update(entt::registry& registry, entt::entity player, const Input& input, float mapSize, float seconds);
+    // Returns what the player wants to do with an item, if anything. The server does it.
+    std::optional<ItemAction> update(const entt::registry& registry, entt::entity player, const Input& input, float seconds);
     void render(Ui& ui, const entt::registry& registry, entt::entity player) const;
     bool isOpen() const { return windows[0].open || windows[1].open; }
     void show(const entt::registry& registry, entt::entity player, entt::entity container); // opens both windows with this one in Nearby. Null is the ground
@@ -37,7 +40,7 @@ private:
     // One line of the right click menu.
     struct Option {
         std::string label;
-        enum { Put, Wear, Drop } action;
+        ItemAction::Kind action;
         entt::entity container;
         Room room; // a count of 0 makes it gray
     };
@@ -58,11 +61,10 @@ private:
 
     void lookUp(const entt::registry& registry, entt::entity player);
     std::vector<entt::entity> itemsIn(const entt::registry& registry, entt::entity player, entt::entity container) const;
-    bool isReachable(const entt::registry& registry, entt::entity player, entt::entity item) const;
     void makeOptions(const entt::registry& registry, entt::entity player);
     void findTarget(const entt::registry& registry, entt::entity player);
-    void act(entt::registry& registry, entt::entity player, const Option& option, entt::entity item, float mapSize);
-    void click(entt::registry& registry, entt::entity player, float mapSize);
+    void act(const Option& option, entt::entity item);
+    void click(const entt::registry& registry);
 
     void drawWindow(Ui& ui, const entt::registry& registry, entt::entity player, Side side) const;
     std::vector<std::string> describe(const entt::registry& registry, entt::entity item) const;
@@ -84,6 +86,7 @@ private:
     glm::ivec2 menuPosition{0};
     std::vector<Option> options;
 
+    std::optional<ItemAction> wanted; // what update() returns
     std::string message; // why the last thing didn't work
     float messageSeconds = 0;
 };

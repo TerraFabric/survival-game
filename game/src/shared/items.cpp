@@ -167,6 +167,18 @@ bool isInReach(const entt::registry& registry, entt::entity carrier, entt::entit
     return glm::distance(registry.get<Transform>(carrier).position, registry.get<Transform>(thing).position) < reach;
 }
 
+bool canOpen(const entt::registry& registry, entt::entity carrier, entt::entity container) {
+    return contains(registry.get<Carrier>(carrier).containers, container)
+           || (registry.all_of<Transform>(container) && isInReach(registry, carrier, container));
+}
+
+bool canReach(const entt::registry& registry, entt::entity carrier, entt::entity item) {
+    if (canOpen(registry, carrier, item)) return true;
+    for (auto [entity, container] : registry.view<const Container>().each())
+        if (contains(container.items, item)) return canOpen(registry, carrier, entity);
+    return false;
+}
+
 void putOnGround(entt::registry& registry, entt::entity item, glm::vec3 position, float angle) {
     takeAway(registry, item);
     registry.emplace<Transform>(item, position, glm::vec3(0, angle, 0));

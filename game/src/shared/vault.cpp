@@ -1,17 +1,14 @@
 #include "vault.h"
+#include "commands.h"
 #include "components.h"
 #include "movement.h"
-#include <engine/animation/animator.h>
 #include <engine/physics/collider.h>
-#include <engine/platform/input.h>
 #include <engine/scene/components.h>
 
-void startVault(entt::registry& registry, const Input& input, float mapSize) {
+void startVault(entt::registry& registry) {
     const float reach = 0.4f; // units between the player and the obstacle
-    if (!input.wasPressed(Key::Space)) return;
-
-    for (auto [entity, transform, animator, collider, player] :
-         registry.view<Transform, Animator, Collider, Player>(entt::exclude<Vault>).each())
+    for (auto [entity, transform, collider, controls] : registry.view<Transform, Collider, Controls>(entt::exclude<Vault>).each()) {
+        if (!controls.vault) continue;
         for (auto [obstacle, place, box] : registry.view<Transform, Collider, Vaultable>().each()) {
             // Two directions on the ground: along the obstacle, and straight across it.
             float angle = place.angles.y;
@@ -31,25 +28,23 @@ void startVault(entt::registry& registry, const Input& input, float mapSize) {
 
             // Land as far behind it as we are in front of it now, if there is room.
             glm::vec3 to = transform.position + across * (distance + glm::max(distance, touching + 0.1f));
-            if (!isFree(registry, entity, to) || clampToMap(to, mapSize) != to) continue;
+            if (!isFree(registry, entity, to) || clampToMap(to) != to) continue;
 
             registry.emplace<Vault>(entity, transform.position, to);
             collider.moves = false; // or collide() would push him back out of the fence
             transform.angles.y = glm::atan(across.x, across.z);
-            animator.play("Jump", 1, 0.1f);
             break;
         }
+    }
 }
 
 void vault(entt::registry& registry, float seconds) {
-    // Jump goes from standing to the highest point, and Jump_Land from there to standing. Both take a third
-    // of a second. He is only off the ground in the middle, so that is when he moves.
-    const float highest = 0.33f, end = 0.66f;
+    // As long as the two clips that the client plays. He is only off the ground in the middle, so that is when he moves.
+    const float end = 0.66f;
     const float leaves = 0.16f, lands = 0.50f;
 
-    for (auto [entity, transform, animator, collider, vault] : registry.view<Transform, Animator, Collider, Vault>().each()) {
+    for (auto [entity, transform, collider, vault] : registry.view<Transform, Collider, Vault>().each()) {
         vault.time += seconds;
-        if (vault.time >= highest) animator.play("Jump_Land", 1, 0.1f);
 
         float amount = glm::clamp((vault.time - leaves) / (lands - leaves), 0.0f, 1.0f);
         transform.position = glm::mix(vault.from, vault.to, amount);
@@ -57,7 +52,7 @@ void vault(entt::registry& registry, float seconds) {
 
         if (vault.time >= end) {
             collider.moves = true;
-            registry.remove<Vault>(entity); // last, because it deletes vault. Now movePlayer takes over again
+            registry.remove<Vault>(entity); // last, because it deletes vault. Now movePlayers takes over again
         }
     }
 }

@@ -3,6 +3,7 @@ add_executable(game
     src/main.cpp
     src/client/inventory/inventory_screen.cpp
     src/client/inventory/world_pointer.cpp
+    src/client/player/animation.cpp
     src/client/player/camera.cpp
     src/client/scenes/world_scene.cpp
     src/client/ui/hud.cpp
@@ -12,6 +13,7 @@ add_executable(game
     src/client/world/looks.cpp
     src/client/world/props.cpp
     src/server/map.cpp
+    src/server/server.cpp
     src/shared/items.cpp
     src/shared/movement.cpp
     src/shared/vault.cpp)

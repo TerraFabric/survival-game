@@ -10,7 +10,7 @@ class Renderer;
 class WorldPointer {
 public:
     // With overUi, the mouse belongs to the interface, and the world doesn't react.
-    void update(entt::registry& registry, entt::entity player, const Input& input, InventoryScreen& inventory, bool overUi);
+    void update(const entt::registry& registry, entt::entity player, const Input& input, InventoryScreen& inventory, bool overUi);
     void render(Renderer& renderer, const entt::registry& registry) const;
 
 private:

@@ -46,7 +46,7 @@ static entt::entity findUnderMouse(const entt::registry& registry, const Input& 
     return found;
 }
 
-void WorldPointer::update(entt::registry& registry, entt::entity player, const Input& input, InventoryScreen& inventory, bool overUi) {
+void WorldPointer::update(const entt::registry& registry, entt::entity player, const Input& input, InventoryScreen& inventory, bool overUi) {
     screen = Ui::size(input.windowSize());
     mouse = Ui::toUi(input.mouse(), input.windowSize());
     showName = !overUi;
