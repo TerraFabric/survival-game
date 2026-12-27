@@ -68,6 +68,37 @@ def food():
     return shape
 
 
+def bottle(water):
+    """Of clear plastic, but nothing can be see-through. Light streaks on its sides make it look like plastic."""
+    shape = Shape()
+    outline = [(0, .046), (.008, .056), (.06, .058), (.066, .054), (.072, .058), (.12, .058), (.126, .054), (.132, .058), (.185, .058), (.225, .036), (.245, .021), (.262, .020)]
+
+    def color(place):
+        kind = "water" if place.z < water else "plastic"
+        angle = math.degrees(math.atan2(place.y, place.x)) % 180
+        if place.z < .012 or .060 < place.z < .072 or .120 < place.z < .132:  # the bottom and the two grooves
+            return f"{kind} dark"
+        return f"{kind} light" if 100 < angle < 135 else kind
+    shape.add_tube([((0, 0, z), (r, 0, 0), (0, r, 0)) for z, r in outline], color, 12)
+    shape.add_tube([((0, 0, z), (r, 0, 0), (0, r, 0)) for z, r in ((.250, .027), (.254, .030), (.294, .030), (.300, .026))], ["red dark", "red", "red"], 10)
+    return shape
+
+
+def chocolate():
+    """Half of it is still in its paper."""
+    shape = Shape()
+    shape.add_box((-.045, 0, .012), (.125, .116, .020), "chocolate")
+    for i in range(3):  # the pieces
+        for y in (-.039, 0, .039):
+            shape.add_box((-.088 + i * .038, y, .028), (.033, .034, .014), "chocolate light" if (i + (y > 0)) % 2 else "chocolate", top=.75)
+    shape.add_box((.062, 0, .023), (.096, .130, .046), "red", top=.93)
+    shape.add_box((.066, 0, .0465), (.040, .100, .003), "paper")  # the label
+    for y, lift, tilt in ((-.047, .030, 24), (-.016, .040, 32), (.016, .034, 20), (.047, .042, 34)):  # the torn edge, and the foil under it
+        shape.add_box((.004, y, lift + .010), (.040, .031, .003), "foil", turned(y=tilt))
+    shape.add_box((.111, 0, .020), (.010, .126, .026), "red dark")  # where it is closed
+    return shape
+
+
 def hammer():
     shape = Shape()
     rod(shape, [(-.25, .045, .034), (-.20, .045, .038), (-.05, .045, .030), (.27, .045, .026)], ["wood dark", "wood"], 8, .8)
@@ -195,7 +226,8 @@ def on_ground(shape, turn=0):
 
 
 ITEMS = {
-    "log": log(), "plank": plank(), "nails": nails(), "food": food(), "hammer": hammer(), "axe": axe(), "rag": rag(), "nailed_club": nailed_club(),
+    "log": log(), "plank": plank(), "nails": nails(), "food": food(), "water_bottle": bottle(.20), "empty_bottle": bottle(0), "chocolate": chocolate(),
+    "hammer": hammer(), "axe": axe(), "rag": rag(), "nailed_club": nailed_club(),
     "scrap_metal": scrap_metal(), "metal_plate": metal_plate(), "axe_head": axe_head(),
     "wood_magazine": magazine("green"), "metal_magazine": magazine("red"), "smith_magazine": magazine("blue"),
     "shirt": folded_top("shirt", "shirt dark"), "jacket": folded_top("jacket", "jacket dark"),

@@ -167,7 +167,40 @@ def anvil():
     return shape
 
 
+def well():
+    shape = Shape()
+    dice = random.Random(9)
+    stones = ("stone", "stone", "stone light", "stone dark")
+    shape.add_box((0, 0, .30), (1.0, 1.0, .59), "water dark")
+    for x, y, wide in ((-.18, -.22, .34), (.20, .05, .26), (-.10, .27, .30)):  # light on the water
+        shape.add_box((x, y, .596), (wide, .035, .006), "water light")
+    for side in range(4):  # rows of stones around it. Every second row starts at the other corner
+        way = turned(z=90 * side)
+        for row in range(4):
+            start, end = (-.65, .45) if row % 2 else (-.45, .65)
+            edges = [start, start + .36 + dice.uniform(-.06, .06), start + .74 + dice.uniform(-.06, .06), end]
+            for a, b in zip(edges, edges[1:]):
+                color = "moss" if row == 0 and dice.random() < .4 else dice.choice(stones)
+                deep = .20 - dice.uniform(0, .015)
+                shape.add_box(way @ Vector(((a + b) / 2, -.65 + deep / 2, .10 + row * .2)), (b - a - .012, deep, .190 if row < 3 else .200), color, way)
+        shape.add_box(way @ Vector((0, -.55, .395)), (1.24, .15, .78), "gap", way)  # what is dark between them
+    for x in (-.55, .55):
+        shape.add_box((x, 0, 1.20), (.12, .12, 1.0), "board dark")
+        beam(shape, (x, 0, 1.32), (x * .62, 0, 1.60), .06, "board dark")
+    shape.add_box((0, 0, 1.65), (1.34, .14, .12), "board")
+    # The rope goes around the beam and down to the bucket, that hangs over the water.
+    for x in (-.05, 0, .05):
+        shape.add_box((x, 0, 1.65), (.04, .165, .145), "cloth dark")
+    shape.add_tube([((.05, -.07, z), (.014, 0, 0), (0, .014, 0)) for z in (1.62, 1.13)], ["cloth dark"], 5)
+    for a, b in (((-.07, 1.00), (-.02, 1.12)), ((-.02, 1.12), (.12, 1.12)), ((.12, 1.12), (.17, 1.00))):  # its handle
+        beam(shape, (a[0], -.07, a[1]), (b[0], -.07, b[1]), .018, "metal dark")
+    bucket = [round_ring(.05, -.07, z, r) for z, r in ((.78, .095), (.82, .100), (.84, .103), (.95, .118), (.97, .121), (1.01, .125))]
+    shape.add_tube(bucket, ["wood dark", "metal dark", "wood", "metal dark", "wood dark"], 10)
+    shape.add_tube([round_ring(.05, -.07, z, .105) for z in (1.0, 1.013)], ["gap"], 10, smooth=False)
+    return shape
+
+
 material = start_scene()
-for name, shape in {"fence": fence(), "wall": wall(), "crate": crate(), "workbench": workbench(), "furnace": furnace(), "anvil": anvil()}.items():
+for name, shape in {"fence": fence(), "wall": wall(), "crate": crate(), "workbench": workbench(), "furnace": furnace(), "anvil": anvil(), "well": well()}.items():
     add_object(name, shape, material)
 save(ASSETS / "buildings" / "buildings.glb")
