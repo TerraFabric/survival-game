@@ -7,20 +7,11 @@ import math
 import random
 import sys
 from pathlib import Path
-from mathutils import Matrix, Vector
+from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).parent))
-from shapes import ASSETS, Shape, add_object, save, start_scene
+from shapes import ASSETS, Shape, add_object, beam, save, start_scene
 
 HUB = Vector((0, -0.55, 4.9))  # where the wheel goes on the tower. The same as hub in client/world/windmill.cpp
-
-
-def beam(shape, start, end, thick, color, wide=None):
-    """A long box between two points."""
-    start, end = Vector(start), Vector(end)
-    along = (end - start).normalized()
-    side = along.cross(Vector((0, 0, 1)) if abs(along.z) < 0.9 else Vector((0, 1, 0))).normalized()
-    turn = Matrix((side, along.cross(side), along)).transposed()
-    shape.add_box((start + end) / 2, (wide or thick, thick, (end - start).length), color, turn)
 
 
 def windmill():
@@ -92,8 +83,7 @@ def windmill_wheel():
         start = len(shape.points)
         for side in (out, -out):
             for corner in corners:
-                shape.points.append(corner + side)
-                shape.weights.append({})
+                shape.add_point(corner + side)
         shape.add_face((start + c for c in (0, 1, 2, 3)), color, False)
         shape.add_face((start + c for c in (4, 5, 6, 7)), color, False)
         for a in range(4):
@@ -106,7 +96,95 @@ def windmill_wheel():
     return shape
 
 
+def add_clump(shape, dice, middle, radius, kind, dark=0, leaves=22):
+    """Leaves: a dark lumpy ball, covered with small sheets that stick out here and there, which makes the outline ragged.
+    All share the normal of a round ball, so the light falls on the clump as a whole and not on every leaf.
+    kind: a color with 5 shades. dark: how many shades darker."""
+    middle, radius = Vector(middle), Vector(radius)
+
+    def add(place):
+        ball = Vector(((place[k] - middle[k]) / radius[k] for k in range(3))).normalized()
+        point = shape.add_point(place)
+        shape.normals[point] = (ball + Vector((0, 0, 0.7))).normalized()  # a bit up too
+        return point
+
+    def around(ring, side):
+        down, turn = math.pi * ring / 5, 2 * math.pi * side / 8
+        size = dice.uniform(0.80, 1.02)
+        return add(middle + Vector((radius.x * math.sin(down) * math.cos(turn), radius.y * math.sin(down) * math.sin(turn), radius.z * math.cos(down))) * size)
+
+    shade = lambda i: f"{kind} {min(max(i - dark, 1), 5)}"
+    rings = [[around(ring, side) for side in range(8)] for ring in range(6)]
+    for a, b in zip(rings, rings[1:]):
+        for i in range(8):
+            shape.add_face((a[i], a[i - 1], b[i - 1], b[i]), shade(dice.choice((1, 1, 2))), True)
+
+    direction = lambda: Vector([dice.gauss(0, 1) for _ in range(3)]).normalized()
+    area = 4 * math.pi * (radius.x * radius.y + radius.y * radius.z + radius.x * radius.z) / 3
+    for _ in range(int(area * leaves)):
+        out = direction()
+        place = middle + Vector((radius[k] * out[k] for k in range(3))) * dice.uniform(0.90, 1.20)
+        a = direction()
+        b = a.cross(direction()).normalized() * dice.uniform(0.07, 0.17)
+        a = a * dice.uniform(0.10, 0.22)
+        corners = [add(place + side) for side in (-a, b * 0.9, a, -b * 0.9)]  # pointed at two ends
+        sway = dice.uniform(0.6, 1.8)  # not all the same, or the whole clump jumps at once
+        light = 1 if out.z > 0.4 and dice.random() < 0.6 else 0  # lighter at the top
+        for corner in corners:
+            shape.normals[corner] = shape.normals[corners[0]]  # the same light on the whole leaf
+            shape.wind[corner] = (sway, place.x, place.y)
+        shape.add_face(corners, shade(dice.choices((1, 2, 3, 4, 5), (3, 4, 4, 3, 1))[0] + light), True)
+
+
+def bark(p):
+    return ("trunk dark", "trunk", "trunk", "trunk light")[int((math.atan2(p.y, p.x) * 2.3 + p.z * 0.8) % 4)]
+
+
+def branch(shape, path):
+    """path: (x, y, z, radius)."""
+    shape.add_tube([((x, y, z), (r, 0, 0), (0, r, 0)) for x, y, z, r in path], bark, 7)
+
+
+def tree():
+    shape, dice = Shape(), random.Random(5)
+    branch(shape, [(0, 0, -.05, .27), (0, 0, .10, .215), (.02, 0, .45, .175), (.05, .02, 1.2, .160), (.12, .02, 2.0, .145), (.15, 0, 2.9, .10), (.12, 0, 3.6, .05)])
+    for turn in (20, 135, 250):  # the roots
+        way = Vector((math.cos(math.radians(turn)), math.sin(math.radians(turn)), 0))
+        shape.add_tube([(way * .10 + Vector((0, 0, .16)), (.09, 0, 0), (0, .09, 0)), (way * .34 + Vector((0, 0, .01)), (.045, 0, 0), (0, .045, 0))], bark, 6)
+    branch(shape, [(.10, 0, 1.75, .09), (-.35, -.18, 2.25, .06), (-.75, -.35, 2.7, .035)])
+    branch(shape, [(.12, 0, 1.95, .08), (.55, -.12, 2.35, .055), (.95, -.28, 2.75, .03)])
+    for middle, radius, dark in (((.1, 0, 3.25), (1.40, 1.30, 1.05), 0), ((-.85, -.40, 2.72), (.90, .85, .68), 1), ((1.0, -.30, 2.78), (.85, .85, .68), 0),
+                                 ((.15, .70, 2.75), (.95, .75, .70), 1), ((.18, .10, 4.25), (.85, .80, .75), 0), ((-.55, .15, 3.85), (.65, .65, .55), 0)):
+        add_clump(shape, dice, middle, radius, "leaf", dark)
+    return shape
+
+
+def stump():
+    shape = Shape()
+    shape.add_tube([((x, 0, z), (r, 0, 0), (0, r, 0)) for x, z, r in ((0, -.05, .27), (0, .10, .215), (.02, .34, .180))], bark, 9)
+    for r, z, color in ((.165, .352, "wood"), (.115, .358, "wood dark"), (.095, .362, "wood"), (.040, .366, "wood dark")):  # the cut, with its rings
+        shape.add_tube([((.02, 0, .33), (r, 0, 0), (0, r, 0)), ((.02, 0, z), (r, 0, 0), (0, r, 0))], [color], 9, smooth=False)
+    shape.add_tube([((.15, .06, .33), (.05, .01, 0), (-.01, .02, 0)), ((.17, .07, .47), (.012, 0, 0), (0, .008, 0))], ["wood light"], 5, smooth=False)  # a splinter
+    for turn in (20, 135, 250):
+        way = Vector((math.cos(math.radians(turn)), math.sin(math.radians(turn)), 0))
+        shape.add_tube([(way * .10 + Vector((0, 0, .16)), (.09, 0, 0), (0, .09, 0)), (way * .34 + Vector((0, 0, .01)), (.045, 0, 0), (0, .045, 0))], bark, 6)
+    return shape
+
+
+def bush(kind):
+    shape, dice = Shape(), random.Random(8)
+    for middle, radius, dark in (((0, 0, .45), (.80, .66, .60), 0), ((-.70, -.20, .30), (.55, .50, .43), 1), ((.70, -.15, .32), (.58, .50, .46), 0),
+                                 ((.15, .40, .36), (.55, .42, .46), 1)):
+        add_clump(shape, dice, middle, radius, kind, dark, leaves=26)
+    for _ in range(9):  # sprigs that stick out at the top
+        turn, far = dice.uniform(0, 2 * math.pi), dice.uniform(.1, .75)
+        x, y = math.cos(turn) * far, math.sin(turn) * far * .6
+        add_clump(shape, dice, (x * 1.15, y * 1.15, 1.02 - far * .45 + dice.uniform(-.05, .1)), (.09, .09, .16), kind, 0, leaves=60)
+    return shape
+
+
 material = start_scene()
-add_object("windmill", windmill(), material)
-add_object("windmill_wheel", windmill_wheel(), material)
+for name, shape in {"windmill": windmill(), "windmill_wheel": windmill_wheel(), "tree": tree(), "stump": stump(),
+                    "bush": bush("bush"), "dark_bush": bush("dark")}.items():
+    add_object(name, shape, material)
 save(ASSETS / "props" / "props.glb")

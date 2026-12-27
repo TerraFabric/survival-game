@@ -2,6 +2,14 @@
 #include "engine/renderer/mesh.h"
 #include <glm/gtc/type_ptr.hpp>
 
+// How the leaves of a plant move: for each corner its sway and windPoint, see Vertex. Written by add_object in
+// tools/blender/shapes.py. Null for everything that stands still.
+static const cgltf_accessor* findWind(const cgltf_primitive& part) {
+    for (size_t i = 0; i < part.attributes_count; ++i)
+        if (part.attributes[i].name == std::string("_WIND")) return part.attributes[i].data;
+    return nullptr;
+}
+
 std::unordered_map<std::string, std::vector<Vertex>> loadShapes(const std::string& path) {
     GltfFile file(path);
     std::unordered_map<std::string, std::vector<Vertex>> shapes;
@@ -18,10 +26,13 @@ std::unordered_map<std::string, std::vector<Vertex>> loadShapes(const std::strin
             const cgltf_primitive& part = node.mesh->primitives[j];
             const cgltf_accessor* positions = findValues(part, cgltf_attribute_type_position);
             const cgltf_accessor* normals = findValues(part, cgltf_attribute_type_normal);
+            const cgltf_accessor* winds = findWind(part);
             for (const GltfFile::Triangle& triangle : file.triangles(part))
-                for (size_t corner : triangle.corners)
+                for (size_t corner : triangle.corners) {
+                    glm::vec4 wind = winds ? readValue(winds, corner) : glm::vec4(0);
                     vertices.push_back({glm::vec3(place * glm::vec4(glm::vec3(readValue(positions, corner)), 1)),
-                                        glm::normalize(turn * glm::vec3(readValue(normals, corner))), triangle.color});
+                                        glm::normalize(turn * glm::vec3(readValue(normals, corner))), triangle.color, wind.x, {wind.y, wind.z}});
+                }
         }
     }
     return shapes;

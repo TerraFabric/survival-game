@@ -1,9 +1,10 @@
 #include "effects.h"
-#include "props.h"
 #include "shared/components.h"
 #include "shared/grass.h"
 #include <engine/scene/components.h>
 #include <random>
+
+const glm::vec3 treeLeaves(0.27f, 0.42f, 0.30f); // the color. Its model has it too, in tools/blender/shapes.py
 
 static glm::vec3 wayOf(float direction) { return {glm::sin(direction), 0, glm::cos(direction)}; }
 

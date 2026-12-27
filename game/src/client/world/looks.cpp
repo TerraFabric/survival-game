@@ -1,5 +1,4 @@
 #include "looks.h"
-#include "props.h"
 #include "windmill.h"
 #include "shared/components.h"
 #include "shared/trees.h"
@@ -8,27 +7,30 @@
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
-// One shape of a file. Throws if it isn't in there.
-static Mesh loadShape(const std::string& file, const std::string& name) { return Mesh(loadShapes(assetPath(file)).at(name)); }
+// The model with the id of this item or building. Until it has one, the boxes from the data file.
+template <typename Type>
+static std::vector<Vertex> modelOf(const Type& type, const std::unordered_map<std::string, std::vector<Vertex>>& models) {
+    if (auto model = models.find(type.id); model != models.end()) return model->second;
+    std::vector<Vertex> vertices;
+    for (const Box& box : type.shape) addBox(vertices, box.center, box.size, box.color);
+    return vertices;
+}
 
-Looks::Looks()
-    : windmill(loadShape("props/props.glb", "windmill")), wheel(loadShape("props/props.glb", "windmill_wheel")), tree(makeTree(treeLeaves)), stump(makeStump()),
-      bush(makeBush({0.36f, 0.50f, 0.27f})), darkBush(makeBush({0.17f, 0.29f, 0.28f})) {
-    auto models = loadShapes(assetPath("items/items.glb")); // made by tools/blender/make_items.py
-    for (int i = 0; i < itemTypeCount(); ++i) {
-        const ItemType& type = typeOf(ItemId(i));
-        auto model = models.find(type.id);
-        items.emplace_back(model != models.end() ? model->second : makeShape(type.shape)); // boxes until it has a model
-    }
-    for (int i = 0; i < buildingTypeCount(); ++i) buildings.emplace_back(makeShape(typeOf(BuildingId(i)).shape));
+Looks::Looks() {
+    // All made by the scripts in tools/blender.
+    for (const auto& [name, shape] : loadShapes(assetPath("props/props.glb"))) props.try_emplace(name, shape);
+    auto itemModels = loadShapes(assetPath("items/items.glb"));
+    for (int i = 0; i < itemTypeCount(); ++i) items.emplace_back(modelOf(typeOf(ItemId(i)), itemModels));
+    auto buildingModels = loadShapes(assetPath("buildings/buildings.glb"));
+    for (int i = 0; i < buildingTypeCount(); ++i) buildings.emplace_back(modelOf(typeOf(BuildingId(i)), buildingModels));
 }
 
 const Mesh& Looks::meshOf(int propKind) const {
     switch (propKind) {
-    case Prop::Windmill: return windmill;
-    case Prop::Stump: return stump;
-    case Prop::Bush: return bush;
-    default: return darkBush;
+    case Prop::Windmill: return props.at("windmill");
+    case Prop::Stump: return props.at("stump");
+    case Prop::Bush: return props.at("bush");
+    default: return props.at("dark_bush");
     }
 }
 
@@ -36,9 +38,9 @@ void Looks::add(entt::registry& registry, entt::entity ownPlayer) {
     for (auto [entity, prop, transform] : registry.view<Prop, Transform>(entt::exclude<Model>).each()) {
         bool plant = prop.kind == Prop::Bush || prop.kind == Prop::DarkBush;
         registry.emplace<Model>(entity, &meshOf(prop.kind), !plant); // plants have no edge lines
-        if (prop.kind == Prop::Windmill) addBehavior<Windmill>(registry, entity, wheel);
+        if (prop.kind == Prop::Windmill) addBehavior<Windmill>(registry, entity, props.at("windmill_wheel"));
     }
-    for (auto [entity, someTree] : registry.view<Tree>(entt::exclude<Model>).each()) registry.emplace<Model>(entity, &tree, false);
+    for (auto [entity, someTree] : registry.view<Tree>(entt::exclude<Model>).each()) registry.emplace<Model>(entity, &props.at("tree"), false);
     for (auto [entity, building] : registry.view<Building>(entt::exclude<Model>).each()) {
         registry.remove<Preview>(entity); // it was a blueprint until now
         registry.emplace<Model>(entity, &meshOf(building.id));

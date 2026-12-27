@@ -1,0 +1,177 @@
+# Builds assets/buildings/buildings.glb: what the player can build. Every shape has the id of its building in buildings.json.
+# Run it from the project folder:
+#
+#   & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --python tools/blender/make_buildings.py
+#
+# Keep the tops as high as those of the "shape" boxes in buildings.json: items are placed on those.
+# The front is at -y, which is z in the boxes.
+import math
+import random
+import sys
+from pathlib import Path
+from mathutils import Euler, Vector
+sys.path.insert(0, str(Path(__file__).parent))
+from shapes import ASSETS, Shape, add_object, beam, save, start_scene
+
+
+def turned(x=0, y=0, z=0):
+    return Euler((math.radians(x), math.radians(y), math.radians(z))).to_matrix()
+
+
+def nail(shape, x, y, z):
+    shape.add_box((x, y, z), (.028, .02, .028), "metal dark")
+
+
+def round_ring(x, y, z, radius):
+    return ((x, y, z), (radius, 0, 0), (0, radius, 0))
+
+
+def fence():
+    shape = Shape()
+    dice = random.Random(4)
+    for x in (-2, 0, 2):  # posts with a cut top, not all perfectly straight
+        lean = dice.uniform(-.02, .02)
+        shape.add_tube([((x + lean * z, 0, z), (r, 0, 0), (0, r, 0)) for z, r in ((-.02, .092), (.98, .084), (1.03, .078), (1.10, .035))],
+                       ["fence", "fence light"], 6, smooth=False)
+    for z, tilt in ((.45, .012), (.85, -.010)):  # rails, each of two boards that meet at the middle post
+        for side in (-1, 1):
+            start, end = (side * 2.0, -.105, z - side * tilt), (side * .01, -.105, z + side * tilt * dice.uniform(0, 1.5))
+            beam(shape, start, end, .14 + dice.uniform(-.012, .012), "fence light" if side > 0 else "fence", wide=.055)
+            beam(shape, Vector(start) + Vector((-side * .3, -.029, .02)), Vector(start) + Vector((-side * dice.uniform(1.0, 1.5), -.029, .025)), .014, "fence dark", wide=.006)
+        for x in (-1.95, -.06, .06, 1.95):
+            nail(shape, x, -.14, z)
+    return shape
+
+
+def wall():
+    shape = Shape()
+    dice = random.Random(6)
+    for i in range(8):  # upright boards, a bit different in height and color
+        x = -.875 + i * .25
+        high = 2.03 + dice.uniform(-.05, .08)
+        color = ("board", "board light", "board", "board dark")[dice.randrange(4)]
+        shape.add_box((x, dice.uniform(-.008, .008), high / 2), (.236, .085, high), color, turned(y=dice.uniform(-.4, .4)))
+        for _ in range(2):  # the grain
+            z, long = dice.uniform(.3, 1.7), dice.uniform(.2, .5)
+            for y in (-.052, .052):
+                shape.add_box((x + dice.uniform(-.07, .07), y, z), (.012, .006, long), "board dark" if color != "board dark" else "gap")
+    shape.add_box((0, 0, .95), (1.96, .05, 1.9), "gap")  # what you see between them
+    for y in (-.08, .08):
+        for z in (.45, 1.65):
+            beam(shape, (-1, y, z), (1, y, z + dice.uniform(-.015, .015)), .14, "board dark", wide=.065)
+            for i in range(8):
+                nail(shape, -.875 + i * .25, y * 1.45, z + dice.uniform(-.03, .03))
+    beam(shape, (-.92, .08, .53), (.92, .08, 1.57), .12, "board dark", wide=.055)  # a brace on the back
+    return shape
+
+
+def crate():
+    shape = Shape()
+    dice = random.Random(2)
+    shape.add_box((0, 0, .34), (.93, .63, .64), "gap")
+    for i, z in enumerate((.12, .345, .57)):  # boards around it
+        for y in (-.325, .325):
+            shape.add_box((0, y, z), (.97, .035, .20), dice.choice(("board", "board light")), turned(y=dice.uniform(-.5, .5)))
+        for x in (-.475, .475):
+            shape.add_box((x, 0, z), (.035, .62, .20), dice.choice(("board", "board light")))
+    for x in (-.455, .455):  # stronger ones at the corners
+        for y in (-.345, .345):
+            shape.add_box((x, y, .335), (.09, .03, .67), "board dark")
+            for z in (.12, .345, .57):
+                nail(shape, x, y * 1.045, z)
+    for i in range(4):  # the lid
+        shape.add_box((0, -.255 + i * .17, .665), (1.0, .160, .03), ("board light", "board", "board light", "board")[i])
+    for x in (-.32, .32):
+        shape.add_box((x, 0, .672), (.08, .68, .022), "board dark")
+    for side in (-1, 1):  # handles of rope
+        path = [(-.12, .47), (-.08, .41), (0, .385), (.08, .41), (.12, .47)]
+        for (y0, z0), (y1, z1) in zip(path, path[1:]):
+            beam(shape, (side * .515, y0, z0), (side * .515, y1, z1), .03, "cloth dark")
+    return shape
+
+
+def workbench():
+    shape = Shape()
+    dice = random.Random(5)
+    for i in range(4):  # the top
+        shape.add_box((0, -.2625 + i * .175, .80), (1.6, .168, .10), ("wood", "wood light", "wood", "wood dark")[i])
+    for _ in range(9):  # cuts and scratches
+        shape.add_box((dice.uniform(-.65, .3), dice.uniform(-.28, .28), .8505), (dice.uniform(.05, .2), .01, .003), "board dark", turned(z=dice.uniform(-50, 50)))
+    for x in (-.7, .7):
+        for y in (-.27, .27):
+            shape.add_box((x, y, .375), (.115, .115, .75), "board")
+        beam(shape, (x, -.27, .15), (x, .27, .15), .08, "board dark")
+        beam(shape, (x, -.27, .69), (x, .27, .69), .09, "board dark")
+    beam(shape, (-.66, .30, .20), (.66, .30, .68), .07, "board dark", wide=.04)  # the brace on the back
+    for i in range(3):  # a shelf, with some wood on it
+        shape.add_box((0, -.17 + i * .17, .30), (1.32, .160, .05), ("board", "board light", "board")[i])
+    for x, y, z, turn in ((-.25, -.05, .355, 4), (-.18, .08, .355, -3), (-.22, .02, .415, 7)):
+        shape.add_box((x, y, z), (.75, .13, .055), "wood light", turned(z=turn))
+    # The vise: two jaws, a screw and its handle.
+    shape.add_box((.50, -.10, .88), (.22, .18, .06), "metal dark")
+    shape.add_box((.50, -.06, .945), (.22, .045, .09), "metal")
+    shape.add_box((.50, -.17, .945), (.22, .045, .09), "metal")
+    shape.add_tube([((.50, y, .90), (.022, 0, 0), (0, 0, .022)) for y in (-.18, -.36)], ["metal light"], 6)
+    shape.add_tube([((x, -.35, .90), (0, .014, 0), (0, 0, .014)) for x in (.40, .60)], ["metal dark"], 6)
+    return shape
+
+
+def furnace():
+    shape = Shape()
+    dice = random.Random(8)
+    for x in (-.45, .45):
+        for y in (-.35, .35):
+            shape.add_box((x, y, .05), (.14, .14, .10), "soot")
+    shape.add_box((0, 0, .59), (1.04, .84, 1.02), "plate dark")
+    # Plates of scrap, riveted on, with none quite like the next.
+    for side in (-1, 1):
+        for y, z, wide, high in ((-.20, .34, .42, .48), (.21, .34, .40, .48), (-.10, .84, .62, .48), (.32, .84, .19, .48)):
+            shape.add_box((side * .53, y, z), (.03, wide, high), dice.choice(("plate", "rust", "plate")))
+            for a in (-1, 1):
+                for b in (-1, 1):
+                    shape.add_box((side * .55, y + a * (wide / 2 - .04), z + b * (high / 2 - .04)), (.02, .03, .03), "metal light")
+    for x, z, wide, high, color in ((-.42, .42, .22, .64, "plate"), (.42, .42, .22, .64, "rust"), (0, .92, 1.06, .34, "plate")):
+        shape.add_box((x, -.435, z), (wide, .03, high), color)
+        for a in (-1, 1):
+            for b in (-1, 1):
+                shape.add_box((x + a * (wide / 2 - .04), -.455, z + b * (high / 2 - .04)), (.03, .02, .03), "metal light")
+    shape.add_box((0, .435, .59), (1.04, .03, .98), "plate")
+    shape.add_box((0, 0, 1.095), (1.10, .90, .03), "plate dark")
+    shape.add_box((0, 0, 1.18), (.80, .70, .16), "plate", top=.72)
+    # The opening, with the fire in it.
+    shape.add_box((0, -.43, .40), (.58, .02, .48), "soot")
+    for _ in range(14):
+        x, size = dice.uniform(-.22, .22), dice.uniform(.05, .10)
+        shape.add_box((x, -.445, .215 + size / 2 + dice.uniform(0, .05)), (size, .03, size), dice.choice(("fire", "fire", "fire light", "soot")), turned(y=dice.uniform(0, 80)))
+    for x, high in ((-.13, .15), (-.03, .24), (.06, .17), (.15, .11)):  # flames
+        shape.add_tube([((x, -.447, .24), (.05, 0, 0), (0, .008, 0)), ((x + .01, -.447, .24 + high), (.008, 0, 0), (0, .004, 0))], ["fire"], 4, smooth=False)
+        shape.add_tube([((x, -.456, .24), (.025, 0, 0), (0, .006, 0)), ((x, -.456, .24 + high * .6), (.005, 0, 0), (0, .003, 0))], ["fire light"], 4, smooth=False)
+    shape.add_box((0, -.47, .17), (.64, .10, .04), "metal dark")  # the edge below it
+    beam(shape, (-.31, -.46, .66), (.31, -.46, .66), .05, "metal dark")
+    # The chimney is an old pipe.
+    shape.add_tube([round_ring(.15, .10, z, r) for z, r in ((1.18, .19), (1.27, .19), (1.28, .150), (1.62, .150), (1.63, .172), (1.70, .172), (1.71, .148), (2.03, .148), (2.04, .170), (2.10, .170))],
+                   ["plate dark", "plate dark", "rust", "metal dark", "metal dark", "metal dark", "plate", "soot", "soot"], 10)
+    shape.add_tube([round_ring(.15, .10, z, .13) for z in (2.05, 2.105)], ["gap"], 10, smooth=False)
+    return shape
+
+
+def anvil():
+    shape = Shape()
+    bark = lambda p: "bark dark" if math.sin(math.atan2(p.y, p.x) * 7 + p.z * 4) > .4 else "bark"
+    shape.add_tube([round_ring(0, 0, z, r) for z, r in ((0, .262), (.08, .245), (.36, .238), (.425, .240))], bark, 14)
+    for r, z, color in ((.215, .432, "wood"), (.165, .435, "wood dark"), (.150, .438, "wood")):
+        shape.add_tube([round_ring(0, 0, .40, r), round_ring(0, 0, z, r)], [color], 14, smooth=False)
+    shape.add_tube([round_ring(0, 0, z, .252) for z in (.30, .35)], ["metal dark"], 14)  # an iron band
+    # The anvil: a wide foot, a narrow waist and a flat top, that is .76 high.
+    outline = [(.435, .19, .135), (.475, .185, .13), (.52, .11, .075), (.58, .10, .07), (.63, .20, .105), (.65, .27, .12), (.76, .27, .12)]
+    shape.add_tube([((-.06, 0, z), (rx, 0, 0), (0, ry, 0)) for z, rx, ry in outline], ["metal dark", "metal dark", "metal dark", "metal dark", "metal", "metal"], 12, .35, smooth=False)
+    shape.add_box((-.06, 0, .7585), (.50, .20, .004), "metal light")
+    shape.add_tube([((x, 0, z), (0, ry, 0), (0, 0, rz)) for x, z, ry, rz in ((.18, .70, .105, .052), (.30, .705, .080, .045), (.42, .718, .045, .028), (.52, .735, .012, .010))], ["metal"], 9)  # the horn
+    shape.add_box((-.25, .04, .761), (.035, .035, .004), "soot")  # a hole for tools
+    return shape
+
+
+material = start_scene()
+for name, shape in {"fence": fence(), "wall": wall(), "crate": crate(), "workbench": workbench(), "furnace": furnace(), "anvil": anvil()}.items():
+    add_object(name, shape, material)
+save(ASSETS / "buildings" / "buildings.glb")

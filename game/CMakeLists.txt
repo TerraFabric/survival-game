@@ -38,7 +38,6 @@ add_executable(game
     src/client/world/grass.cpp
     src/client/world/looks.cpp
     src/client/world/mouse_ray.cpp
-    src/client/world/props.cpp
     src/client/world/tree_motion.cpp
     src/client/world/windmill.cpp
     src/server/actions/building_actions.cpp

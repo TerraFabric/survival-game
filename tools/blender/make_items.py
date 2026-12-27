@@ -144,8 +144,7 @@ def rag():
         start = len(shape.points)
         for lift, grow in ((0, 1), (.018, .93)):
             for x, y in outline:
-                shape.points.append(Vector((x * grow, y * grow, height - .012 + lift * dice.uniform(.6, 1.5))))
-                shape.weights.append({})
+                shape.add_point((x * grow, y * grow, height - .012 + lift * dice.uniform(.6, 1.5)))
         shape.add_face(range(start, start + 10), color, False)
         shape.add_face(range(start + 10, start + 20), color, False)
         for i in range(10):

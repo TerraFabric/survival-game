@@ -8,7 +8,7 @@ import math
 import random
 import struct
 from pathlib import Path
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets"
 
@@ -26,6 +26,13 @@ COLORS = {
     "metal": (0.60, 0.62, 0.67), "metal dark": (0.42, 0.44, 0.49), "metal light": (0.78, 0.80, 0.84), "rust": (0.55, 0.36, 0.26),
     "red": (0.75, 0.30, 0.24), "red dark": (0.56, 0.21, 0.18), "green": (0.45, 0.62, 0.30), "blue": (0.34, 0.47, 0.70), "paper": (0.88, 0.86, 0.80),
     # the map
+    "leaf 1": (0.216, 0.336, 0.240), "leaf 2": (0.243, 0.378, 0.270), "leaf 3": (0.270, 0.420, 0.300), "leaf 4": (0.292, 0.454, 0.324), "leaf 5": (0.335, 0.500, 0.305),
+    "bush 1": (0.288, 0.400, 0.216), "bush 2": (0.324, 0.450, 0.243), "bush 3": (0.360, 0.500, 0.270), "bush 4": (0.389, 0.540, 0.292), "bush 5": (0.450, 0.590, 0.275),
+    "dark 1": (0.136, 0.232, 0.224), "dark 2": (0.153, 0.261, 0.252), "dark 3": (0.170, 0.290, 0.280), "dark 4": (0.184, 0.313, 0.302), "dark 5": (0.204, 0.336, 0.280),
+    "trunk": (0.31, 0.24, 0.23), "trunk dark": (0.24, 0.18, 0.18), "trunk light": (0.38, 0.30, 0.27),
+    "fence": (0.50, 0.42, 0.34), "fence dark": (0.41, 0.34, 0.28), "fence light": (0.59, 0.50, 0.40),
+    "board": (0.57, 0.43, 0.29), "board dark": (0.44, 0.33, 0.24), "board light": (0.65, 0.50, 0.33), "gap": (0.22, 0.16, 0.13),
+    "plate": (0.48, 0.44, 0.43), "plate dark": (0.36, 0.33, 0.33), "soot": (0.15, 0.12, 0.12), "fire": (0.95, 0.50, 0.18), "fire light": (1.0, 0.78, 0.35),
     "timber": (0.37, 0.30, 0.31), "timber dark": (0.29, 0.23, 0.26), "timber light": (0.48, 0.39, 0.36), "stone": (0.50, 0.50, 0.52),
     "iron": (0.21, 0.20, 0.26), "iron light": (0.36, 0.36, 0.42), "vane": (0.80, 0.38, 0.22), "vane light": (0.88, 0.50, 0.29), "vane worn": (0.64, 0.31, 0.21),
     "sail": (0.84, 0.80, 0.70), "sail worn": (0.70, 0.62, 0.52),
@@ -39,6 +46,13 @@ class Shape:
         self.points = []
         self.weights = []  # for each point: the bones that it follows, and how much
         self.faces = []    # triangles: (corners, color, smooth)
+        self.normals = {}  # for the points where Blender shouldn't find them itself: the direction for the light
+        self.wind = {}     # for the points that move in the wind: (how many pixels, x and y of the place where it feels the wind)
+
+    def add_point(self, place, bones=None):
+        self.points.append(Vector(place))
+        self.weights.append(bones or {})
+        return len(self.points) - 1
 
     def add_face(self, corners, color, smooth):
         corners = list(corners)
@@ -56,8 +70,7 @@ class Shape:
                 a = 2 * math.pi * (i + 0.5) / sides
                 c, s = math.cos(a), math.sin(a)
                 c, s = math.copysign(abs(c) ** square, c), math.copysign(abs(s) ** square, s)
-                self.points.append(Vector(middle) + Vector(right) * c + Vector(forward) * s)
-                self.weights.append(bones[0] if bones else {})
+                self.add_point(Vector(middle) + Vector(right) * c + Vector(forward) * s, bones[0] if bones else None)
 
         def color(corners, gap):
             if callable(colors):
@@ -80,8 +93,7 @@ class Shape:
         for x, y, z in ((-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1), (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)):
             scale = top if z > 0 else 1
             corner = Vector((x * size[0] * scale, y * size[1] * scale, z * size[2])) / 2
-            self.points.append(Vector(middle) + (turned @ corner if turned else corner))
-            self.weights.append({})
+            self.add_point(Vector(middle) + (turned @ corner if turned else corner))
         for corners in ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
             self.add_face((start + c for c in corners), color, False)
 
@@ -89,6 +101,15 @@ class Shape:
         """change: a function from the old place of a point to the new one."""
         self.points = [change(p) for p in self.points]
         return self
+
+
+def beam(shape, start, end, thick, color, wide=None):
+    """A long box between two points."""
+    start, end = Vector(start), Vector(end)
+    along = (end - start).normalized()
+    side = along.cross(Vector((0, 0, 1)) if abs(along.z) < 0.9 else Vector((0, 1, 0))).normalized()
+    turn = Matrix((side, along.cross(side), along)).transposed()
+    shape.add_box((start + end) / 2, (wide or thick, thick, (end - start).length), color, turn)
 
 
 def start_scene():
@@ -132,13 +153,19 @@ def add_object(name, shape, material):
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.mesh.normals_make_consistent(inside=False)  # all triangles face outwards
     bpy.ops.object.mode_set(mode="OBJECT")
+    if shape.normals:
+        mesh.normals_split_custom_set_from_vertices([shape.normals.get(i) or vertex.normal for i, vertex in enumerate(mesh.vertices)])
+    if shape.wind:  # loadShapes in mesh_file.cpp reads this, with y turned into the z of the engine
+        winds = mesh.attributes.new("_WIND", "FLOAT_VECTOR", "POINT")
+        for i, (sway, x, y) in shape.wind.items():
+            winds.data[i].vector = (sway, x, -y)
     return thing
 
 
 def save(path):
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=True, export_apply=False,
-                              export_animation_mode="ACTIONS", export_force_sampling=True)
+                              export_animation_mode="ACTIONS", export_force_sampling=True, export_attributes=True)
 
     # Blender writes values that never change as "STEP" keyframes, and the engine only reads linear ones.
     # With two equal keyframes both mean the same, so only the name has to change. A .glb is 12 bytes, then
