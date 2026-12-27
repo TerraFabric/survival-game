@@ -167,7 +167,7 @@ void Server::build(entt::entity player, const BuildAction& action) {
         Transform place = placeOnGrid(action.position, action.turns);
         BuildingId id = BuildingId(action.building);
         if (!knows(registry, player, typeOf(id)) || !placeProblem(registry, player, id, place).empty()) return;
-        addBlueprint(registry, id, place);
+        addBlueprint(registry, id, place, player);
     } else {
         if (!registry.valid(action.target) || !registry.all_of<Blueprint>(action.target) || !isInReach(registry, player, action.target)) return;
         if (action.kind == BuildAction::Deliver) deliver(registry, player, action.target);

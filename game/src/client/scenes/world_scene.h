@@ -1,4 +1,5 @@
 #pragma once
+#include "client/building/blueprint_signs.h"
 #include "client/building/build_screen.h"
 #include "client/building/placer.h"
 #include "client/building/site_screen.h"

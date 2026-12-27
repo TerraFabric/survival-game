@@ -187,6 +187,7 @@ void WorldScene::render(Renderer& renderer) {
     Scene::render(renderer); // the camera, the sun and the entities
     renderer.drawGround(ground, mapSize, mapSize);
     if (player != entt::null) {
+        drawBlueprintSigns(renderer.ui, registry, player, windowSize); // first, so the windows are in front
         drawNames(renderer);
         hud.render(renderer.ui, {inventory.isOpen(), skillsScreen.isOpen(), craftScreen.isOpen(), buildScreen.isOpen()}, burden(registry, player));
         pointer.render(renderer, registry);

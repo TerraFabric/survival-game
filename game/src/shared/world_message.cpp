@@ -43,6 +43,7 @@ void writeWorld(Message& message, entt::registry& registry) {
         message.put(blueprint != nullptr);
         if (blueprint) {
             message.put(blueprint->id);
+            message.put(blueprint->builder);
             for (int count : blueprint->delivered) message.put(count); // as many as its type has materials
         }
 
@@ -97,6 +98,7 @@ void WorldCopy::read(Message& message) {
 
         if (message.get<bool>()) {
             Blueprint blueprint{checked(message.get<BuildingId>())};
+            blueprint.builder = findOrMake(message.get<entt::entity>()); // he can come later in the message
             for (size_t i = 0; i < typeOf(blueprint.id).materials.size(); ++i) blueprint.delivered.push_back(message.get<int>());
             registry.emplace_or_replace<Blueprint>(entity, blueprint);
         } else {

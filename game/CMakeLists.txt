@@ -1,6 +1,7 @@
 # The game, built as a program: game.exe
 add_executable(game
     src/main.cpp
+    src/client/building/blueprint_signs.cpp
     src/client/building/build_screen.cpp
     src/client/building/placer.cpp
     src/client/building/site_screen.cpp

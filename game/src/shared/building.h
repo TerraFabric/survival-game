@@ -37,6 +37,7 @@ struct Building {
 struct Blueprint {
     BuildingId id;
     std::vector<int> delivered; // how many of each material, in the order of the type's list
+    entt::entity builder;       // the player who placed it. Can be gone
 };
 
 // --- Questions. The ones about a problem return why it is not possible, or an empty text if it is.
@@ -56,7 +57,7 @@ float takeApartSeconds(const BuildingType& type);
 // --- Actions. These don't ask if it is possible.
 
 entt::entity addBuilding(entt::registry& registry, BuildingId id, glm::vec3 position, float angle = 0); // finished
-void addBlueprint(entt::registry& registry, BuildingId id, const Transform& place);
+void addBlueprint(entt::registry& registry, BuildingId id, const Transform& place, entt::entity builder);
 void deliver(entt::registry& registry, entt::entity player, entt::entity blueprint); // all that is missing and in reach
 void finish(entt::registry& registry, entt::entity blueprint);
 void cancel(entt::registry& registry, entt::entity player, entt::entity blueprint);      // drops what was delivered

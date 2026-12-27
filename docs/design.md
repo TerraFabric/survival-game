@@ -54,6 +54,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Building**
 - You place a blueprint in the world, then bring the materials to it. A blueprint blocks nobody.
+- A small hammer floats above every blueprint. Your own ones also show at the edge of the screen when they are out of view.
 - Several players can bring materials to the same one. Cancelling it drops them on the ground.
 - Building needs tools, a skill level and time, like crafting. It can't finish while someone stands in it.
 - A finished building can be taken apart, which gives back half of the materials. A container has to be empty first.
