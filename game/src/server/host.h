@@ -8,8 +8,9 @@
 // Runs a server inside this game, for the player at this computer and for those who join over the network.
 class Host {
 public:
-    explicit Host(const std::string& name);                               // alone, so no port is opened
-    Host(const std::string& name, int port, const std::string& password); // others can join. An empty password lets everyone in
+    // The ID and name are of the player at this computer.
+    Host(const std::string& id, const std::string& name);                                       // alone, so no port is opened
+    Host(const std::string& id, const std::string& name, int port, const std::string& password); // others can join. An empty password lets everyone in
     void update(float seconds);
 
     // For the player at this computer.

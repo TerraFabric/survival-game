@@ -2,6 +2,7 @@
 #include "client/ui/icons.h"
 #include "client/ui/style.h"
 #include "shared/building.h"
+#include "shared/components.h"
 #include <engine/scene/components.h>
 
 // Sizes in UI pixels
@@ -28,7 +29,7 @@ void drawBlueprintSigns(Ui& ui, const entt::registry& registry, entt::entity pla
             glm::ivec2 top = Ui::toUi(camera.windowAt(transform.position + glm::vec3(0, height, 0), windowSize, center.position), windowSize);
 
             glm::ivec2 middle = top - glm::ivec2(0, above);
-            if (blueprint.builder == player) middle = glm::clamp(middle, sideMargin, screen - sideMargin);
+            if (blueprint.builder == registry.get<Player>(player).number) middle = glm::clamp(middle, sideMargin, screen - sideMargin);
             glm::vec2 way = top - middle; // straight down, unless the edge stopped it
             glm::vec2 direction = way == glm::vec2(0) ? glm::vec2(0, 1) : glm::normalize(way);
 

@@ -7,7 +7,7 @@
 
 // What a message is about. It is the first thing in each one.
 enum class MessageKind : unsigned char {
-    Hello,    // to the server, first of all: version, name and password. Keep this one the same in every version
+    Hello,    // to the server, first of all: version, name, password and ID. Keep this one the same in every version
     Commands, // to the server: how the player moves
     Item,     // to the server: an ItemAction
     World,    // to a client: everything there is, when something changed
@@ -18,9 +18,15 @@ enum class MessageKind : unsigned char {
 };
 
 // Why the server ended the connection. Add new ones at the end, so older games still understand the rest.
-enum Goodbye { LostConnection, HostClosed, GameFull, OtherVersion, WrongPassword, BadMessage };
+enum Goodbye { LostConnection, HostClosed, GameFull, OtherVersion, WrongPassword, BadMessage, AlreadyPlaying };
 
 const int maxPlayers = 8;
+
+// Who a player is, for the server only. See client/network/player_id.h.
+const int playerIdLength = 32;
+inline bool isPlayerId(const std::string& text) {
+    return text.size() == playerIdLength && text.find_first_not_of("0123456789abcdef") == std::string::npos;
+}
 
 // A row of values, packed for the network. Take them out in the same order as they went in.
 class Message {

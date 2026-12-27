@@ -15,6 +15,7 @@ struct Prop {
 
 struct Player {
     std::string name{};
+    int number = 0; // everyone in this game has another one, and keeps it when he leaves and comes back
     float walkSpeed = 2; // units per second
     float runSpeed = 4;
     // What he is doing, filled in by movePlayer.

@@ -10,6 +10,7 @@ add_executable(game
     src/client/inventory/item_placer.cpp
     src/client/inventory/world_pointer.cpp
     src/client/network/connection.cpp
+    src/client/network/player_id.cpp
     src/client/player/animation.cpp
     src/client/player/camera.cpp
     src/client/player/other_players.cpp
@@ -29,6 +30,7 @@ add_executable(game
     src/client/world/tree_motion.cpp
     src/server/host.cpp
     src/server/map.cpp
+    src/server/saved_player.cpp
     src/server/server.cpp
     src/shared/building.cpp
     src/shared/crafting.cpp

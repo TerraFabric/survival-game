@@ -1,3 +1,4 @@
+#include "client/network/player_id.h"
 #include "client/scenes/menu_scene.h"
 #include "client/scenes/world_scene.h"
 #include "shared/items.h"
@@ -10,27 +11,42 @@
 #include <engine/application.h>
 #include <engine/files.h>
 #include <exception>
+#include <string>
+#include <vector>
 
 // game.exe                    starts with the menu
 // game.exe --alone            these three skip it
 // game.exe --host
 // game.exe --join 127.0.0.1   the address of the host
+// With --player 2 at the end you are someone else, to play with two windows on one computer.
 int main(int count, char** words) {
     try {
         GameOptions options;
         WindowPlace place = WindowPlace::Fullscreen;
-        std::string first = count > 1 ? words[1] : "";
-        if (first == "--host" && count == 2) {
+        std::vector<std::string> rest(words + 1, words + count);
+        int player = 1;
+        if (rest.size() >= 2 && rest[rest.size() - 2] == "--player") {
+            const std::string& number = rest.back();
+            if (number.size() != 1 || number[0] < '1' || number[0] > '9') {
+                showError("After --player comes a number from 1 to 9.");
+                return 1;
+            }
+            player = number[0] - '0';
+            rest.resize(rest.size() - 2);
+        }
+        std::string first = rest.empty() ? "" : rest[0];
+        if (first == "--host" && rest.size() == 1) {
             options.mode = GameOptions::HostGame;
             place = WindowPlace::Left; // to put two games side by side
-        } else if (first == "--join" && count == 3) {
+        } else if (first == "--join" && rest.size() == 2) {
             options.mode = GameOptions::JoinGame;
-            options.address = words[2];
+            options.address = rest[1];
             place = WindowPlace::Right;
-        } else if (count > 1 && !(first == "--alone" && count == 2)) {
-            showError("Start it with nothing, with --alone, with --host, or with --join and an address.");
+        } else if (!rest.empty() && !(first == "--alone" && rest.size() == 1)) {
+            showError("Start it with nothing, with --alone, with --host, or with --join and an address. After that, --player 2 is possible.");
             return 1;
         }
+        options.id = playerId(player);
 
         loadItems();
         loadSkills();

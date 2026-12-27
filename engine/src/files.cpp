@@ -10,6 +10,20 @@ std::string assetPath(const std::string& name) { return SDL_GetBasePath() + ("as
 std::string shaderPath(const std::string& name) { return SDL_GetBasePath() + ("shaders/" + name); }
 #endif
 
+std::string userPath(const std::string& name) {
+    char* folder = SDL_GetPrefPath("", "Survival game"); // also makes the folder. On Windows it is in AppData/Roaming
+    if (!folder) throw std::runtime_error(std::string("Could not make a folder for the game's own files: ") + SDL_GetError());
+    std::string path = folder + name;
+    SDL_free(folder);
+    return path;
+}
+
+bool fileExists(const std::string& path) { return SDL_GetPathInfo(path.c_str(), nullptr); }
+
+void writeFile(const std::string& path, const std::string& text) {
+    if (!SDL_SaveFile(path.c_str(), text.data(), text.size())) throw std::runtime_error("Could not write " + path);
+}
+
 // With SDL, because it also opens folders with letters such as ã in their name.
 std::string readFile(const std::string& path) {
     size_t size = 0;

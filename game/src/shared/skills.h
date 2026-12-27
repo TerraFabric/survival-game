@@ -32,5 +32,7 @@ struct Skills {
     const Skill& operator[](SkillId id) const { return list[int(id)]; }
 };
 
+void applyStrength(entt::registry& registry, entt::entity player); // the level of strength decides what he can carry
+
 // The one way to get better, for every skill. Returns true if the level went up.
 bool addExperience(entt::registry& registry, entt::entity player, SkillId id, float amount);

@@ -6,5 +6,10 @@
 std::string assetPath(const std::string& name);  // such as "ground.png"
 std::string shaderPath(const std::string& name);
 
+// In a folder of this user, for what the game has to remember. It is not in the game's own folder.
+std::string userPath(const std::string& name);
+
+bool fileExists(const std::string& path);
+void writeFile(const std::string& path, const std::string& text); // instead of what was in it. Throws if that is not possible
 std::string readFile(const std::string& path); // all of it. Throws if it isn't there
 void showError(const std::string& text);       // in a small window, for when the game can't go on

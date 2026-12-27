@@ -53,6 +53,7 @@ void writeWorld(Message& message, entt::registry& registry) {
         message.put(player != nullptr);
         if (player) {
             message.putText(player->name);
+            message.put(player->number);
             message.put(registry.get<Carrier>(entity).strength);
             putList(message, registry.get<Carrier>(entity).containers);
         }
@@ -103,7 +104,7 @@ void WorldCopy::read(Message& message) {
 
         if (message.get<bool>()) {
             Blueprint blueprint{checked(message.get<BuildingId>())};
-            blueprint.builder = findOrMake(message.get<entt::entity>()); // he can come later in the message
+            blueprint.builder = message.get<int>();
             for (size_t i = 0; i < typeOf(blueprint.id).materials.size(); ++i) blueprint.delivered.push_back(message.get<int>());
             registry.emplace_or_replace<Blueprint>(entity, blueprint);
         } else {
@@ -112,7 +113,9 @@ void WorldCopy::read(Message& message) {
 
         bool isPlayer = message.get<bool>();
         if (isPlayer) {
-            registry.get_or_emplace<Player>(entity).name = message.getText();
+            Player& player = registry.get_or_emplace<Player>(entity);
+            player.name = message.getText();
+            player.number = message.get<int>();
             Carrier& carrier = registry.get_or_emplace<Carrier>(entity);
             carrier.strength = message.get<float>();
             carrier.containers = getList();

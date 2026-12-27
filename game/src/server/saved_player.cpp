@@ -1,0 +1,99 @@
+#include "saved_player.h"
+#include "shared/components.h"
+#include "shared/items.h"
+#include "shared/message.h"
+#include "shared/movement.h"
+#include <engine/physics/collider.h>
+#include <engine/scene/components.h>
+#include <glm/gtc/constants.hpp>
+
+SavedPlayer newPlayer(int number) {
+    SavedPlayer player;
+    player.number = number;
+    int place = (number - 1) % maxPlayers; // next to each other, in two rows
+    player.position = glm::vec3(0.9f * (place % 4), 0, -0.9f * (place / 4));
+    player.worn = {{"jeans"}, {"backpack", 1, {{"food", 2}}}};
+    return player;
+}
+
+// --- From the world
+
+static SavedItem saveItem(const entt::registry& registry, entt::entity entity) {
+    const Item& item = registry.get<Item>(entity);
+    SavedItem saved{item.type().id, item.count};
+    if (const Container* container = registry.try_get<Container>(entity))
+        for (entt::entity inside : container->items) saved.inside.push_back(saveItem(registry, inside));
+    return saved;
+}
+
+SavedPlayer savePlayer(const entt::registry& registry, entt::entity player) {
+    SavedPlayer saved;
+    saved.number = registry.get<Player>(player).number;
+    const Vault* vault = registry.try_get<Vault>(player);
+    saved.position = vault ? vault->to : registry.get<Transform>(player).position; // not in the middle of a jump
+    saved.angle = registry.get<Transform>(player).angles.y;
+    for (entt::entity container : registry.get<Carrier>(player).containers) {
+        if (!registry.get<Container>(container).hands) saved.worn.push_back(saveItem(registry, container));
+        else for (entt::entity held : registry.get<Container>(container).items) saved.hands.push_back(saveItem(registry, held));
+    }
+    saved.skills = registry.get<Skills>(player);
+    saved.known = registry.get<Known>(player);
+    return saved;
+}
+
+static void destroyWithContents(entt::registry& registry, entt::entity entity) {
+    if (const Container* container = registry.try_get<Container>(entity))
+        for (entt::entity item : std::vector(container->items)) destroyWithContents(registry, item);
+    registry.destroy(entity);
+}
+
+void removePlayer(entt::registry& registry, entt::entity player) {
+    for (entt::entity container : std::vector(registry.get<Carrier>(player).containers)) destroyWithContents(registry, container);
+    registry.destroy(player);
+}
+
+// --- Back into the world
+
+static entt::entity restoreItem(entt::registry& registry, const SavedItem& saved) {
+    entt::entity item = addItem(registry, findItem(saved.id), saved.count);
+    for (const SavedItem& inside : saved.inside) {
+        entt::entity entity = restoreItem(registry, inside);
+        registry.get<Container>(item).items.push_back(entity);
+    }
+    return item;
+}
+
+// In bigger and bigger circles around where he was.
+static glm::vec3 freePlace(entt::registry& registry, entt::entity player, glm::vec3 wanted) {
+    if (isFree(registry, player, wanted)) return wanted;
+    for (float distance = 0.5f; distance < 10; distance += 0.5f)
+        for (int i = 0; i < 16; ++i) {
+            float angle = glm::two_pi<float>() / 16 * float(i);
+            glm::vec3 place = clampToMap(wanted + distance * glm::vec3(glm::sin(angle), 0, glm::cos(angle)));
+            if (isFree(registry, player, place)) return place;
+        }
+    return wanted;
+}
+
+entt::entity restorePlayer(entt::registry& registry, const SavedPlayer& saved, const std::string& name) {
+    entt::entity player = registry.create();
+    registry.emplace<Player>(player, name, saved.number);
+    registry.emplace<Collider>(player, Collider{.radius = 0.3f, .moves = true});
+    glm::vec3 position = freePlace(registry, player, saved.position);
+    registry.emplace<Transform>(player, position, glm::vec3(0, saved.angle, 0));
+
+    const float noLimit = 1000;
+    entt::entity hands = registry.create();
+    std::vector<entt::entity> held;
+    for (const SavedItem& item : saved.hands) held.push_back(restoreItem(registry, item));
+    registry.emplace<Container>(hands, "Hands", noLimit, Size::Bulky, true, held);
+    std::vector<entt::entity> containers{hands};
+    for (const SavedItem& item : saved.worn) containers.push_back(restoreItem(registry, item));
+    registry.emplace<Carrier>(player).containers = containers;
+
+    registry.emplace<Skills>(player, saved.skills);
+    registry.emplace<Known>(player, saved.known);
+    applyStrength(registry, player);
+    learnFromSkills(registry, player);
+    return player;
+}

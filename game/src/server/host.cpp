@@ -5,13 +5,13 @@
 
 // The clients' numbers: 0 is the player at this computer, and the others are their peer number + 1.
 
-Host::Host(const std::string& name) {
-    server.join(0, name);
+Host::Host(const std::string& id, const std::string& name) {
+    server.join(0, id, name);
     server.tick(); // so the first frame already has a world
     deliver();
 }
 
-Host::Host(const std::string& name, int port, const std::string& password) : Host(name) {
+Host::Host(const std::string& id, const std::string& name, int port, const std::string& password) : Host(id, name) {
     this->password = password;
     // More than can play, so there is room to tell someone that the game is full.
     network = Network::listen(port, 4 * maxPlayers);
@@ -55,10 +55,14 @@ void Host::handle(NetworkEvent& event) {
 void Host::letIn(int peer, Message hello) {
     if (hello.get<MessageKind>() != MessageKind::Hello) return sendAway(peer, BadMessage);
     if (hello.getText() != gameVersion()) return sendAway(peer, OtherVersion);
-    std::string name = hello.getText(), word = hello.getText();
-    if (!hello.isAllRead()) return sendAway(peer, BadMessage);
+    std::string name = hello.getText(), word = hello.getText(), id = hello.getText();
+    if (!hello.isAllRead() || !isPlayerId(id)) return sendAway(peer, BadMessage);
     if (!password.empty() && word != password) return sendAway(peer, WrongPassword);
-    if (!server.join(peer + 1, name)) return sendAway(peer, GameFull);
+
+    // After a lost connection, his old one can seem to be there for up to 30 seconds. Don't let him wait for that.
+    std::optional<int> old = server.clientOf(id);
+    if (old && *old != 0 && server.silence(*old) > 2) sendAway(*old - 1, AlreadyPlaying);
+    if (std::optional<Goodbye> problem = server.join(peer + 1, id, name)) return sendAway(peer, *problem);
     strangers.erase(peer);
 }
 

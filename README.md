@@ -9,6 +9,7 @@ cmake --build build
 .\build\game\Debug\game.exe --alone            # these three skip it
 .\build\game\Debug\game.exe --host             # others can join
 .\build\game\Debug\game.exe --join 127.0.0.1   # join the game at this address
+.\build\game\Debug\game.exe --join 127.0.0.1 --player 2   # the same as another player, for a second window on one computer
 ```
 
 To play with friends, make a folder that runs without this project, and a zip of it to send:
@@ -20,6 +21,9 @@ cmake --build build --config Release --target share
 They end up in `share/`. Everyone needs a folder with the same version, which the menu shows. It changes when
 the rules, the server or the engine's API change, see `cmake/version.cmake`.
 The host's computer and router have to let UDP port 7777 through. Messages, and the password, are not encrypted.
+
+The game makes a random player ID the first time, and keeps it in `%APPDATA%\Survival game`. With it, a host gives you
+your things back when you join again. Hosts keep that only while their game runs. Don't share the file: with it, anyone can join as you.
 
 To build only the engine: `cmake --build build --target engine`
 

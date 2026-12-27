@@ -24,33 +24,6 @@ Server::Server() { buildMap(registry); }
 
 // --- Coming and going
 
-bool Server::join(int client, const std::string& name) {
-    if (int(clients.size()) >= maxPlayers) return false;
-    int number = 1; // the first one that is free
-    auto isTaken = [&](const auto& pair) { return pair.second.playerNumber == number; };
-    while (std::any_of(clients.begin(), clients.end(), isTaken)) ++number;
-    clients[client] = {addPlayer(number, name), number};
-    changed = true;
-    return true;
-}
-
-static void destroyWithContents(entt::registry& registry, entt::entity entity) {
-    if (const Container* container = registry.try_get<Container>(entity))
-        for (entt::entity item : std::vector(container->items)) destroyWithContents(registry, item);
-    registry.destroy(entity);
-}
-
-// Everything he carries goes with him. When games can be saved, it can wait for him to come back.
-void Server::leave(int client) {
-    auto found = clients.find(client);
-    if (found == clients.end()) return; // he was never let in
-    entt::entity player = found->second.player;
-    for (entt::entity container : std::vector(registry.get<Carrier>(player).containers)) destroyWithContents(registry, container);
-    registry.destroy(player);
-    clients.erase(found);
-    changed = true;
-}
-
 // Only letters that everyone can draw, and not too many. Without any, he gets a number.
 static std::string cleanName(const std::string& wanted, int number) {
     const size_t longest = 16;
@@ -60,27 +33,36 @@ static std::string cleanName(const std::string& wanted, int number) {
     return name.empty() ? "Player " + std::to_string(number) : name;
 }
 
-entt::entity Server::addPlayer(int number, const std::string& name) {
-    entt::entity player = registry.create();
-    int place = number - 1; // next to each other, in two rows
-    registry.emplace<Transform>(player, glm::vec3(0.9f * (place % 4), 0, -0.9f * (place / 4)));
-    registry.emplace<Player>(player).name = cleanName(name, number);
-    registry.emplace<Collider>(player, Collider{.radius = 0.3f, .moves = true});
-    registry.emplace<Skills>(player);
-    registry.emplace<Known>(player);
-    learnFromSkills(registry, player);
-
-    const float noLimit = 1000;
-    entt::entity hands = registry.create();
-    registry.emplace<Container>(hands, "Hands", noLimit, Size::Bulky, true);
-    registry.emplace<Carrier>(player).containers.push_back(hands);
-
-    wear(registry, player, addItem(registry, findItem("jeans"), 1));
-    entt::entity backpack = addItem(registry, findItem("backpack"), 1);
-    wear(registry, player, backpack);
-    putInside(registry, player, addItem(registry, findItem("food"), 2), backpack);
-    return player;
+std::optional<Goodbye> Server::join(int client, const std::string& id, const std::string& name) {
+    if (clientOf(id)) return AlreadyPlaying;
+    if (int(clients.size()) >= maxPlayers) return GameFull;
+    if (!people.contains(id)) {
+        int number = int(people.size()) + 1;
+        people[id] = newPlayer(number);
+    }
+    const SavedPlayer& saved = people[id];
+    clients[client] = {.player = restorePlayer(registry, saved, cleanName(name, saved.number)), .id = id};
+    changed = true;
+    return {};
 }
+
+// He leaves the world with everything he carries, and gets it back when he joins again.
+void Server::leave(int client) {
+    auto found = clients.find(client);
+    if (found == clients.end()) return; // he was never let in
+    people[found->second.id] = savePlayer(registry, found->second.player);
+    removePlayer(registry, found->second.player);
+    clients.erase(found);
+    changed = true;
+}
+
+std::optional<int> Server::clientOf(const std::string& id) const {
+    for (const auto& [number, client] : clients)
+        if (client.id == id) return number;
+    return {};
+}
+
+float Server::silence(int client) const { return clients.at(client).silence; }
 
 // --- What the clients send
 
@@ -90,6 +72,7 @@ bool Server::receive(int number, Message message) {
     auto found = clients.find(number);
     if (found == clients.end()) return true; // he was just sent away
     Client& client = found->second;
+    client.silence = 0;
     if (++client.messages > 1000) return false; // a normal game sends a few, or some hundreds after we were busy
 
     MessageKind kind = message.get<MessageKind>();
@@ -174,7 +157,7 @@ void Server::build(entt::entity player, const BuildAction& action) {
         Transform place = placeOnGrid(action.position, action.turns);
         BuildingId id = BuildingId(action.building);
         if (!knows(registry, player, typeOf(id)) || !placeProblem(registry, player, id, place).empty()) return;
-        addBlueprint(registry, id, place, player);
+        addBlueprint(registry, id, place, registry.get<Player>(player).number);
     } else {
         if (!registry.valid(action.target) || !registry.all_of<Blueprint>(action.target) || !isInReach(registry, player, action.target)) return;
         if (action.kind == BuildAction::Deliver) deliver(registry, player, action.target);
@@ -302,6 +285,7 @@ void Server::moveFallingTrees() {
 void Server::tick() {
     for (auto& [number, client] : clients) {
         client.messages = 0;
+        client.silence += tickSeconds;
         // A tick's worth of time for each tick, and a bit more, so someone who is behind can catch up.
         client.allowed = std::min(client.allowed + 1.1f * tickSeconds, 0.25f);
         while (!client.waiting.empty() && client.waiting.front().command.seconds <= client.allowed) {

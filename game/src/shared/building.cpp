@@ -137,7 +137,7 @@ entt::entity addBuilding(entt::registry& registry, BuildingId id, glm::vec3 posi
     return entity;
 }
 
-void addBlueprint(entt::registry& registry, BuildingId id, const Transform& place, entt::entity builder) {
+void addBlueprint(entt::registry& registry, BuildingId id, const Transform& place, int builder) {
     entt::entity entity = registry.create();
     registry.emplace<Transform>(entity, place);
     registry.emplace<Blueprint>(entity, id, std::vector<int>(typeOf(id).materials.size()), builder);

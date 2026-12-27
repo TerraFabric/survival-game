@@ -1,0 +1,32 @@
+#pragma once
+#include "shared/knowledge.h"
+#include "shared/skills.h"
+#include <entt/entt.hpp>
+#include <glm/glm.hpp>
+#include <string>
+#include <vector>
+
+// Everything about a player that stays when he leaves. Plain data without entities, so it can also go into a file one day.
+// What he built or placed is not in here: that is part of the world, and knows him by his number.
+
+struct SavedItem {
+    std::string id; // of its type
+    int count = 1;
+    std::vector<SavedItem> inside{}; // for a bag
+};
+
+struct SavedPlayer {
+    int number = 0; // always the same for him, and unlike his ID, everyone may know it
+    glm::vec3 position{0};
+    float angle = 0;
+    std::vector<SavedItem> hands, worn;
+    Skills skills;
+    Known known;
+};
+
+SavedPlayer newPlayer(int number); // with what everyone starts with
+SavedPlayer savePlayer(const entt::registry& registry, entt::entity player);
+void removePlayer(entt::registry& registry, entt::entity player); // with all he carries
+
+// Back at his place, or at the nearest free one if something was built there.
+entt::entity restorePlayer(entt::registry& registry, const SavedPlayer& saved, const std::string& name);

@@ -7,6 +7,7 @@
 // How the game was started.
 struct GameOptions {
     enum Mode { Alone, HostGame, JoinGame } mode = Alone;
+    std::string id;       // who the player is, see player_id.h
     std::string name;     // of the player. Empty gets him a number
     std::string address;  // of the host, only to join
     std::string password; // empty if the host doesn't want one

@@ -17,6 +17,8 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - One player hosts, and the others join with the address of the host.
 - The host's game runs the server, and the server decides everything. The others send what they want to do, and get the state of the world back.
 - Playing alone uses the same server, on your own computer.
+- Someone who leaves takes their things out of the world, and gets them back at the same place when they join again.
+  For now the host forgets it when the game closes. Saving to a file comes later.
 
 **Story.** A virus broke out. It is really a biological weapon that got out of control, and the government hid it.
 

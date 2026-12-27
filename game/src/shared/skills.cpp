@@ -33,6 +33,11 @@ SkillId findSkill(const std::string& id) {
     throw std::runtime_error("There is no skill \"" + id + "\" in skills.json");
 }
 
+// Every level of strength adds a fifth: hands for a second log at level 5, and for a third one at level 10.
+void applyStrength(entt::registry& registry, entt::entity player) {
+    registry.get<Carrier>(player).strength = 1 + 0.2f * float(registry.get<Skills>(player)[strength].level);
+}
+
 bool addExperience(entt::registry& registry, entt::entity player, SkillId id, float amount) {
     Skills::Skill& skill = registry.get<Skills>(player).list[int(id)];
     const std::vector<float>& levels = typeOf(id).levels;
@@ -40,8 +45,6 @@ bool addExperience(entt::registry& registry, entt::entity player, SkillId id, fl
     skill.experience += amount;
     while (skill.level < maxLevel && skill.experience >= levels[skill.level]) skill.experience -= levels[skill.level++];
     if (skill.level == maxLevel) skill.experience = 0;
-
-    // Every level of strength adds a fifth: hands for a second log at level 5, and for a third one at level 10.
-    if (id == strength) registry.get<Carrier>(player).strength = 1 + 0.2f * float(skill.level);
+    if (id == strength) applyStrength(registry, player);
     return skill.level > before;
 }
