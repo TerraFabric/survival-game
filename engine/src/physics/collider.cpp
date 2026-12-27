@@ -30,21 +30,18 @@ static glm::vec3 pushOut(glm::vec3 position, float radius, const Transform& othe
     return {push.x, 0, push.y};
 }
 
-void collide(entt::registry& registry) {
-    auto all = registry.view<Transform, Collider>();
-    for (auto [mover, transform, collider] : all.each()) {
-        if (!collider.moves) continue;
-        // More than once, because leaving one thing can push us into the next, as in a corner.
-        for (int i = 0; i < 3; ++i)
-            for (auto [other, otherTransform, otherCollider] : all.each())
-                if (other != mover)
-                    transform.position += pushOut(transform.position, collider.radius, otherTransform, otherCollider);
-    }
+void collide(entt::registry& registry, entt::entity mover) {
+    glm::vec3& position = registry.get<Transform>(mover).position;
+    float radius = registry.get<Collider>(mover).radius;
+    // More than once, because leaving one thing can push us into the next, as in a corner.
+    for (int i = 0; i < 3; ++i)
+        for (auto [other, transform, collider] : registry.view<Transform, Collider>().each())
+            if (other != mover && !collider.moves) position += pushOut(position, radius, transform, collider);
 }
 
 bool isFree(entt::registry& registry, entt::entity entity, glm::vec3 position) {
     float radius = registry.get<Collider>(entity).radius;
     for (auto [other, transform, collider] : registry.view<Transform, Collider>().each())
-        if (other != entity && pushOut(position, radius, transform, collider) != glm::vec3(0)) return false;
+        if (other != entity && !collider.moves && pushOut(position, radius, transform, collider) != glm::vec3(0)) return false;
     return true;
 }

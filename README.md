@@ -5,8 +5,12 @@ C++20, SDL3 and OpenGL 4.5. The engine is a static library, and the game is a pr
 ```powershell
 cmake -S . -B build
 cmake --build build
-.\build\game\Debug\game.exe
+.\build\game\Debug\game.exe                    # alone
+.\build\game\Debug\game.exe --host             # others can join
+.\build\game\Debug\game.exe --join 127.0.0.1   # join the game at this address
 ```
+
+For now, a host can only be reached from the same computer. See `Host` in `game/src/server/host.cpp`.
 
 To build only the engine: `cmake --build build --target engine`
 
@@ -16,9 +20,10 @@ To build only the engine: `cmake --build build --target engine`
   `animation/` is characters with bones, `physics/` is what you can bump into, `scene/` is scenes, entities and components.
 - `engine/shaders/` holds the programs that run on the graphics card.
 - `game/src/` is the game, in three parts, so it can be played over a network:
-  - `shared/` is the rules: walking, vaulting, items, and the commands that players send.
-  - `server/` runs the world with those rules, 20 times per second, and builds the map.
-  - `client/` is everything on your screen: input, drawing and the interface.
+  - `shared/` is the rules: walking, vaulting, items, and the commands that players send, and the messages.
+  - `server/` runs the world with those rules, 20 times per second, and builds the map. `Host` runs it inside the game.
+  - `client/` is everything on your screen: input, drawing and the interface. It has a copy of the server's world,
+    and `network/` is its way to the server.
 
   `shared/` and `server/` never include anything from `client/`.
 - `assets/` holds the images and models. `assets/matt/license.txt` says where the character is from.

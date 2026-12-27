@@ -14,7 +14,8 @@ struct Spin {
 class Looks {
 public:
     Looks();
-    void add(entt::registry& registry); // to everything that has none yet, so call it whenever something may be new
+    // To everything that has none yet, so call it whenever something may be new.
+    void add(entt::registry& registry, entt::entity ownPlayer);
 
 private:
     const Mesh& meshOf(int propKind) const;

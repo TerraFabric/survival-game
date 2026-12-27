@@ -52,6 +52,8 @@ std::vector<NetworkEvent> Network::poll() {
         int peer = int(event.peer - host->peers);
         if (event.type == ENET_EVENT_TYPE_CONNECT) {
             enet_peer_timeout(event.peer, 0, 0, 0); // back to normal: up to 30 seconds, for a computer that is busy
+            // Without this, ENet throws away unimportant messages by itself when the connection seems slow.
+            enet_peer_throttle_configure(event.peer, ENET_PEER_PACKET_THROTTLE_INTERVAL, ENET_PEER_PACKET_THROTTLE_SCALE, 0);
             events.push_back({NetworkEvent::Connected, peer});
         } else if (event.type == ENET_EVENT_TYPE_DISCONNECT) {
             events.push_back({NetworkEvent::Disconnected, peer, {}, int(event.data)});

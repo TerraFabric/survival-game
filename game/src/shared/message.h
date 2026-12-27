@@ -1,0 +1,61 @@
+#pragma once
+#include <cstring>
+#include <engine/network/network.h>
+#include <string>
+#include <type_traits>
+
+// What a message is about. It is the first thing in each one.
+enum class MessageKind : unsigned char {
+    Commands, // to the server: how the player moves
+    Item,     // to the server: an ItemAction
+    World,    // to a client: everything there is, when something changed
+    Moves,    // to a client: where the players are, every tick
+};
+
+// Why the server ended the connection.
+enum Goodbye { LostConnection, HostClosed, GameFull };
+
+const int maxPlayers = 8;
+
+// A row of values, packed for the network. Take them out in the same order as they went in.
+class Message {
+public:
+    explicit Message(MessageKind kind) { put(kind); }
+    explicit Message(Bytes received) : bytes(std::move(received)) {}
+
+    template <typename Value>
+    void put(const Value& value) {
+        static_assert(std::is_trivially_copyable_v<Value>); // plain data, without pointers to somewhere else
+        const std::byte* start = reinterpret_cast<const std::byte*>(&value);
+        bytes.insert(bytes.end(), start, start + sizeof(Value));
+    }
+    void putText(const std::string& text) {
+        put(int(text.size()));
+        for (char letter : text) put(letter);
+    }
+
+    // After the end, everything is 0 and broken() is true. What comes from a network can be anything.
+    template <typename Value>
+    Value get() {
+        static_assert(std::is_trivially_copyable_v<Value>);
+        Value value{};
+        if (place + sizeof(Value) > bytes.size()) place = bytes.size() + 1;
+        else {
+            std::memcpy(static_cast<void*>(&value), bytes.data() + place, sizeof(Value));
+            place += sizeof(Value);
+        }
+        return value;
+    }
+    std::string getText() {
+        std::string text;
+        for (int left = get<int>(); left > 0 && !broken(); --left) text += get<char>();
+        return text;
+    }
+    bool broken() const { return place > bytes.size(); }
+
+    const Bytes& data() const { return bytes; }
+
+private:
+    Bytes bytes;
+    size_t place = 0; // where the next get() reads
+};

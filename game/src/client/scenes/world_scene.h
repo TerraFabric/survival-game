@@ -1,27 +1,33 @@
 #pragma once
 #include "client/inventory/inventory_screen.h"
 #include "client/inventory/world_pointer.h"
+#include "client/network/connection.h"
+#include "client/player/own_player.h"
 #include "client/ui/hud.h"
 #include "client/world/grass.h"
 #include "client/world/looks.h"
-#include "server/server.h"
 #include "shared/components.h"
+#include "shared/world_message.h"
 #include <engine/renderer/texture.h>
 #include <engine/scene/scene.h>
 
-// Where you play: shows the world, and turns the keyboard and mouse into what the player does.
+// Where you play: shows the world, and turns the keyboard and mouse into messages to the server.
 class WorldScene : public Scene {
 public:
-    WorldScene();
+    explicit WorldScene(const GameOptions& options);
     void update(const Input& input, float seconds) override;
     void render(Renderer& renderer) override;
 
 private:
-    void runTicks(float seconds);
+    void read(Message message);
+    void play(const Input& input, float seconds);
+    void drawNames(Renderer& renderer) const;
 
-    Server server{registry}; // our own, also when playing alone
-    entt::entity player;     // the one we play
-    float waiting = 0;       // seconds that passed, but were too few for a tick
+    Connection connection;
+    WorldCopy copy{registry};         // our registry is a copy of the server's, plus what is only for the screen
+    entt::entity player = entt::null; // the one we play. Null until the server has told us
+    OwnPlayer ownPlayer;
+    glm::ivec2 windowSize{0};
 
     Hud hud;
     InventoryScreen inventory;

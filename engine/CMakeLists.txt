@@ -30,6 +30,6 @@ file(COPY "${ENTT_FOLDER}/entt" "${GLM_FOLDER}/glm" DESTINATION "${CMAKE_BINARY_
 target_include_directories(engine PUBLIC include)
 target_include_directories(engine SYSTEM PUBLIC "${CMAKE_BINARY_DIR}/api")
 
-target_link_libraries(engine PRIVATE SDL3::SDL3 glad::glad unofficial::enet::enet) # only the engine can include these
+target_link_libraries(engine PRIVATE SDL3::SDL3 glad::glad unofficial::enet::enet ws2_32 winmm) # only the engine can include these
 target_include_directories(engine SYSTEM PRIVATE "${CGLTF_FOLDER}")
 target_compile_definitions(engine PRIVATE SHADERS="${CMAKE_CURRENT_SOURCE_DIR}/shaders/") # read straight from the project folder

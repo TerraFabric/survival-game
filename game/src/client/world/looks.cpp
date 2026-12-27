@@ -22,7 +22,7 @@ const Mesh& Looks::meshOf(int propKind) const {
     }
 }
 
-void Looks::add(entt::registry& registry) {
+void Looks::add(entt::registry& registry, entt::entity ownPlayer) {
     for (auto [entity, prop, transform] : registry.view<Prop, Transform>(entt::exclude<Model>).each()) {
         bool plant = prop.kind == Prop::Tree || prop.kind == Prop::Bush || prop.kind == Prop::DarkBush;
         registry.emplace<Model>(entity, &meshOf(prop.kind), !plant); // plants have no edge lines
@@ -42,7 +42,7 @@ void Looks::add(entt::registry& registry) {
         registry.emplace<Model>(entity, &items[int(item.id)]);
     for (auto [entity, player] : registry.view<Player>(entt::exclude<Animator>).each()) {
         Animator& animator = registry.emplace<Animator>(entity, &matt);
-        animator.silhouette = true; // so we never lose sight of him
+        animator.silhouette = entity == ownPlayer; // so we never lose sight of him
         animator.play("Idle");
     }
 }

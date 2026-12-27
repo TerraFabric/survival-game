@@ -7,11 +7,11 @@
 struct Collider {
     glm::vec2 halfSize{0}; // of the box: from the middle to its sides, in x and z
     float radius = 0;      // of the circle. On a box, it makes it bigger and rounds the corners
-    bool moves = false;    // gets pushed out of the others. Only for circles
+    bool moves = false;    // like a character, only for circles. These walk through each other
 };
 
-// A system: pushes everything that moves out of what it walked into.
-void collide(entt::registry& registry);
+// Pushes this entity out of everything it walked into that stays in place.
+void collide(entt::registry& registry, entt::entity mover);
 
-// Would this entity's circle touch nothing if it was at that position?
+// Would this entity's circle touch nothing that stays in place, if it was at that position?
 bool isFree(entt::registry& registry, entt::entity entity, glm::vec3 position);

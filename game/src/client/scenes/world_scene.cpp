@@ -1,15 +1,13 @@
 #include "world_scene.h"
 #include "client/player/animation.h"
 #include "client/player/camera.h"
+#include "client/player/other_players.h"
 #include <engine/animation/animator.h>
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/components.h>
 
-WorldScene::WorldScene() {
-    player = server.addPlayer();
-    looks.add(registry);
-
+WorldScene::WorldScene(const GameOptions& options) : connection(options) {
     entt::entity camera = registry.create();
     registry.emplace<Transform>(camera); // the point it looks at
     registry.emplace<Camera>(camera).mapSize = {mapSize, mapSize};
@@ -36,45 +34,87 @@ static void blowWind(entt::registry& registry, float seconds) {
         wind.time += seconds; // the vertex shader does the rest
 }
 
-// Runs as many ticks as fit in the time that passed: none in most frames, and sometimes two after a slow one.
-// What is left over says how far we are on the way to the next tick, and things are drawn that far between the last two.
-void WorldScene::runTicks(float seconds) {
-    waiting += seconds;
-    while (waiting >= tickSeconds) {
-        for (auto [entity, transform, someone] : registry.view<Transform, Player>().each())
-            registry.emplace_or_replace<Previous>(entity, transform.position);
-        server.tick();
-        waiting -= tickSeconds;
+void WorldScene::read(Message message) {
+    MessageKind kind = message.get<MessageKind>();
+    if (kind == MessageKind::World) {
+        entt::entity us = message.get<entt::entity>();
+        copy.read(message);
+        player = copy.find(us);
+    } else if (kind == MessageKind::Moves) {
+        for (int left = message.get<int>(); left > 0; --left) {
+            entt::entity entity = copy.find(message.get<entt::entity>());
+            unsigned lastDone = message.get<unsigned>();
+            double time = message.get<double>();
+            PlayerState state = message.get<PlayerState>();
+            if (message.broken()) return;
+            if (entity == entt::null) continue; // the World message about him is still on its way
+            if (entity == player) ownPlayer.correct(registry, player, lastDone, state);
+            else addMoment(registry, entity, time, state);
+        }
     }
-    blend = waiting / tickSeconds;
 }
 
 void WorldScene::update(const Input& input, float seconds) {
-    // 1. Tell the server what we want, and let it run.
-    Controls controls;
-    controls.walk = {input.isDown(Key::D) - input.isDown(Key::A), input.isDown(Key::S) - input.isDown(Key::W)};
-    controls.run = input.isDown(Key::Shift);
-    controls.vault = input.wasPressed(Key::Space);
-    server.setControls(player, controls);
-    runTicks(seconds);
-
-    // 2. Everything else is only for this screen, so it happens every frame.
-    looks.add(registry); // a tick can make new items, such as when a stack is split
-    followPlayer(registry, shownPosition(player)); // after moving, or the camera is a frame behind
-    if (hud.update(input)) inventory.toggle();
-    if (auto action = inventory.update(registry, player, input, seconds)) server.ask(player, *action);
-    zoomCamera(registry, inventory.hasMouse() ? 0 : input.wheel(), seconds); // over a list, the wheel scrolls it
-    pointer.update(registry, player, input, inventory, inventory.hasMouse() || hud.hasMouse()); // after the camera has moved
-    animatePlayers(registry, blend);
-    animate(registry, seconds);
+    windowSize = input.windowSize();
+    connection.update(seconds);
+    for (Message& message : connection.takeMessages()) read(std::move(message));
+    if (player != entt::null && connection.status().empty()) play(input, seconds);
     spin(registry, seconds);
     blowWind(registry, seconds);
+}
+
+void WorldScene::play(const Input& input, float seconds) {
+    Command command;
+    command.walk = {input.isDown(Key::D) - input.isDown(Key::A), input.isDown(Key::S) - input.isDown(Key::W)};
+    command.run = input.isDown(Key::Shift);
+    command.vault = input.wasPressed(Key::Space);
+    command.seconds = seconds;
+    ownPlayer.update(registry, player, command, connection);
+    showOtherPlayers(registry, seconds);
+
+    looks.add(registry, player); // the server can have sent something new
+    followPlayer(registry, registry.get<Transform>(player).position); // after moving, or the camera is a frame behind
+    if (hud.update(input)) inventory.toggle();
+    if (auto action = inventory.update(registry, player, input, seconds)) {
+        // The server has other numbers for the same things.
+        action->item = registry.get<ServerId>(action->item).id;
+        if (action->container != entt::null) action->container = registry.get<ServerId>(action->container).id;
+        Message message(MessageKind::Item);
+        message.put(*action);
+        connection.send(message, true);
+    }
+    zoomCamera(registry, inventory.hasMouse() ? 0 : input.wheel(), seconds); // over a list, the wheel scrolls it
+    pointer.update(registry, player, input, inventory, inventory.hasMouse() || hud.hasMouse()); // after the camera has moved
+    animatePlayers(registry);
+    animate(registry, seconds);
 }
 
 void WorldScene::render(Renderer& renderer) {
     Scene::render(renderer); // the camera, the sun and the entities
     renderer.drawGround(ground, mapSize, mapSize);
-    hud.render(renderer.ui, inventory.isOpen(), burden(registry, player));
-    pointer.render(renderer, registry);
-    inventory.render(renderer.ui, registry, player);
+    if (player != entt::null) {
+        drawNames(renderer);
+        hud.render(renderer.ui, inventory.isOpen(), burden(registry, player));
+        pointer.render(renderer, registry);
+        inventory.render(renderer.ui, registry, player);
+    }
+    if (const std::string& status = connection.status(); !status.empty()) {
+        glm::ivec2 size(Ui::textWidth(status) + 17, 19);
+        Rect place{(Ui::size(windowSize) - size) / 2, size};
+        drawFrame(renderer.ui, place);
+        renderer.ui.text(place.position + glm::ivec2(9, 6), status, bright);
+    }
+}
+
+// Above everyone's head, when there is more than one player.
+void WorldScene::drawNames(Renderer& renderer) const {
+    if (registry.view<const Player>().size() < 2) return;
+    for (auto [cameraEntity, center, camera] : registry.view<const Transform, const Camera>().each())
+        for (auto [entity, transform, someone] : registry.view<const Transform, const Player>().each()) {
+            glm::vec3 head = transform.position + glm::vec3(0, 2.2f, 0);
+            glm::ivec2 place = Ui::toUi(camera.windowAt(head, windowSize, center.position), windowSize);
+            place -= glm::ivec2(Ui::textWidth(someone.name) / 2, 7);
+            renderer.ui.text(place + 1, someone.name, {0, 0, 0, 0.7f}); // a shadow, to read it on any color
+            renderer.ui.text(place, someone.name, entity == player ? dim : bright);
+        }
 }

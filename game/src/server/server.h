@@ -1,28 +1,52 @@
 #pragma once
 #include "shared/commands.h"
+#include "shared/message.h"
+#include <deque>
 #include <entt/entt.hpp>
+#include <map>
 #include <vector>
 
-// Runs the world, and decides what happens. It knows nothing about the window, the keyboard or how things look.
-// For now it works on the client's own registry. When there is a network, it gets its own and sends the changes.
+// Runs the world, and decides what happens. It has its own registry, that nobody else can see.
+// Everything goes in and out as messages, so it makes no difference whether a client is on this computer.
 class Server {
 public:
-    explicit Server(entt::registry& registry); // puts the map in it
-    entt::entity addPlayer();
+    Server(); // builds the map
 
-    // From the players. Nothing happens before the next tick.
-    void setControls(entt::entity player, Controls controls);
-    void ask(entt::entity player, ItemAction action);
-
+    // A client is a number that the caller picks.
+    bool join(int client); // false if the game is full
+    void leave(int client);
+    void receive(int client, Message message);
     void tick(); // moves the world forward by tickSeconds
 
-private:
-    struct Request {
-        entt::entity player;
-        ItemAction action;
+    struct Letter {
+        int client;
+        Message message;
+        bool important; // it has to arrive
     };
-    void perform(const Request& request);
+    std::vector<Letter> takeLetters(); // what the clients have to be told since the last time
 
-    entt::registry& registry;
-    std::vector<Request> requests;
+private:
+    struct Numbered {
+        unsigned number;
+        Command command;
+    };
+    struct Client {
+        entt::entity player;
+        int playerNumber;
+        std::deque<Numbered> waiting; // commands that are not carried out yet
+        unsigned lastReceived = 0, lastDone = 0;
+        double time = 0;   // the seconds of all commands so far
+        float allowed = 0; // seconds that he may still move, so nobody gets faster by sending more commands
+    };
+
+    entt::entity addPlayer(int number);
+    void receiveCommands(Client& client, Message& message);
+    void perform(entt::entity player, const ItemAction& action);
+    void sendWorld();
+    void sendMoves();
+
+    entt::registry registry;
+    std::map<int, Client> clients;
+    std::vector<Letter> letters;
+    bool changed = false; // something other than where the players are
 };

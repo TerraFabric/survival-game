@@ -1,11 +1,12 @@
 #pragma once
 #include <glm/glm.hpp>
+#include <string>
 
 // What the rules know about the world. How it looks is up to the client, so nothing here is about drawing.
 // Transform comes from the engine.
 
 constexpr float mapSize = 64;           // units, around the middle of the world
-constexpr float tickSeconds = 1 / 20.0f; // the world moves forward in steps of this long
+constexpr float tickSeconds = 1 / 20.0f; // the server moves the world forward in steps of this long
 
 // Something that belongs to the map. The client picks a shape for each kind.
 struct Prop {
@@ -13,9 +14,10 @@ struct Prop {
 };
 
 struct Player {
+    std::string name{};
     float walkSpeed = 2; // units per second
     float runSpeed = 4;
-    // What he is doing, filled in by movePlayers.
+    // What he is doing, filled in by movePlayer.
     float speed = 0;
     bool running = false;
 };

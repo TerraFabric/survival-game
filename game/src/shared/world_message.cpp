@@ -1,0 +1,124 @@
+#include "world_message.h"
+#include "components.h"
+#include "items.h"
+#include <engine/physics/collider.h>
+#include <engine/scene/components.h>
+#include <unordered_set>
+
+// Writing and reading are next to each other, because they have to match.
+
+// A component of plain data, if the entity has it.
+template <typename Part>
+static void putPart(Message& message, const entt::registry& registry, entt::entity entity) {
+    const Part* part = registry.try_get<Part>(entity);
+    message.put(part != nullptr);
+    if (part) message.put(*part);
+}
+
+template <typename Part>
+static void getPart(Message& message, entt::registry& registry, entt::entity entity) {
+    if (message.get<bool>()) registry.emplace_or_replace<Part>(entity, message.get<Part>());
+    else registry.remove<Part>(entity);
+}
+
+static void putList(Message& message, const std::vector<entt::entity>& list) {
+    message.put(int(list.size()));
+    for (entt::entity entity : list) message.put(entity);
+}
+
+void writeWorld(Message& message, entt::registry& registry) {
+    for (auto [entity] : registry.storage<entt::entity>().each()) {
+        message.put(true); // here comes another one
+        message.put(entity);
+        putPart<Prop>(message, registry, entity);
+        putPart<Collider>(message, registry, entity);
+        putPart<Item>(message, registry, entity);
+        putPart<Wearable>(message, registry, entity);
+        message.put(registry.all_of<Vaultable>(entity));
+
+        const Player* player = registry.try_get<Player>(entity);
+        message.put(player != nullptr);
+        if (player) {
+            message.putText(player->name);
+            message.put(registry.get<Carrier>(entity).strength);
+            putList(message, registry.get<Carrier>(entity).containers);
+        }
+        putPart<Transform>(message, registry, entity);
+
+        const Container* container = registry.try_get<Container>(entity);
+        message.put(container != nullptr);
+        if (container) {
+            message.putText(container->name);
+            message.put(container->maxWeight);
+            message.put(container->largest);
+            message.put(container->hands);
+            putList(message, container->items);
+        }
+    }
+    message.put(false);
+}
+
+void WorldCopy::read(Message& message) {
+    auto getList = [&] {
+        std::vector<entt::entity> list; // they can come before the entity itself, so make those already
+        for (int left = message.get<int>(); left > 0 && !message.broken(); --left) list.push_back(findOrMake(message.get<entt::entity>()));
+        return list;
+    };
+
+    std::unordered_set<entt::entity> there;
+    while (message.get<bool>()) {
+        entt::entity serverId = message.get<entt::entity>();
+        entt::entity entity = findOrMake(serverId);
+        there.insert(serverId);
+        getPart<Prop>(message, registry, entity);
+        getPart<Collider>(message, registry, entity);
+        getPart<Item>(message, registry, entity);
+        getPart<Wearable>(message, registry, entity);
+        if (message.get<bool>()) registry.emplace_or_replace<Vaultable>(entity);
+
+        bool isPlayer = message.get<bool>();
+        if (isPlayer) {
+            registry.get_or_emplace<Player>(entity).name = message.getText();
+            Carrier& carrier = registry.get_or_emplace<Carrier>(entity);
+            carrier.strength = message.get<float>();
+            carrier.containers = getList();
+        }
+        // Players that we know already move with the Moves messages, so this would only pull them back.
+        if (isPlayer && registry.all_of<Transform>(entity)) {
+            if (message.get<bool>()) message.get<Transform>();
+        } else {
+            getPart<Transform>(message, registry, entity);
+        }
+
+        if (message.get<bool>()) {
+            Container container;
+            container.name = message.getText();
+            container.maxWeight = message.get<float>();
+            container.largest = message.get<Size>();
+            container.hands = message.get<bool>();
+            container.items = getList();
+            registry.emplace_or_replace<Container>(entity, std::move(container));
+        }
+    }
+
+    // What the server no longer has is gone.
+    std::erase_if(ours, [&](const auto& pair) {
+        if (there.contains(pair.first)) return false;
+        registry.destroy(pair.second);
+        return true;
+    });
+}
+
+entt::entity WorldCopy::find(entt::entity serverId) const {
+    auto found = ours.find(serverId);
+    return found == ours.end() ? entt::entity(entt::null) : found->second;
+}
+
+entt::entity WorldCopy::findOrMake(entt::entity serverId) {
+    entt::entity entity = find(serverId);
+    if (entity != entt::null) return entity;
+    entity = registry.create();
+    registry.emplace<ServerId>(entity, serverId);
+    ours[serverId] = entity;
+    return entity;
+}

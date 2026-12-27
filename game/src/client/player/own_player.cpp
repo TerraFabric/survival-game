@@ -1,0 +1,46 @@
+#include "own_player.h"
+#include "client/network/connection.h"
+
+void OwnPlayer::update(entt::registry& registry, entt::entity player, const Command& now, Connection& connection) {
+    if (!started) start = stateOf(registry, player);
+    started = true;
+    if (unanswered.size() >= 60) return; // the server is not answering, so wait for it
+
+    bool otherKeys = now.walk != current.walk || now.run != current.run || now.vault;
+    if (current.seconds > 0 && (otherKeys || current.seconds + now.seconds > tickSeconds)) finish(registry, player, connection);
+
+    current.walk = now.walk;
+    current.run = now.run;
+    current.vault |= now.vault;
+    current.seconds += now.seconds;
+
+    // Always from the start of the command, so the server gets exactly the same result with one step.
+    setState(registry, player, start);
+    stepPlayer(registry, player, current);
+}
+
+void OwnPlayer::finish(entt::registry& registry, entt::entity player, Connection& connection) {
+    setState(registry, player, start);
+    stepPlayer(registry, player, current);
+    start = stateOf(registry, player);
+    unanswered.push_back(current);
+    current = {};
+    ++number;
+
+    // Send all that are unanswered, so it doesn't matter if a message gets lost.
+    Message message(MessageKind::Commands);
+    message.put(number - unsigned(unanswered.size()) + 1); // the number of the first one
+    message.put(static_cast<unsigned char>(unanswered.size()));
+    for (const Command& command : unanswered) message.put(command);
+    connection.send(message, false);
+}
+
+void OwnPlayer::correct(entt::registry& registry, entt::entity player, unsigned lastDone, const PlayerState& state) {
+    while (!unanswered.empty() && number - unanswered.size() < lastDone) unanswered.pop_front();
+
+    // The answer is a bit old. Start there, and do again what the server has not seen yet.
+    setState(registry, player, state);
+    for (const Command& command : unanswered) stepPlayer(registry, player, command);
+    start = stateOf(registry, player);
+    started = true;
+}
