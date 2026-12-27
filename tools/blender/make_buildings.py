@@ -15,6 +15,11 @@ from shapes import ASSETS, Shape, add_object, beam, save, start_scene
 
 BED_LENGTH = 2.4
 
+# The parts of a house fit together: a storey is 2.4 high, a wall 2 long and a floor 2 x 2. Their sides end flat,
+# and a wall is a bit lower than a storey, because a floor or a roof lies on it.
+WALL_HIGH, WALL_DEEP = 2.38, .20
+ROOF_SLOPE = 1.95 / 4  # how much higher for each unit to the back
+
 
 def turned(x=0, y=0, z=0):
     return Euler((math.radians(x), math.radians(y), math.radians(z))).to_matrix()
@@ -45,21 +50,138 @@ def fence():
     return shape
 
 
+def boards(shape, dice, left, right, low, high):
+    """A piece of wall: upright boards, a bit different in depth and color, and what is dark between them."""
+    count = round((right - left) / .25)
+    wide = (right - left) / count
+    for i in range(count):
+        color = ("board", "board light", "board", "board dark")[dice.randrange(4)]
+        shape.add_box((left + (i + .5) * wide, dice.uniform(-.006, .006), (low + high) / 2), (wide - .012, .110, high - low), color)
+    shape.add_box(((left + right) / 2, 0, (low + high) / 2), (right - left - .004, .080, high - low - .01), "gap")
+
+
+def rail(shape, left, right, z):
+    """On both sides of a wall."""
+    for y in (-.076, .076):
+        shape.add_box(((left + right) / 2, y, z), (right - left, .034, .14), "board dark")
+        for i in range(round((right - left) / .25)):
+            nail(shape, left + .125 + i * .25, y * 1.18, z + .02 * (-1) ** i)
+
+
 def wall():
     shape = Shape()
-    dice = random.Random(6)
-    for i in range(8):  # upright boards, a bit different in height and color
-        x = -.875 + i * .25
-        high = 2.03 + dice.uniform(-.05, .08)
-        color = ("board", "board light", "board", "board dark")[dice.randrange(4)]
-        shape.add_box((x, dice.uniform(-.008, .008), high / 2), (.236, .085, high), color, turned(y=dice.uniform(-.4, .4)))
-    shape.add_box((0, 0, .95), (1.96, .05, 1.9), "gap")  # what you see between them
-    for y in (-.08, .08):
-        for z in (.45, 1.65):
-            beam(shape, (-1, y, z), (1, y, z + dice.uniform(-.015, .015)), .14, "board dark", wide=.065)
-            for i in range(8):
-                nail(shape, -.875 + i * .25, y * 1.45, z + dice.uniform(-.03, .03))
-    beam(shape, (-.92, .08, .53), (.92, .08, 1.57), .12, "board dark", wide=.055)  # a brace on the back
+    boards(shape, random.Random(6), -1, 1, 0, 2.30)
+    rail(shape, -1, 1, .30)
+    rail(shape, -1, 1, 2.12)
+    shape.add_box((0, 0, WALL_HIGH - .06), (2, WALL_DEEP, .12), "board dark")
+    return shape
+
+
+def wall_with_opening(seed, low, high):
+    """The opening is 1 wide, and the frame is around it."""
+    shape = Shape()
+    dice = random.Random(seed)
+    for left, right in ((-1, -.55), (.55, 1)):
+        boards(shape, dice, left, right, 0, 2.30)
+        rail(shape, left, right, .30)
+    boards(shape, dice, -.55, .55, high + .05, 2.30)
+    rail(shape, -1, 1, 2.12)
+    shape.add_box((0, 0, WALL_HIGH - .06), (2, WALL_DEEP, .12), "board dark")
+    for x in (-.55, .55):
+        shape.add_box((x, 0, (low + high) / 2), (.10, WALL_DEEP, high - low), "board light")
+    shape.add_box((0, 0, high + .045), (1.2, WALL_DEEP, .09), "board light")
+    if low > 0:
+        boards(shape, dice, -.55, .55, 0, low - .04)
+        rail(shape, -.55, .55, .30)
+        shape.add_box((0, 0, low - .04), (1.2, WALL_DEEP, .08), "board light")
+    return shape
+
+
+def door_leaf():
+    """It turns around x = 0."""
+    shape = Shape()
+    for i in range(4):
+        shape.add_box((.12 + i * .24, 0, 1.0), (.232, .050, 2.0), ("fence", "fence light", "fence", "fence light")[i])
+    shape.add_box((.48, 0, 1.0), (.94, .034, 1.98), "gap")
+    for y in (-.032, .032):
+        for z in (.25, 1.05, 1.75):
+            shape.add_box((.48, y, z), (.92, .016, .15), "board dark")
+        for z in (.25, 1.75):  # hinges
+            shape.add_box((.17, y * 1.25, z), (.34, .012, .05), "iron")
+        shape.add_box((.86, y * 1.2, 1.0), (.07, .012, .22), "iron")
+        side = 1 if y > 0 else -1
+        for z in (.94, 1.06):
+            shape.add_box((.86, side * .058, z), (.025, .04, .025), "metal dark")
+        shape.add_box((.86, side * .080, 1.0), (.028, .022, .16), "metal")
+    return shape
+
+
+def floor():
+    """Each row begins and ends in the same color, so it goes on in the next floor. No gaps between the boards: they flicker in the game."""
+    shape = Shape()
+    dice = random.Random(15)
+    for i in range(8):
+        y = -.875 + i * .25
+        a, b = dice.uniform(-.75, -.2), dice.uniform(.2, .75)
+        ends, middle = dice.sample(("board", "board light", "board", "board dark"), 2)
+        for left, right, color in ((-1, a, ends), (a, b, middle), (b, 1, ends)):
+            shape.add_box(((left + right) / 2, y, .04), (right - left, .25, .08), color)
+    return shape
+
+
+def stairs():
+    """Up to the back. Solid below, so nobody looks under them."""
+    shape = Shape()
+    dice = random.Random(16)
+    for i in range(10):
+        front, top = -2 + i * .4, (i + 1) * .24
+        shape.add_box((0, front + .2, (top - .04) / 2), (1.94, .398, top - .04), dice.choice(("board", "board dark")))
+        nose = .03 if i else 0  # it sticks out over the step below
+        shape.add_box((0, front + (.4 - nose) / 2, top - .022), (2, .4 + nose, .044), "board light" if i % 2 else "board")
+    for x in (-.985, .985):  # a long board along each side
+        beam(shape, (x, -1.45, .14), (x, 1.90, 2.15), .20, "board dark", wide=.03)
+    return shape
+
+
+def roof():
+    """Half of a pitched roof, from the eaves at the front to the ridge at the back. Made flat, and then bent up."""
+    shape = Shape()
+    dice = random.Random(17)
+    front, rows = -2.25, 8  # with smaller shingles, the lines around them flicker in the game
+    shape.add_box((0, (front + 2) / 2, -.005), (2, 2 - front, .05), "board dark")
+    deep = (2 - front) / rows
+    for row in range(rows):
+        edges = [-1]
+        while edges[-1] < .4:
+            edges.append(edges[-1] + dice.uniform(.32, .55))
+        edges.append(1)
+        for left, right in zip(edges, edges[1:]):
+            y = front + row * deep
+            color = dice.choice(("shingle", "shingle", "shingle light", "shingle dark"))
+            shape.add_box(((left + right) / 2, y + deep * .6, .050), (right - left, deep * 1.2, .05), color, turned(x=-4))
+    shape.add_box((0, front + .01, -.01), (2, .04, .10), "board")
+    shape.add_box((0, 1.93, .095), (2, .14, .03), "shingle dark")  # half of what covers the ridge
+    return shape.move(lambda p: Vector((p.x, min(p.y, 2), p.z + (min(p.y, 2) + 2) * ROOF_SLOPE)))
+
+
+def gable():
+    """The triangle below one roof piece. The low end is at -x."""
+    shape = Shape()
+    boards(shape, random.Random(18), -2, 2, 0, 1.95)
+    for y in (-.076, .076):
+        beam(shape, (-2.2, y, -.2 * ROOF_SLOPE - .08), (2.2, y, 4.2 * ROOF_SLOPE - .08), .16, "board dark", wide=.034)
+    shape.add_box((0, 0, .06), (4, WALL_DEEP, .12), "board dark")
+    return shape.move(lambda p: Vector((min(max(p.x, -2), 2), p.y, max(min(p.z, (min(max(p.x, -2), 2) + 2) * ROOF_SLOPE), 0))))
+
+
+def flat_roof():
+    shape = Shape()
+    for i in range(8):
+        shape.add_box((0, -.875 + i * .25, .04), (2, .246, .08), ("board", "board dark")[i % 2])
+    for i in range(2):  # strips of felt, each over the edge of the one before
+        for k in range(4):
+            shape.add_box((-.75 + k * .5, -.5 + i, .095), (.5, 1, .034), "felt")
+        shape.add_box((0, -.965 + i, .115), (2, .07, .010), "felt dark")
     return shape
 
 
@@ -264,6 +386,10 @@ def campfire():
 
 
 material = start_scene()
-for name, shape in {"fence": fence(), "wall": wall(), "crate": crate(), "workbench": workbench(), "furnace": furnace(), "anvil": anvil(), "well": well(), "bed": bed(), "campfire": campfire()}.items():
+for name, shape in {
+    "fence": fence(), "wall": wall(), "door": wall_with_opening(13, 0, 2.05), "door_leaf": door_leaf(), "window": wall_with_opening(14, .90, 1.90),
+    "floor": floor(), "stairs": stairs(), "roof": roof(), "gable": gable(), "flat_roof": flat_roof(),
+    "crate": crate(), "workbench": workbench(), "furnace": furnace(), "anvil": anvil(), "well": well(), "bed": bed(), "campfire": campfire(),
+}.items():
     add_object(name, shape, material)
 save(ASSETS / "buildings" / "buildings.glb")
