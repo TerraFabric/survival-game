@@ -15,9 +15,9 @@ from shapes import ASSETS, Shape, add_object, beam, save, start_scene
 
 BED_LENGTH = 2.4
 
-# The parts of a house fit together: a storey is 2.4 high, a wall 2 long and a floor 2 x 2. Their sides end flat,
+# The parts of a house fit together: a storey is 2.8 high, a wall 2 long and a floor 2 x 2. Their sides end flat,
 # and a wall is a bit lower than a storey, because a floor or a roof lies on it.
-WALL_HIGH, WALL_DEEP = 2.38, .20
+WALL_HIGH, WALL_DEEP = 2.78, .20
 ROOF_SLOPE = 1.95 / 4  # how much higher for each unit to the back
 
 
@@ -70,39 +70,40 @@ def rail(shape, left, right, z):
 
 def wall():
     shape = Shape()
-    boards(shape, random.Random(6), -1, 1, 0, 2.30)
+    boards(shape, random.Random(6), -1, 1, 0, WALL_HIGH - .08)
     rail(shape, -1, 1, .30)
-    rail(shape, -1, 1, 2.12)
+    rail(shape, -1, 1, WALL_HIGH - .26)
     shape.add_box((0, 0, WALL_HIGH - .06), (2, WALL_DEEP, .12), "board dark")
     return shape
 
 
 def door():
-    """A wall with an opening of 1.2 x 2.26, up to the beam on top, so the door is clearly higher than the player."""
+    """A wall with an opening of 1.2 x 2.6. The player is 2.2 tall."""
     shape = Shape()
     dice = random.Random(13)
     for left, right in ((-1, -.65), (.65, 1)):
-        boards(shape, dice, left, right, 0, 2.30)
+        boards(shape, dice, left, right, 0, WALL_HIGH - .08)
         rail(shape, left, right, .30)
-        rail(shape, left, right, 2.12)
+        rail(shape, left, right, WALL_HIGH - .26)
     shape.add_box((0, 0, WALL_HIGH - .06), (2, WALL_DEEP, .12), "board dark")
     for x in (-.625, .625):
-        shape.add_box((x, 0, 1.13), (.05, WALL_DEEP, 2.26), "board light")
+        shape.add_box((x, 0, 1.33), (.05, WALL_DEEP, 2.66), "board light")
+    shape.add_box((0, 0, 2.63), (1.2, WALL_DEEP, .06), "board light")
     return shape
 
 
 def window():
-    """A wall with an opening of 1 x 1, and a frame around it."""
+    """A wall with an opening of 1 x 1.3, and a frame around it."""
     shape = Shape()
     dice = random.Random(14)
-    low, high = .90, 1.90
+    low, high = .90, 2.20
     for left, right in ((-1, -.55), (.55, 1)):
-        boards(shape, dice, left, right, 0, 2.30)
+        boards(shape, dice, left, right, 0, WALL_HIGH - .08)
         rail(shape, left, right, .30)
-    boards(shape, dice, -.55, .55, high + .05, 2.30)
+    boards(shape, dice, -.55, .55, high + .05, WALL_HIGH - .08)
     boards(shape, dice, -.55, .55, 0, low - .04)
     rail(shape, -.55, .55, .30)
-    rail(shape, -1, 1, 2.12)
+    rail(shape, -1, 1, WALL_HIGH - .26)
     shape.add_box((0, 0, WALL_HIGH - .06), (2, WALL_DEEP, .12), "board dark")
     for x in (-.55, .55):
         shape.add_box((x, 0, (low + high) / 2), (.10, WALL_DEEP, high - low), "board light")
@@ -114,14 +115,14 @@ def window():
 def door_leaf():
     """It turns around x = 0."""
     shape = Shape()
-    wide, high, handle = 1.16, 2.22, 1.06
+    wide, high, handle = 1.16, 2.56, 1.06
     for i in range(5):
         shape.add_box(((i + .5) * wide / 5, 0, high / 2), (wide / 5 - .008 * (0 < i < 4), .050, high), ("fence", "fence light")[i % 2])
     shape.add_box((wide / 2, 0, high / 2), (wide - .02, .034, high - .02), "gap")
     for y in (-.032, .032):
-        for z in (.28, 1.15, 1.94):
+        for z in (.28, 1.28, 2.28):
             shape.add_box((wide / 2, y, z), (wide - .04, .016, .15), "board dark")
-        for z in (.28, 1.94):  # hinges
+        for z in (.28, 2.28):  # hinges
             shape.add_box((.20, y * 1.25, z), (.40, .012, .05), "iron")
         shape.add_box((handle, y * 1.2, 1.0), (.07, .012, .22), "iron")
         side = 1 if y > 0 else -1
@@ -149,12 +150,12 @@ def stairs():
     shape = Shape()
     dice = random.Random(16)
     for i in range(10):
-        front, top = -2 + i * .4, (i + 1) * .24
+        front, top = -2 + i * .4, (i + 1) * .28
         shape.add_box((0, front + .2, (top - .04) / 2), (1.94, .398, top - .04), dice.choice(("board", "board dark")))
         nose = .03 if i else 0  # it sticks out over the step below
         shape.add_box((0, front + (.4 - nose) / 2, top - .022), (2, .4 + nose, .044), "board light" if i % 2 else "board")
     for x in (-.985, .985):  # a long board along each side
-        beam(shape, (x, -1.45, .14), (x, 1.90, 2.15), .20, "board dark", wide=.03)
+        beam(shape, (x, -1.45, .175), (x, 1.90, 2.52), .20, "board dark", wide=.03)
     return shape
 
 
