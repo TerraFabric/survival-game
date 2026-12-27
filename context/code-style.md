@@ -32,6 +32,8 @@ The code should be easy to read for someone who is learning. Look at a file next
 - Pointers and references to components are only good until another component of that type is added or removed.
 - Movement is multiplied by `seconds`, so it is the same at every frame rate.
 - The build has to stay free of warnings.
+- Two files must never define a different `struct` or `class` with the same name, also not in two `.cpp` files. The linker mixes up their
+  `std::vector` functions without a warning, and the game crashes. So a type in a `.cpp` needs a name of its own, such as `HousePiece` and not `Piece`.
 
 ## Text in the game
 

@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <vector>
 
 // Where the game's files are. A Debug build reads them straight from the project folder, so a change needs no copying.
 // A Release build looks next to the .exe, so the folder works on any computer.
@@ -8,6 +9,9 @@ std::string shaderPath(const std::string& name);
 
 // In a folder of this user, for what the game has to remember. It is not in the game's own folder.
 std::string userPath(const std::string& name);
+
+std::string userFolder(const std::string& name);  // the same for a folder in there. Makes it if needed, and ends with a /
+std::vector<std::string> filesIn(const std::string& folder, const std::string& ending); // only their names. The last one that was written comes first
 
 bool fileExists(const std::string& path);
 void writeFile(const std::string& path, const std::string& text); // instead of what was in it. Throws if that is not possible

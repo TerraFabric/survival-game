@@ -21,6 +21,7 @@ Host::Host(const std::string& file, const std::string& id, const std::string& na
     server.join(0, id, name);
     server.tick(); // so the first frame already has a world
     deliver();
+    if (!fileExists(file)) save(); // a new world is in the list from the beginning
 }
 
 Host::Host(const std::string& file, const std::string& id, const std::string& name, int port, const std::string& password) : Host(file, id, name) {

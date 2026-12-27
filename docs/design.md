@@ -21,10 +21,10 @@ C++ and OpenGL engine, in 3D with a pixelated look.
   The host saves this too, so it also works after the game was closed.
 
 **The saved world**
-- There is one world on each computer. Playing alone and hosting use the same one, so friends can join what you built alone.
+- You can have many worlds on your computer, each with a name. Playing alone and hosting show the same list, so friends can join what you built alone.
+  The one you played last is chosen, and a new one only needs a name.
 - It saves by itself: every two minutes, when you leave the game, and when you close it. There is no button for it.
 - Everything is in it: what is built, placed and planted, trees, fires, the time of the day, and everyone's things, skills and needs. Only what someone was just doing is not.
-- "New world" in the main menu starts over, and asks once more. The old world stays in a file until the next time.
 
 **Story.** A virus broke out. It is really a biological weapon that got out of control, and the government hid it.
 
@@ -128,7 +128,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **The look of the interface**
 - A survivor's notebook: torn paper, tape, handwriting and red pencil. The main menu is the notebook on a desk.
-  Its first page only has the choices. Joining or hosting turns the page, to one that asks for the name, address and password.
+  Its first page only has the choices. Playing, hosting and joining turn the page: your worlds are on the left, and what it needs to know is on the right.
 - The art is in assets/ui, and its README says how to use it. Every item names its 16 x 16 picture there as its "sprite" in items.json.
   Until one is painted, a question mark shows.
 - The inventory, crafting and building windows have a field to search their list. It finds names and categories, and for crafting and

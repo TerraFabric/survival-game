@@ -1,5 +1,6 @@
 #include "menu_scene.h"
 #include "world_scene.h"
+#include "server/world_files.h"
 #include "shared/version.h"
 #include <algorithm>
 #include <engine/files.h>
@@ -14,24 +15,31 @@ static const glm::ivec2 bookSize(481, 350);
 static const int ringsX = 240, pageTop = 7, pageWidth = 232, pageHeight = 335; // the page turns around the rings
 static const int leftX = 22, rightX = 260, contentWidth = 200, textX = 70, lineStep = 36;
 static const int buttonsY = 94, fieldsY = 86, secondButtonsY = 220;
+static const int worldsY = 68, shownWorlds = 12; // the list
 static const float turnSeconds = 0.55f;
 
-static const char* const labels[] = {"Your name", "Address", "Password"};
-static const size_t longest[] = {16, 60, 30}; // letters in each field. The server checks the name again
-static const char* const buttons[] = {"Play alone", "Host a game", "Join a game", "New world", "Options", "Quit"};
-static const char* const hints[] = {"Go on in your world. No one else can join.", "Go on in your world, and your friends can join you.", "Play in the game of a friend.",
-                                    "Start over. Your old world is put away.", "Graphics and keys.", ""};
+static const char* const labels[] = {"World", "Your name", "Address", "Password"};
+static const size_t longest[] = {longestWorldName, 16, 60, 30}; // letters in each field. The server checks the name again
+static const char* const buttons[] = {"Play alone", "Host a game", "Join a game", "Options", "Quit"};
+static const char* const hints[] = {"Go on in one of your worlds, or start a new one.", "The same, and your friends can join you.", "Play in the game of a friend.",
+                                    "Graphics and keys.", ""};
 
 MenuScene::MenuScene(const GameOptions& options, const std::string& problem) : options(options), problem(problem) {
-    if (problem.empty() || options.mode == GameOptions::Alone) return;
-    second = true; // back where he was, because something there may have to be different
+    if (problem.empty()) return;
+    const std::string played = options.world;
+    turnTo(options.mode); // back where he was, because something there may have to be different
     turned = 1;
-    activate(Name);
+    this->problem = problem;
+    const auto old = std::find(worlds.begin(), worlds.end(), played);
+    if (options.mode == GameOptions::JoinGame) return;
+    chooseWorld(old == worlds.end() ? -1 : int(old - worlds.begin()));
+    if (old == worlds.end()) this->options.world = played; // it didn't even begin
 }
 
 std::vector<int> MenuScene::fields() const {
     if (options.mode == GameOptions::JoinGame) return {Name, Address, Password};
-    return {Name, Password};
+    if (options.mode == GameOptions::Alone) return {World};
+    return {World, Name, Password};
 }
 
 // Right of the middle, to leave room for the map, but always completely on the screen.
@@ -45,39 +53,35 @@ Rect MenuScene::button(int number) const { return {book() + glm::ivec2(rightX, b
 Rect MenuScene::secondButton(int number) const { return {book() + glm::ivec2(rightX, secondButtonsY + number * lineStep), {contentWidth, lineStep}}; }
 
 std::string& MenuScene::textOf(int field) {
+    if (field == World) return options.world;
     return field == Name ? options.name : field == Address ? options.address : options.password;
 }
 
 void MenuScene::press(int button) {
-    if (button == PlayAlone) start(GameOptions::Alone);
+    if (button == PlayAlone) turnTo(GameOptions::Alone);
     if (button == HostIt) turnTo(GameOptions::HostGame);
     if (button == JoinIt) turnTo(GameOptions::JoinGame);
-    if (button == NewWorld) {
-        if (sure || !fileExists(options.world)) putWorldAway();
-        else problem = "You lose your world and everyone's things in it. Click again if you are sure.";
-        sure = !sure && fileExists(options.world);
-    } else {
-        sure = false;
-    }
     if (button == ShowOptions) optionsScreen.toggle();
     if (button == Quit) scenes->quit();
 }
 
-// It stays next to the new one until the next time, for someone who didn't mean it.
-void MenuScene::putWorldAway() {
-    try {
-        if (fileExists(options.world)) moveFile(options.world, options.world + ".old");
-        problem = "Your next game starts in a new world.";
-    } catch (const std::exception& error) {
-        problem = error.what();
-    }
+void MenuScene::chooseWorld(int number) {
+    world = number;
+    options.world = world < 0 ? newWorldName(options.worlds) : worlds[world];
+    problem.clear();
+    if (world < 0) activate(World);
+    else if (active == World && options.mode == GameOptions::HostGame) activate(options.name.empty() ? Name : Password);
 }
 
 void MenuScene::turnTo(GameOptions::Mode mode) {
     options.mode = mode;
     second = true;
     problem.clear();
-    activate(options.name.empty() ? Name : fields()[1]); // the first one that he still has to fill in
+    if (mode == GameOptions::JoinGame) return activate(options.name.empty() ? Name : Address); // the first one that he still has to fill in
+    worlds = worldsIn(options.worlds);
+    firstWorld = 0;
+    active = World;
+    chooseWorld(worlds.empty() ? -1 : 0); // the one he played last
 }
 
 void MenuScene::start(GameOptions::Mode mode) {
@@ -85,6 +89,13 @@ void MenuScene::start(GameOptions::Mode mode) {
         problem = "Type the address of the host first.";
         activate(Address);
         return;
+    }
+    if (mode != GameOptions::JoinGame && world < 0) {
+        if (std::string wrong = worldNameProblem(options.worlds, options.world); !wrong.empty()) {
+            activate(World);
+            problem = wrong;
+            return;
+        }
     }
     options.mode = mode;
     scenes->change(std::make_unique<WorldScene>(options));
@@ -113,7 +124,7 @@ void MenuScene::update(const Input& input, float seconds) {
 
     const float step = seconds / turnSeconds;
     turned = second ? std::min(turned + step, 1.0f) : std::max(turned - step, 0.0f);
-    if (second) { // also while the page still turns, for someone who types fast
+    if (second && canType(active)) { // also while the page still turns, for someone who types fast
         editor.type(input, textOf(active), {.longest = longest[active], .spaces = active != Address, .secret = active == Password});
         if (!input.typing().empty()) time = 0; // keep the cursor visible while typing
     }
@@ -130,6 +141,7 @@ void MenuScene::update(const Input& input, float seconds) {
     }
     const std::vector<int> all = fields();
     for (int i = 0; i < int(all.size()); ++i) {
+        if (!canType(all[i])) continue;
         const bool onField = fieldBox(i).has(mouse);
         if (click && onField && active != all[i]) {
             active = all[i];
@@ -138,15 +150,28 @@ void MenuScene::update(const Input& input, float seconds) {
         if (active == all[i]) editor.point(input, shownText(active), textStart(i), contentWidth - textX - 4, mouse, onField);
     }
     if (input.wasPressed(Key::Tab)) {
-        const size_t line = std::find(all.begin(), all.end(), active) - all.begin();
-        activate(all[(line + 1) % all.size()]);
+        size_t line = std::find(all.begin(), all.end(), active) - all.begin();
+        do line = (line + 1) % all.size();
+        while (!canType(all[line]) && all[line] != active);
+        activate(all[line]);
     }
+    if (options.mode != GameOptions::JoinGame) updateWorlds(input);
     if (input.wasPressed(Key::Escape) || (click && secondButton(1).has(mouse))) {
         second = false;
         problem.clear();
     } else if (input.wasPressed(Key::Enter) || (click && secondButton(0).has(mouse))) {
         start(options.mode);
     }
+}
+
+Rect MenuScene::worldLine(int line) const { return {book() + glm::ivec2(leftX, worldsY + line * 20), {contentWidth, 20}}; }
+
+void MenuScene::updateWorlds(const Input& input) {
+    firstWorld = glm::clamp(firstWorld - input.wheel(), 0, std::max(int(worlds.size()) - shownWorlds, 0));
+    if (!input.wasPressed(Key::MouseLeft)) return;
+    if (worldLine(0).has(mouse)) return chooseWorld(-1);
+    for (int i = firstWorld; i < std::min(int(worlds.size()), firstWorld + shownWorlds); ++i)
+        if (worldLine(1 + i - firstWorld).has(mouse)) return chooseWorld(i);
 }
 
 // --- Drawing
@@ -174,19 +199,33 @@ void MenuScene::drawFirstRight(Ui& ui) const {
     for (int i = 0; i < buttonCount; ++i) drawBigButton(ui, button(i), buttons[i], mouse);
 }
 
-// The back of the page that turned: a few notes.
+void MenuScene::drawWorlds(Ui& ui) const {
+    drawText(ui, Font::HandBig, book() + glm::ivec2(leftX, 22), "Your worlds", ink);
+    auto draw = [&](int line, const std::string& name, bool chosen, glm::vec4 color) {
+        const Rect box = worldLine(line);
+        const std::string shown = fitText(name, contentWidth - 24, Font::Hand);
+        if (box.has(mouse)) ui.box(box.position, box.size, shadeColor);
+        drawText(ui, Font::Hand, box.position + glm::ivec2(10, 0), shown, color);
+        if (chosen) drawRing(ui, box.position + glm::ivec2(10, 0), textWidth(Font::Hand, shown));
+    };
+    draw(0, "+ A new world", world < 0, greenInk);
+    const int last = std::min(int(worlds.size()), firstWorld + shownWorlds);
+    for (int i = firstWorld; i < last; ++i) draw(1 + i - firstWorld, worlds[i], world == i, ink);
+    if (int(worlds.size()) > shownWorlds) drawScroll(ui, {worldLine(1).position, {contentWidth, shownWorlds * 20}}, firstWorld, shownWorlds, int(worlds.size()));
+}
+
+// The back of the page that turned: our worlds, or a few notes.
 void MenuScene::drawSecondLeft(Ui& ui) const {
     drawPart(ui, "menu_book", {{ringsX - pageWidth, pageTop}, {pageWidth, pageHeight}}, book() + glm::ivec2(ringsX - pageWidth, pageTop));
-    const std::vector<std::string> join = {"A friend has to host a game first,", "and tell you the address.", "", "The password is only needed", "if your friend chose one."};
-    const std::vector<std::string> host = {"Friends join with your address,", "UDP port 7777. Windows has to let", "the game through its firewall.", "", "Without a password, everyone who", "knows your address can join."};
-    const std::vector<std::string>& notes = options.mode == GameOptions::JoinGame ? join : host;
+    if (options.mode != GameOptions::JoinGame) return drawWorlds(ui);
+    const std::vector<std::string> notes = {"A friend has to host a game first,", "and tell you the address.", "", "The password is only needed", "if your friend chose one."};
     for (int i = 0; i < int(notes.size()); ++i) drawText(ui, Font::Hand, book() + glm::ivec2(leftX, 68 + i * 18), notes[i], softInk);
 }
 
 void MenuScene::drawSecondRight(Ui& ui) {
     drawPart(ui, "menu_book", {{ringsX, pageTop}, {pageWidth, pageHeight}}, book() + glm::ivec2(ringsX, pageTop));
     const bool joins = options.mode == GameOptions::JoinGame;
-    const std::string title = joins ? "Join a game" : "Host a game";
+    const std::string title = joins ? "Join a game" : options.mode == GameOptions::HostGame ? "Host a game" : "Play alone";
     const glm::ivec2 place = book() + glm::ivec2(rightX, 22);
     drawText(ui, Font::HandBig, place, title, ink);
     drawFilled(ui, "underline", {place + glm::ivec2(-3, 34), {textWidth(Font::HandBig, title) + 8, 3}});
@@ -195,12 +234,19 @@ void MenuScene::drawSecondRight(Ui& ui) {
     for (int i = 0; i < int(all.size()); ++i) {
         const Rect box = fieldBox(i);
         drawText(ui, Font::Hand, box.position, labels[all[i]], softInk);
+        if (!canType(all[i])) {
+            drawText(ui, Font::Hand, textStart(i), fitText(options.world, contentWidth - textX - 4, Font::Hand), ink);
+            continue;
+        }
         const bool isActive = all[i] == active;
         (isActive ? editor : TextEditor()).draw(ui, shownText(all[i]), textStart(i), contentWidth - textX - 4, isActive && glm::fract(time) < 0.5f);
         if (isActive) drawFilled(ui, "underline", {textStart(i) + glm::ivec2(-3, 18), {contentWidth - textX, 3}});
     }
-    drawBigButton(ui, secondButton(0), joins ? "Join" : "Start", mouse);
+    drawBigButton(ui, secondButton(0), joins ? "Join" : world < 0 ? "Start" : "Continue", mouse);
     drawBigButton(ui, secondButton(1), "Back", mouse);
+    if (options.mode != GameOptions::HostGame) return;
+    const char* const notes[] = {"Friends join with your address,", "UDP port 7777. Without a password,", "everyone who knows it can join."};
+    for (int i = 0; i < 3; ++i) drawText(ui, Font::Small, book() + glm::ivec2(rightX, 298 + i * 12), notes[i], softInk);
 }
 
 void MenuScene::render(Renderer& renderer) {

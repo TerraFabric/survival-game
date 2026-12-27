@@ -3,6 +3,7 @@
 #include "client/scenes/world_scene.h"
 #include "client/settings/settings.h"
 #include "client/ui/art.h"
+#include "server/world_files.h"
 #include "shared/health.h"
 #include "shared/items.h"
 #include "shared/needs.h"
@@ -20,7 +21,7 @@
 #include <vector>
 
 // game.exe                    starts with the menu
-// game.exe --alone            these three skip it
+// game.exe --alone            these three skip it. The first two go on in the world that was played last
 // game.exe --host
 // game.exe --join 127.0.0.1   the address of the host
 // With --player 2 at the end you are someone else, to play with two windows on one computer.
@@ -53,7 +54,9 @@ int main(int count, char** words) {
             return 1;
         }
         options.id = playerId(player);
-        options.world = userPath("world" + std::to_string(player) + ".json"); // each has his own, so two windows don't save over each other
+        options.worlds = worldsFolder(player); // each has his own, so two windows don't save over each other
+        const std::vector<std::string> worlds = worldsIn(options.worlds);
+        options.world = worlds.empty() ? newWorldName(options.worlds) : worlds[0]; // for who skips the menu
 
         loadNeeds();
         loadSkills();

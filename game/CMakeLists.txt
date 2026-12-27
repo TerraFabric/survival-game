@@ -66,6 +66,7 @@ add_executable(game
     src/server/saved_player.cpp
     src/server/saved_world.cpp
     src/server/server.cpp
+    src/server/world_files.cpp
     src/shared/building.cpp
     src/shared/crafting.cpp
     src/shared/day.cpp

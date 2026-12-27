@@ -6,7 +6,7 @@
 #include <engine/scene/scene.h>
 
 // The first thing you see: a notebook where you choose to play alone, host a game, or join one.
-// The last two turn its page, to one that asks for what they need.
+// Each turns its page, to one that asks for what it needs. For your own worlds, there is a list of them on the left.
 class MenuScene : public Scene {
 public:
     // Filled in with these options. The problem is why the last game ended, or empty.
@@ -15,15 +15,19 @@ public:
     void render(Renderer& renderer) override;
 
 private:
-    enum { Name, Address, Password, fieldCount };
-    enum { PlayAlone, HostIt, JoinIt, NewWorld, ShowOptions, Quit, buttonCount };
+    enum { World, Name, Address, Password };
+    enum { PlayAlone, HostIt, JoinIt, ShowOptions, Quit, buttonCount };
 
     std::vector<int> fields() const; // the ones on the second page
+    bool canType(int field) const { return field != World || world < 0; } // the name of a world stays as it is
+    void chooseWorld(int number);
+    Rect worldLine(int line) const; // in the list. Line 0 is for a new one
+    void updateWorlds(const Input& input);
+    void drawWorlds(Ui& ui) const;
     std::string& textOf(int field);
     void press(int button);  // on the first page
     void turnTo(GameOptions::Mode mode); // the second page, for this
     void start(GameOptions::Mode mode);
-    void putWorldAway(); // so the next game starts in a new one
     std::string shownText(int field); // stars for the password
     void activate(int field);         // select it, so typing replaces what is there
     bool isTurning() const { return turned != (second ? 1.0f : 0.0f); }
@@ -41,7 +45,9 @@ private:
     GameOptions options;
     OptionsScreen optionsScreen;
     std::string problem;
-    bool sure = false; // did he click on the new world once? The second time does it
+    std::vector<std::string> worlds; // the names of our own
+    int world = -1;                  // the chosen one, or -1 for a new one
+    int firstWorld = 0;              // the first one that shows, in a long list
     int active = Name; // the field that gets what you type
     TextEditor editor; // for that one
     bool second = false; // is the second page the one to show?

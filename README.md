@@ -6,7 +6,7 @@ C++20, SDL3 and OpenGL 4.5. The engine is a static library, and the game is a pr
 cmake -S . -B build
 cmake --build build
 .\build\game\Debug\game.exe                    # starts with the menu
-.\build\game\Debug\game.exe --alone            # these three skip it
+.\build\game\Debug\game.exe --alone            # these three skip it. The first two go on in the last world
 .\build\game\Debug\game.exe --host             # others can join
 .\build\game\Debug\game.exe --join 127.0.0.1   # join the game at this address
 .\build\game\Debug\game.exe --join 127.0.0.1 --player 2   # the same as another player, for a second window on one computer
@@ -24,7 +24,7 @@ The host's computer and router have to let UDP port 7777 through. Messages, and 
 
 The game makes a random player ID the first time, and keeps it in `%APPDATA%\Survival game`. With it, a host gives you
 your things back when you join again. Don't share the file: with it, anyone can join as you.
-The same folder has your world, `world1.json`. Don't share that either, because it has the IDs of everyone who played in it.
+The same folder has your worlds, in `worlds`. Don't share those either, because they have the IDs of everyone who played in them.
 
 The models in `assets/survivor`, `assets/items`, `assets/buildings` and `assets/props` are made by the Python scripts in
 `tools/blender`, which Blender runs without opening its window. Change a script and run it again to change a model, its

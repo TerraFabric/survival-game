@@ -1,4 +1,5 @@
 #include "connection.h"
+#include "server/world_files.h"
 #include "shared/version.h"
 #include <exception>
 #include <utility>
@@ -9,8 +10,9 @@ Connection::Connection(const GameOptions& options) : options(options) {
             network = Network::connect(options.address, options.port);
             text = "Connecting to " + options.address + "... Escape to stop";
         } else {
-            host = options.mode == GameOptions::HostGame ? std::make_unique<Host>(options.world, options.id, options.name, options.port, options.password)
-                                                          : std::make_unique<Host>(options.world, options.id, options.name);
+            const std::string file = worldFile(options.worlds, options.world);
+            host = options.mode == GameOptions::HostGame ? std::make_unique<Host>(file, options.id, options.name, options.port, options.password)
+                                                          : std::make_unique<Host>(file, options.id, options.name);
         }
     } catch (const std::exception& error) { // such as when the port is taken. Say it in the window
         ended = true;

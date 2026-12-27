@@ -40,7 +40,7 @@ Patterns you will meet:
 - `map` builds the world at the start. `houses` reads the plans in `houses.json` and builds them from the same buildings that players use. `saved_player` keeps a player who left. `saved_world` turns the whole world into the text of a file and back, and `Host` decides when.
 - `host` lets players in: version, password, at most 8.
 
-The world is in `%APPDATA%\Survival game\world1.json`. A new component that belongs to the world has to be written and read in `saved_world.cpp`, or it is lost when
+Each world is a file in `%APPDATA%\Survival game\worlds`, and its name is the name of the world: see `world_files`. A new component that belongs to the world has to be written and read in `saved_world.cpp`, or it is lost when
 the game closes. What is missing in an older file gets a usual value. A change to `map.cpp`, `houses.json` or `firstMorning` only shows in a new world.
 
 ## `client/`

@@ -7,7 +7,7 @@
 
 static const float everything = 1000, nothing = -1000;
 
-struct Piece {
+struct HousePiece {
     entt::entity entity;
     glm::vec3 position;
     bool found = false;
@@ -18,9 +18,9 @@ static bool isPartOfHouse(const BuildingType& type) { return type.floor || type.
 static float distanceOnGround(glm::vec3 a, glm::vec3 b) { return glm::length(glm::vec2(a.x - b.x, a.z - b.z)); }
 
 // All that belongs to the house he is in: what is above or below him, what touches that, and so on. Empty when he is outside.
-static std::vector<Piece> houseAround(const entt::registry& registry, glm::vec3 feet) {
+static std::vector<HousePiece> houseAround(const entt::registry& registry, glm::vec3 feet) {
     const float touching = 3.3f; // units between the middles of two pieces
-    std::vector<Piece> all;
+    std::vector<HousePiece> all;
     std::vector<size_t> found;
     for (auto [entity, transform, building] : registry.view<const Transform, const Building>().each()) {
         const BuildingType& type = typeOf(building.id);
@@ -36,7 +36,7 @@ static std::vector<Piece> houseAround(const entt::registry& registry, glm::vec3 
                 all[other].found = true;
                 found.push_back(other);
             }
-    std::erase_if(all, [](const Piece& piece) { return !piece.found; });
+    std::erase_if(all, [](const HousePiece& piece) { return !piece.found; });
     return all;
 }
 
@@ -55,9 +55,9 @@ void cutAway(entt::registry& registry, entt::entity player) {
     const glm::vec3 feet = registry.get<Transform>(player).position;
     glm::vec3 toCamera(0, 0, 1);
     for (auto [entity, camera] : registry.view<Camera>().each()) toCamera = camera.down();
-    const std::vector<Piece> house = houseAround(registry, feet);
+    const std::vector<HousePiece> house = houseAround(registry, feet);
 
-    for (const Piece& piece : house) {
+    for (const HousePiece& piece : house) {
         Model* model = registry.try_get<Model>(piece.entity);
         if (!model) continue;
         const bool isWall = typeOf(registry.get<Building>(piece.entity).id).holdsUp;
@@ -69,7 +69,7 @@ void cutAway(entt::registry& registry, entt::entity player) {
     // What lies, stands or walks up there
     auto isUpstairs = [&](glm::vec3 position) {
         if (position.y <= feet.y + above) return false;
-        for (const Piece& piece : house)
+        for (const HousePiece& piece : house)
             if (distanceOnGround(piece.position, position) < 2) return true;
         return false;
     };
