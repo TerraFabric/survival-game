@@ -38,7 +38,6 @@ Only `tiredness` is known to the code by name. How long a day is, and how fast a
 **trees.json** and **skills.json**: copy the entries that are there. `strength` and `perception` are the only skills that the code knows by name.
 
 The `shape` of a building is a list of boxes: `at` is the middle, `size`, and `color` from 0 to 1. It is not only a picture:
-- For an item, it says where the mouse can click, and it is drawn while the item has no model.
 - For a building, it says how high things lie on top of it, and what ground it takes up if there is no `collider`.
 
 So keep the boxes about as large as the model.
