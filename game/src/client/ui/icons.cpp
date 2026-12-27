@@ -60,6 +60,16 @@ static const Picture pictures[] = {
      ".wWG..GWw.",
      ".wW....Ww.",
      ".........."},
+    {"..........", // Build
+     ".ww....ww.",
+     ".wW....wW.",
+     "wwwwwwwwww",
+     "WWWWWWWWWW",
+     ".wW....wW.",
+     "wwwwwwwwww",
+     "WWWWWWWWWW",
+     ".wW....wW.",
+     ".WW....WW."},
     {"...s.s....", // Hands
      ".s.s.s.s..",
      ".s.s.s.s..",

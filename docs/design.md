@@ -43,7 +43,13 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - It takes time. Walking away stops it, and nothing is used up until it is finished.
 - Items and recipes can be added later without changing the code.
 
-**Building.** You place a blueprint in the world, then bring the materials to it.
+**Building**
+- You place a blueprint in the world, then bring the materials to it. A blueprint blocks nobody.
+- Several players can bring materials to the same one. Cancelling it drops them on the ground.
+- Building needs tools, a skill level and time, like crafting. It can't finish while someone stands in it.
+- A finished building can be taken apart, which gives back half of the materials. A container has to be empty first.
+- What a building can do comes from its entry in the data file: be jumped over, hold things, or be a crafting station.
+  Buildings can be added later without changing the code.
 
 **Guilds, after the first version**
 - They are optional.

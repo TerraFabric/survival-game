@@ -1,6 +1,6 @@
 #pragma once
 #include "shared/items.h"
-#include "shared/stations.h"
+#include "shared/building.h"
 #include <deque>
 #include <engine/animation/animated_model.h>
 #include <engine/files.h>
@@ -18,11 +18,12 @@ public:
     Looks();
     // To everything that has none yet, so call it whenever something may be new.
     void add(entt::registry& registry, entt::entity ownPlayer);
+    const Mesh& meshOf(BuildingId id) const { return buildings[int(id)]; }
 
 private:
     const Mesh& meshOf(int propKind) const;
 
     AnimatedModel matt{assetPath("matt/matt.glb"), 1.3f}; // about 30 pixels tall
-    Mesh windmill, wheel, fence, tree, bush, darkBush, crate;
-    std::deque<Mesh> items, stations; // in the order of ItemId and StationId. A deque, because a Mesh can't be moved in memory
+    Mesh windmill, wheel, tree, bush, darkBush;
+    std::deque<Mesh> items, buildings; // in the order of ItemId and BuildingId. A deque, because a Mesh can't be moved in memory
 };

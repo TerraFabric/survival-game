@@ -1,6 +1,7 @@
 #include "craft_screen.h"
 #include "client/ui/icons.h"
-#include "shared/commands.h"
+#include "client/ui/work_details.h"
+#include "shared/building.h"
 #include <algorithm>
 #include <engine/platform/input.h>
 #include <format>
@@ -12,7 +13,7 @@ static const glm::ivec2 windowSize(filterWidth + listWidth + detailWidth, Panel:
 
 bool CraftScreen::Filter::fits(const Recipe& recipe) const {
     if (kind == Category) return recipe.category == label;
-    if (kind == ByHand) return !recipe.station;
+    if (kind == ByHand) return recipe.station.empty();
     if (kind == AtStation) return recipe.station == station;
     return true;
 }
@@ -26,7 +27,9 @@ CraftScreen::CraftScreen() {
     for (const Recipe& recipe : allRecipes())
         if (isNew(recipe.category)) filters.push_back({Filter::Category, recipe.category});
     filters.push_back({Filter::ByHand, "By hand"});
-    for (int i = 0; i < stationTypeCount(); ++i) filters.push_back({Filter::AtStation, typeOf(StationId(i)).name, StationId(i)});
+    for (const Recipe& recipe : allRecipes())
+        if (std::string name = stationName(recipe.station); !recipe.station.empty() && isNew(name))
+            filters.push_back({Filter::AtStation, name, recipe.station});
     lookUp();
 }
 
@@ -48,7 +51,7 @@ void CraftScreen::lookUp() {
     scroll = std::clamp(scroll, 0, std::max(0, int(shown.size()) - visibleRows));
 }
 
-void CraftScreen::show(StationId station) {
+void CraftScreen::show(const std::string& station) {
     panel.open = true;
     for (int i = 0; i < int(filters.size()); ++i)
         if (filters[i].kind == Filter::AtStation && filters[i].station == station) filter = i;
@@ -56,14 +59,15 @@ void CraftScreen::show(StationId station) {
     lookUp();
 }
 
-std::optional<int> CraftScreen::update(const entt::registry& registry, entt::entity player, const Input& input, bool covered) {
+std::optional<Task> CraftScreen::update(const entt::registry& registry, entt::entity player, const Input& input, bool covered) {
     if (input.wasPressed(Key::C)) toggle();
     panel.update(input, windowSize, covered);
 
-    bool busy = registry.all_of<Crafting>(player);
+    const Task* task = registry.try_get<Task>(player);
+    bool busy = task && task->kind == Task::Craft;
     bool justClosed = wasOpen && !panel.open;
     wasOpen = panel.open;
-    if (justClosed && busy) return stopCrafting;
+    if (justClosed && busy) return Task{};
     if (!panel.open || !panel.hasMouse()) return {};
 
     scroll -= input.wheel();
@@ -76,8 +80,8 @@ std::optional<int> CraftScreen::update(const entt::registry& registry, entt::ent
         for (int line = 0; line < visibleRows && line + scroll < int(shown.size()); ++line)
             if (line + scroll >= 0 && panel.isOver(recipeRow(line))) selected = shown[line + scroll];
         if (panel.isOver(button())) {
-            if (busy) return stopCrafting;
-            if (canCraft(registry, player, usableItems(registry, player), allRecipes()[selected])) return selected;
+            if (busy) return Task{};
+            if (canCraft(registry, player, usableItems(registry, player), allRecipes()[selected])) return Task{Task::Craft, selected};
         }
     }
     lookUp();
@@ -125,76 +129,30 @@ void CraftScreen::render(Ui& ui, const entt::registry& registry, entt::entity pl
     drawDetails(ui, registry, player, usable);
 }
 
-// Such as "Axe or Saw", for everything that has this use.
-static std::string namesWith(const std::string& use) {
-    std::string names;
-    for (int i = 0; i < itemTypeCount(); ++i) {
-        const ItemType& type = typeOf(ItemId(i));
-        if (std::find(type.uses.begin(), type.uses.end(), use) != type.uses.end()) names += (names.empty() ? "" : " or ") + type.name;
-    }
-    return names;
-}
-
 void CraftScreen::drawDetails(Ui& ui, const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable) const {
     const Recipe& recipe = allRecipes()[selected];
-    const int width = detailWidth - 12, lineHeight = 11;
+    const int width = detailWidth - 12;
     glm::ivec2 place = panel.position + glm::ivec2(filterWidth + listWidth + 6, Panel::titleHeight + 4);
-    const int end = button().position.y - lineHeight - 4;
-
-    // Each of these draws one line and moves down. When a recipe is too long for the window, the last ones are left out.
-    auto head = [&](const std::string& text) {
-        if (place.y + lineHeight <= end) ui.text(place + glm::ivec2(0, 2), text, dim);
-        place.y += lineHeight;
-    };
-    auto line = [&](std::optional<ItemId> icon, const std::string& text, const std::string& right, glm::vec4 color) {
-        if (place.y + lineHeight <= end) {
-            if (icon) drawIcon(ui, *icon, place);
-            int start = icon ? 14 : 4;
-            ui.text(place + glm::ivec2(start, 2), fitText(text, width - start - Ui::textWidth(right) - 4), color);
-            drawTextRight(ui, place + glm::ivec2(width, 2), right, color);
-        }
-        place.y += lineHeight;
-    };
-
-    ui.text(place, fitText(recipe.name, width), yellow);
-    place.y += lineHeight;
-    for (const Recipe::Part& part : recipe.makes) line(part.item, typeOf(part.item).name, std::format("x{}", part.count), bright);
-
-    head("Uses up");
-    for (const Recipe::Part& part : recipe.ingredients) {
+    WorkDetails details(ui, place, width, button().position.y - 15);
+    details.title(recipe.name);
+    for (const Work::Part& part : recipe.makes) details.line(part.item, typeOf(part.item).name, std::format("x{}", part.count), bright);
+    details.head("Uses up");
+    for (const Work::Part& part : recipe.materials) {
         int have = countOf(registry, usable, part.item);
-        line(part.item, typeOf(part.item).name, std::format("{} / {}", have, part.count), have >= part.count ? green : red);
+        details.line(part.item, typeOf(part.item).name, std::format("{} / {}", have, part.count), have >= part.count ? green : red);
     }
-    if (!recipe.tools.empty()) head("Tools");
-    for (const std::string& use : recipe.tools) line({}, namesWith(use), "", hasTool(registry, usable, use) ? green : red);
-
-    head("Needs");
-    if (recipe.station) line({}, typeOf(*recipe.station).name, "", stationInReach(registry, player, *recipe.station) ? green : red);
-    else line({}, "Only your hands", "", green);
-    if (recipe.skill) {
-        const Skills* skills = registry.try_get<Skills>(player);
-        int level = skills ? (*skills)[*recipe.skill].level : 0;
-        line({}, std::format("{} {}", typeOf(*recipe.skill).name, recipe.level), std::format("you: {}", level),
-             hasLevel(registry, player, recipe) ? green : red);
-    }
+    details.tools(registry, usable, recipe);
+    details.head("Needs");
+    if (recipe.station.empty()) details.line({}, "Only your hands", "", green);
+    else details.line({}, stationName(recipe.station), "", stationInReach(registry, player, recipe.station) ? green : red);
+    details.skill(registry, player, recipe);
 
     // At the bottom: how long it takes, or how far it is, and the button
-    const Crafting* crafting = registry.try_get<Crafting>(player);
+    const Task* task = registry.try_get<Task>(player);
+    bool crafting = task && task->kind == Task::Craft;
     glm::ivec2 foot(place.x, button().position.y);
-    std::string gains = recipe.skill ? std::format("+{:.0f} {}", recipe.experience, typeOf(*recipe.skill).name) : "";
-    ui.text(foot - glm::ivec2(0, 11), gains, dim);
-    if (crafting) {
-        const Recipe& current = allRecipes()[crafting->recipe];
-        const int barWidth = width - 52;
-        ui.text(foot, fitText(current.name, barWidth), bright);
-        ui.box(foot + glm::ivec2(0, 9), {barWidth, 5}, barColor);
-        ui.box(foot + glm::ivec2(0, 9), {int(barWidth * glm::min(crafting->time / current.seconds, 1.0f)), 5}, yellow);
-    } else {
-        ui.text(foot + glm::ivec2(0, 4), std::format("{:g} seconds", recipe.seconds), dim);
-    }
-    bool usableButton = crafting || canCraft(registry, player, usable, recipe);
-    drawFrame(ui, button(), barColor);
-    if (usableButton && panel.isOver(button())) ui.box(button().position, button().size, markColor);
-    std::string label = crafting ? "Stop" : "Craft";
-    ui.text(button().position + glm::ivec2((button().size.x - Ui::textWidth(label)) / 2, 4), label, usableButton ? bright : dim);
+    ui.text(foot - glm::ivec2(0, 11), experienceText(recipe), dim);
+    if (crafting) drawTask(ui, foot, width - 52, allRecipes()[task->recipe].name, *task);
+    else ui.text(foot + glm::ivec2(0, 4), std::format("{:g} seconds", recipe.seconds), dim);
+    drawButton(ui, panel, button(), crafting ? "Stop" : "Craft", crafting || canCraft(registry, player, usable, recipe));
 }

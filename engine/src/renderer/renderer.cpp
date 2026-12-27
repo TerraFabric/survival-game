@@ -311,6 +311,7 @@ void Renderer::drawPreviews() {
         // Twice: first only how far away it is, and then the color, but only of what is closest.
         // Or we would see the back of the shape through its front.
         glColorMaski(0, false, false, false, false);
+        glDepthFunc(GL_LEQUAL); // also when it is in exactly the same place as something real
         drawShape(*previewShader, preview.shape);
         glColorMaski(0, true, true, true, true);
         glDepthFunc(GL_EQUAL);

@@ -1,7 +1,7 @@
 #include "world_message.h"
 #include "components.h"
 #include "items.h"
-#include "stations.h"
+#include "building.h"
 #include <algorithm>
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
@@ -33,11 +33,18 @@ void writeWorld(Message& message, entt::registry& registry) {
         message.put(true); // here comes another one
         message.put(entity);
         putPart<Prop>(message, registry, entity);
-        putPart<Station>(message, registry, entity);
+        putPart<Building>(message, registry, entity);
         putPart<Collider>(message, registry, entity);
         putPart<Item>(message, registry, entity);
         putPart<Wearable>(message, registry, entity);
         message.put(registry.all_of<Vaultable>(entity));
+
+        const Blueprint* blueprint = registry.try_get<Blueprint>(entity);
+        message.put(blueprint != nullptr);
+        if (blueprint) {
+            message.put(blueprint->id);
+            for (int count : blueprint->delivered) message.put(count); // as many as its type has materials
+        }
 
         const Player* player = registry.try_get<Player>(entity);
         message.put(player != nullptr);
@@ -61,6 +68,9 @@ void writeWorld(Message& message, entt::registry& registry) {
     message.put(false);
 }
 
+// A strange host must not make us read outside of the list.
+static BuildingId checked(BuildingId id) { return int(id) >= 0 && int(id) < buildingTypeCount() ? id : BuildingId(0); }
+
 void WorldCopy::read(Message& message) {
     auto getList = [&] {
         std::vector<entt::entity> list; // they can come before the entity itself, so make those already
@@ -74,9 +84,8 @@ void WorldCopy::read(Message& message) {
         entt::entity entity = findOrMake(serverId);
         there.insert(serverId);
         getPart<Prop>(message, registry, entity);
-        getPart<Station>(message, registry, entity);
-        if (Station* station = registry.try_get<Station>(entity)) // the same as for the items below
-            if (int(station->id) < 0 || int(station->id) >= stationTypeCount()) registry.remove<Station>(entity);
+        getPart<Building>(message, registry, entity);
+        if (Building* building = registry.try_get<Building>(entity)) building->id = checked(building->id);
         getPart<Collider>(message, registry, entity);
         getPart<Item>(message, registry, entity);
         if (Item* item = registry.try_get<Item>(entity)) { // a strange host must not make us read outside of a list
@@ -85,6 +94,14 @@ void WorldCopy::read(Message& message) {
         }
         getPart<Wearable>(message, registry, entity);
         if (message.get<bool>()) registry.emplace_or_replace<Vaultable>(entity);
+
+        if (message.get<bool>()) {
+            Blueprint blueprint{checked(message.get<BuildingId>())};
+            for (size_t i = 0; i < typeOf(blueprint.id).materials.size(); ++i) blueprint.delivered.push_back(message.get<int>());
+            registry.emplace_or_replace<Blueprint>(entity, blueprint);
+        } else {
+            registry.remove<Blueprint>(entity); // it can have been built
+        }
 
         bool isPlayer = message.get<bool>();
         if (isPlayer) {

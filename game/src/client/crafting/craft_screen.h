@@ -1,5 +1,6 @@
 #pragma once
 #include "client/ui/panel.h"
+#include "shared/commands.h"
 #include "shared/crafting.h"
 #include <entt/entt.hpp>
 #include <optional>
@@ -10,10 +11,10 @@ class CraftScreen {
 public:
     CraftScreen();
     void toggle() { panel.open = !panel.open; }
-    void show(StationId station); // opens it, with only the recipes for this one
+    void show(const std::string& station); // opens it, with only the recipes for this one
 
-    // Returns the number of the recipe that the player wants to make, or stopCrafting, or nothing.
-    std::optional<int> update(const entt::registry& registry, entt::entity player, const Input& input, bool covered);
+    // Returns the task that the player wants to start, or an empty one to stop, or nothing.
+    std::optional<Task> update(const entt::registry& registry, entt::entity player, const Input& input, bool covered);
     void render(Ui& ui, const entt::registry& registry, entt::entity player) const;
     bool isOpen() const { return panel.open; }
     bool hasMouse() const { return panel.hasMouse(); }
@@ -23,7 +24,7 @@ private:
     struct Filter {
         enum Kind { All, Category, ByHand, AtStation } kind;
         std::string label;
-        StationId station{};
+        std::string station;
         bool fits(const Recipe& recipe) const;
     };
 

@@ -1,5 +1,6 @@
 #include "server.h"
 #include "map.h"
+#include "shared/building.h"
 #include "shared/components.h"
 #include "shared/crafting.h"
 #include "shared/items.h"
@@ -82,10 +83,19 @@ bool Server::receive(int number, Message message) {
 
     MessageKind kind = message.get<MessageKind>();
     if (kind == MessageKind::Commands) return receiveCommands(client, message);
-    if (kind == MessageKind::Craft) {
-        int recipe = message.get<int>();
-        if (!message.isAllRead() || recipe < stopCrafting || recipe >= int(allRecipes().size())) return false;
-        startCrafting(client.player, recipe);
+    if (kind == MessageKind::Task) {
+        Task task = message.get<Task>();
+        if (!message.isAllRead() || task.kind < Task::None || task.kind > Task::TakeApart) return false;
+        if (task.kind == Task::Craft && (task.recipe < 0 || task.recipe >= int(allRecipes().size()))) return false;
+        startTask(client.player, task);
+        return true;
+    }
+    if (kind == MessageKind::Build) {
+        BuildAction action = message.get<BuildAction>();
+        if (!message.isAllRead() || action.kind < BuildAction::Place || action.kind > BuildAction::Cancel) return false;
+        if (action.building < 0 || action.building >= buildingTypeCount() || action.turns < 0 || action.turns > 3) return false;
+        if (!std::isfinite(action.position.x) || !std::isfinite(action.position.y)) return false;
+        build(client.player, action);
         return true;
     }
     if (kind != MessageKind::Item) return false;
@@ -136,22 +146,68 @@ void Server::perform(entt::entity player, const ItemAction& action) {
     changed = true;
 }
 
-// Checked now, and again when it is finished, because others can take things in the meantime.
-void Server::startCrafting(entt::entity player, int number) {
-    registry.remove<Crafting>(player); // also when he wants to stop
-    if (number == stopCrafting || registry.all_of<Vault>(player)) return;
-    if (canCraft(registry, player, usableItems(registry, player), allRecipes()[number])) registry.emplace<Crafting>(player, number);
+void Server::build(entt::entity player, const BuildAction& action) {
+    if (action.kind == BuildAction::Place) {
+        Transform place = placeOnGrid(action.position, action.turns);
+        BuildingId id = BuildingId(action.building);
+        if (!placeProblem(registry, player, id, place).empty()) return;
+        addBlueprint(registry, id, place);
+    } else {
+        if (!registry.valid(action.target) || !registry.all_of<Blueprint>(action.target) || !isInReach(registry, player, action.target)) return;
+        if (action.kind == BuildAction::Deliver) deliver(registry, player, action.target);
+        else cancel(registry, player, action.target);
+    }
+    changed = true;
 }
 
-void Server::continueCrafting(Client& client) {
-    Crafting* crafting = registry.try_get<Crafting>(client.player);
-    if (!crafting) return;
-    crafting->time += tickSeconds;
-    const Recipe& recipe = allRecipes()[crafting->recipe];
-    if (crafting->time < recipe.seconds) return;
-    registry.remove<Crafting>(client.player);
-    if (!craft(registry, client.player, recipe)) return; // nothing is used up before this
-    if (recipe.skill) gain(client, *recipe.skill, recipe.experience);
+// --- Things that take time
+
+bool Server::canDo(entt::entity player, const Task& task) const {
+    if (task.kind == Task::Craft) return canCraft(registry, player, usableItems(registry, player), allRecipes()[task.recipe]);
+    if (!registry.valid(task.target)) return false;
+    if (task.kind == Task::Build) return registry.all_of<Blueprint>(task.target) && buildProblem(registry, player, task.target).empty();
+    return registry.all_of<Building>(task.target) && takeApartProblem(registry, player, task.target).empty();
+}
+
+void Server::startTask(entt::entity player, Task task) {
+    registry.remove<Task>(player); // also when he only wants to stop
+    if (task.kind == Task::None || registry.all_of<Vault>(player) || !canDo(player, task)) return;
+    if (task.kind == Task::Build && isSomeoneInside(registry, task.target)) return;
+
+    task.time = 0;
+    if (task.kind == Task::Craft) task.seconds = allRecipes()[task.recipe].seconds;
+    else if (task.kind == Task::Build) task.seconds = typeOf(registry.get<Blueprint>(task.target).id).seconds;
+    else task.seconds = takeApartSeconds(typeOf(registry.get<Building>(task.target).id));
+    registry.emplace<Task>(player, task);
+}
+
+void Server::continueTask(Client& client) {
+    if (!registry.all_of<Task>(client.player)) return;
+    Task task = registry.get<Task>(client.player);
+    task.time = std::min(task.time + tickSeconds, task.seconds);
+
+    // Asked again every time, because others can take things or finish it first. Nothing is used up before the end.
+    bool stop = !canDo(client.player, task);
+    bool ready = task.time >= task.seconds;
+    if (task.kind == Task::Build && !stop && ready) ready = !isSomeoneInside(registry, task.target); // wait until he is gone
+    if (stop || ready) registry.remove<Task>(client.player);
+    else registry.replace<Task>(client.player, task);
+    if (!stop && ready) finishTask(client, task);
+}
+
+void Server::finishTask(Client& client, const Task& task) {
+    const Work* work = nullptr; // what he learns from
+    if (task.kind == Task::Craft) {
+        const Recipe& recipe = allRecipes()[task.recipe];
+        craft(registry, client.player, recipe);
+        work = &recipe;
+    } else if (task.kind == Task::Build) {
+        work = &typeOf(registry.get<Blueprint>(task.target).id);
+        finish(registry, task.target);
+    } else {
+        takeApart(registry, client.player, task.target);
+    }
+    if (work && work->skill) gain(client, *work->skill, work->experience);
     changed = true;
 }
 
@@ -171,13 +227,13 @@ void Server::tick() {
             float load = burden(registry, client.player);
             if (load > 0 && !registry.all_of<Vault>(client.player))
                 gain(client, strengthSkill(), (1 + load) * glm::distance(before, registry.get<Transform>(client.player).position));
-            if (next.command.walk != glm::vec2(0) || next.command.vault) registry.remove<Crafting>(client.player);
+            if (next.command.walk != glm::vec2(0) || next.command.vault) registry.remove<Task>(client.player);
             client.allowed -= next.command.seconds;
             client.time += next.command.seconds;
             client.lastDone = next.number;
             client.waiting.pop_front();
         }
-        continueCrafting(client);
+        continueTask(client);
     }
     if (changed) sendWorld();
     if (++ticks % 10 == 0) sendSkills(); // twice per second is enough for a bar that fills up
@@ -221,8 +277,8 @@ void Server::sendMoves() {
         message.put(client.lastDone);
         message.put(client.time);
         message.put(stateOf(registry, client.player));
-        const Crafting* crafting = registry.try_get<Crafting>(client.player);
-        message.put(crafting ? *crafting : Crafting{stopCrafting});
+        const Task* task = registry.try_get<Task>(client.player);
+        message.put(task ? *task : Task{});
     }
     for (const auto& [number, client] : clients) letters.push_back({number, message, false});
 }

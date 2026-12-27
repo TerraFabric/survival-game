@@ -21,6 +21,8 @@ public:
     const Json& get(const std::string& name, Json::Kind kind); // anything else
     int choice(const std::string& name, const std::vector<std::string>& choices); // which one of these it is
 
+    Entry inside(const std::string& name);    // an object in this entry, to read in the same way
+
     void checkNames() const; // call it last: a name that nobody asked for is a typing mistake
     [[noreturn]] void fail(const std::string& problem, int line = 0) const; // 0: where the entry starts
 

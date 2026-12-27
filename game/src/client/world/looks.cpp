@@ -6,20 +6,18 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 Looks::Looks()
-    : windmill(makeWindmill()), wheel(makeWindmillWheel()), fence(makeFence()), tree(makeTree({0.27f, 0.42f, 0.30f})),
-      bush(makeBush({0.36f, 0.50f, 0.27f})), darkBush(makeBush({0.17f, 0.29f, 0.28f})), crate(makeCrate()) {
+    : windmill(makeWindmill()), wheel(makeWindmillWheel()), tree(makeTree({0.27f, 0.42f, 0.30f})),
+      bush(makeBush({0.36f, 0.50f, 0.27f})), darkBush(makeBush({0.17f, 0.29f, 0.28f})) {
     for (int i = 0; i < itemTypeCount(); ++i) items.emplace_back(makeShape(typeOf(ItemId(i)).shape));
-    for (int i = 0; i < stationTypeCount(); ++i) stations.emplace_back(makeShape(typeOf(StationId(i)).shape));
+    for (int i = 0; i < buildingTypeCount(); ++i) buildings.emplace_back(makeShape(typeOf(BuildingId(i)).shape));
 }
 
 const Mesh& Looks::meshOf(int propKind) const {
     switch (propKind) {
     case Prop::Windmill: return windmill;
-    case Prop::Fence: return fence;
     case Prop::Tree: return tree;
     case Prop::Bush: return bush;
-    case Prop::DarkBush: return darkBush;
-    default: return crate;
+    default: return darkBush;
     }
 }
 
@@ -38,8 +36,13 @@ void Looks::add(entt::registry& registry, entt::entity ownPlayer) {
             registry.emplace<Spin>(turning, 0.8f);
         }
     }
-    for (auto [entity, station] : registry.view<Station>(entt::exclude<Model>).each())
-        registry.emplace<Model>(entity, &stations[int(station.id)]);
+    for (auto [entity, building] : registry.view<Building>(entt::exclude<Model>).each()) {
+        registry.remove<Preview>(entity); // it was a blueprint until now
+        registry.emplace<Model>(entity, &meshOf(building.id));
+    }
+    // Blue, and stronger when all materials are there.
+    for (auto [entity, blueprint] : registry.view<Blueprint>().each())
+        registry.emplace_or_replace<Preview>(entity, &meshOf(blueprint.id), glm::vec4(0.45f, 0.70f, 0.95f, isComplete(blueprint) ? 0.75f : 0.45f));
     // Carried items get a shape too, but without a Transform they are not drawn.
     for (auto [entity, item] : registry.view<Item>(entt::exclude<Model>).each())
         registry.emplace<Model>(entity, &items[int(item.id)]);

@@ -6,12 +6,15 @@ class Input;
 class InventoryScreen;
 class Renderer;
 class CraftScreen;
+class SiteScreen;
 
-// The mouse in the world: outlines the item, container or station under it, and opens it with a left click.
+// The mouse in the world: outlines the item, building or blueprint under it, and opens it with a left click.
+// A right click on a building is about the building itself, to take it apart.
 class WorldPointer {
 public:
     // With overUi, the mouse belongs to the interface, and the world doesn't react.
-    void update(const entt::registry& registry, entt::entity player, const Input& input, InventoryScreen& inventory, CraftScreen& craft, bool overUi);
+    void update(const entt::registry& registry, entt::entity player, const Input& input, InventoryScreen& inventory, CraftScreen& craft,
+                SiteScreen& site, bool overUi);
     void render(Renderer& renderer, const entt::registry& registry) const;
 
 private:

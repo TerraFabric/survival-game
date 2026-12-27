@@ -2,6 +2,7 @@
 #include "client/scenes/world_scene.h"
 #include "shared/items.h"
 #include "shared/skills.h"
+#include "shared/building.h"
 #include "shared/crafting.h"
 #include "shared/version.h"
 #include <engine/application.h>
@@ -31,7 +32,7 @@ int main(int count, char** words) {
 
         loadItems();
         loadSkills();
-        loadStations();
+        loadBuildings();
         loadRecipes(); // last, because it uses the others
         gameVersion(); // now, because it depends on the data files that were just read
 

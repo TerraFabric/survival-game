@@ -68,6 +68,8 @@ std::vector<std::string> Entry::texts(const std::string& name) {
     return result;
 }
 
+Entry Entry::inside(const std::string& name) { return Entry(file, id, get(name, Json::Object)); }
+
 int Entry::choice(const std::string& name, const std::vector<std::string>& choices) {
     const Json& value = get(name, Json::Text);
     std::string all;

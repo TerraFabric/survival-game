@@ -1,0 +1,64 @@
+#pragma once
+#include "shape.h"
+#include "work.h"
+#include <engine/physics/collider.h>
+#include <engine/scene/components.h>
+
+// Everything that can be built. The types come from assets/data/buildings.json, and the map uses them too.
+// No code knows a particular building, only what it can do.
+
+struct BuildingType : Work {
+    std::string id, name, category;
+    std::vector<Box> shape;
+    Collider collider; // the ground it takes up
+
+    // What it can do. All of these are optional.
+    bool vaultable = false;
+    float holds = 0; // kg. 0 if nothing can go inside
+    Size largestInside = Size::Small;
+    std::string station; // recipes ask for this name, so two buildings can be the same station
+};
+
+// The place of a type in the list.
+enum class BuildingId : int {};
+
+void loadBuildings(); // after the items and skills. Throws if there is a mistake in the file
+int buildingTypeCount();
+const BuildingType& typeOf(BuildingId id);
+BuildingId findBuilding(const std::string& id); // throws if there is no such type
+
+// --- Components
+
+// Something that is finished.
+struct Building {
+    BuildingId id;
+};
+
+// The plan of a building. It has a Collider that blocks nobody, until it is built and becomes the real thing.
+struct Blueprint {
+    BuildingId id;
+    std::vector<int> delivered; // how many of each material, in the order of the type's list
+};
+
+// --- Questions. The ones about a problem return why it is not possible, or an empty text if it is.
+
+std::string stationName(const std::string& station); // for the interface. Empty if no building is one
+bool stationInReach(const entt::registry& registry, entt::entity player, const std::string& station);
+
+const float buildGrid = 1; // units. Buildings are placed on whole steps of it, and turned by quarters
+Transform placeOnGrid(glm::vec2 position, int turns);
+std::string placeProblem(const entt::registry& registry, entt::entity player, BuildingId id, const Transform& place);
+bool isComplete(const Blueprint& blueprint); // has all materials
+bool isSomeoneInside(const entt::registry& registry, entt::entity blueprint);
+std::string buildProblem(const entt::registry& registry, entt::entity player, entt::entity blueprint);
+std::string takeApartProblem(const entt::registry& registry, entt::entity player, entt::entity building);
+float takeApartSeconds(const BuildingType& type);
+
+// --- Actions. These don't ask if it is possible.
+
+entt::entity addBuilding(entt::registry& registry, BuildingId id, glm::vec3 position, float angle = 0); // finished
+void addBlueprint(entt::registry& registry, BuildingId id, const Transform& place);
+void deliver(entt::registry& registry, entt::entity player, entt::entity blueprint); // all that is missing and in reach
+void finish(entt::registry& registry, entt::entity blueprint);
+void cancel(entt::registry& registry, entt::entity player, entt::entity blueprint);      // drops what was delivered
+void takeApart(entt::registry& registry, entt::entity player, entt::entity building);    // drops half of the materials

@@ -1,0 +1,114 @@
+{
+  "fence": {
+    "name": "Fence",
+    "category": "Walls",
+    "materials": { "plank": 4, "nails": 8 },
+    "tools": ["hammering"],
+    "skill": "carpentry",
+    "experience": 20,
+    "seconds": 6,
+    "vaultable": true,
+    "collider": [4, 0.24],
+    "shape": [
+      { "at": [-2, 0.55, 0], "size": [0.16, 1.1, 0.16], "color": [0.5, 0.42, 0.34] },
+      { "at": [0, 0.55, 0], "size": [0.16, 1.1, 0.16], "color": [0.5, 0.42, 0.34] },
+      { "at": [2, 0.55, 0], "size": [0.16, 1.1, 0.16], "color": [0.5, 0.42, 0.34] },
+      { "at": [0, 0.45, 0.1], "size": [4, 0.14, 0.07], "color": [0.575, 0.483, 0.391] },
+      { "at": [0, 0.85, 0.1], "size": [4, 0.14, 0.07], "color": [0.575, 0.483, 0.391] }
+    ]
+  },
+  "wall": {
+    "name": "Wooden wall",
+    "category": "Walls",
+    "materials": { "plank": 6, "nails": 12 },
+    "tools": ["hammering"],
+    "skill": "carpentry",
+    "level": 1,
+    "experience": 30,
+    "seconds": 10,
+    "collider": [2, 0.24],
+    "shape": [
+      { "at": [-0.875, 1, 0], "size": [0.25, 2, 0.1], "color": [0.54, 0.41, 0.28] },
+      { "at": [-0.625, 1.03, 0], "size": [0.25, 2.06, 0.1], "color": [0.6, 0.46, 0.31] },
+      { "at": [-0.375, 1.06, 0], "size": [0.25, 2.12, 0.1], "color": [0.54, 0.41, 0.28] },
+      { "at": [-0.125, 1, 0], "size": [0.25, 2, 0.1], "color": [0.6, 0.46, 0.31] },
+      { "at": [0.125, 1.03, 0], "size": [0.25, 2.06, 0.1], "color": [0.54, 0.41, 0.28] },
+      { "at": [0.375, 1.06, 0], "size": [0.25, 2.12, 0.1], "color": [0.6, 0.46, 0.31] },
+      { "at": [0.625, 1, 0], "size": [0.25, 2, 0.1], "color": [0.54, 0.41, 0.28] },
+      { "at": [0.875, 1.03, 0], "size": [0.25, 2.06, 0.1], "color": [0.6, 0.46, 0.31] },
+      { "at": [0, 0.45, 0.08], "size": [2, 0.14, 0.07], "color": [0.44, 0.33, 0.24] },
+      { "at": [0, 1.65, 0.08], "size": [2, 0.14, 0.07], "color": [0.44, 0.33, 0.24] },
+      { "at": [0, 0.45, -0.08], "size": [2, 0.14, 0.07], "color": [0.44, 0.33, 0.24] },
+      { "at": [0, 1.65, -0.08], "size": [2, 0.14, 0.07], "color": [0.44, 0.33, 0.24] }
+    ]
+  },
+  "crate": {
+    "name": "Crate",
+    "category": "Storage",
+    "materials": { "plank": 5, "nails": 10 },
+    "tools": ["hammering"],
+    "skill": "carpentry",
+    "level": 1,
+    "experience": 25,
+    "seconds": 8,
+    "holds": { "weight": 60, "largest": "large" },
+    "shape": [
+      { "at": [0, 0.35, 0], "size": [0.94, 0.66, 0.64], "color": [0.464, 0.352, 0.24] },
+      { "at": [0, 0.12, 0], "size": [1, 0.18, 0.7], "color": [0.58, 0.44, 0.3] },
+      { "at": [0, 0.35, 0], "size": [1, 0.18, 0.7], "color": [0.58, 0.44, 0.3] },
+      { "at": [0, 0.58, 0], "size": [1, 0.18, 0.7], "color": [0.58, 0.44, 0.3] }
+    ]
+  },
+  "workbench": {
+    "name": "Workbench",
+    "category": "Stations",
+    "materials": { "plank": 6, "nails": 10 },
+    "tools": ["hammering"],
+    "skill": "carpentry",
+    "experience": 30,
+    "seconds": 10,
+    "station": "workbench",
+    "shape": [
+      { "at": [0, 0.8, 0], "size": [1.6, 0.1, 0.7], "color": [0.66, 0.49, 0.31] },
+      { "at": [-0.7, 0.38, 0], "size": [0.12, 0.76, 0.6], "color": [0.5, 0.36, 0.24] },
+      { "at": [0.7, 0.38, 0], "size": [0.12, 0.76, 0.6], "color": [0.5, 0.36, 0.24] },
+      { "at": [0, 0.3, 0], "size": [1.3, 0.08, 0.5], "color": [0.56, 0.41, 0.27] },
+      { "at": [0.5, 0.92, 0.1], "size": [0.24, 0.14, 0.2], "color": [0.42, 0.45, 0.5] }
+    ]
+  },
+  "furnace": {
+    "name": "Furnace",
+    "category": "Stations",
+    "materials": { "scrap_metal": 10, "metal_plate": 4 },
+    "tools": ["hammering"],
+    "skill": "metallurgy",
+    "level": 2,
+    "experience": 50,
+    "seconds": 20,
+    "station": "furnace",
+    "shape": [
+      { "at": [0, 0.55, 0], "size": [1.1, 1.1, 0.9], "color": [0.5, 0.44, 0.42] },
+      { "at": [0, 1.18, 0], "size": [0.8, 0.16, 0.7], "color": [0.42, 0.37, 0.36] },
+      { "at": [0.15, 1.65, -0.1], "size": [0.34, 0.9, 0.34], "color": [0.46, 0.4, 0.39] },
+      { "at": [0, 0.4, 0.44], "size": [0.56, 0.46, 0.06], "color": [0.16, 0.12, 0.12] },
+      { "at": [0, 0.28, 0.46], "size": [0.44, 0.16, 0.06], "color": [0.95, 0.5, 0.18] }
+    ]
+  },
+  "anvil": {
+    "name": "Anvil",
+    "category": "Stations",
+    "materials": { "log": 1, "metal_plate": 6 },
+    "tools": ["hammering"],
+    "skill": "blacksmithing",
+    "level": 2,
+    "experience": 50,
+    "seconds": 20,
+    "station": "anvil",
+    "shape": [
+      { "at": [0, 0.22, 0], "size": [0.5, 0.44, 0.44], "color": [0.42, 0.3, 0.22] },
+      { "at": [0, 0.52, 0], "size": [0.3, 0.18, 0.22], "color": [0.32, 0.34, 0.38] },
+      { "at": [0, 0.68, 0], "size": [0.7, 0.16, 0.28], "color": [0.42, 0.45, 0.5] },
+      { "at": [0.42, 0.7, 0], "size": [0.2, 0.1, 0.14], "color": [0.42, 0.45, 0.5] }
+    ]
+  }
+}

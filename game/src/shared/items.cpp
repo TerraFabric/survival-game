@@ -3,6 +3,7 @@
 #include "data_file.h"
 #include <algorithm>
 #include <cmath>
+#include <engine/physics/collider.h>
 #include <engine/scene/components.h>
 #include <format>
 #include <stdexcept>
@@ -12,6 +13,13 @@ const char* const sizeNames[4] = {"small", "medium", "large", "bulky"};
 // --- The types
 
 static std::vector<ItemType> types; // in the order of the file
+
+void readHolds(Entry& entry, float& weight, Size& largest) {
+    Entry holds = entry.inside("holds");
+    weight = holds.number("weight");
+    largest = Size(holds.choice("largest", {std::begin(sizeNames), std::end(sizeNames)}));
+    holds.checkNames();
+}
 
 static ItemType readType(Entry& entry) {
     const std::vector<std::string> sizes(std::begin(sizeNames), std::end(sizeNames));
@@ -24,12 +32,7 @@ static ItemType readType(Entry& entry) {
     if (entry.has("inHands")) type.inHands = entry.count("inHands");
     type.uses = entry.texts("uses");
     if (entry.has("wear")) type.wear = Slot(entry.choice("wear", {"legs", "back"}));
-    if (entry.has("holds")) {
-        Entry holds("items.json", entry.id, entry.get("holds", Json::Object));
-        type.holds = holds.number("weight");
-        type.largestInside = Size(holds.choice("largest", sizes));
-        holds.checkNames();
-    }
+    if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
     if (type.wear && !type.holds) entry.fail("for now, something you \"wear\" also needs \"holds\"");
 
     type.icon = entry.texts("icon");
@@ -154,6 +157,13 @@ entt::entity addItem(entt::registry& registry, ItemId id, int count) {
     return item;
 }
 
+std::vector<entt::entity> addItems(entt::registry& registry, ItemId id, int count) {
+    if (typeOf(id).holds == 0) return {addItem(registry, id, count)};
+    std::vector<entt::entity> items;
+    for (int i = 0; i < count; ++i) items.push_back(addItem(registry, id, 1));
+    return items;
+}
+
 // Removes an item from wherever it is: a container, someone's body or the ground.
 static void takeAway(entt::registry& registry, entt::entity item) {
     for (auto [entity, container] : registry.view<Container>().each()) std::erase(container.items, item);
@@ -205,7 +215,8 @@ std::string nameOf(const Item& item) {
 
 bool isInReach(const entt::registry& registry, entt::entity carrier, entt::entity thing) {
     const float reach = 1.8f; // units
-    return glm::distance(registry.get<Transform>(carrier).position, registry.get<Transform>(thing).position) < reach;
+    const Collider* shape = registry.try_get<Collider>(thing);
+    return distanceTo(registry.get<Transform>(carrier).position, registry.get<Transform>(thing), shape ? *shape : Collider{}) < reach;
 }
 
 bool canOpen(const entt::registry& registry, entt::entity carrier, entt::entity container) {

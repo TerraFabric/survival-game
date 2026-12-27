@@ -35,6 +35,7 @@ struct ItemType {
 enum class ItemId : int {};
 
 void loadItems(); // before anything else here. Throws if there is a mistake in the file
+void readHolds(Entry& entry, float& weight, Size& largest); // the "holds" of an entry: what fits inside
 int itemTypeCount();
 const ItemType& typeOf(ItemId id);
 ItemId findItem(const std::string& id); // throws if there is no such type
@@ -72,7 +73,7 @@ struct Carrier {
 // --- Questions
 
 std::string nameOf(const Item& item); // with the count
-bool isInReach(const entt::registry& registry, entt::entity carrier, entt::entity thing); // of the hands. It needs a Transform
+bool isInReach(const entt::registry& registry, entt::entity carrier, entt::entity thing); // of the hands. Measured to its closest side, if it has a Collider
 bool canOpen(const entt::registry& registry, entt::entity carrier, entt::entity container); // worn, or on the ground in reach
 bool canReach(const entt::registry& registry, entt::entity carrier, entt::entity item); // the same, or inside one of those
 float weightOf(const entt::registry& registry, entt::entity item); // with everything inside
@@ -92,6 +93,8 @@ Room roomToWear(const entt::registry& registry, entt::entity carrier, entt::enti
 
 // Nowhere yet, put it somewhere right after. It can be worn and hold things if its type says so.
 entt::entity addItem(entt::registry& registry, ItemId id, int count);
+// The same, but bags and clothes don't stack, so each of those is an item of its own.
+std::vector<entt::entity> addItems(entt::registry& registry, ItemId id, int count);
 // These two move as many as there is room for.
 void putInside(entt::registry& registry, entt::entity carrier, entt::entity item, entt::entity container);
 void wear(entt::registry& registry, entt::entity carrier, entt::entity item);

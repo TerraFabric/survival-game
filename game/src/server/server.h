@@ -46,8 +46,11 @@ private:
     bool receiveCommands(Client& client, Message& message);
     void perform(entt::entity player, const ItemAction& action);
     void gain(Client& client, SkillId skill, float experience);
-    void startCrafting(entt::entity player, int recipe);
-    void continueCrafting(Client& client);
+    void build(entt::entity player, const BuildAction& action);
+    bool canDo(entt::entity player, const Task& task) const;
+    void startTask(entt::entity player, Task task);
+    void continueTask(Client& client);
+    void finishTask(Client& client, const Task& task);
     void sendWorld();
     void sendSkills();
     void sendMoves();

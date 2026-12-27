@@ -1,4 +1,7 @@
 #pragma once
+#include "client/building/build_screen.h"
+#include "client/building/placer.h"
+#include "client/building/site_screen.h"
 #include "client/crafting/craft_screen.h"
 #include "client/inventory/inventory_screen.h"
 #include "client/inventory/world_pointer.h"
@@ -25,6 +28,8 @@ private:
     void read(Message message);
     void readSkills(Message& message);
     void play(const Input& input, float seconds);
+    void send(Task task);
+    void send(BuildAction action);
     void drawNames(Renderer& renderer) const;
 
     GameOptions options;
@@ -38,6 +43,9 @@ private:
     InventoryScreen inventory;
     SkillsScreen skillsScreen;
     CraftScreen craftScreen;
+    BuildScreen buildScreen;
+    SiteScreen siteScreen;
+    Placer placer;
     WorldPointer pointer;
     Looks looks;
     Image groundImage{assetPath("ground.png")}; // painted in one piece, for the whole map

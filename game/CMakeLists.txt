@@ -1,6 +1,9 @@
 # The game, built as a program: game.exe
 add_executable(game
     src/main.cpp
+    src/client/building/build_screen.cpp
+    src/client/building/placer.cpp
+    src/client/building/site_screen.cpp
     src/client/crafting/craft_screen.cpp
     src/client/inventory/inventory_screen.cpp
     src/client/inventory/world_pointer.cpp
@@ -16,12 +19,14 @@ add_executable(game
     src/client/ui/icons.cpp
     src/client/ui/panel.cpp
     src/client/ui/style.cpp
+    src/client/ui/work_details.cpp
     src/client/world/grass.cpp
     src/client/world/looks.cpp
     src/client/world/props.cpp
     src/server/host.cpp
     src/server/map.cpp
     src/server/server.cpp
+    src/shared/building.cpp
     src/shared/crafting.cpp
     src/shared/data_file.cpp
     src/shared/items.cpp
@@ -29,9 +34,9 @@ add_executable(game
     src/shared/player.cpp
     src/shared/shape.cpp
     src/shared/skills.cpp
-    src/shared/stations.cpp
     src/shared/vault.cpp
     src/shared/version.cpp
+    src/shared/work.cpp
     src/shared/world_message.cpp)
 add_custom_target(game_version
     COMMAND "${CMAKE_COMMAND}" -D "SOURCE=${CMAKE_SOURCE_DIR}" -D "OUTPUT=${CMAKE_BINARY_DIR}/generated/game_version.h"

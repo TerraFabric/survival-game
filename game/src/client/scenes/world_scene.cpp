@@ -53,11 +53,13 @@ void WorldScene::read(Message message) {
             unsigned lastDone = message.get<unsigned>();
             double time = message.get<double>();
             PlayerState state = message.get<PlayerState>();
-            Crafting crafting = message.get<Crafting>();
+            Task task = message.get<Task>();
             if (message.broken()) return;
             if (entity == entt::null || !registry.all_of<Player, Transform, Collider>(entity)) continue; // the World message about him is still on its way
-            if (crafting.recipe >= 0 && crafting.recipe < int(allRecipes().size())) registry.emplace_or_replace<Crafting>(entity, crafting);
-            else registry.remove<Crafting>(entity);
+            task.target = copy.find(task.target);
+            bool known = task.kind != Task::Craft || (task.recipe >= 0 && task.recipe < int(allRecipes().size()));
+            if (task.kind != Task::None && known) registry.emplace_or_replace<Task>(entity, task);
+            else registry.remove<Task>(entity);
             if (entity == player) ownPlayer.correct(registry, player, lastDone, state);
             else addMoment(registry, entity, time, state);
         }
@@ -108,14 +110,19 @@ void WorldScene::play(const Input& input, float seconds) {
     if (clicked == Hud::Inventory) inventory.toggle();
     if (clicked == Hud::SkillList) skillsScreen.toggle();
     if (clicked == Hud::Craft) craftScreen.toggle();
+    if (clicked == Hud::Build) buildScreen.toggle();
     // From the front to the back
-    if (std::optional<int> recipe = craftScreen.update(registry, player, input, false)) {
-        Message message(MessageKind::Craft);
-        message.put(*recipe);
-        connection.send(message, true);
-    }
-    skillsScreen.update(input, craftScreen.hasMouse());
-    if (auto action = inventory.update(registry, player, input, seconds, craftScreen.hasMouse() || skillsScreen.hasMouse())) {
+    SiteScreen::Request request = siteScreen.update(registry, player, input, false);
+    if (request.action) send(*request.action);
+    if (request.task) send(*request.task);
+    bool covered = siteScreen.hasMouse();
+    if (std::optional<BuildingId> building = buildScreen.update(input, covered)) placer.start(*building);
+    covered |= buildScreen.hasMouse();
+    if (std::optional<Task> task = craftScreen.update(registry, player, input, covered)) send(*task);
+    covered |= craftScreen.hasMouse();
+    skillsScreen.update(input, covered);
+    covered |= skillsScreen.hasMouse();
+    if (auto action = inventory.update(registry, player, input, seconds, covered)) {
         // The server has other numbers for the same things.
         action->item = registry.get<ServerId>(action->item).id;
         if (action->container != entt::null) action->container = registry.get<ServerId>(action->container).id;
@@ -123,11 +130,33 @@ void WorldScene::play(const Input& input, float seconds) {
         message.put(*action);
         connection.send(message, true);
     }
-    bool overWindow = inventory.hasMouse() || skillsScreen.hasMouse() || craftScreen.hasMouse();
+    bool overWindow = covered || inventory.hasMouse();
     zoomCamera(registry, overWindow ? 0 : input.wheel(), seconds); // over a list, the wheel scrolls it
-    pointer.update(registry, player, input, inventory, craftScreen, overWindow || hud.hasMouse()); // after the camera has moved
+    // After the camera has moved. While placing, a click in the world is only about that.
+    bool overUi = overWindow || hud.hasMouse(), placing = placer.isActive();
+    if (std::optional<BuildAction> action = placer.update(registry, player, input, overUi)) send(*action);
+    pointer.update(registry, player, input, inventory, craftScreen, siteScreen, overUi || placing);
     animatePlayers(registry);
     animate(registry, seconds);
+}
+
+// The server has other numbers for the same things.
+static entt::entity serverIdOf(const entt::registry& registry, entt::entity entity) {
+    return registry.valid(entity) ? registry.get<ServerId>(entity).id : entt::entity(entt::null);
+}
+
+void WorldScene::send(Task task) {
+    task.target = serverIdOf(registry, task.target);
+    Message message(MessageKind::Task);
+    message.put(task);
+    connection.send(message, true);
+}
+
+void WorldScene::send(BuildAction action) {
+    action.target = serverIdOf(registry, action.target);
+    Message message(MessageKind::Build);
+    message.put(action);
+    connection.send(message, true);
 }
 
 void WorldScene::render(Renderer& renderer) {
@@ -135,11 +164,14 @@ void WorldScene::render(Renderer& renderer) {
     renderer.drawGround(ground, mapSize, mapSize);
     if (player != entt::null) {
         drawNames(renderer);
-        hud.render(renderer.ui, {inventory.isOpen(), skillsScreen.isOpen(), craftScreen.isOpen()}, burden(registry, player));
+        hud.render(renderer.ui, {inventory.isOpen(), skillsScreen.isOpen(), craftScreen.isOpen(), buildScreen.isOpen()}, burden(registry, player));
         pointer.render(renderer, registry);
+        placer.render(renderer, looks);
         inventory.render(renderer.ui, registry, player);
         if (const Skills* skills = registry.try_get<Skills>(player)) skillsScreen.render(renderer.ui, *skills);
         craftScreen.render(renderer.ui, registry, player);
+        buildScreen.render(renderer.ui, registry, player);
+        siteScreen.render(renderer.ui, registry, player);
     }
     if (const std::string& status = connection.status(); !status.empty()) {
         glm::ivec2 size(Ui::textWidth(status) + 17, 19);

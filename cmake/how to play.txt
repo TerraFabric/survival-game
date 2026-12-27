@@ -10,7 +10,9 @@ Space        jump over a fence
 Tab          inventory
 K            skills
 C            crafting
-Left click   open a crate, a bag, a workbench, or things on the ground
+B            building. R turns it, a right click or Escape stops placing
+Left click   open a crate, a bag, a workbench, a blueprint, or things on the ground
+Right click  on something built: take it apart
 Wheel        zoom
 F11          window or fullscreen
 Alt+F4       quit
