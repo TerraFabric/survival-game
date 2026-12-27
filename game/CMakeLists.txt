@@ -68,5 +68,6 @@ add_dependencies(game game_version)
 target_include_directories(game PRIVATE "${CMAKE_BINARY_DIR}/generated")
 target_include_directories(game PRIVATE src) # so includes start at src, such as "client/world/grass.h"
 target_link_libraries(game PRIVATE engine)
+target_precompile_headers(game PRIVATE ${COMMON_HEADERS})
 # No black console window next to the game in a Release build.
 target_link_options(game PRIVATE $<$<CONFIG:Release>:/SUBSYSTEM:WINDOWS> $<$<CONFIG:Release>:/ENTRY:mainCRTStartup>)

@@ -9,6 +9,15 @@ set(VCPKG_TARGET_TRIPLET x64-windows-static-md) # libraries go inside the .exe, 
 project(survival_game LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 
+# Compile several files at the same time, one for each core. Without this, Visual Studio does them one by one.
+if(MSVC)
+    add_compile_options(/MP)
+endif()
+
+# Large headers that most files need. The compiler reads them once for each target, and not again for every file.
+# Files still have to include what they use.
+set(COMMON_HEADERS <algorithm> <format> <memory> <optional> <string> <vector> <entt/entt.hpp> <glm/glm.hpp>)
+
 add_subdirectory(engine)
 add_subdirectory(game)
 include(cmake/share.cmake)

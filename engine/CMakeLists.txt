@@ -34,6 +34,8 @@ file(COPY "${ENTT_FOLDER}/entt" "${GLM_FOLDER}/glm" DESTINATION "${CMAKE_BINARY_
 target_include_directories(engine PUBLIC include)
 target_include_directories(engine SYSTEM PUBLIC "${CMAKE_BINARY_DIR}/api")
 
+target_precompile_headers(engine PRIVATE ${COMMON_HEADERS})
+
 target_link_libraries(engine PRIVATE SDL3::SDL3 glad::glad unofficial::enet::enet ws2_32 winmm) # only the engine can include these
 target_include_directories(engine SYSTEM PRIVATE "${CGLTF_FOLDER}")
 target_compile_definitions(engine PRIVATE $<$<CONFIG:Debug>:PROJECT_FOLDER="${CMAKE_SOURCE_DIR}">) # see files.h
