@@ -16,10 +16,11 @@ add_executable(game
     src/client/player/animation.cpp
     src/client/player/auto_walk.cpp
     src/client/player/task_bar.cpp
-    src/client/player/camera.cpp
-    src/client/player/look.cpp
     src/client/player/other_players.cpp
-    src/client/player/own_player.cpp
+    src/client/player/player_camera.cpp
+    src/client/player/player_look.cpp
+    src/client/player/player_movement.cpp
+    src/client/player/prediction.cpp
     src/client/scenes/menu_scene.cpp
     src/client/scenes/world_scene.cpp
     src/client/settings/options_screen.cpp

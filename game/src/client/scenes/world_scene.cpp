@@ -1,9 +1,10 @@
 #include "world_scene.h"
 #include "menu_scene.h"
 #include "client/player/animation.h"
-#include "client/player/camera.h"
 #include "client/player/other_players.h"
-#include "client/player/look.h"
+#include "client/player/player_camera.h"
+#include "client/player/player_look.h"
+#include "client/player/player_movement.h"
 #include "client/player/task_bar.h"
 #include <algorithm>
 #include "client/ui/work_details.h"
@@ -21,7 +22,7 @@
 #include <engine/scene/scene_manager.h>
 
 WorldScene::WorldScene(const GameOptions& options) : options(options), connection(options) {
-    entt::entity camera = registry.create();
+    camera = registry.create();
     registry.emplace<Transform>(camera); // the point it looks at
     registry.emplace<Camera>(camera);
 
@@ -35,17 +36,17 @@ WorldScene::WorldScene(const GameOptions& options) : options(options), connectio
     registry.emplace<Model>(field, &grass, false, false, false, true);
 }
 
-static void blowWind(entt::registry& registry, float seconds) {
-    for (auto [entity, wind] : registry.view<Wind>().each())
-        wind.time += seconds; // the vertex shader does the rest
-}
-
 void WorldScene::read(Message message) {
     MessageKind kind = message.get<MessageKind>();
     if (kind == MessageKind::World) {
         entt::entity us = message.get<entt::entity>();
         copy.read(message);
         player = copy.find(us);
+        if (player != entt::null && !registry.all_of<Behaviors>(player)) { // the first time
+            addBehavior<PlayerLook>(registry, player, mouseUse);
+            addBehavior<PlayerMovement>(registry, player, connection);
+            addBehavior<PlayerCamera>(registry, camera, player, mouseUse);
+        }
     } else if (kind == MessageKind::Skills) {
         readSkills(message);
     } else if (kind == MessageKind::Say) {
@@ -68,7 +69,7 @@ void WorldScene::read(Message message) {
             bool known = task.kind != Task::Craft || (task.recipe >= 0 && task.recipe < int(allRecipes().size()));
             if (task.kind != Task::None && known) registry.emplace_or_replace<Task>(entity, task);
             else registry.remove<Task>(entity);
-            if (entity == player) ownPlayer.correct(registry, player, lastDone, state);
+            if (entity == player) findBehavior<PlayerMovement>(registry, player)->correct(lastDone, state);
             else addMoment(registry, entity, time, state);
         }
     }
@@ -117,6 +118,7 @@ void WorldScene::update(const Input& input, float seconds) {
         return;
     }
     frameSeconds = glm::mix(frameSeconds, seconds, 0.05f);
+    for (auto [entity, wind] : registry.view<Wind>().each()) wind.time += seconds; // the vertex shader does the rest
     if (player != entt::null && connection.status().empty()) {
         const bool choosingKey = optionsScreen.isWaitingForKey(); // also in the frame where he presses it
         optionsScreen.update(input, scenes->graphics);
@@ -126,10 +128,18 @@ void WorldScene::update(const Input& input, float seconds) {
         }
         SearchField* field = choosingKey ? nullptr : typingIn();
         if (field) field->type(input);
-        play(choosingKey ? input.withoutKeys() : field ? input.withoutKeyboard() : input, seconds);
+        const Input forGame = choosingKey ? input.withoutKeys() : field ? input.withoutKeyboard() : input;
+
+        looks.add(registry, player); // first, because the server can have sent something new
+        updateBehaviors(registry, particles, forGame, seconds); // our player, the camera, and special things such as a windmill
+        showOtherPlayers(registry, seconds);
+        updateInterface(forGame, seconds); // after the camera has moved, because it asks what is under the mouse
+
+        animatePlayers(registry);
+        moveTrees(registry, particles, seconds);
+        walkThroughGrass(particles, registry, seconds);
+        animate(registry, seconds);
     }
-    blowWind(registry, seconds);
-    updateBehaviors(registry, particles, seconds);
     for (auto [entity, wind] : registry.view<Wind>().each()) particles.update(seconds, wind);
 }
 
@@ -139,32 +149,7 @@ SearchField* WorldScene::typingIn() {
     return nullptr;
 }
 
-void WorldScene::play(const Input& input, float seconds) {
-    Command command;
-    const glm::vec2 keys(input.isDown(keyOf(Action::Right)) - input.isDown(keyOf(Action::Left)), input.isDown(keyOf(Action::Down)) - input.isDown(keyOf(Action::Up)));
-    const glm::vec3 walk = wayOnScreen(registry, keys);
-    command.walk = {walk.x, walk.z};
-    command.run = input.isDown(keyOf(Action::Run));
-    command.vault = input.wasPressed(keyOf(Action::Jump));
-    command.seconds = seconds;
-    // The right button looks around, unless it does something else where it went down.
-    if (input.wasPressed(Key::MouseRight)) looking = !rightClickTaken;
-    looking &= input.isDown(Key::MouseRight);
-    if (looking && !registry.all_of<Task>(player)) { // during a Task, he looks at his work
-        command.look = true;
-        command.angle = angleToMouse(registry, player, input).value_or(registry.get<Transform>(player).angles.y);
-    }
-    glm::vec2 way = autoWalk.update(registry, player, command.run, seconds);
-    if (way != glm::vec2(0) && command.walk == glm::vec2(0) && !command.vault) { // his own keys come first
-        command.walk = way;
-        command.automatic = true;
-    }
-    ownPlayer.update(registry, player, command, connection);
-    showOtherPlayers(registry, seconds);
-    turnSight(registry, player, seconds);
-
-    looks.add(registry, player); // the server can have sent something new
-    followPlayer(registry, registry.get<Transform>(player).position); // after moving, or the camera is a frame behind
+void WorldScene::updateInterface(const Input& input, float seconds) {
     Hud::Button clicked = hud.update(input);
     if (clicked == Hud::Inventory) inventory.toggle();
     if (clicked == Hud::SkillList) skillsScreen.toggle();
@@ -198,12 +183,8 @@ void WorldScene::play(const Input& input, float seconds) {
         }
     }
     if (std::optional<Task> task = inventory.wantedTask()) send(*task);
-    bool overWindow = covered || inventory.hasMouse();
-    zoomCamera(registry, overWindow ? 0 : input.wheel(), seconds); // over a list, the wheel scrolls it
-    cameraTurn.update(registry, input, overWindow || hud.hasMouse(), seconds);
-    followPlayer(registry, registry.get<Transform>(player).position); // again, because it depends on the tilt
-    // After the camera has moved. While placing, a click in the world is only about that.
-    bool overUi = overWindow || hud.hasMouse();
+    const bool overWindow = covered || inventory.hasMouse(), overUi = overWindow || hud.hasMouse();
+    // While placing, a click in the world is only about that.
     bool placing = placer.isActive() || itemPlacer.isActive();
     if (input.wasPressed(Key::Escape) && !placing && !hadMenu) {
         if (optionsScreen.isOpen() || !registry.all_of<Task>(player)) optionsScreen.toggle();
@@ -212,11 +193,7 @@ void WorldScene::play(const Input& input, float seconds) {
     if (std::optional<BuildAction> action = placer.update(registry, player, input, overUi)) send(*action);
     if (std::optional<ItemAction> action = itemPlacer.update(registry, player, input, overUi)) send(*action);
     if (std::optional<Task> task = pointer.update(registry, player, input, inventory, craftScreen, siteScreen, buildingMenu, overUi || placing)) send(*task);
-    rightClickTaken = overUi || placing || pointer.usesRightClick();
-    animatePlayers(registry);
-    moveTrees(registry, particles, seconds);
-    walkThroughGrass(particles, registry, seconds);
-    animate(registry, seconds);
+    mouseUse = {overWindow, overUi, overUi || placing || pointer.usesRightClick()};
 }
 
 // The server has other numbers for the same things.

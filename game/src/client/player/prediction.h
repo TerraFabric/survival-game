@@ -6,7 +6,7 @@ class Connection;
 
 // Moves the player we control right away, without waiting for the server. This is called prediction.
 // The server does the same with the commands we send. When it ends up somewhere else, it is right and we follow.
-class OwnPlayer {
+class Prediction {
 public:
     void update(entt::registry& registry, entt::entity player, const Command& now, Connection& connection); // every frame
     // The server's answer: where he was after this command.

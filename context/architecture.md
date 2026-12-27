@@ -23,7 +23,7 @@ There are three places for logic. Choose the first one that fits:
 | Kind | For | Example |
 | --- | --- | --- |
 | A function that goes over all entities with a component (a system) | what exists in large numbers, what the server sends, and what server and client both calculate. The normal choice | `animate`, `moveTrees`, `stepPlayer` |
-| A `Behavior`: a class with its own `update`, on one entity | one special thing that you only see or hear, on the client | `Windmill` |
+| A `Behavior`: a class with its own `update`, on one entity | one special thing, only on the client: something you see or hear, our own player, the camera | `Windmill`, `PlayerMovement`, `PlayerLook`, `PlayerCamera` |
 | A `PlayerAction`: a class with the rules of one action | what a player does that takes time, on the server | `ChopAction` |
 
 Zombies will come in hordes, so they will be plain data with systems, and not behaviors.
@@ -51,7 +51,7 @@ client registry (WorldScene)                     server registry (Server)
 
 ### Walking
 
-The own player moves at once, before the server answers (prediction): `OwnPlayer` runs `stepPlayer`, and the server runs the same function with
+The own player moves at once, before the server answers (prediction): `PlayerMovement` makes a `Command` from the keys, `Prediction` runs `stepPlayer` with it, and the server runs the same function with
 the same `Command`. If the server ends up elsewhere, it is right, and the client replays the commands after that.
 So `stepPlayer` and all it calls must depend only on the state and the command. No clock, no random numbers, no client data.
 
@@ -70,8 +70,10 @@ Other players are drawn a tenth of a second in the past, between two moments tha
 `Application::run` handles events, calls `Scene::update`, `Scene::render`, and then `Renderer::present`. In `WorldScene::update`:
 
 1. `Connection::update` runs the server if it is ours, and the messages are read.
-2. `play` handles the keys, the windows from front to back, the camera and the mouse in the world.
-3. Behaviors, wind and particles move.
+2. `Looks::add` gives a model to everything new.
+3. `updateBehaviors`: our player looks and moves, and after that the camera follows. Special things such as the windmill move too.
+4. `updateInterface` handles the windows from front to back, and the mouse in the world.
+5. The systems for all players, trees, animations and particles.
 
 ## Which versions can play together
 

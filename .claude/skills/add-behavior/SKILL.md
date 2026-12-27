@@ -5,11 +5,12 @@ description: Give one special thing in the world of the survival game its own lo
 
 # Give a thing its own behavior
 
-First check that a `Behavior` fits: it is only for what you see or hear, and for few things. Rules belong on the server, and hordes need a system.
+First check that a `Behavior` fits: it is only for the client, and for few things: what you see or hear, our own player, or the camera. Rules belong on the server, and hordes need a system.
 See the table in `context/architecture.md`. The example is `game/src/client/world/windmill.h` and `.cpp`.
 
 1. Make `game/src/client/world/<name>.h` and `.cpp`, with a class from `Behavior` (`engine/scene/behavior.h`). Add the .cpp to `game/CMakeLists.txt`.
 2. `start` runs once: create extra entities here, such as a part that turns. `update` runs every frame. Multiply movement by `seconds`.
+   What follows something else, such as the camera, belongs in `lateUpdate`. Read keys with `input()`.
 3. What it needs from outside, such as a `Mesh`, comes in through the constructor. `Looks` owns the meshes.
 4. Put it on the entity in `Looks::add`, where that kind of entity gets its model, with `addBehavior<Name>(registry, entity, ...)`.
    That happens once for each entity, because it then has a `Model`.

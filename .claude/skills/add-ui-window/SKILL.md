@@ -10,7 +10,7 @@ description: Add or change a window, list, button or menu in the interface of th
 1. Make a class with a `Panel`, and the functions `toggle`, `update`, `render`, `isOpen` and `hasMouse`. Add the .cpp to `game/CMakeLists.txt`.
 2. In `update`, call `Panel::update` first. Use `panel.isOver(place)` for clicks: it already knows about windows in front.
 3. In `render`, call `panel.draw(ui, title)`, and then draw inside `Panel::side`, `titleHeight` and `bottom`. All numbers are UI pixels.
-4. Put it in `WorldScene`: a member, `update` in `play` at its place from front to back with `covered`, and `render` in the opposite order.
+4. Put it in `WorldScene`: a member, `update` in `updateInterface` at its place from front to back with `covered`, and `render` in the opposite order.
    Add its `hasMouse` to `covered` for the windows behind it.
 5. A key to open it: a new `Action` in `client/settings/settings.h`, with `actionCount`, its usual key, and its name in the options and in `settings.cpp`.
 6. A button for it: `Hud::Button`, and the lists at the top of `client/ui/hud.cpp`.

@@ -46,12 +46,13 @@ Use `Ui::toUi` for the mouse and `Ui::size` for the screen. Never use window pix
 ```cpp
 class Campfire : public Behavior {
     void start() override;               // once
-    void update(float seconds) override; // every frame
+    void update(float seconds) override; // every frame. lateUpdate comes after the update of all others
 };
 addBehavior<Campfire>(registry, entity);
 ```
 
-Inside, `get<T>()` is another component of the same entity, and `registry()`, `entity()` and `particles()` are there too.
+Inside, `get<T>()` is another component of the same entity, and `registry()`, `entity()`, `input()` and `particles()` are there too.
+`findBehavior<Name>(registry, entity)` gets another behavior. One entity updates its behaviors in the order in which they were added.
 Don't keep a reference to a component, because EnTT moves them in memory. Don't destroy your own entity in `update`.
 
 ## Input

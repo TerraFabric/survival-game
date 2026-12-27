@@ -1,7 +1,7 @@
-#include "own_player.h"
+#include "prediction.h"
 #include "client/network/connection.h"
 
-void OwnPlayer::update(entt::registry& registry, entt::entity player, const Command& now, Connection& connection) {
+void Prediction::update(entt::registry& registry, entt::entity player, const Command& now, Connection& connection) {
     if (!started) start = stateOf(registry, player);
     started = true;
     if (unanswered.size() >= mostUnanswered) return; // the server is not answering, so wait for it
@@ -23,7 +23,7 @@ void OwnPlayer::update(entt::registry& registry, entt::entity player, const Comm
     stepPlayer(registry, player, current);
 }
 
-void OwnPlayer::finish(entt::registry& registry, entt::entity player, Connection& connection) {
+void Prediction::finish(entt::registry& registry, entt::entity player, Connection& connection) {
     setState(registry, player, start);
     stepPlayer(registry, player, current);
     start = stateOf(registry, player);
@@ -39,7 +39,7 @@ void OwnPlayer::finish(entt::registry& registry, entt::entity player, Connection
     connection.send(message, false);
 }
 
-void OwnPlayer::correct(entt::registry& registry, entt::entity player, unsigned lastDone, const PlayerState& state) {
+void Prediction::correct(entt::registry& registry, entt::entity player, unsigned lastDone, const PlayerState& state) {
     while (!unanswered.empty() && number - unanswered.size() < lastDone) unanswered.pop_front();
 
     // The answer is a bit old. Start there, and do again what the server has not seen yet.

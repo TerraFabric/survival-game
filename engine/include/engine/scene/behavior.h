@@ -1,4 +1,5 @@
 #pragma once
+#include "engine/platform/input.h"
 #include "engine/renderer/particles.h"
 #include <entt/entt.hpp>
 #include <memory>
@@ -19,19 +20,25 @@ public:
     virtual ~Behavior() = default;
 
 protected:
-    virtual void start() {} // once, before the first update
-    virtual void update(float seconds) = 0; // every frame. It may create entities, but not destroy its own
+    // They may create entities, but not destroy their own.
+    virtual void start() {}            // once, before the first update
+    virtual void update(float) {}      // every frame, with the seconds since the last one
+    virtual void lateUpdate(float) {}  // the same, but after the update of all others. For what follows something, such as a camera
 
     // Another component of the same entity. Don't keep the reference, because components move in memory.
     template <typename T> T& get() { return world->get<T>(self); }
     entt::registry& registry() { return *world; }
     entt::entity entity() const { return self; }
-    Particles& particles() { return *air; }
+    const Input& input() const { return *keys; } // of this frame, only for the updates
+    Particles& particles() { return *air; }      // the same
 
 private:
-    friend void updateBehaviors(entt::registry& registry, Particles& particles, float seconds);
+    friend void updateBehaviors(entt::registry& registry, Particles& particles, const Input& input, float seconds);
+    template <typename T, typename... Arguments>
+    friend T& addBehavior(entt::registry& registry, entt::entity entity, Arguments&&... arguments);
     entt::registry* world = nullptr;
     Particles* air = nullptr;
+    const Input* keys = nullptr;
     entt::entity self = entt::null;
     bool started = false;
 };
@@ -45,10 +52,25 @@ struct Behaviors {
     std::vector<std::unique_ptr<Behavior>> list;
 };
 
-// The arguments go to the constructor of T.
+// The arguments go to the constructor of T. An entity updates its behaviors in the order in which they were added.
 template <typename T, typename... Arguments>
-void addBehavior(entt::registry& registry, entt::entity entity, Arguments&&... arguments) {
-    registry.get_or_emplace<Behaviors>(entity).list.push_back(std::make_unique<T>(std::forward<Arguments>(arguments)...));
+T& addBehavior(entt::registry& registry, entt::entity entity, Arguments&&... arguments) {
+    auto made = std::make_unique<T>(std::forward<Arguments>(arguments)...);
+    T& behavior = *made;
+    Behavior& base = behavior;
+    base.world = &registry;
+    base.self = entity;
+    registry.get_or_emplace<Behaviors>(entity).list.push_back(std::move(made));
+    return behavior;
 }
 
-void updateBehaviors(entt::registry& registry, Particles& particles, float seconds); // the scene calls this every frame
+// The one of this class, so that one behavior can ask another. Null if the entity has none.
+template <typename T>
+T* findBehavior(entt::registry& registry, entt::entity entity) {
+    if (const Behaviors* all = registry.try_get<Behaviors>(entity))
+        for (const std::unique_ptr<Behavior>& behavior : all->list)
+            if (T* found = dynamic_cast<T*>(behavior.get())) return found;
+    return nullptr;
+}
+
+void updateBehaviors(entt::registry& registry, Particles& particles, const Input& input, float seconds); // the scene calls this every frame

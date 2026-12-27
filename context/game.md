@@ -39,14 +39,14 @@ Nothing is saved to disk yet, except the options and the player ID.
 | --- | --- |
 | `scenes/` | `MenuScene` and `WorldScene`, which puts everything else together |
 | `world/` | `Looks` gives every entity its model. Effects, grass, moving trees, `Windmill`, and `mouse_ray` for what is under the mouse |
-| `player/` | camera, prediction, other players, animations, automatic walking, the bar above the head |
+| `player/` | the components of our own player and the camera: `PlayerMovement`, `PlayerLook`, `PlayerCamera`. Also prediction, automatic walking, other players, animations, the bar above the head |
 | `inventory/`, `crafting/`, `building/`, `skills/` | the windows, and placing things in the world. `WorldPointer` handles clicks in the world |
 | `ui/` | what the windows are made of: `Panel`, `Menu` (right click), `SearchField`, `TextEditor`, `style` (colors and paper), `art` (pictures and fonts) |
 | `settings/` | options and keys |
 | `network/` | `Connection`, and the player ID |
 
 - `Looks::add` runs every frame and gives a model to everything that has none. The rules only say "this is a fence".
-- Windows are updated from front to back in `WorldScene::play`. Each gets `covered`: is another window in front of it at the mouse?
+- Windows are updated from front to back in `WorldScene::updateInterface`. Each gets `covered`: is another window in front of it at the mouse?
 - While someone types, `WorldScene::typingIn` finds the field, and everything else gets input without the keyboard.
 - The interface looks like a survivor's notebook: small, dense, handwritten, on torn paper. Use the colors and functions of `ui/style.h`.
 

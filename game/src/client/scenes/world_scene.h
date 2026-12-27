@@ -9,9 +9,7 @@
 #include "client/inventory/item_placer.h"
 #include "client/inventory/world_pointer.h"
 #include "client/network/connection.h"
-#include "client/player/auto_walk.h"
-#include "client/player/camera.h"
-#include "client/player/own_player.h"
+#include "client/player/mouse_use.h"
 #include "client/skills/skills_screen.h"
 #include "client/ui/hud.h"
 #include "client/world/grass.h"
@@ -24,7 +22,8 @@
 #include <engine/renderer/texture.h>
 #include <engine/scene/scene.h>
 
-// Where you play: shows the world, and turns the keyboard and mouse into messages to the server.
+// Where you play. It reads what the server sends, updates the windows, and sends what the player asks for in them.
+// Moving and looking are components of the player, and following him is one of the camera: see client/player.
 class WorldScene : public Scene {
 public:
     explicit WorldScene(const GameOptions& options);
@@ -34,7 +33,7 @@ public:
 private:
     void read(Message message);
     void readSkills(Message& message);
-    void play(const Input& input, float seconds);
+    void updateInterface(const Input& input, float seconds); // the windows, and clicks in the world
     void send(ItemAction action);
     void send(Task task);
     void send(BuildAction action);
@@ -46,11 +45,8 @@ private:
     Connection connection;
     WorldCopy copy{registry};         // our registry is a copy of the server's, plus what is only for the screen
     entt::entity player = entt::null; // the one we play. Null until the server has told us
-    OwnPlayer ownPlayer;
-    AutoWalk autoWalk;
-    CameraTurn cameraTurn;
-    bool rightClickTaken = false; // in the last frame, by a window or by something under the mouse
-    bool looking = false;
+    entt::entity camera = entt::null;
+    MouseUse mouseUse;
     glm::ivec2 windowSize{0};
     float time = 0; // seconds since the scene started
 
