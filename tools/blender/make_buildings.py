@@ -77,42 +77,57 @@ def wall():
     return shape
 
 
-def wall_with_opening(seed, low, high):
-    """The opening is 1 wide, and the frame is around it."""
+def door():
+    """A wall with an opening of 1.2 x 2.26, up to the beam on top, so the door is clearly higher than the player."""
     shape = Shape()
-    dice = random.Random(seed)
+    dice = random.Random(13)
+    for left, right in ((-1, -.65), (.65, 1)):
+        boards(shape, dice, left, right, 0, 2.30)
+        rail(shape, left, right, .30)
+        rail(shape, left, right, 2.12)
+    shape.add_box((0, 0, WALL_HIGH - .06), (2, WALL_DEEP, .12), "board dark")
+    for x in (-.625, .625):
+        shape.add_box((x, 0, 1.13), (.05, WALL_DEEP, 2.26), "board light")
+    return shape
+
+
+def window():
+    """A wall with an opening of 1 x 1, and a frame around it."""
+    shape = Shape()
+    dice = random.Random(14)
+    low, high = .90, 1.90
     for left, right in ((-1, -.55), (.55, 1)):
         boards(shape, dice, left, right, 0, 2.30)
         rail(shape, left, right, .30)
     boards(shape, dice, -.55, .55, high + .05, 2.30)
+    boards(shape, dice, -.55, .55, 0, low - .04)
+    rail(shape, -.55, .55, .30)
     rail(shape, -1, 1, 2.12)
     shape.add_box((0, 0, WALL_HIGH - .06), (2, WALL_DEEP, .12), "board dark")
     for x in (-.55, .55):
         shape.add_box((x, 0, (low + high) / 2), (.10, WALL_DEEP, high - low), "board light")
-    shape.add_box((0, 0, high + .045), (1.2, WALL_DEEP, .09), "board light")
-    if low > 0:
-        boards(shape, dice, -.55, .55, 0, low - .04)
-        rail(shape, -.55, .55, .30)
-        shape.add_box((0, 0, low - .04), (1.2, WALL_DEEP, .08), "board light")
+    for z, high_edge in ((high + .045, .09), (low - .04, .08)):
+        shape.add_box((0, 0, z), (1.2, WALL_DEEP, high_edge), "board light")
     return shape
 
 
 def door_leaf():
     """It turns around x = 0."""
     shape = Shape()
-    for i in range(4):
-        shape.add_box((.12 + i * .24, 0, 1.0), (.232, .050, 2.0), ("fence", "fence light", "fence", "fence light")[i])
-    shape.add_box((.48, 0, 1.0), (.94, .034, 1.98), "gap")
+    wide, high, handle = 1.16, 2.22, 1.06
+    for i in range(5):
+        shape.add_box(((i + .5) * wide / 5, 0, high / 2), (wide / 5 - .008 * (0 < i < 4), .050, high), ("fence", "fence light")[i % 2])
+    shape.add_box((wide / 2, 0, high / 2), (wide - .02, .034, high - .02), "gap")
     for y in (-.032, .032):
-        for z in (.25, 1.05, 1.75):
-            shape.add_box((.48, y, z), (.92, .016, .15), "board dark")
-        for z in (.25, 1.75):  # hinges
-            shape.add_box((.17, y * 1.25, z), (.34, .012, .05), "iron")
-        shape.add_box((.86, y * 1.2, 1.0), (.07, .012, .22), "iron")
+        for z in (.28, 1.15, 1.94):
+            shape.add_box((wide / 2, y, z), (wide - .04, .016, .15), "board dark")
+        for z in (.28, 1.94):  # hinges
+            shape.add_box((.20, y * 1.25, z), (.40, .012, .05), "iron")
+        shape.add_box((handle, y * 1.2, 1.0), (.07, .012, .22), "iron")
         side = 1 if y > 0 else -1
         for z in (.94, 1.06):
-            shape.add_box((.86, side * .058, z), (.025, .04, .025), "metal dark")
-        shape.add_box((.86, side * .080, 1.0), (.028, .022, .16), "metal")
+            shape.add_box((handle, side * .058, z), (.025, .04, .025), "metal dark")
+        shape.add_box((handle, side * .080, 1.0), (.028, .022, .16), "metal")
     return shape
 
 
@@ -387,7 +402,7 @@ def campfire():
 
 material = start_scene()
 for name, shape in {
-    "fence": fence(), "wall": wall(), "door": wall_with_opening(13, 0, 2.05), "door_leaf": door_leaf(), "window": wall_with_opening(14, .90, 1.90),
+    "fence": fence(), "wall": wall(), "door": door(), "door_leaf": door_leaf(), "window": window(),
     "floor": floor(), "stairs": stairs(), "roof": roof(), "gable": gable(), "flat_roof": flat_roof(),
     "crate": crate(), "workbench": workbench(), "furnace": furnace(), "anvil": anvil(), "well": well(), "bed": bed(), "campfire": campfire(),
 }.items():
