@@ -49,7 +49,7 @@ Rect InventoryScreen::option(int number) const {
 // --- What is under the mouse
 
 bool InventoryScreen::isOver(Side side) const {
-    if (side == Carried && isOver(Nearby)) return false; // that one is in front
+    if (covered || (side == Carried && isOver(Nearby))) return false; // that one is in front
     return windows[side].open && whole(side).has(mouse);
 }
 
@@ -130,7 +130,8 @@ void InventoryScreen::act(const Option& option, entt::entity item) {
 
 // What would happen if we let go of the dragged item here?
 void InventoryScreen::findTarget(const entt::registry& registry, entt::entity player) {
-    hasTarget = true;
+    hasTarget = !covered;
+    if (covered) return;
     for (Side side : {Carried, Nearby}) {
         if (!isOver(side)) continue;
         int number = iconUnderMouse(side);
@@ -188,12 +189,14 @@ void InventoryScreen::show(const entt::registry& registry, entt::entity player, 
     lookUp(registry, player); // the windows are drawn before the next update
 }
 
-void InventoryScreen::say(const std::string& text) {
+void InventoryScreen::say(const std::string& text, glm::vec4 color) {
     message = text;
+    messageColor = color;
     messageSeconds = 3;
 }
 
-std::optional<ItemAction> InventoryScreen::update(const entt::registry& registry, entt::entity player, const Input& input, float seconds) {
+std::optional<ItemAction> InventoryScreen::update(const entt::registry& registry, entt::entity player, const Input& input, float seconds, bool covered) {
+    this->covered = covered;
     wanted.reset();
     if (input.wasPressed(Key::Tab)) toggle();
     screen = Ui::size(input.windowSize());
@@ -223,8 +226,8 @@ std::optional<ItemAction> InventoryScreen::update(const entt::registry& registry
 
     // Before the click, because that can close what is under the mouse.
     mouseTaken = isOver(Carried) || isOver(Nearby) || menuItem != entt::null || dragged != entt::null || moving >= 0;
-    if (input.wasPressed(Key::MouseLeft)) click(registry);
-    if (input.wasPressed(Key::MouseRight) && dragged == entt::null) {
+    if (input.wasPressed(Key::MouseLeft) && !covered) click(registry);
+    if (input.wasPressed(Key::MouseRight) && !covered && dragged == entt::null) {
         menuItem = itemUnderMouse(registry);
         menuPosition = mouse;
     }
@@ -378,6 +381,6 @@ void InventoryScreen::render(Ui& ui, const entt::registry& registry, entt::entit
         int width = Ui::textWidth(message) + 11;
         Rect place{{screen.x / 2 - width / 2, screen.y - 40}, {width, 14}};
         drawFrame(ui, place);
-        ui.text(place.position + glm::ivec2(6, 4), message, red);
+        ui.text(place.position + glm::ivec2(6, 4), message, messageColor);
     }
 }

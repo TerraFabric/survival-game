@@ -1,22 +1,32 @@
 #include "hud.h"
 #include "icons.h"
-#include "style.h"
 #include <engine/platform/input.h>
 
-static const Rect button{{4, 60}, {18, 18}};
+static const Icon icons[] = {Icon::Backpack, Icon::Skills};
+static const std::vector<std::string> tips[] = {{"Inventory", "Tab"}, {"Skills", "K"}};
 
-bool Hud::update(const Input& input) {
+Hud::Button Hud::update(const Input& input) {
     screen = Ui::size(input.windowSize());
     mouse = Ui::toUi(input.mouse(), input.windowSize());
-    return input.wasPressed(Key::MouseLeft) && button.has(mouse);
+    if (input.wasPressed(Key::MouseLeft))
+        for (int i = 0; i < buttonCount; ++i)
+            if (button(i).has(mouse)) return Button(i);
+    return NoButton;
 }
 
-bool Hud::hasMouse() const { return button.has(mouse); }
+bool Hud::hasMouse() const {
+    for (int i = 0; i < buttonCount; ++i)
+        if (button(i).has(mouse)) return true;
+    return false;
+}
 
-void Hud::render(Ui& ui, bool inventoryOpen, float burden) const {
-    drawFrame(ui, button, inventoryOpen ? barColor : backColor);
-    if (button.has(mouse)) ui.box(button.position, button.size, markColor);
-    drawIcon(ui, Icon::Backpack, button.position + 4);
+void Hud::render(Ui& ui, const bool (&isOpen)[buttonCount], float burden) const {
+    for (int i = 0; i < buttonCount; ++i) {
+        Rect place = button(i);
+        drawFrame(ui, place, isOpen[i] ? barColor : backColor);
+        if (place.has(mouse)) ui.box(place.position, place.size, markColor);
+        drawIcon(ui, icons[i], place.position + 4);
+    }
 
     Rect sign{{screen.x - 22, 60}, {18, 18}};
     if (burden > 0) {
@@ -26,5 +36,6 @@ void Hud::render(Ui& ui, bool inventoryOpen, float burden) const {
         if (sign.has(mouse))
             drawTooltip(ui, mouse, screen, {most ? "At your limit" : "Heavy", "You walk slower and can't run.", "Put something down to fix it."});
     }
-    if (button.has(mouse)) drawTooltip(ui, mouse, screen, {"Inventory", "Tab"});
+    for (int i = 0; i < buttonCount; ++i)
+        if (button(i).has(mouse)) drawTooltip(ui, mouse, screen, tips[i]);
 }

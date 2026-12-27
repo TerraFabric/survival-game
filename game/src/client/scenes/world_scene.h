@@ -3,6 +3,7 @@
 #include "client/inventory/world_pointer.h"
 #include "client/network/connection.h"
 #include "client/player/own_player.h"
+#include "client/skills/skills_screen.h"
 #include "client/ui/hud.h"
 #include "client/world/grass.h"
 #include "client/world/looks.h"
@@ -21,6 +22,7 @@ public:
 
 private:
     void read(Message message);
+    void readSkills(Message& message);
     void play(const Input& input, float seconds);
     void drawNames(Renderer& renderer) const;
 
@@ -33,6 +35,7 @@ private:
 
     Hud hud;
     InventoryScreen inventory;
+    SkillsScreen skillsScreen;
     WorldPointer pointer;
     Looks looks;
     Image groundImage{assetPath("ground.png")}; // painted in one piece, for the whole map

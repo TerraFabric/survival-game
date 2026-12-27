@@ -10,6 +10,7 @@ add_executable(game
     src/client/player/own_player.cpp
     src/client/scenes/menu_scene.cpp
     src/client/scenes/world_scene.cpp
+    src/client/skills/skills_screen.cpp
     src/client/ui/hud.cpp
     src/client/ui/icons.cpp
     src/client/ui/style.cpp
@@ -23,6 +24,7 @@ add_executable(game
     src/shared/items.cpp
     src/shared/movement.cpp
     src/shared/player.cpp
+    src/shared/skills.cpp
     src/shared/vault.cpp
     src/shared/version.cpp
     src/shared/world_message.cpp)

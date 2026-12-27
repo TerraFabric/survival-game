@@ -3,6 +3,7 @@
 #include "client/player/animation.h"
 #include "client/player/camera.h"
 #include "client/player/other_players.h"
+#include <algorithm>
 #include <engine/animation/animator.h>
 #include <engine/physics/collider.h>
 #include <engine/platform/input.h>
@@ -43,6 +44,8 @@ void WorldScene::read(Message message) {
         entt::entity us = message.get<entt::entity>();
         copy.read(message);
         player = copy.find(us);
+    } else if (kind == MessageKind::Skills) {
+        readSkills(message);
     } else if (kind == MessageKind::Moves) {
         for (int left = message.get<int>(); left > 0; --left) {
             entt::entity entity = copy.find(message.get<entt::entity>());
@@ -55,6 +58,21 @@ void WorldScene::read(Message message) {
             else addMoment(registry, entity, time, state);
         }
     }
+}
+
+void WorldScene::readSkills(Message& message) {
+    Skills skills;
+    for (Skills::Skill& skill : skills.list) {
+        skill.level = std::clamp(message.get<int>(), 0, maxLevel);
+        skill.experience = message.get<float>();
+    }
+    if (!message.isAllRead() || player == entt::null) return;
+
+    if (const Skills* old = registry.try_get<Skills>(player)) // not the first time, or everything would be news
+        for (int i = 0; i < skillCount(); ++i)
+            if (skills.list[i].level > old->list[i].level)
+                inventory.say(typeOf(SkillId(i)).name + " is now level " + std::to_string(skills.list[i].level), green);
+    registry.emplace_or_replace<Skills>(player, skills);
 }
 
 void WorldScene::update(const Input& input, float seconds) {
@@ -82,8 +100,11 @@ void WorldScene::play(const Input& input, float seconds) {
 
     looks.add(registry, player); // the server can have sent something new
     followPlayer(registry, registry.get<Transform>(player).position); // after moving, or the camera is a frame behind
-    if (hud.update(input)) inventory.toggle();
-    if (auto action = inventory.update(registry, player, input, seconds)) {
+    Hud::Button clicked = hud.update(input);
+    if (clicked == Hud::Inventory) inventory.toggle();
+    if (clicked == Hud::SkillList) skillsScreen.toggle();
+    skillsScreen.update(input); // first, because it is in front
+    if (auto action = inventory.update(registry, player, input, seconds, skillsScreen.hasMouse())) {
         // The server has other numbers for the same things.
         action->item = registry.get<ServerId>(action->item).id;
         if (action->container != entt::null) action->container = registry.get<ServerId>(action->container).id;
@@ -91,8 +112,9 @@ void WorldScene::play(const Input& input, float seconds) {
         message.put(*action);
         connection.send(message, true);
     }
-    zoomCamera(registry, inventory.hasMouse() ? 0 : input.wheel(), seconds); // over a list, the wheel scrolls it
-    pointer.update(registry, player, input, inventory, inventory.hasMouse() || hud.hasMouse()); // after the camera has moved
+    bool overWindow = inventory.hasMouse() || skillsScreen.hasMouse();
+    zoomCamera(registry, overWindow ? 0 : input.wheel(), seconds); // over a list, the wheel scrolls it
+    pointer.update(registry, player, input, inventory, overWindow || hud.hasMouse()); // after the camera has moved
     animatePlayers(registry);
     animate(registry, seconds);
 }
@@ -102,9 +124,10 @@ void WorldScene::render(Renderer& renderer) {
     renderer.drawGround(ground, mapSize, mapSize);
     if (player != entt::null) {
         drawNames(renderer);
-        hud.render(renderer.ui, inventory.isOpen(), burden(registry, player));
+        hud.render(renderer.ui, {inventory.isOpen(), skillsScreen.isOpen()}, burden(registry, player));
         pointer.render(renderer, registry);
         inventory.render(renderer.ui, registry, player);
+        if (const Skills* skills = registry.try_get<Skills>(player)) skillsScreen.render(renderer.ui, *skills);
     }
     if (const std::string& status = connection.status(); !status.empty()) {
         glm::ivec2 size(Ui::textWidth(status) + 17, 19);

@@ -16,12 +16,13 @@ class Input;
 class InventoryScreen {
 public:
     void toggle(); // opens both windows, or closes them
+    // Covered: another window is in front of it at the mouse.
     // Returns what the player wants to do with an item, if anything. The server does it.
-    std::optional<ItemAction> update(const entt::registry& registry, entt::entity player, const Input& input, float seconds);
+    std::optional<ItemAction> update(const entt::registry& registry, entt::entity player, const Input& input, float seconds, bool covered);
     void render(Ui& ui, const entt::registry& registry, entt::entity player) const;
     bool isOpen() const { return windows[0].open || windows[1].open; }
     void show(const entt::registry& registry, entt::entity player, entt::entity container); // opens both windows with this one in Nearby. Null is the ground
-    void say(const std::string& text); // a short message at the bottom of the screen
+    void say(const std::string& text, glm::vec4 color = red); // a short message at the bottom of the screen
     bool hasMouse() const { return mouseTaken; } // is the mouse over a window, or busy with something of it?
     entt::entity itemUnderMouse(const entt::registry& registry) const;
 
@@ -72,6 +73,7 @@ private:
     Window windows[2] = {{.offset = {-230, 4}}, {.offset = {4, 4}}};
     glm::ivec2 screen{0}, mouse{0}; // in UI pixels, like all positions here
 
+    bool covered = false;
     bool mouseTaken = false;
     int moving = -1; // the window that is dragged by its title bar
     glm::ivec2 grabbed{0};
@@ -87,6 +89,7 @@ private:
     std::vector<Option> options;
 
     std::optional<ItemAction> wanted; // what update() returns
-    std::string message; // why the last thing didn't work
+    std::string message; // such as why the last thing didn't work
+    glm::vec4 messageColor{1};
     float messageSeconds = 0;
 };

@@ -55,6 +55,7 @@ entt::entity Server::addPlayer(int number, const std::string& name) {
     registry.emplace<Transform>(player, glm::vec3(0.9f * (place % 4), 0, -0.9f * (place / 4)));
     registry.emplace<Player>(player).name = cleanName(name, number);
     registry.emplace<Collider>(player, Collider{.radius = 0.3f, .moves = true});
+    registry.emplace<Skills>(player);
 
     const float noLimit = 1000;
     entt::entity hands = registry.create();
@@ -141,7 +142,13 @@ void Server::tick() {
         client.allowed = std::min(client.allowed + 1.1f * tickSeconds, 0.25f);
         while (!client.waiting.empty() && client.waiting.front().command.seconds <= client.allowed) {
             const Numbered& next = client.waiting.front();
+            glm::vec3 before = registry.get<Transform>(client.player).position;
             stepPlayer(registry, client.player, next.command);
+            // Walking with a heavy load makes strong: one point for each unit, up to two with the most he can carry.
+            // It is about how far he really got, so pushing against a wall doesn't count, and neither do jumps.
+            float load = burden(registry, client.player);
+            if (load > 0 && !registry.all_of<Vault>(client.player))
+                gain(client, strengthSkill(), (1 + load) * glm::distance(before, registry.get<Transform>(client.player).position));
             client.allowed -= next.command.seconds;
             client.time += next.command.seconds;
             client.lastDone = next.number;
@@ -149,7 +156,27 @@ void Server::tick() {
         }
     }
     if (changed) sendWorld();
+    if (++ticks % 10 == 0) sendSkills(); // twice per second is enough for a bar that fills up
     sendMoves();
+}
+
+void Server::gain(Client& client, SkillId skill, float experience) {
+    if (experience <= 0) return;
+    client.newSkills = true;
+    if (addExperience(registry, client.player, skill, experience)) changed = true; // his limits can be higher now
+}
+
+void Server::sendSkills() {
+    for (auto& [number, client] : clients) {
+        if (!client.newSkills) continue;
+        client.newSkills = false;
+        Message message(MessageKind::Skills);
+        for (const Skills::Skill& skill : registry.get<Skills>(client.player).list) {
+            message.put(skill.level);
+            message.put(skill.experience);
+        }
+        letters.push_back({number, message, true});
+    }
 }
 
 void Server::sendWorld() {

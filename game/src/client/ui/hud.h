@@ -1,17 +1,19 @@
 #pragma once
-#include <glm/glm.hpp>
+#include "style.h"
 
 class Input;
-class Ui;
 
-// The small parts of the interface that are always visible: a button at the left edge,
+// The small parts of the interface that are always visible: buttons at the left edge,
 // and signs at the right edge that tell how the player is doing.
 class Hud {
 public:
-    bool update(const Input& input); // was the inventory button clicked?
+    enum Button { Inventory, SkillList, buttonCount, NoButton };
+    Button update(const Input& input); // which one was clicked
     bool hasMouse() const;
-    void render(Ui& ui, bool inventoryOpen, float burden) const;
+    void render(Ui& ui, const bool (&isOpen)[buttonCount], float burden) const;
 
 private:
+    Rect button(int number) const { return {{4, 60 + number * 21}, {18, 18}}; }
+
     glm::ivec2 screen{0}, mouse{0};
 };

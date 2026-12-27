@@ -1,6 +1,7 @@
 #pragma once
 #include "shared/commands.h"
 #include "shared/message.h"
+#include "shared/skills.h"
 #include <deque>
 #include <entt/entt.hpp>
 #include <map>
@@ -35,6 +36,7 @@ private:
         int playerNumber;
         std::deque<Numbered> waiting; // commands that are not carried out yet
         unsigned lastReceived = 0, lastDone = 0;
+        bool newSkills = true; // since we last told him
         int messages = 0;  // since the last tick
         double time = 0;   // the seconds of all commands so far
         float allowed = 0; // seconds that he may still move, so nobody gets faster by sending more commands
@@ -43,11 +45,14 @@ private:
     entt::entity addPlayer(int number, const std::string& name);
     bool receiveCommands(Client& client, Message& message);
     void perform(entt::entity player, const ItemAction& action);
+    void gain(Client& client, SkillId skill, float experience);
     void sendWorld();
+    void sendSkills();
     void sendMoves();
 
     entt::registry registry;
     std::map<int, Client> clients;
     std::vector<Letter> letters;
+    int ticks = 0;
     bool changed = false; // something other than where the players are
 };

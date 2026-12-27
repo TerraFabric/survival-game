@@ -33,6 +33,15 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Above a first weight limit you are slow and can't run. Above a second one you can't take more.
 - Strength raises the limits.
 
+**Skills**
+- Strength, carpentry, metallurgy (making metal) and blacksmithing (making things from metal). Each goes from level 0 to 10.
+- You get better at something by doing it. Strength grows by walking with a heavy load.
+
+**Crafting**
+- Some things are made by hand, and others need a station, such as an anvil.
+- What you can make depends on your level in the skill for it.
+- Items and recipes can be added later without changing the code.
+
 **Building.** You place a blueprint in the world, then bring the materials to it.
 
 **Guilds, after the first version**
@@ -57,5 +66,6 @@ Ideas we like, without a design or a place in the order of work.
 
 ## Open
 
+- **Are there also skill points to spend?** For now skills only grow by using them.
 - **What happens to a guild while its leader is offline?** To be figured out before guilds are built.
 - **What is the game called?**

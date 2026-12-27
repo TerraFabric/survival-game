@@ -1,6 +1,7 @@
 #include "client/scenes/menu_scene.h"
 #include "client/scenes/world_scene.h"
 #include "shared/items.h"
+#include "shared/skills.h"
 #include "shared/version.h"
 #include <engine/application.h>
 #include <engine/files.h>
@@ -28,6 +29,7 @@ int main(int count, char** words) {
         }
 
         loadItems();
+        loadSkills();
         gameVersion(); // now, because it depends on the data files that were just read
 
         Application app("Survival game", 1440, 810, place);

@@ -8,6 +8,7 @@ W A S D      walk
 Shift        run
 Space        jump over a fence
 Tab          inventory
+K            skills
 Left click   open a crate, a bag, or things on the ground
 Wheel        zoom
 F11          window or fullscreen
