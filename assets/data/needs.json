@@ -1,0 +1,76 @@
+{
+  "hunger": {
+    "name": "Hunger",
+    "perMinute": 1.5,
+    "icon": [
+      ".g.g.g..gg",
+      ".g.g.g.ggg",
+      ".g.g.g.ggg",
+      ".ggggg.ggg",
+      "..ggg..ggg",
+      "...g...gG.",
+      "...G...GG.",
+      "...G...GG.",
+      "...G...GG.",
+      "...G...GG."
+    ],
+    "levels": [
+      { "from": 30, "name": "Peckish", "about": ["You could eat something."] },
+      { "from": 50, "name": "Hungry", "about": ["You can carry less, and your mood gets worse."],
+        "carrying": 0.9, "working": 0.95, "adds": { "sadness": 3 } },
+      { "from": 75, "name": "Very hungry", "about": ["You are weak: you carry less, and work and walk slower."],
+        "carrying": 0.75, "working": 0.85, "walking": 0.95, "adds": { "sadness": 4 } },
+      { "from": 95, "name": "Starving", "about": ["You can barely do anything. Eat!"],
+        "carrying": 0.6, "working": 0.7, "walking": 0.85, "adds": { "sadness": 6 } }
+    ]
+  },
+  "thirst": {
+    "name": "Thirst",
+    "perMinute": 2.5,
+    "icon": [
+      "....jj....",
+      "....jj....",
+      "...jjjj...",
+      "...jjjj...",
+      "..jcjjjj..",
+      ".jcjjjjjj.",
+      ".jcjjjjjJ.",
+      ".jjjjjjJJ.",
+      "..jjjjJJ..",
+      "...JJJJ..."
+    ],
+    "levels": [
+      { "from": 30, "name": "A bit thirsty", "about": ["You could drink something."] },
+      { "from": 50, "name": "Thirsty", "about": ["You work slower, and your mood gets worse."],
+        "working": 0.9, "adds": { "sadness": 3 } },
+      { "from": 75, "name": "Very thirsty", "about": ["You are dizzy: you work and walk slower."],
+        "working": 0.8, "walking": 0.9, "adds": { "sadness": 4 } },
+      { "from": 95, "name": "Parched", "about": ["You can barely do anything. Drink!"],
+        "carrying": 0.8, "working": 0.65, "walking": 0.8, "adds": { "sadness": 6 } }
+    ]
+  },
+  "sadness": {
+    "name": "Sadness",
+    "perMinute": -2,
+    "icon": [
+      "..kkkkkk..",
+      ".kwwwwwwk.",
+      "kwwwwwwwwk",
+      "kwkkwwkkwk",
+      "kwwwwwwjwk",
+      "kwwwwwwjwk",
+      "kwwkkkkwwk",
+      "kwkwwwwkwk",
+      ".kwwwwwwk.",
+      "..kkkkkk.."
+    ],
+    "levels": [
+      { "from": 25, "name": "Gloomy", "about": ["You work a bit slower.", "Eat, drink, or have something sweet."],
+        "working": 0.95 },
+      { "from": 50, "name": "Sad", "about": ["You work slower.", "Eat, drink, or have something sweet."],
+        "working": 0.85 },
+      { "from": 80, "name": "Miserable", "about": ["Nothing seems to be worth the effort.", "Eat, drink, or have something sweet."],
+        "working": 0.7, "walking": 0.95 }
+    ]
+  }
+}

@@ -1,5 +1,6 @@
 #pragma once
 #include "shared/knowledge.h"
+#include "shared/needs.h"
 #include "shared/skills.h"
 #include <entt/entt.hpp>
 #include <glm/glm.hpp>
@@ -22,6 +23,7 @@ struct SavedPlayer {
     std::vector<SavedItem> hands, worn;
     Skills skills;
     Known known;
+    Condition condition; // stays the same while he is away
 };
 
 SavedPlayer newPlayer(int number); // with what everyone starts with

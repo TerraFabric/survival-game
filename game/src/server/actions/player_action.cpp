@@ -12,6 +12,7 @@ const PlayerAction& actionOf(const Task& task) {
     case Task::TakeApart: return takeApartAction();
     case Task::Chop: return chopAction();
     case Task::Read: return readAction();
+    case Task::Eat: return eatAction();
     case Task::Move: return moveAction();
     case Task::Place: return placeAction();
     default: return approachAction();

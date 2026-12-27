@@ -12,7 +12,7 @@ SavedPlayer newPlayer(int number) {
     player.number = number;
     int place = (number - 1) % maxPlayers; // next to each other, in two rows
     player.position = glm::vec3(0.9f * (place % 4), 0, -0.9f * (place / 4));
-    player.worn = {{"jeans"}, {"shirt"}, {"boots"}, {"backpack", 1, {{"food", 2}}}};
+    player.worn = {{"jeans"}, {"shirt"}, {"boots"}, {"backpack", 1, {{"food", 2}, {"water_bottle", 1}}}};
     return player;
 }
 
@@ -38,6 +38,7 @@ SavedPlayer savePlayer(const entt::registry& registry, entt::entity player) {
     }
     saved.skills = registry.get<Skills>(player);
     saved.known = registry.get<Known>(player);
+    saved.condition = registry.get<Condition>(player);
     return saved;
 }
 
@@ -93,7 +94,9 @@ entt::entity restorePlayer(entt::registry& registry, const SavedPlayer& saved, c
 
     registry.emplace<Skills>(player, saved.skills);
     registry.emplace<Known>(player, saved.known);
+    registry.emplace<Condition>(player, saved.condition);
     applyStrength(registry, player);
+    applyCondition(registry, player);
     learnFromSkills(registry, player);
     return player;
 }

@@ -83,6 +83,11 @@ void WorldScene::readSkills(Message& message) {
     }
     Known known;
     for (int left = message.get<int>(); left > 0 && !message.broken(); --left) known.ids.insert(message.getText());
+    Condition condition;
+    for (float& need : condition.needs) {
+        need = message.get<float>();
+        need = need > 0 ? std::min(need, mostNeed) : 0; // also when it is not a number
+    }
     if (!message.isAllRead() || player == entt::null) return;
 
     std::string news;
@@ -99,6 +104,7 @@ void WorldScene::readSkills(Message& message) {
     if (!news.empty()) inventory.say(news, greenInk);
     registry.emplace_or_replace<Skills>(player, skills);
     registry.emplace_or_replace<Known>(player, known);
+    registry.emplace_or_replace<Condition>(player, condition);
 }
 
 std::vector<std::string> WorldScene::leaveWarning() const {
@@ -228,7 +234,7 @@ void WorldScene::render(Renderer& renderer) {
     if (player != entt::null) {
         drawBlueprintSigns(renderer.ui, registry, player, windowSize, time); // first, so the windows are in front
         drawNames(renderer);
-        hud.render(renderer.ui, {inventory.isOpen(), skillsScreen.isOpen(), craftScreen.isOpen(), buildScreen.isOpen()}, burden(registry, player));
+        hud.render(renderer.ui, {inventory.isOpen(), skillsScreen.isOpen(), craftScreen.isOpen(), buildScreen.isOpen()}, burden(registry, player), registry.try_get<Condition>(player));
         pointer.render(renderer, registry);
         placer.render(renderer, looks);
         itemPlacer.render(renderer, registry);

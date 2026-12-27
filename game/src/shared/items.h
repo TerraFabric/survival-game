@@ -1,4 +1,5 @@
 #pragma once
+#include "needs.h"
 #include "shape.h"
 #include <entt/entt.hpp>
 #include <glm/glm.hpp>
@@ -14,6 +15,14 @@ extern const char* const sizeNames[4];
 enum class Slot { Legs, Back, Torso, Feet, Head };
 extern const std::vector<std::string> slotNames;
 
+// For something to eat or drink.
+struct Meal {
+    bool isDrink;
+    float seconds;
+    std::vector<NeedAmount> lowers; // less than 0 makes it worse
+    std::string leaves; // the id of the item that is left, such as an empty bottle. Or empty
+};
+
 // What all items of one type have in common.
 struct ItemType {
     std::string id; // what the data files and our code call it, such as "axe"
@@ -25,6 +34,8 @@ struct ItemType {
     std::vector<std::string> uses; // what it can do as a tool, such as "cut wood"
 
     std::vector<std::string> teaches; // the ids of recipes and buildings, for something to read
+
+    std::optional<Meal> meal; // if you can eat or drink it
 
     std::optional<Slot> wear; // where, if you can wear it
     float holds = 0;          // kg. 0 if nothing can go inside
@@ -41,6 +52,7 @@ struct ItemType {
 enum class ItemId : int {};
 
 void loadItems(); // before anything else here. Throws if there is a mistake in the file
+std::vector<std::string> readIcon(Entry& entry); // the "icon" of an entry: 10 rows of 10 letters
 void readHolds(Entry& entry, float& weight, Size& largest); // the "holds" of an entry: what fits inside
 int itemTypeCount();
 const ItemType& typeOf(ItemId id);
@@ -70,10 +82,11 @@ struct Wearable {
 // Someone who can carry things.
 struct Carrier {
     float strength = 1;                  // raises both limits, and how many bulky items the hands hold
+    float fitness = 1;                   // lowers both limits when he is hungry, see needs.h. It leaves the hands alone, or he could no longer hold a log
     std::vector<entt::entity> containers{}; // the hands, and everything worn
 
-    float comfortable() const { return 15 * strength; } // kg. With more, you are slow and can't run
-    float most() const { return 30 * strength; }        // you can't take more than this
+    float comfortable() const { return 15 * strength * fitness; } // kg. With more, you are slow and can't run
+    float most() const { return 30 * strength * fitness; }        // you can't take more than this
 };
 
 // --- Questions

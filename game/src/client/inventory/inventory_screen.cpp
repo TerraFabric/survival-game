@@ -175,6 +175,11 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
     if (!typeOf(id).teaches.empty())
         options.push_back({"Read", ItemAction::Read, entt::null,
                            teachesSomethingNew(registry, player, id) ? Room{1} : Room{0, "There is nothing new for you in it"}});
+    if (const std::optional<Meal>& meal = typeOf(id).meal) {
+        std::vector<std::string> tip;
+        for (const NeedAmount& less : meal->lowers) tip.push_back((less.amount > 0 ? "Less " : "More ") + typeOf(less.need).name);
+        options.push_back({meal->isDrink ? "Drink" : "Eat", ItemAction::Eat, entt::null, {1}, 0, "", "", tip});
+    }
     addRecipes(registry, player, isFar);
     int count = registry.get<Item>(menuItem).count;
     options.push_back({"Place", ItemAction::Place, entt::null, {1}, 0, "Place", "All"});

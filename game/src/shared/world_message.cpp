@@ -55,6 +55,7 @@ void writeWorld(Message& message, entt::registry& registry) {
             message.putText(player->name);
             message.put(player->number);
             message.put(registry.get<Carrier>(entity).strength);
+            message.put(registry.get<Carrier>(entity).fitness);
             putList(message, registry.get<Carrier>(entity).containers);
         }
         putPart<Transform>(message, registry, entity);
@@ -118,6 +119,7 @@ void WorldCopy::read(Message& message) {
             player.number = message.get<int>();
             Carrier& carrier = registry.get_or_emplace<Carrier>(entity);
             carrier.strength = message.get<float>();
+            carrier.fitness = message.get<float>();
             carrier.containers = getList();
         }
         // Players that we know already move with the Moves messages, so this would only pull them back.

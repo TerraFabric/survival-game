@@ -29,7 +29,7 @@ struct Outcome {
     std::vector<Learned> learned{};
     bool worldChanged = true;
     bool again = false;     // the same once more, if that is possible
-    bool newRecipes = false; // he knows more than before
+    bool tellHim = false;   // something changed that only he sees: what he knows, or his needs
     bool opensIt = false;   // his own game opens what he walked to
 };
 
@@ -74,6 +74,7 @@ const PlayerAction& cancelAction();
 const PlayerAction& takeApartAction();
 const PlayerAction& chopAction();
 const PlayerAction& readAction();
+const PlayerAction& eatAction();
 const PlayerAction& moveAction();
 const PlayerAction& placeAction();
 const PlayerAction& approachAction();

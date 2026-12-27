@@ -24,7 +24,7 @@ public:
     struct News {
         std::vector<std::string> texts{};       // for his screen
         std::vector<entt::entity> arrivedAt{};  // his own game opens these
-        bool newSkills = false;                 // or something new that he knows
+        bool newSkills = false;                 // or what he knows, or his needs
         bool worldChanged = false;
     };
     News takeNews(); // since the last time

@@ -7,6 +7,7 @@
 #include "shared/crafting.h"
 #include "shared/items.h"
 #include "shared/knowledge.h"
+#include "shared/needs.h"
 #include "shared/player.h"
 #include "shared/trees.h"
 #include "shared/world_message.h"
@@ -91,7 +92,7 @@ bool Server::receive(int number, Message message) {
     }
     if (kind != MessageKind::Item) return false;
     ItemAction action = message.get<ItemAction>();
-    if (!message.isAllRead() || action.kind < ItemAction::Put || action.kind > ItemAction::Read) return false;
+    if (!message.isAllRead() || action.kind < ItemAction::Put || action.kind > ItemAction::Eat) return false;
     bool finite = std::isfinite(action.angle);
     for (int axis = 0; axis < 3; ++axis) finite &= std::isfinite(action.position[axis]);
     if (!finite || action.count < 0) return false;
@@ -190,6 +191,7 @@ void Server::tick() {
             client.lastDone = next.number;
             client.waiting.pop_front();
         }
+        if (passTime(registry, client.player, tickSeconds)) client.newSkills = changed = true; // it also changes how much he can carry
         tasksOf(client).update();
         tellNews(client);
     }
@@ -217,6 +219,7 @@ void Server::sendSkills() {
         const std::set<std::string>& known = registry.get<Known>(client.player).ids;
         message.put(int(known.size()));
         for (const std::string& id : known) message.putText(id);
+        for (float need : registry.get<Condition>(client.player).needs) message.put(need);
         letters.push_back({number, message, true});
     }
 }

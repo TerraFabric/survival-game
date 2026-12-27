@@ -12,6 +12,7 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - `teaches`: ids of recipes and buildings that you learn by reading it.
 - `wear`: `head`, `torso`, `legs`, `feet` or `back`. `holds`: `{ "weight": kg, "largest": size }`.
 - `grip`: where the hand holds it, along x.
+- `eat` or `drink`: `{ "seconds": 3, "lowers": { "thirst": 50 }, "leaves": "empty_bottle" }`. A number below 0 makes that need worse, and `leaves` can be missing.
 
 **recipes.json** and **buildings.json** share: `name`, `category`, `learn`, `tools`, `skill`, `level`, `experience`, `seconds`.
 - `learn` is `"start"`, or an object with `"level"`, `"reading": true`, or both. A level needs a `skill`. For reading, some item has to have it in its `teaches`.
@@ -19,6 +20,11 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - An id can't be both a recipe and a building.
 - Recipes also have `ingredients` and `makes`, such as `{ "plank": 4 }`, and `station`, or none to make it by hand.
 - Buildings also have `materials`, `shape`, and maybe `collider` (width and depth), `vaultable`, `holds` and `station`.
+
+**needs.json**: hunger, thirst and sadness. Each goes from 0 (fine) to 100.
+- `perMinute`: how fast it grows by itself. Below 0, it gets better by itself.
+- `levels`: from the mildest to the worst. `from` is where it starts. `walking`, `carrying` and `working` are the part that is left, so 0.8 is a fifth less.
+  `adds` is what it adds to other needs per minute.
 
 **trees.json** and **skills.json**: copy the entries that are there. `strength` and `perception` are the only skills that the code knows by name.
 

@@ -4,6 +4,7 @@
 #include "client/settings/settings.h"
 #include "client/ui/art.h"
 #include "shared/items.h"
+#include "shared/needs.h"
 #include "shared/skills.h"
 #include "shared/building.h"
 #include "shared/crafting.h"
@@ -51,6 +52,7 @@ int main(int count, char** words) {
         }
         options.id = playerId(player);
 
+        loadNeeds();
         loadItems();
         loadSkills();
         loadTrees();

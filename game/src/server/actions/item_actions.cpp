@@ -3,6 +3,7 @@
 #include "server/grabbing.h"
 #include "shared/items.h"
 #include "shared/knowledge.h"
+#include "shared/needs.h"
 #include "shared/placing.h"
 #include <algorithm>
 #include <engine/scene/components.h>
@@ -15,7 +16,7 @@ int moveCount(const entt::registry& registry, entt::entity player, const ItemAct
     return all;
 }
 
-// What the three actions here have in common: first he has to get to the item.
+// What the actions here have in common: first he has to get to the item.
 class AboutItem : public PlayerAction {
 protected:
     bool isThere(const entt::registry& registry, const Doing& doing) const override { return stillHas<Item>(registry, doing.task.target); }
@@ -35,11 +36,28 @@ class ReadAction : public AboutItem {
     Needs needs(const entt::registry&, const std::vector<entt::entity>&, const Task& task) const override { return {{}, {}, task.target}; }
     Outcome finish(entt::registry& registry, const Doing& doing) const override {
         learnFromReading(registry, doing.player, registry.get<Item>(doing.task.target).id);
-        return {.worldChanged = false, .newRecipes = true};
+        return {.worldChanged = false, .tellHim = true};
     }
 };
 
-// Everything that an ItemAction can ask, except reading and placing: put it somewhere, wear, drop, split or join it.
+// Also for drinking.
+class EatAction : public AboutItem {
+    bool isThere(const entt::registry& registry, const Doing& doing) const override {
+        return AboutItem::isThere(registry, doing) && registry.get<Item>(doing.task.target).type().meal;
+    }
+    std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>&) const override {
+        return canReach(registry, doing.player, doing.task.target) ? "" : "Too far away";
+    }
+    float seconds(const entt::registry& registry, const Doing& doing) const override { return registry.get<Item>(doing.task.target).type().meal->seconds; }
+    Needs needs(const entt::registry&, const std::vector<entt::entity>&, const Task& task) const override { return {{}, {}, task.target}; }
+    Outcome finish(entt::registry& registry, const Doing& doing) const override {
+        consume(registry, doing.player, doing.task.target);
+        return {.tellHim = true};
+    }
+    bool canWaitTwice() const override { return true; }
+};
+
+// Everything that an ItemAction can ask, except reading, eating and placing: put it somewhere, wear, drop, split or join it.
 class MoveAction : public AboutItem {
     bool isThere(const entt::registry& registry, const Doing& doing) const override {
         return AboutItem::isThere(registry, doing) && (doing.move.kind != ItemAction::Put || stillHas<Container>(registry, doing.move.container));
@@ -119,6 +137,10 @@ class PlaceAction : public AboutItem {
 
 const PlayerAction& readAction() {
     static const ReadAction action;
+    return action;
+}
+const PlayerAction& eatAction() {
+    static const EatAction action;
     return action;
 }
 const PlayerAction& moveAction() {

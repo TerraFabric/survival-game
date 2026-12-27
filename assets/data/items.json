@@ -71,6 +71,7 @@
     "category": "Food",
     "weight": 0.4,
     "size": "medium",
+    "eat": { "seconds": 4, "lowers": { "hunger": 40, "sadness": 5 } },
     "icon": [
       "..........",
       "..gggggg..",
@@ -479,6 +480,74 @@
       { "at": [0, 0.02, 0], "size": [0.34, 0.04, 0.46], "color": [0.88, 0.86, 0.80] },
       { "at": [0, 0.045, 0], "size": [0.36, 0.01, 0.48], "color": [0.34, 0.47, 0.70] },
       { "at": [0, 0.052, -0.14], "size": [0.26, 0.006, 0.08], "color": [0.92, 0.90, 0.84] }
+    ]
+  },
+  "water_bottle": {
+    "name": "Bottle of water",
+    "category": "Food",
+    "weight": 0.6,
+    "size": "small",
+    "drink": { "seconds": 3, "lowers": { "thirst": 50 }, "leaves": "empty_bottle" },
+    "icon": [
+      "....rr....",
+      "....rr....",
+      "....cc....",
+      "...jccj...",
+      "..jcjjjj..",
+      "..jcjjjJ..",
+      "..jjjjjJ..",
+      "..jcjjjJ..",
+      "..jjjjjJ..",
+      "...JJJJ..."
+    ],
+    "shape": [
+      { "at": [0, 0.12, 0], "size": [0.12, 0.24, 0.12], "color": [0.40, 0.58, 0.78] },
+      { "at": [0, 0.27, 0], "size": [0.06, 0.06, 0.06], "color": [0.78, 0.30, 0.24] }
+    ]
+  },
+  "empty_bottle": {
+    "name": "Empty bottle",
+    "category": "Food",
+    "weight": 0.1,
+    "size": "small",
+    "icon": [
+      "....rr....",
+      "....rr....",
+      "....gg....",
+      "...g..g...",
+      "..gc...g..",
+      "..gc...G..",
+      "..g....G..",
+      "..gc...G..",
+      "..g....G..",
+      "...GGGG..."
+    ],
+    "shape": [
+      { "at": [0, 0.12, 0], "size": [0.12, 0.24, 0.12], "color": [0.78, 0.84, 0.86] },
+      { "at": [0, 0.27, 0], "size": [0.06, 0.06, 0.06], "color": [0.78, 0.30, 0.24] }
+    ]
+  },
+  "chocolate": {
+    "name": "Chocolate bar",
+    "category": "Food",
+    "weight": 0.1,
+    "size": "small",
+    "eat": { "seconds": 2, "lowers": { "hunger": 10, "sadness": 30, "thirst": -5 } },
+    "icon": [
+      "..........",
+      "..........",
+      ".BBBBrrrr.",
+      ".BbBbrrrr.",
+      ".BBBBrccr.",
+      ".BbBbrccr.",
+      ".BBBBrrrr.",
+      ".BbBbRRRR.",
+      "..........",
+      ".........."
+    ],
+    "shape": [
+      { "at": [-0.05, 0.02, 0], "size": [0.12, 0.04, 0.12], "color": [0.32, 0.20, 0.14] },
+      { "at": [0.05, 0.025, 0], "size": [0.12, 0.05, 0.13], "color": [0.78, 0.30, 0.24] }
     ]
   }
 }

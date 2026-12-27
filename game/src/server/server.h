@@ -45,7 +45,7 @@ private:
         std::string id;
         std::deque<Numbered> waiting; // commands that are not carried out yet
         unsigned lastReceived = 0, lastDone = 0;
-        bool newSkills = true; // or something new that he knows, since we last told him
+        bool newSkills = true; // or what he knows, or his needs, since we last told him
         int messages = 0;  // since the last tick
         float silence = 0; // seconds since the last one
         double time = 0;   // the seconds of all commands so far

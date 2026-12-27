@@ -59,6 +59,15 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Walking, jumping or Escape stops all of it. What you already grabbed stays with you.
 - A bar above your head shows the current step, without the name of the item.
 
+**Hunger, thirst and mood**
+- Hunger and thirst grow with time, and thirst grows faster. Both have four levels, and each one is worse: you carry less, work slower and walk slower.
+- Being hungry or thirsty makes you sad. Sadness goes away by itself when you are fine, and sweets help. Being sad makes you work slower.
+- Nobody dies of them for now, because there is no health yet.
+- A sign at the right edge of the screen shows each one that you should do something about. More red marks on it are worse. There are no numbers.
+- Eating and drinking are actions: you take it in your hands first. An empty bottle stays, and you fill it at a well.
+- Time stands still for someone who left the game.
+- All numbers are in needs.json, and what each food does is in items.json.
+
 **Crafting**
 - Some things are made by hand, and others need a station, such as an anvil.
 - What you can make depends on your level in the skill for it. Making it gives experience in that skill.

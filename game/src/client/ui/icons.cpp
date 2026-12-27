@@ -25,6 +25,18 @@ static glm::vec3 colorOf(char letter) {
     }
 }
 
+void drawLetters(Ui& ui, const std::vector<std::string>& icon, glm::ivec2 position, int size, float solid) {
+    for (int y = 0; y < int(icon.size()); ++y) {
+        const std::string& row = icon[y];
+        for (int x = 0; x < int(row.size());) { // pixels of the same color in a row become one box
+            int end = x;
+            while (end < int(row.size()) && row[end] == row[x]) ++end;
+            if (row[x] != '.' && row[x] != ' ') ui.box(position + glm::ivec2(x, y) * size, glm::ivec2(end - x, 1) * size, glm::vec4(colorOf(row[x]), solid));
+            x = end;
+        }
+    }
+}
+
 void drawIcon(Ui& ui, Icon icon, glm::ivec2 position, float solid, bool big) {
     static const char* const names[] = {"backpack", "skills", "craft", "build", "hammer", "hands", "crate", "ground", "weight"}; // in the order of Icon
     drawPicture(ui, std::string("icon_") + names[int(icon)] + (big ? "" : "_small"), position, {1, 1, 1, solid});
@@ -35,15 +47,5 @@ void drawIcon(Ui& ui, ItemId item, glm::ivec2 position, float solid) {
     if (hasPicture("item_" + type.id)) return drawPicture(ui, "item_" + type.id, position, {1, 1, 1, solid});
 
     // Nobody painted it yet, so the letters of its entry have to do.
-    const int size = int(type.icon.size());
-    position += (iconSize - size) / 2;
-    for (int y = 0; y < size; ++y) {
-        const std::string& row = type.icon[y];
-        for (int x = 0; x < size;) { // pixels of the same color in a row become one box
-            int end = x;
-            while (end < size && row[end] == row[x]) ++end;
-            if (row[x] != '.' && row[x] != ' ') ui.box(position + glm::ivec2(x, y), glm::ivec2(end - x, 1), glm::vec4(colorOf(row[x]), solid));
-            x = end;
-        }
-    }
+    drawLetters(ui, type.icon, position + (iconSize - int(type.icon.size())) / 2, 1, solid);
 }

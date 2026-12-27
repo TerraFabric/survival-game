@@ -11,6 +11,7 @@ Functions about the world that the server uses to decide and the client uses to 
 | `items` | item types, and the components `Item`, `Container`, `Wearable`, `Carrier`. What fits where, weight, reach |
 | `work` | what recipes and buildings share: materials, tools, skill, time |
 | `crafting`, `building`, `trees`, `skills`, `knowledge` | one system each, with its data file |
+| `needs` | hunger, thirst and mood: the `Condition` of a player, and what eating does. `partLeft` says how much weaker the player is |
 | `player`, `movement`, `vault`, `path` | walking. `stepPlayer` has to give the same result on server and client |
 | `placing`, `grass`, `shape`, `components` | putting items down, high grass, boxes from data files, the other components |
 | `commands` | what a player can ask for: `Command`, `Task`, `ItemAction`, `BuildAction` |

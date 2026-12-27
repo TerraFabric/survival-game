@@ -5,6 +5,7 @@
 #include "shared/components.h"
 #include "shared/items.h"
 #include "shared/knowledge.h"
+#include "shared/needs.h"
 #include "shared/path.h"
 #include "shared/player.h"
 #include <algorithm>
@@ -15,6 +16,7 @@
 void PlayerTasks::add(const ItemAction& action) {
     if (isAlreadyThere(action)) return; // such as when he drags it within one list
     if (action.kind == ItemAction::Read) plan({{Task::Read, 0, action.item}});
+    else if (action.kind == ItemAction::Eat) plan({{Task::Eat, 0, action.item}});
     else plan({{action.kind == ItemAction::Place ? Task::Place : Task::Move, 0, action.item}, action});
 }
 
@@ -118,6 +120,7 @@ void PlayerTasks::nextStep(Task task) {
     task.grabbing = grabs.empty() ? entt::entity(entt::null) : grabs[0].item;
     task.count = !grabs.empty() ? grabs[0].count : task.kind == Task::Move ? moveCount(registry, player, move) : 0;
     task.seconds = grabs.empty() ? action.seconds(registry, doing) : handleSeconds(registry, grabs[0]);
+    task.seconds /= partLeft(registry, player, Effect::Working); // slower when he is hungry or sad
     if (grabs.empty() && (goal != entt::null || task.kind == Task::Place)) {
         if (goal == entt::null) path = findPath(registry, player, move.position);
         if (!path) return stop("There is no way to get there");
@@ -126,7 +129,7 @@ void PlayerTasks::nextStep(Task task) {
         task.towards = goal;
         // His own game does the walking. This is only how long we wait for it: enough for a slow walk with a heavy load through high grass.
         task.walking = !path->empty();
-        if (task.walking) task.seconds = 3 + 1.5f * float(path->size());
+        if (task.walking) task.seconds = (3 + 1.5f * float(path->size())) / partLeft(registry, player, Effect::Walking);
     }
     const Transform* thing = registry.valid(task.target) ? registry.try_get<Transform>(task.target) : nullptr;
     if (grabs.empty() && !task.walking && (thing || task.kind == Task::Place)) { // look at it
@@ -189,7 +192,7 @@ void PlayerTasks::continueTask() {
     entt::entity held = grab(registry, player, task, {task.grabbing, task.count});
     news.worldChanged = true;
     if (held == entt::null) return stop("There is no room for it in your hands");
-    if (task.kind == Task::Read) task.target = held; // one of a stack is another item than the stack was
+    if (task.kind == Task::Read || task.kind == Task::Eat) task.target = held; // one of a stack is another item than the stack was
     if (task.kind == Task::Place) {
         // He took more than one of it, and what is still waiting is about those too.
         for (Job& job : jobs)
@@ -208,7 +211,7 @@ void PlayerTasks::finishTask(const Task& task) {
         news.newSkills = true;
         news.worldChanged |= gainExperience(registry, player, learned.skill, learned.experience); // his limits can be higher now
     }
-    news.newSkills |= outcome.newRecipes;
+    news.newSkills |= outcome.tellHim;
     news.worldChanged |= outcome.worldChanged;
     if (outcome.opensIt) news.arrivedAt.push_back(task.target);
     if (outcome.again && action.isThere(registry, doing) && action.problem(registry, doing, usableItems(registry, player)).empty())

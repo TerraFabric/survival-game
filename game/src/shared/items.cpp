@@ -22,6 +22,20 @@ void readHolds(Entry& entry, float& weight, Size& largest) {
     holds.checkNames();
 }
 
+std::vector<std::string> readIcon(Entry& entry) {
+    std::vector<std::string> icon = entry.texts("icon");
+    bool square = icon.size() == 10;
+    for (const std::string& row : icon) square &= row.size() == 10;
+    if (!square) entry.fail("\"icon\" should have 10 rows of 10 letters");
+    return icon;
+}
+
+static Meal readMeal(Entry entry, bool isDrink) {
+    Meal meal{isDrink, entry.number("seconds"), readAmounts(entry, "lowers"), entry.has("leaves") ? entry.text("leaves") : ""};
+    entry.checkNames();
+    return meal;
+}
+
 static ItemType readType(Entry& entry) {
     const std::vector<std::string> sizes(std::begin(sizeNames), std::end(sizeNames));
     ItemType type;
@@ -35,13 +49,12 @@ static ItemType readType(Entry& entry) {
     type.seconds = entry.has("seconds") ? entry.number("seconds") : usual[int(type.size)];
     type.uses = entry.texts("uses");
     type.teaches = entry.texts("teaches");
+    for (const char* name : {"eat", "drink"})
+        if (entry.has(name)) type.meal = readMeal(entry.inside(name), name == std::string("drink"));
     if (entry.has("wear")) type.wear = Slot(entry.choice("wear", slotNames));
     if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
 
-    type.icon = entry.texts("icon");
-    bool square = type.icon.size() == 10;
-    for (const std::string& row : type.icon) square &= row.size() == 10;
-    if (!square) entry.fail("\"icon\" should have 10 rows of 10 letters");
+    type.icon = readIcon(entry);
     type.shape = readShape(entry);
     if (entry.has("grip")) type.grip = float(entry.get("grip", Json::Number).number);
     return type;
@@ -50,6 +63,8 @@ static ItemType readType(Entry& entry) {
 void loadItems() {
     types.clear();
     readDataFile("items.json", [](Entry& entry) { types.push_back(readType(entry)); });
+    for (const ItemType& type : types)
+        if (type.meal && !type.meal->leaves.empty()) findItem(type.meal->leaves); // throws if it doesn't exist
 }
 
 int itemTypeCount() { return int(types.size()); }

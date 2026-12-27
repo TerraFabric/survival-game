@@ -20,7 +20,7 @@ void movePlayer(entt::registry& registry, entt::entity entity, const Command& co
     player.running = command.run && !command.look && load == 0;
     player.speed = player.running ? player.runSpeed : (command.look ? player.lookSpeed : player.walkSpeed) * glm::mix(1.0f, 0.5f, load);
     const float slowest = 0.55f; // part of his speed that is left in the highest grass
-    player.speed *= glm::mix(1.0f, slowest, grassAt(transform.position));
+    player.speed *= glm::mix(1.0f, slowest, grassAt(transform.position)) * partLeft(registry, entity, Effect::Walking);
     transform.position += direction * player.speed * command.seconds;
     if (command.look) player.backwards = glm::dot(direction, glm::vec3(glm::sin(command.angle), 0, glm::cos(command.angle))) < -0.1f;
     else transform.angles.y = glm::atan(direction.x, direction.z); // face the way we walk

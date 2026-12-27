@@ -11,3 +11,4 @@ const int iconSize = 16, bigIconSize = 24; // UI pixels
 
 void drawIcon(Ui& ui, Icon icon, glm::ivec2 position, float solid = 1, bool big = false); // solid: 0 can't be seen
 void drawIcon(Ui& ui, ItemId item, glm::ivec2 position, float solid = 1);
+void drawLetters(Ui& ui, const std::vector<std::string>& icon, glm::ivec2 position, int size, float solid = 1); // each letter is a square of this size

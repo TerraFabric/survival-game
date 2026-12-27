@@ -14,6 +14,10 @@ static std::string stepName(const entt::registry& registry, const Task& task) {
     if (task.kind == Task::Place) return "Placing";
     if (task.kind == Task::Craft) return "Crafting";
     if (task.kind == Task::Read) return "Reading";
+    if (task.kind == Task::Eat) {
+        const Item* item = registry.valid(task.target) ? registry.try_get<Item>(task.target) : nullptr;
+        return item && item->type().meal && item->type().meal->isDrink ? "Drinking" : "Eating";
+    }
     if (task.kind == Task::Move) return "Moving";
     if (task.kind == Task::Chop) return "Chopping";
     if (task.kind == Task::Deliver) return "Adding materials";
