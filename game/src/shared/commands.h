@@ -9,6 +9,7 @@ struct Command {
     glm::vec2 walk{0}; // x is right, y is towards the camera
     bool run = false;
     bool vault = false; // starts with a jump over what is in front of him
+    bool automatic = false; // walks to where his Task has to happen, so it doesn't stop the Task
     float seconds = 0;
 };
 
@@ -16,15 +17,19 @@ const int mostUnanswered = 60; // commands that a client sends without an answer
 
 // Something that takes time. The player stands still for it. When he asks for more, the server keeps a waiting list
 // and does one after the other. None stops everything, and so does walking.
-// It goes in steps: first he grabs what it needs, one thing after the other, and then he does the work.
+// It goes in steps: first he grabs what it needs, one thing after the other. To place something, he then walks there.
+// Then he does the work.
 // A client only fills in the first three, and the server puts it on the player as a component.
 struct Task {
-    enum Kind { None, Craft, Build, TakeApart, Read, Chop, Deliver, Move } kind = None; // Move comes from an ItemAction
+    enum Kind { None, Craft, Build, TakeApart, Read, Chop, Deliver, Move, Place } kind = None; // the last two come from an ItemAction
     int recipe = 0;                   // its number, only for Craft
     entt::entity target = entt::null; // the blueprint, building, item or tree, for the others
     entt::entity grabbing = entt::null; // the item he takes in this step, or null during the work itself
     int count = 0;                      // how many of it, or of the target for Move
     float time = 0, seconds = 0;        // how far this step is, and how long it takes. For Chop, one hit
+    int amount = 1;                     // how many of the target he needs, for Place
+    int walking = 0;                    // 1 while he walks to the place. No bool, because this goes over a network
+    glm::vec2 place{0};                 // x and z, only for Place
     int waiting = 0;                    // how many tasks come after this one
 };
 

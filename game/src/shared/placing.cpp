@@ -21,9 +21,7 @@ float surfaceUnder(const entt::registry& registry, glm::vec3 position) {
     return highest;
 }
 
-std::string placeItemProblem(const entt::registry& registry, entt::entity player, glm::vec3 position) {
-    glm::vec3 from = registry.get<Transform>(player).position;
-    if (glm::distance(glm::vec2(from.x, from.z), glm::vec2(position.x, position.z)) >= reach) return "Too far away";
+std::string placeItemProblem(const entt::registry& registry, glm::vec3 position) {
     if (glm::max(glm::abs(position.x), glm::abs(position.z)) > mapSize / 2 - 0.5f) return "Outside of the map";
 
     float height = position.y + 0.02f;

@@ -16,6 +16,8 @@ static std::string stepName(const entt::registry& registry, const Task& task) {
         return item ? " " + nameOf({item->id, count}) : "";
     };
     if (task.grabbing != entt::null) return "Grabbing" + itemName(task.grabbing, task.count);
+    if (task.walking) return "Walking there";
+    if (task.kind == Task::Place) return "Placing" + itemName(task.target, task.amount);
     if (task.kind == Task::Craft) return "Making " + allRecipes()[task.recipe].name;
     if (task.kind == Task::Read) return "Reading" + itemName(task.target, 1);
     if (task.kind == Task::Move) return "Moving" + itemName(task.target, task.count);
@@ -40,8 +42,10 @@ void drawTaskBar(Ui& ui, const entt::registry& registry, entt::entity player, gl
         glm::vec3 head = registry.get<Transform>(player).position + glm::vec3(0, 2.2f, 0);
         glm::ivec2 place = Ui::toUi(camera.windowAt(head, windowSize, center.position), windowSize);
         glm::ivec2 bar = place - glm::ivec2(barWidth / 2, above + barHeight);
-        ui.box(bar, {barWidth, barHeight}, {0, 0, 0, 0.8f});
-        ui.box(bar + 1, {int(float(barWidth - 2) * progress(registry, *task)), barHeight - 2}, yellow);
+        if (!task->walking) { // you can see how far that is
+            ui.box(bar, {barWidth, barHeight}, {0, 0, 0, 0.8f});
+            ui.box(bar + 1, {int(float(barWidth - 2) * progress(registry, *task)), barHeight - 2}, yellow);
+        }
 
         std::string name = stepName(registry, *task);
         if (task->waiting > 0) name += " (+" + std::to_string(task->waiting) + ")"; // what comes after it

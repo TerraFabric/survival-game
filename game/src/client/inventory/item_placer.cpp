@@ -37,7 +37,7 @@ std::optional<ItemAction> ItemPlacer::update(const entt::registry& registry, ent
         problem = "Nothing to stand on, point at a top";
     } else {
         place.position.y = surfaceUnder(registry, place.position); // the server does and asks the same
-        problem = placeItemProblem(registry, player, place.position);
+        problem = placeItemProblem(registry, place.position);
     }
     if (!input.wasPressed(Key::MouseLeft) || !problem.empty()) return {};
 

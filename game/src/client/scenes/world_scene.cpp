@@ -121,6 +121,11 @@ void WorldScene::play(const Input& input, float seconds) {
     command.run = input.isDown(Key::Shift);
     command.vault = input.wasPressed(Key::Space);
     command.seconds = seconds;
+    glm::vec2 way = autoWalk.update(registry, player, command.run, seconds);
+    if (way != glm::vec2(0) && command.walk == glm::vec2(0) && !command.vault) { // his own keys come first
+        command.walk = way;
+        command.automatic = true;
+    }
     ownPlayer.update(registry, player, command, connection);
     showOtherPlayers(registry, seconds);
 

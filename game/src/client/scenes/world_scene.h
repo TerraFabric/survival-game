@@ -8,6 +8,7 @@
 #include "client/inventory/item_placer.h"
 #include "client/inventory/world_pointer.h"
 #include "client/network/connection.h"
+#include "client/player/auto_walk.h"
 #include "client/player/own_player.h"
 #include "client/skills/skills_screen.h"
 #include "client/ui/hud.h"
@@ -40,6 +41,7 @@ private:
     WorldCopy copy{registry};         // our registry is a copy of the server's, plus what is only for the screen
     entt::entity player = entt::null; // the one we play. Null until the server has told us
     OwnPlayer ownPlayer;
+    AutoWalk autoWalk;
     glm::ivec2 windowSize{0};
     float time = 0; // seconds since the scene started
 

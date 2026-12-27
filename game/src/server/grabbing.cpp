@@ -14,7 +14,7 @@ struct Needs {
 static Needs needsOf(const entt::registry& registry, entt::entity player, const Task& task) {
     if (task.kind == Task::Craft) return {allRecipes()[task.recipe].tools, allRecipes()[task.recipe].materials};
     if (task.kind == Task::Move) return {};
-    if (task.kind == Task::Read) return {{}, {}, task.target};
+    if (task.kind == Task::Read || task.kind == Task::Place) return {{}, {}, task.target};
     if (task.kind == Task::Chop) return {typeOf(registry.get<Tree>(task.target).id).tools};
     if (task.kind == Task::Build) return {typeOf(registry.get<Blueprint>(task.target).id).tools};
     if (task.kind == Task::TakeApart) return {typeOf(registry.get<Building>(task.target).id).tools};
@@ -55,7 +55,15 @@ std::vector<Grab> thingsToGrab(const entt::registry& registry, entt::entity play
     const std::vector<entt::entity>& held = registry.get<Container>(handsOf(registry, player)).items;
     std::vector<Grab> grabs;
 
-    if (needs.item != entt::null && std::find(held.begin(), held.end(), needs.item) == held.end()) grabs.push_back({needs.item, 1});
+    if (needs.item != entt::null && std::find(held.begin(), held.end(), needs.item) == held.end()) {
+        Grab grab{needs.item, task.amount};
+        // He walks away with it, so he takes as many of the stack as he can. The next ones can be for another place.
+        if (task.kind == Task::Place && !isCarried(registry, player, needs.item)) {
+            grab.count = registry.get<Item>(needs.item).count;
+            while (grab.count > task.amount && !grabProblem(registry, player, task, {grab}).empty()) --grab.count;
+        }
+        grabs.push_back(grab);
+    }
     for (const std::string& use : needs.tools) {
         if (hasTool(registry, held, use)) continue;
         auto tool = std::find_if(usable.begin(), usable.end(), [&](entt::entity item) { return hasTool(registry, {item}, use); });

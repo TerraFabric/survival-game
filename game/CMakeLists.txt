@@ -12,6 +12,7 @@ add_executable(game
     src/client/network/connection.cpp
     src/client/network/player_id.cpp
     src/client/player/animation.cpp
+    src/client/player/auto_walk.cpp
     src/client/player/task_bar.cpp
     src/client/player/camera.cpp
     src/client/player/other_players.cpp
@@ -40,6 +41,7 @@ add_executable(game
     src/shared/items.cpp
     src/shared/knowledge.cpp
     src/shared/movement.cpp
+    src/shared/path.cpp
     src/shared/placing.cpp
     src/shared/player.cpp
     src/shared/shape.cpp
