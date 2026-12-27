@@ -1,5 +1,6 @@
 #include "looks.h"
 #include "props.h"
+#include "windmill.h"
 #include "shared/components.h"
 #include "shared/trees.h"
 #include <engine/animation/animator.h>
@@ -35,16 +36,7 @@ void Looks::add(entt::registry& registry, entt::entity ownPlayer) {
     for (auto [entity, prop, transform] : registry.view<Prop, Transform>(entt::exclude<Model>).each()) {
         bool plant = prop.kind == Prop::Bush || prop.kind == Prop::DarkBush;
         registry.emplace<Model>(entity, &meshOf(prop.kind), !plant); // plants have no edge lines
-
-        if (prop.kind == Prop::Windmill) {
-            float angle = transform.angles.y; // the tower is turned, so the hub is too
-            glm::mat4 turn = glm::rotate(glm::mat4(1), angle, glm::vec3(0, 1, 0));
-            glm::vec3 hub = transform.position + glm::vec3(turn * glm::vec4(windmillHub, 1));
-            entt::entity turning = registry.create(); // only here to be seen, the rules don't know it
-            registry.emplace<Transform>(turning, hub, glm::vec3(0, angle, 0));
-            registry.emplace<Model>(turning, &wheel);
-            registry.emplace<Spin>(turning, 0.8f);
-        }
+        if (prop.kind == Prop::Windmill) addBehavior<Windmill>(registry, entity, wheel);
     }
     for (auto [entity, someTree] : registry.view<Tree>(entt::exclude<Model>).each()) registry.emplace<Model>(entity, &tree, false);
     for (auto [entity, building] : registry.view<Building>(entt::exclude<Model>).each()) {

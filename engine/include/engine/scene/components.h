@@ -9,7 +9,7 @@
 class Mesh;
 class Texture;
 
-// Components are plain data. An entity is whatever components you give it.
+// Components are plain data. An entity is whatever components you give it. For one with its own logic, see behavior.h.
 
 struct Transform {
     glm::vec3 position{0}; // x is right, y is up, z is towards the camera

@@ -40,6 +40,7 @@ add_executable(game
     src/client/world/mouse_ray.cpp
     src/client/world/props.cpp
     src/client/world/tree_motion.cpp
+    src/client/world/windmill.cpp
     src/server/actions/building_actions.cpp
     src/server/actions/chop_action.cpp
     src/server/actions/craft_action.cpp

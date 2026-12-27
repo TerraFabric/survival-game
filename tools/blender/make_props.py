@@ -11,7 +11,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).parent))
 from shapes import ASSETS, Shape, add_object, save, start_scene
 
-HUB = Vector((0, -0.55, 4.9))  # where the wheel goes on the tower. The same as windmillHub in props.h
+HUB = Vector((0, -0.55, 4.9))  # where the wheel goes on the tower. The same as hub in client/world/windmill.cpp
 
 
 def beam(shape, start, end, thick, color, wide=None):

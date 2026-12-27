@@ -16,6 +16,7 @@
 #include <engine/physics/collider.h>
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
+#include <engine/scene/behavior.h>
 #include <engine/scene/components.h>
 #include <engine/scene/scene_manager.h>
 
@@ -32,13 +33,6 @@ WorldScene::WorldScene(const GameOptions& options) : options(options), connectio
     registry.emplace<Transform>(field);
     // No edge lines. Thousands of tiny shadows would only be noise. The feet in it are no silhouette.
     registry.emplace<Model>(field, &grass, false, false, false, true);
-}
-
-// The simplest animation: change a value a little every frame. Multiplying by the seconds since
-// the last frame makes it turn at the same speed on a slow and a fast computer.
-static void spin(entt::registry& registry, float seconds) {
-    for (auto [entity, transform, spin] : registry.view<Transform, Spin>().each())
-        transform.angles.z += spin.speed * seconds;
 }
 
 static void blowWind(entt::registry& registry, float seconds) {
@@ -134,9 +128,8 @@ void WorldScene::update(const Input& input, float seconds) {
         if (field) field->type(input);
         play(choosingKey ? input.withoutKeys() : field ? input.withoutKeyboard() : input, seconds);
     }
-    spin(registry, seconds);
     blowWind(registry, seconds);
-    blowAroundWindmills(particles, registry, seconds);
+    updateBehaviors(registry, particles, seconds);
     for (auto [entity, wind] : registry.view<Wind>().each()) particles.update(seconds, wind);
 }
 

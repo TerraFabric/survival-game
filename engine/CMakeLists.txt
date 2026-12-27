@@ -27,6 +27,7 @@ add_library(engine STATIC
     src/renderer/texture.cpp
     src/renderer/ui.cpp
     src/renderer/wind.cpp
+    src/scene/behavior.cpp
     src/scene/scene.cpp
     src/scene/scene_manager.cpp)
 

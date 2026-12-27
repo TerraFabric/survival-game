@@ -118,6 +118,12 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - What a building can do comes from its entry in the data file: be jumped over, hold things, or be a crafting station.
   Buildings can be added later without changing the code.
 
+**How the code is split**
+- One special thing with its own logic is a `Behavior`: a class on one entity, such as `Windmill`. It is only for what you see and hear.
+- Things that exist in large numbers, such as zombies, are plain data with one function that goes over all of them. So is everything that
+  the server sends or that both the server and the client calculate, such as walking.
+- Everything that a player can do and that takes time has a class with its rules in `game/src/server/actions`.
+
 **Guilds, after the first version**
 - They are optional.
 - Both players and NPCs can be members.

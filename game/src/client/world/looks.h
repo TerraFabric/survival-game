@@ -7,11 +7,6 @@
 #include <engine/renderer/mesh.h>
 #include <entt/entt.hpp>
 
-// Keeps turning, like a wheel.
-struct Spin {
-    float speed = 1; // radians per second, around z
-};
-
 // Gives everything in the world its shape. The rules only say "this is a fence".
 class Looks {
 public:
