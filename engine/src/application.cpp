@@ -2,8 +2,8 @@
 #include "platform/window.h"
 #include <algorithm>
 
-Application::Application(const char* title, int width, int height)
-    : window(std::make_unique<Window>(title, width, height)) {}
+Application::Application(const char* title, int width, int height, WindowPlace place)
+    : window(std::make_unique<Window>(title, width, height, place)) {}
 
 Application::~Application() = default;
 

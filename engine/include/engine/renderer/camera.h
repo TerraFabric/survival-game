@@ -18,6 +18,8 @@ struct Camera {
     float scale(glm::ivec2 windowSize) const;
     // The point on the ground that is drawn at this pixel of the window.
     glm::vec3 groundAt(glm::vec2 windowPixel, glm::ivec2 windowSize, glm::vec3 target) const;
+    // The other way around: the pixel of the window where this point of the world is drawn.
+    glm::vec2 windowAt(glm::vec3 position, glm::ivec2 windowSize, glm::vec3 target) const;
     glm::vec3 back() const; // the direction from the world towards the camera
     // The point closest to target where the view shows nothing outside the map. The view is that many pixels.
     glm::vec3 keepOnMap(glm::vec3 target, glm::vec2 viewSize) const;

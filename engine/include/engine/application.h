@@ -1,5 +1,6 @@
 #pragma once
 #include "engine/platform/input.h"
+#include "engine/platform/window_place.h"
 #include "engine/renderer/renderer.h"
 #include "engine/scene/scene_manager.h"
 #include <memory>
@@ -9,8 +10,8 @@ class Window; // private to the engine
 // Owns the window and runs the main loop.
 class Application {
 public:
-    // Starts in fullscreen, and F11 switches to a window of this size and back.
-    Application(const char* title, int width, int height);
+    // F11 switches between fullscreen and a window of this size.
+    Application(const char* title, int width, int height, WindowPlace place = WindowPlace::Fullscreen);
     ~Application();
 
     void run(std::unique_ptr<Scene> firstScene);

@@ -37,6 +37,13 @@ glm::vec3 Camera::groundAt(glm::vec2 windowPixel, glm::ivec2 windowSize, glm::ve
     return {middle.x + offset.x, 0, middle.z + offset.y / glm::sin(pitch)}; // the tilt again
 }
 
+glm::vec2 Camera::windowAt(glm::vec3 position, glm::ivec2 windowSize, glm::vec3 target) const {
+    float size = scale(windowSize);
+    glm::vec3 offset = position - snap(keepOnMap(target, glm::vec2(windowSize) / size));
+    glm::vec2 seen(offset.x, offset.z * glm::sin(pitch) - offset.y * glm::cos(pitch)); // higher things are further up
+    return glm::vec2(windowSize / 2) + seen * pixelsPerUnit * size;
+}
+
 glm::vec3 Camera::back() const { return {0, glm::sin(pitch), glm::cos(pitch)}; }
 
 glm::vec3 Camera::keepOnMap(glm::vec3 target, glm::vec2 viewSize) const {

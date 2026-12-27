@@ -1,10 +1,11 @@
 #pragma once
+#include "engine/platform/window_place.h"
 #include <SDL3/SDL.h>
 
 // A window with an OpenGL 4.5 context.
 class Window {
 public:
-    Window(const char* title, int width, int height);
+    Window(const char* title, int width, int height, WindowPlace place);
     ~Window();
     Window(const Window&) = delete;
     Window& operator=(const Window&) = delete;

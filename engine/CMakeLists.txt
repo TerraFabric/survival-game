@@ -1,6 +1,7 @@
 # The engine, built as a static library: engine.lib
 find_package(SDL3 CONFIG REQUIRED)
 find_package(glad CONFIG REQUIRED)
+find_package(unofficial-enet CONFIG REQUIRED)
 find_path(ENTT_FOLDER entt/entt.hpp REQUIRED)
 find_path(GLM_FOLDER glm/glm.hpp REQUIRED)
 find_path(CGLTF_FOLDER cgltf.h REQUIRED)
@@ -9,6 +10,7 @@ add_library(engine STATIC
     src/application.cpp
     src/animation/animated_model.cpp
     src/animation/animator.cpp
+    src/network/network.cpp
     src/physics/collider.cpp
     src/platform/input.cpp
     src/platform/window.cpp
@@ -28,6 +30,6 @@ file(COPY "${ENTT_FOLDER}/entt" "${GLM_FOLDER}/glm" DESTINATION "${CMAKE_BINARY_
 target_include_directories(engine PUBLIC include)
 target_include_directories(engine SYSTEM PUBLIC "${CMAKE_BINARY_DIR}/api")
 
-target_link_libraries(engine PRIVATE SDL3::SDL3 glad::glad)       # only the engine can include these
+target_link_libraries(engine PRIVATE SDL3::SDL3 glad::glad unofficial::enet::enet) # only the engine can include these
 target_include_directories(engine SYSTEM PRIVATE "${CGLTF_FOLDER}")
 target_compile_definitions(engine PRIVATE SHADERS="${CMAKE_CURRENT_SOURCE_DIR}/shaders/") # read straight from the project folder

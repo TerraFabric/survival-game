@@ -24,7 +24,7 @@ To build only the engine: `cmake --build build --target engine`
 - `assets/` holds the images and models. `assets/matt/license.txt` says where the character is from.
 
 Libraries are listed in `vcpkg.json`: SDL3 opens the window and reads PNG files, glad loads the
-OpenGL functions, EnTT stores the entities, GLM does the vector and matrix math, cgltf reads models.
-The game can include EnTT and GLM, but not SDL3, glad or cgltf.
+OpenGL functions, EnTT stores the entities, GLM does the vector and matrix math, cgltf reads models,
+ENet sends messages between computers. The game can include EnTT and GLM, but none of the others.
 
 The old painterly demo is in Git under the tag `painterly-demo`.

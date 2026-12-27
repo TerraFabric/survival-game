@@ -7,7 +7,7 @@ static void check(bool ok) {
     if (!ok) throw std::runtime_error(std::string("Could not open the window: ") + SDL_GetError());
 }
 
-Window::Window(const char* title, int width, int height) {
+Window::Window(const char* title, int width, int height, WindowPlace place) {
     check(SDL_Init(SDL_INIT_VIDEO));
 
     // The OpenGL version has to be chosen before the window is created.
@@ -17,8 +17,15 @@ Window::Window(const char* title, int width, int height) {
 
     // Fullscreen here is a window without borders, at the resolution the monitor already has.
     // The width and height are for after leaving fullscreen.
-    window = SDL_CreateWindow(title, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_FULLSCREEN);
+    SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
+    if (place == WindowPlace::Fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
+    window = SDL_CreateWindow(title, width, height, flags);
     check(window);
+    if (SDL_Rect free; place != WindowPlace::Fullscreen && SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(window), &free)) {
+        const int border = 8, bar = 40; // about the size of what Windows puts around it
+        SDL_SetWindowSize(window, free.w / 2 - 2 * border, free.h - bar - border);
+        SDL_SetWindowPosition(window, free.x + border + (place == WindowPlace::Right ? free.w / 2 : 0), free.y + bar);
+    }
     context = SDL_GL_CreateContext(window);
     check(context);
     SDL_GL_SetSwapInterval(1); // vsync
