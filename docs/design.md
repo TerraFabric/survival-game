@@ -1,0 +1,56 @@
+# Game design
+
+What has been decided about the game, what is wanted later, and what is still open.
+This is about the game itself. How the code is organized is in the [README](../README.md).
+
+Last updated: 2026-12-26
+
+## Decided
+
+**The game.** Survival in the style of Project Zomboid: looting, crafting and building. It runs on our own
+C++ and OpenGL engine, in 3D with a pixelated look.
+
+**First version.** Multiplayer, played with friends, without guilds.
+
+**Story.** A virus broke out. It is really a biological weapon that got out of control, and the government hid it.
+
+**Dangers.** Zombies, NPCs, the weather, hunger and mood.
+
+**The cure**
+- It can be found only once, and it is hard to find.
+- Finding it doesn't end the game.
+- Whoever owns it can trade it.
+
+**Inventory**
+- You carry things in your hands and in what you wear, such as jeans and a backpack.
+- Items have a weight and a size. A log doesn't fit in a backpack.
+- Above a first weight limit you are slow and can't run. Above a second one you can't take more.
+- Strength raises the limits.
+
+**Building.** You place a blueprint in the world, then bring the materials to it.
+
+**Guilds, after the first version**
+- They are optional.
+- Both players and NPCs can be members.
+- The leader manages the guild from a special view. It opens only at a certain place in the guild's base, such as a table.
+- The leader can be attacked while using it.
+
+## Wanted, not planned yet
+
+Ideas we like, without a design or a place in the order of work.
+
+- Damage for each part of the body
+- Voice and text chat
+- Vehicles
+- Farming and hunting
+- Chopping trees
+- A currency
+- Relationships with NPCs, and betrayal
+- Guilds with only NPCs
+- Ragdolls: bodies that fall by physics
+
+## Open
+
+- **What happens to a guild while its leader is offline?** To be figured out before guilds are built.
+- **How many players?** Assumption, not decided: up to 8.
+- **What is the game called?**
