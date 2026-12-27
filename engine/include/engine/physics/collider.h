@@ -12,3 +12,6 @@ struct Collider {
 
 // A system: pushes everything that moves out of what it walked into.
 void collide(entt::registry& registry);
+
+// Would this entity's circle touch nothing if it was at that position?
+bool isFree(entt::registry& registry, entt::entity entity, glm::vec3 position);

@@ -1,9 +1,10 @@
 #include "engine/animation/animator.h"
 
-void Animator::play(const std::string& name, float newSpeed) {
+void Animator::play(const std::string& name, float newSpeed, float newFadeSeconds) {
     speed = newSpeed;
     if (clip && clip->name == name) return;
     fadeFrom = pose; // empty the first time, so there is nothing to fade from
+    fadeSeconds = newFadeSeconds;
     clip = &model->clip(name);
     time = 0;
     sincePlay = 0;
