@@ -1,0 +1,60 @@
+# The engine
+
+The API is in `engine/include/engine`, and its headers explain each function. This page says what is where, and what is easy to get wrong.
+
+| Folder | What |
+| --- | --- |
+| root | `Application` (window and main loop), `files.h` (paths, reading and writing), `json.h`, `graphics.h` (graphics options) |
+| `scene/` | `Scene`, `SceneManager`, the basic components, `Behavior` |
+| `renderer/` | `Renderer`, `Mesh`, `Texture`, `Image`, `Camera`, `Sun`, `Fog`, `Wind`, `Sight`, `Particles`, `Ui` |
+| `animation/` | `AnimatedModel` (a `.glb` with bones and clips), `Animator`, `Attached` (something that follows a bone) |
+| `physics/` | `Collider`: boxes and circles seen from above, without height |
+| `platform/` | `Input` |
+| `network/` | `Network`: messages over UDP, with ENet |
+
+## Directions and sizes
+
+- One unit is about a meter. x is right, y is up, z is towards the camera. Angles are in radians, and with all 0 a thing faces +z.
+- The camera has no perspective (orthographic): things far away are as large as close ones.
+- 18 pixels of the picture are one unit (`Camera::pixelsPerUnit`).
+
+## How a frame is drawn
+
+The draw functions only make a list. `Renderer::present` draws it:
+
+1. The shadow map, from the sun.
+2. Meshes, ground, sprites and particles into a **small picture**: colors, normals and depth.
+3. `finish.frag` adds the edge lines, the fog, and the fog over what the player can't see.
+4. `enlarge.frag` makes it as large as the window. Every pixel becomes a whole block: that is the pixelated look.
+5. The interface comes last, at the window's own size.
+
+`Scene::render` already draws every entity that has a `Transform` and a `Model`, `Animator`, `Preview` or `Sprite`. Usually you only add components.
+
+- Surfaces should look pixelated, and not be one flat color. Colors are in the corners of the mesh, not in textures.
+- Meshes and textures live on the graphics card. They can't be copied, and the scene has to own them longer than the entities that point to them.
+- Shaders are compiled when the game starts, so a build doesn't find mistakes in them. The game shows the error in a window. A Debug build reads
+  shaders and assets from the project folder, so a change in them needs no new build, only a restart.
+- Some structs are also written in a shader, with a comment that says "Must match". Change both.
+
+## Interface
+
+`Ui` draws boxes, pictures and text in **UI pixels**. One is always a whole number of window pixels, and depends on the window's size.
+Use `Ui::toUi` for the mouse and `Ui::size` for the screen. Never use window pixels for the interface. The looks are part of the game: see `client/ui` in [game.md](game.md).
+
+## Behaviors
+
+```cpp
+class Campfire : public Behavior {
+    void start() override;               // once
+    void update(float seconds) override; // every frame
+};
+addBehavior<Campfire>(registry, entity);
+```
+
+Inside, `get<T>()` is another component of the same entity, and `registry()`, `entity()` and `particles()` are there too.
+Don't keep a reference to a component, because EnTT moves them in memory. Don't destroy your own entity in `update`.
+
+## Input
+
+Ask `Input` for the frame: `isDown`, `wasPressed`, `wheel`, `mouse`, and `typing` for text. A key is its place on the keyboard, not its letter.
+In the game, ask for an action instead of a key: `input.isDown(keyOf(Action::Run))`, because players can change their keys.

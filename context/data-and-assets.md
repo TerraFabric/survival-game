@@ -1,0 +1,56 @@
+# Data files and assets
+
+## Data files: `assets/data`
+
+One object for each entry, and its name is the id: small letters and `_`. The game checks everything at the start, and names the file, line and entry
+of a mistake. A name that it doesn't know is also a mistake. Every player in a network game needs the same files.
+
+**items.json**
+- Needed: `name`, `category`, `weight` (kg), `size` (`small`, `medium`, `large`, `bulky`), `icon` (10 rows of 10 letters, colors in `client/ui/icons.cpp`), `shape`.
+- `inHands`: for bulky ones, how many fill both hands. `seconds`: to take it, or else it depends on the size.
+- `uses`: what it can do as a tool, such as `"cutting wood"`. Recipes, buildings and trees ask for these words, and not for an item.
+- `teaches`: ids of recipes and buildings that you learn by reading it.
+- `wear`: `head`, `torso`, `legs`, `feet` or `back`. `holds`: `{ "weight": kg, "largest": size }`.
+- `grip`: where the hand holds it, along x.
+
+**recipes.json** and **buildings.json** share: `name`, `category`, `learn`, `tools`, `skill`, `level`, `experience`, `seconds`.
+- `learn` is `"start"`, or an object with `"level"`, `"reading": true`, or both. A level needs a `skill`. For reading, some item has to have it in its `teaches`.
+- `level` and `experience` only make sense with a `skill`.
+- An id can't be both a recipe and a building.
+- Recipes also have `ingredients` and `makes`, such as `{ "plank": 4 }`, and `station`, or none to make it by hand.
+- Buildings also have `materials`, `shape`, and maybe `collider` (width and depth), `vaultable`, `holds` and `station`.
+
+**trees.json** and **skills.json**: copy the entries that are there. `strength` and `perception` are the only skills that the code knows by name.
+
+`shape` is a list of boxes: `at` is the middle, `size`, and `color` from 0 to 1. It is not only a picture:
+- For an item, it says where the mouse can click, and it is drawn while the item has no model.
+- For a building, it says how high things lie on top of it, and what ground it takes up if there is no `collider`.
+
+So keep the boxes about as large as the model.
+
+## Models: `tools/blender`
+
+Everything in the world is a model, made by Python scripts that Blender runs without a window. The scripts are the source, and the `.glb` files their result.
+Commit both.
+
+| Script | Makes | Names of the shapes |
+| --- | --- | --- |
+| `make_items.py` | `assets/items/items.glb` | ids in `items.json` |
+| `make_buildings.py` | `assets/buildings/buildings.glb` | ids in `buildings.json` |
+| `make_props.py` | `assets/props/props.glb` | used by name in `client/world/looks.cpp` |
+| `make_survivor.py`, `person.py` | `assets/survivor/survivor.glb` | body and clothes, with the ids of the items. Also the skeleton and clips |
+
+- `shapes.py` has what they share: the `Shape` class (tubes and boxes), the list of `COLORS`, and saving.
+- In Blender z is up and the front is -y. The export turns that into the engine's y up and front +z.
+- The clips are Idle, Walk, Run, Slash, Jump and Jump_Land. Playing one that isn't there throws an error.
+
+## Interface art: `assets/ui`
+
+`notebook.png` has all pictures and handwriting, and `notebook.json` says where each one is. See `assets/ui/README.md`.
+An item can have a 16 x 16 picture there, called `item_` and its id. Without one, the game draws the letters of its `icon`.
+The two files were made outside this repo, so there is no script here to make them again.
+
+## Other files
+
+`assets/ground.png` is the ground of the whole map. High grass and the speed of walking come from its colors, see `shared/grass.cpp`.
+Something from elsewhere needs a license that allows it, and that license next to it.

@@ -52,4 +52,8 @@ Libraries are listed in `vcpkg.json`: SDL3 opens the window and reads PNG files,
 OpenGL functions, EnTT stores the entities, GLM does the vector and matrix math, cgltf reads models,
 ENet sends messages between computers. The game can include EnTT and GLM, but none of the others.
 
+If an AI helps you: `AGENTS.md` is where it should start. It explains the code together with `context/`, and `.claude/skills/` has steps for
+common jobs. Claude Code, Cursor, Codex and Copilot find it by themselves. For a chat that can't open this folder, give it `AGENTS.md` and
+the file from `context/` that fits your question.
+
 The old painterly demo is in Git under the tag `painterly-demo`.

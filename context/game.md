@@ -1,0 +1,56 @@
+# The game
+
+What the game should be is in [docs/design.md](../docs/design.md). This page says where things are in the code.
+
+## `shared/`: the rules
+
+Functions about the world that the server uses to decide and the client uses to show. They get a registry, and know nothing about the screen.
+
+| Files | What |
+| --- | --- |
+| `items` | item types, and the components `Item`, `Container`, `Wearable`, `Carrier`. What fits where, weight, reach |
+| `work` | what recipes and buildings share: materials, tools, skill, time |
+| `crafting`, `building`, `trees`, `skills`, `knowledge` | one system each, with its data file |
+| `player`, `movement`, `vault`, `path` | walking. `stepPlayer` has to give the same result on server and client |
+| `placing`, `grass`, `shape`, `components` | putting items down, high grass, boxes from data files, the other components |
+| `commands` | what a player can ask for: `Command`, `Task`, `ItemAction`, `BuildAction` |
+| `message`, `world_message` | how it is packed for the network |
+| `data_file` | reads `assets/data` and explains mistakes with file and line |
+
+Patterns you will meet:
+
+- A function called `...Problem` returns why something is not possible, as text for the player, or an empty text. Ask it before you call the action.
+- An item with a `Transform` lies in the world. Without one, it is inside a `Container`. Clothes and bags are items and containers at once.
+- `usable` is the list of items that a player can use from where they are, see `usableItems`.
+- `ItemId`, `BuildingId`, `SkillId` and `TreeId` are places in a list. They change when the file changes, so save the text `id` and not the number.
+
+## `server/`
+
+- `server` has the players, the waiting lists and the messages. `actions/` has a class for each kind of `Task`.
+- `grabbing` finds out what a player has to take first, and takes it.
+- `map` builds the world at the start. `saved_player` keeps a player who left, for as long as the host's game runs.
+- `host` lets players in: version, password, at most 8.
+
+Nothing is saved to disk yet, except the options and the player ID.
+
+## `client/`
+
+| Folder | What |
+| --- | --- |
+| `scenes/` | `MenuScene` and `WorldScene`, which puts everything else together |
+| `world/` | `Looks` gives every entity its model. Effects, grass, moving trees, `Windmill`, and `mouse_ray` for what is under the mouse |
+| `player/` | camera, prediction, other players, animations, automatic walking, the bar above the head |
+| `inventory/`, `crafting/`, `building/`, `skills/` | the windows, and placing things in the world. `WorldPointer` handles clicks in the world |
+| `ui/` | what the windows are made of: `Panel`, `Menu` (right click), `SearchField`, `TextEditor`, `style` (colors and paper), `art` (pictures and fonts) |
+| `settings/` | options and keys |
+| `network/` | `Connection`, and the player ID |
+
+- `Looks::add` runs every frame and gives a model to everything that has none. The rules only say "this is a fence".
+- Windows are updated from front to back in `WorldScene::play`. Each gets `covered`: is another window in front of it at the mouse?
+- While someone types, `WorldScene::typingIn` finds the field, and everything else gets input without the keyboard.
+- The interface looks like a survivor's notebook: small, dense, handwritten, on torn paper. Use the colors and functions of `ui/style.h`.
+
+## The player ID
+
+`%APPDATA%\Survival game` has a random ID that lets a player get their things back from a host. Anyone who has it can join as that player.
+Never log it, show it, send it to other clients or commit it.

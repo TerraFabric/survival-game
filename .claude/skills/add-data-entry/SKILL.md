@@ -1,0 +1,23 @@
+---
+name: add-data-entry
+description: Add or change an item, recipe, building, tree or skill of the survival game in assets/data. Use for new tools, clothes, bags, materials, food, magazines, crafting recipes, stations and things to build.
+---
+
+# Add an item, recipe, building, tree or skill
+
+Read `context/data-and-assets.md` first: it lists every field. Then copy the entry that is most like yours. No C++ should be needed.
+
+1. Add the entry to its file in `assets/data`. The id can't be changed easily later, because other files use it.
+2. Make it possible to get:
+   - An item: from a recipe in `makes`, from a tree in `drops`, or on the map in `game/src/server/map.cpp`.
+   - A recipe or building: with `learn`. For `"reading": true`, add its id to the `teaches` of an item.
+   - A skill needs something that gives experience in it, and that a beginner can do.
+3. If it is a tool, use a word in `uses` that already exists, if it fits. Search the data files for `"tools"`.
+4. Give it a model with the same id, see the skill `make-blender-model`. Until then the game draws the boxes of `shape`.
+   Something to wear needs two: lying on the ground, and on the body in `person.py`.
+5. Start the game. It checks all files, and says what is wrong and where.
+
+If the entry needs something that no entry can do yet, such as food that you can eat, that part is code: a new field that is read in
+`game/src/shared`, and a rule that asks for it. Don't check for the id of the entry in the code.
+
+Tell the person how to get the new thing in the game, so they can try it.
