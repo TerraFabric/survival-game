@@ -1,4 +1,4 @@
-#include "scenes/world_scene.h"
+#include "client/scenes/world_scene.h"
 #include <engine/application.h>
 #include <cstdio>
 #include <exception>

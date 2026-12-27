@@ -1,8 +1,8 @@
 #include "world_scene.h"
-#include "components.h"
-#include "player/camera.h"
-#include "player/movement.h"
-#include "player/vault.h"
+#include "shared/components.h"
+#include "client/player/camera.h"
+#include "shared/movement.h"
+#include "shared/vault.h"
 #include <engine/animation/animator.h>
 #include <engine/physics/collider.h>
 #include <engine/platform/input.h>

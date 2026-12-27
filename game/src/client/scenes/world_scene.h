@@ -1,10 +1,10 @@
 #pragma once
-#include "ui/hud.h"
-#include "world/grass.h"
-#include "inventory/inventory_screen.h"
-#include "inventory/items.h"
-#include "inventory/world_pointer.h"
-#include "world/props.h"
+#include "client/ui/hud.h"
+#include "client/world/grass.h"
+#include "client/inventory/inventory_screen.h"
+#include "shared/items.h"
+#include "client/inventory/world_pointer.h"
+#include "client/world/props.h"
 #include <engine/animation/animated_model.h>
 #include <engine/renderer/mesh.h>
 #include <engine/renderer/texture.h>

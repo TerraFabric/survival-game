@@ -1,5 +1,5 @@
 #include "camera.h"
-#include "components.h"
+#include "shared/components.h"
 #include <algorithm>
 #include <engine/scene/components.h>
 

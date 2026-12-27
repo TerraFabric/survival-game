@@ -1,6 +1,6 @@
 #include "movement.h"
 #include "components.h"
-#include "inventory/items.h"
+#include "items.h"
 #include <algorithm>
 #include <engine/animation/animator.h>
 #include <engine/platform/input.h>

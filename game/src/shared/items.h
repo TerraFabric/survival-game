@@ -1,5 +1,5 @@
 #pragma once
-#include "ui/icons.h"
+#include "client/ui/icons.h"
 #include <engine/renderer/mesh.h>
 #include <entt/entt.hpp>
 #include <string>

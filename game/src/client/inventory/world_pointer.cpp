@@ -1,7 +1,7 @@
 #include "world_pointer.h"
 #include "inventory_screen.h"
-#include "items.h"
-#include "ui/style.h"
+#include "shared/items.h"
+#include "client/ui/style.h"
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/components.h>
