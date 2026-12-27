@@ -25,7 +25,7 @@ The host's computer and router have to let UDP port 7777 through. Messages, and 
 The game makes a random player ID the first time, and keeps it in `%APPDATA%\Survival game`. With it, a host gives you
 your things back when you join again. Hosts keep that only while their game runs. Don't share the file: with it, anyone can join as you.
 
-The models in `assets/survivor` and `assets/items` are made by the Python scripts in `tools/blender`, which Blender runs without
+The models in `assets/survivor`, `assets/items` and `assets/props` are made by the Python scripts in `tools/blender`, which Blender runs without
 opening its window. Change a script and run it again to change a model, its first lines say how. A new item needs a shape
 with its id in `make_items.py`, and something new to wear also needs one in `person.py`.
 

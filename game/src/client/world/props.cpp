@@ -2,13 +2,6 @@
 #include <glm/gtc/constants.hpp>
 #include <random>
 
-// A flat triangle, facing away from the point "inside".
-static void addTriangle(std::vector<Vertex>& vertices, glm::vec3 a, glm::vec3 b, glm::vec3 c, glm::vec3 inside, glm::vec3 color) {
-    glm::vec3 normal = glm::normalize(glm::cross(b - a, c - a));
-    if (glm::dot(normal, a - inside) < 0) normal = -normal;
-    for (glm::vec3 corner : {a, b, c}) vertices.push_back({corner, normal, color});
-}
-
 // A long thin box between two points.
 static void addBeam(std::vector<Vertex>& vertices, glm::vec3 from, glm::vec3 to, float thickness, glm::vec3 color) {
     glm::vec3 z = glm::normalize(to - from);
@@ -77,56 +70,6 @@ static void addBlob(std::vector<Vertex>& vertices, glm::vec3 center, glm::vec3 r
         vertices.push_back(vertex);
     }
     addLeaves(vertices, center, radius, color, random);
-}
-
-std::vector<Vertex> makeWindmill() {
-    const glm::vec3 wood(0.36f, 0.29f, 0.31f), orange(0.80f, 0.38f, 0.22f), iron(0.20f, 0.19f, 0.25f);
-    const float height = windmillHub.y - 0.1f;
-    std::vector<Vertex> windmill;
-
-    // The tower: 4 legs that lean together, with rings and crosses between them.
-    auto leg = [&](int corner, float up) { // up: 0 at the ground, 1 at the top
-        const glm::vec2 corners[] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
-        glm::vec2 place = corners[corner % 4] * glm::mix(1.25f, 0.28f, up);
-        return glm::vec3(place.x, up * height, place.y);
-    };
-    const float levels[] = {0.0f, 0.36f, 0.68f, 1.0f};
-    for (int i = 0; i < 4; ++i) {
-        addBeam(windmill, leg(i, 0), leg(i, 1), 0.15f, wood);
-        for (int level = 0; level < 3; ++level) {
-            float low = levels[level], high = levels[level + 1];
-            addBeam(windmill, leg(i, high), leg(i + 1, high), 0.09f, wood);
-            addBeam(windmill, leg(i, low), leg(i + 1, high), 0.06f, wood);
-            addBeam(windmill, leg(i + 1, low), leg(i, high), 0.06f, wood);
-        }
-    }
-
-    addBeam(windmill, windmillHub, windmillHub - glm::vec3(0, 0, 1.6f), 0.14f, iron); // the axle
-    addBox(windmill, windmillHub - glm::vec3(0, 0, 1.7f), {0.06f, 0.70f, 0.80f}, orange); // the tail
-    return windmill;
-}
-
-std::vector<Vertex> makeWindmillWheel() {
-    const glm::vec3 orange(0.80f, 0.38f, 0.22f), cream(0.84f, 0.80f, 0.70f), iron(0.20f, 0.19f, 0.25f);
-    std::vector<Vertex> wheel;
-
-    // Blades that get wider towards the rim, each tilted a little. The tilt grows with the radius,
-    // which keeps a blade flat, so its two triangles always have the same brightness.
-    const int blades = 12;
-    auto onWheel = [&](float turn, float radius, float forward) { // turn: in blades
-        float angle = glm::two_pi<float>() * turn / blades;
-        return glm::vec3(glm::cos(angle) * radius, glm::sin(angle) * radius, forward);
-    };
-    for (int i = 0; i < blades; ++i) {
-        glm::vec3 a = onWheel(i + 0.0f, 0.40f, 0.0f), b = onWheel(i + 0.75f, 0.40f, 0.06f);
-        glm::vec3 c = onWheel(i + 0.75f, 1.65f, 0.25f), d = onWheel(i + 0.0f, 1.65f, 0.0f);
-        glm::vec3 behind(0, 0, -5), color = i % 2 ? cream : orange;
-        addTriangle(wheel, a, b, c, behind, color);
-        addTriangle(wheel, a, c, d, behind, color);
-        addBeam(wheel, onWheel(float(i), 1.10f, 0.22f), onWheel(i + 1.0f, 1.10f, 0.22f), 0.05f, iron);
-    }
-    addBox(wheel, {0, 0, 0}, {0.36f, 0.36f, 0.40f}, orange);
-    return wheel;
 }
 
 std::vector<Vertex> makeTree(glm::vec3 leaves) {

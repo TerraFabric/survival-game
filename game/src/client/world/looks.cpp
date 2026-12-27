@@ -7,8 +7,11 @@
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+// One shape of a file. Throws if it isn't in there.
+static Mesh loadShape(const std::string& file, const std::string& name) { return Mesh(loadShapes(assetPath(file)).at(name)); }
+
 Looks::Looks()
-    : windmill(makeWindmill()), wheel(makeWindmillWheel()), tree(makeTree(treeLeaves)), stump(makeStump()),
+    : windmill(loadShape("props/props.glb", "windmill")), wheel(loadShape("props/props.glb", "windmill_wheel")), tree(makeTree(treeLeaves)), stump(makeStump()),
       bush(makeBush({0.36f, 0.50f, 0.27f})), darkBush(makeBush({0.17f, 0.29f, 0.28f})) {
     auto models = loadShapes(assetPath("items/items.glb")); // made by tools/blender/make_items.py
     for (int i = 0; i < itemTypeCount(); ++i) {
