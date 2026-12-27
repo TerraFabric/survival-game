@@ -60,6 +60,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Some things are made by hand, and others need a station, such as an anvil.
 - What you can make depends on your level in the skill for it. Making it gives experience in that skill.
 - A right click on a station lists what you can make there, and the player walks to it. The Craft window does the same with more details.
+  Everything built has such a menu, for example to open or take it apart, and so do blueprints.
 - It takes time. Walking away stops it, and nothing is used up until it is finished.
 - Items and recipes can be added later without changing the code.
 
@@ -70,7 +71,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - You see what is in front of you. Fog covers what is behind you and far to the sides, except very close to you.
   Perception makes the view wider and the fog thinner.
 - Holding the right mouse button turns you towards the cursor. You walk slower then, in any direction, and can't run.
-  It starts at once. Only where a right click does something else, such as on an item or a building in reach, it does that instead.
+  It starts at once. Only where a right click does something else, such as on an item, a building or a blueprint, it does that instead.
 - While you do something that takes time, you look at your work.
 
 **Trees**

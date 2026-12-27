@@ -1,8 +1,8 @@
 #include "world_pointer.h"
 #include "inventory_screen.h"
+#include "client/building/building_menu.h"
 #include "client/building/site_screen.h"
 #include "client/crafting/craft_screen.h"
-#include "client/crafting/station_menu.h"
 #include "shared/items.h"
 #include "shared/building.h"
 #include "shared/trees.h"
@@ -49,7 +49,7 @@ static entt::entity findUnderMouse(const entt::registry& registry, const Input& 
 }
 
 std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::entity player, const Input& input, InventoryScreen& inventory,
-                                         CraftScreen& craft, SiteScreen& site, StationMenu& stationMenu, bool overUi) {
+                                         CraftScreen& craft, SiteScreen& site, BuildingMenu& buildingMenu, bool overUi) {
     screen = Ui::size(input.windowSize());
     mouse = Ui::toUi(input.mouse(), input.windowSize());
     showName = !overUi;
@@ -57,6 +57,7 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
     // Over a line of the Nearby window, outline the thing it stands for. With a menu, the one it is about.
     if (!overUi) pointed = findUnderMouse(registry, input);
     else if (inventory.itemOfMenu() != entt::null) pointed = inventory.itemOfMenu();
+    else if (buildingMenu.isOpen()) pointed = buildingMenu.thing();
     else pointed = inventory.itemUnderMouse(registry);
     if (pointed == entt::null || !registry.all_of<Transform>(pointed) || !meshOf(registry, pointed)) {
         pointed = entt::null;
@@ -64,12 +65,10 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
     }
     inReach = isInReach(registry, player, pointed);
     bool left = input.wasPressed(Key::MouseLeft), right = input.wasPressed(Key::MouseRight);
-    const Building* building = registry.try_get<Building>(pointed);
     const Tree* tree = registry.try_get<Tree>(pointed);
     problem = tree ? chopProblem(registry, player, usableItems(registry, player), pointed) : "";
     const bool isItem = registry.all_of<Item>(pointed);
-    const bool isStation = building && !typeOf(building->id).station.empty();
-    forRightClick = (isItem || isStation || (building && inReach)) && !overUi;
+    forRightClick = !tree && !overUi;
     right &= forRightClick; // anywhere else, the right button is for looking around
     if (overUi || (!left && !right)) return {};
     if (tree) {
@@ -78,8 +77,7 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
         return {};
     }
     if (right && isItem) inventory.showMenu(registry, player, pointed);
-    else if (right && isStation) stationMenu.show(pointed, mouse);
-    else if (right) site.show(registry, pointed);
+    else if (right) buildingMenu.show(pointed, mouse);
     else if (!inReach) return Task{Task::Approach, 0, pointed}; // the server tells us when he is there
     else open(registry, player, pointed, inventory, craft, site);
     return {};
@@ -110,8 +108,6 @@ void WorldPointer::render(Renderer& renderer, const entt::registry& registry) co
                                    : blueprint ? typeOf(blueprint->id).name + " (blueprint)"
                                                : typeOf(registry.get<Building>(pointed).id).name};
     if (item) lines.push_back("Right click to take or place it");
-    else if (const Building* building = registry.try_get<Building>(pointed); building && !typeOf(building->id).station.empty()) lines.push_back("Right click to make something");
-    else if (!inReach) lines.push_back("Click to walk there");
-    else if (registry.all_of<Building>(pointed)) lines.push_back("Right click to take it apart");
+    else lines.push_back("Right click for what you can do");
     drawTooltip(renderer.ui, mouse, screen, lines);
 }

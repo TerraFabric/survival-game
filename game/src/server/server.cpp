@@ -81,7 +81,7 @@ bool Server::receive(int number, Message message) {
     if (kind == MessageKind::Commands) return receiveCommands(client, message);
     if (kind == MessageKind::Task) {
         Task task = message.get<Task>();
-        if (!message.isAllRead() || task.kind < Task::None || task.kind > Task::Approach) return false;
+        if (!message.isAllRead() || task.kind < Task::None || task.kind > Task::Cancel) return false;
         if (task.kind == Task::Craft && (task.recipe < 0 || task.recipe >= int(allRecipes().size()))) return false;
         if (task.kind == Task::None) stopAll(client);
         else plan(client, {task});
@@ -89,7 +89,7 @@ bool Server::receive(int number, Message message) {
     }
     if (kind == MessageKind::Build) {
         BuildAction action = message.get<BuildAction>();
-        if (!message.isAllRead() || action.kind < BuildAction::Place || action.kind > BuildAction::Cancel) return false;
+        if (!message.isAllRead()) return false;
         if (action.building < 0 || action.building >= buildingTypeCount() || action.turns < 0 || action.turns > 3) return false;
         if (!std::isfinite(action.position.x) || !std::isfinite(action.position.y)) return false;
         build(client.player, action);
@@ -195,15 +195,10 @@ void Server::moveItem(entt::entity player, const ItemAction& action) {
 }
 
 void Server::build(entt::entity player, const BuildAction& action) {
-    if (action.kind == BuildAction::Place) {
-        Transform place = placeOnGrid(action.position, action.turns);
-        BuildingId id = BuildingId(action.building);
-        if (!knows(registry, player, typeOf(id)) || !placeProblem(registry, id, place).empty()) return;
-        addBlueprint(registry, id, place, registry.get<Player>(player).number);
-    } else {
-        if (!registry.valid(action.target) || !registry.all_of<Blueprint>(action.target) || !isInReach(registry, player, action.target)) return;
-        cancel(registry, player, action.target);
-    }
+    Transform place = placeOnGrid(action.position, action.turns);
+    BuildingId id = BuildingId(action.building);
+    if (!knows(registry, player, typeOf(id)) || !placeProblem(registry, id, place).empty()) return;
+    addBlueprint(registry, id, place, registry.get<Player>(player).number);
     changed = true;
 }
 
@@ -221,7 +216,7 @@ std::string Server::goneProblem(const Client& client, const Task& task) const {
     if (there && task.kind == Task::Move && client.move.kind == ItemAction::Put) there = registry.valid(container) && registry.all_of<Container>(container);
     if (there && task.kind == Task::Chop) there = registry.all_of<Tree>(target);
     if (there && task.kind == Task::TakeApart) there = registry.all_of<Building>(target);
-    if (there && (task.kind == Task::Build || task.kind == Task::Deliver)) there = registry.all_of<Blueprint>(target);
+    if (there && (task.kind == Task::Build || task.kind == Task::Deliver || task.kind == Task::Cancel)) there = registry.all_of<Blueprint>(target);
     if (there && task.kind == Task::Approach) there = registry.all_of<Transform>(target) && registry.any_of<Item, Building, Blueprint>(target);
     return there ? "" : "It is no longer there";
 }
@@ -268,7 +263,7 @@ std::string Server::taskProblem(const Client& client, const std::vector<entt::en
         if (!canReach(registry, player, task.target)) return "Too far away";
         return teachesSomethingNew(registry, player, registry.get<Item>(task.target).id) ? "" : "There is nothing new for you in it";
     }
-    if (task.kind == Task::Approach) return isInReach(registry, player, task.target) ? "" : "Too far away";
+    if (task.kind == Task::Approach || task.kind == Task::Cancel) return isInReach(registry, player, task.target) ? "" : "Too far away";
     if (task.kind == Task::Chop) return chopProblem(registry, player, usable, task.target);
     if (task.kind == Task::TakeApart) return takeApartProblem(registry, player, usable, task.target);
     return task.kind == Task::Build ? buildProblem(registry, player, usable, task.target) : deliverProblem(registry, player, usable, task.target);
@@ -281,7 +276,7 @@ float Server::workSeconds(const Client& client, const Task& task) const {
     if (task.kind == Task::Chop) return chopSeconds(registry, client.player, typeOf(registry.get<Tree>(task.target).id));
     if (task.kind == Task::Build) return typeOf(registry.get<Blueprint>(task.target).id).seconds;
     if (task.kind == Task::TakeApart) return takeApartSeconds(typeOf(registry.get<Building>(task.target).id));
-    if (task.kind == Task::Approach) return 0;
+    if (task.kind == Task::Approach || task.kind == Task::Cancel) return 0;
     return 0.5f; // Deliver, for each material
 }
 
@@ -453,6 +448,8 @@ void Server::finishTask(Client& client, const Task& task) {
     } else if (task.kind == Task::Build) {
         work = &typeOf(registry.get<Blueprint>(task.target).id);
         finish(registry, task.target);
+    } else if (task.kind == Task::Cancel) {
+        cancel(registry, client.player, task.target);
     } else if (task.kind == Task::Approach) {
         Message message(MessageKind::Arrived);
         message.put(task.target);

@@ -17,7 +17,7 @@ Rect SiteScreen::button(int number) const {
     return {panel.position + glm::ivec2(6 + number * (width + 5), windowSize.y - 20), {width, 14}};
 }
 
-SiteScreen::Request SiteScreen::update(const entt::registry& registry, entt::entity player, const Input& input, bool covered) {
+std::optional<Task> SiteScreen::update(const entt::registry& registry, entt::entity player, const Input& input, bool covered) {
     // It can be gone, or finished in the meantime. Then a click must not suddenly mean something else.
     bool same = registry.valid(target) && (isBlueprint ? registry.all_of<Blueprint>(target) : registry.all_of<Building>(target));
     if (!same || !isInReach(registry, player, target)) panel.open = false;
@@ -27,11 +27,11 @@ SiteScreen::Request SiteScreen::update(const entt::registry& registry, entt::ent
 
     if (!panel.open || !input.wasPressed(Key::MouseLeft)) return {};
 
-    if (isBlueprint && panel.isOver(button(Add))) return {{}, Task{Task::Deliver, 0, target}};
-    if (isBlueprint && panel.isOver(button(Build)) && buildProblem(registry, player, usableItems(registry, player), target).empty()) return {{}, Task{Task::Build, 0, target}};
+    if (isBlueprint && panel.isOver(button(Add))) return Task{Task::Deliver, 0, target};
+    if (isBlueprint && panel.isOver(button(Build)) && buildProblem(registry, player, usableItems(registry, player), target).empty()) return Task{Task::Build, 0, target};
     if (panel.isOver(button(Remove))) {
-        if (isBlueprint) return {BuildAction{BuildAction::Cancel, target}, {}};
-        if (takeApartProblem(registry, player, usableItems(registry, player), target).empty()) return {{}, Task{Task::TakeApart, 0, target}};
+        if (isBlueprint) return Task{Task::Cancel, 0, target};
+        if (takeApartProblem(registry, player, usableItems(registry, player), target).empty()) return Task{Task::TakeApart, 0, target};
     }
     return {};
 }

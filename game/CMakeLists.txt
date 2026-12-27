@@ -3,10 +3,10 @@ add_executable(game
     src/main.cpp
     src/client/building/blueprint_signs.cpp
     src/client/building/build_screen.cpp
+    src/client/building/building_menu.cpp
     src/client/building/placer.cpp
     src/client/building/site_screen.cpp
     src/client/crafting/craft_screen.cpp
-    src/client/crafting/station_menu.cpp
     src/client/inventory/inventory_screen.cpp
     src/client/inventory/item_placer.cpp
     src/client/inventory/world_pointer.cpp

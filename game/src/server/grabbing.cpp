@@ -13,7 +13,7 @@ struct Needs {
 
 static Needs needsOf(const entt::registry& registry, const std::vector<entt::entity>& usable, const Task& task) {
     if (task.kind == Task::Craft) return {allRecipes()[task.recipe].tools, allRecipes()[task.recipe].materials};
-    if (task.kind == Task::Move || task.kind == Task::Approach) return {};
+    if (task.kind == Task::Move || task.kind == Task::Approach || task.kind == Task::Cancel) return {};
     if (task.kind == Task::Read || task.kind == Task::Place) return {{}, {}, task.target};
     if (task.kind == Task::Chop) return {typeOf(registry.get<Tree>(task.target).id).tools};
     if (task.kind == Task::Build) return {typeOf(registry.get<Blueprint>(task.target).id).tools};

@@ -20,10 +20,10 @@ const int mostUnanswered = 60; // commands that a client sends without an answer
 // Something that takes time. The player stands still for it. When he asks for more, the server keeps a waiting list
 // and does one after the other. None stops everything, and so does walking.
 // It goes in steps: first he grabs what it needs, one thing after the other. If something is too far away, he walks there.
-// Then he does the work. Approach is only the walking, and then his own game opens what is there.
+// Then he does the work. Approach is only the walking, and then his own game opens what is there. Cancel removes a blueprint.
 // A client only fills in the first three, and the server puts it on the player as a component.
 struct Task {
-    enum Kind { None, Craft, Build, TakeApart, Read, Chop, Deliver, Approach, Move, Place } kind = None; // the last two come from an ItemAction
+    enum Kind { None, Craft, Build, TakeApart, Read, Chop, Deliver, Approach, Cancel, Move, Place } kind = None; // the last two come from an ItemAction
     int recipe = 0;                   // its number, only for Craft
     entt::entity target = entt::null; // the blueprint, building, item or tree. For Craft, the station to walk to, or null
     entt::entity grabbing = entt::null; // the item he takes in this step, or null during the work itself
@@ -36,11 +36,8 @@ struct Task {
     int waiting = 0;                    // how many tasks come after this one
 };
 
-// What he can do with blueprints right away.
+// Places a blueprint, right away. The server rounds the position to the grid.
 struct BuildAction {
-    enum Kind { Place, Cancel } kind;
-    entt::entity target = entt::null; // only for Cancel
-    // Only for Place. The server rounds the position to the grid.
     int building = 0; // the number of its type
     glm::vec2 position{0};
     int turns = 0; // quarters

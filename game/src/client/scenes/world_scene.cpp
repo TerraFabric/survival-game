@@ -153,11 +153,9 @@ void WorldScene::play(const Input& input, float seconds) {
     if (clicked == Hud::Craft) craftScreen.toggle();
     if (clicked == Hud::Build) buildScreen.toggle();
     // From the front to the back
-    bool covered = stationMenu.isOpen(); // also in the frame of the click that closes it
-    if (std::optional<Task> task = stationMenu.update(registry, player, input)) send(*task);
-    SiteScreen::Request request = siteScreen.update(registry, player, input, covered);
-    if (request.action) send(*request.action);
-    if (request.task) send(*request.task);
+    bool covered = buildingMenu.isOpen(); // also in the frame of the click that closes it
+    if (std::optional<Task> task = buildingMenu.update(registry, player, input)) send(*task);
+    if (std::optional<Task> task = siteScreen.update(registry, player, input, covered)) send(*task);
     covered |= siteScreen.hasMouse();
     if (std::optional<BuildingId> building = buildScreen.update(registry, player, input, covered)) {
         itemPlacer.stop();
@@ -188,7 +186,7 @@ void WorldScene::play(const Input& input, float seconds) {
     if (input.wasPressed(Key::Escape) && !placing) send(Task{}); // stops everything he is doing
     if (std::optional<BuildAction> action = placer.update(registry, player, input, overUi)) send(*action);
     if (std::optional<ItemAction> action = itemPlacer.update(registry, player, input, overUi)) send(*action);
-    if (std::optional<Task> task = pointer.update(registry, player, input, inventory, craftScreen, siteScreen, stationMenu, overUi || placing)) send(*task);
+    if (std::optional<Task> task = pointer.update(registry, player, input, inventory, craftScreen, siteScreen, buildingMenu, overUi || placing)) send(*task);
     rightClickTaken = overUi || placing || pointer.usesRightClick();
     animatePlayers(registry);
     moveTrees(registry, particles, seconds);
@@ -217,7 +215,6 @@ void WorldScene::send(Task task) {
 }
 
 void WorldScene::send(BuildAction action) {
-    action.target = serverIdOf(registry, action.target);
     Message message(MessageKind::Build);
     message.put(action);
     connection.send(message, true);
@@ -238,7 +235,7 @@ void WorldScene::render(Renderer& renderer) {
         craftScreen.render(renderer.ui, registry, player);
         buildScreen.render(renderer.ui, registry, player);
         siteScreen.render(renderer.ui, registry, player);
-        stationMenu.render(renderer.ui);
+        buildingMenu.render(renderer.ui);
         drawTaskBar(renderer.ui, registry, player, windowSize); // last, so no window hides it
     }
     if (const std::string& status = connection.status(); !status.empty()) {

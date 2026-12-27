@@ -10,12 +10,8 @@ class SiteScreen {
 public:
     void show(const entt::registry& registry, entt::entity newTarget);
 
-    // What the player asks the server to do. At most one of the two.
-    struct Request {
-        std::optional<BuildAction> action;
-        std::optional<Task> task;
-    };
-    Request update(const entt::registry& registry, entt::entity player, const Input& input, bool covered);
+    // Returns what the player asks the server to do.
+    std::optional<Task> update(const entt::registry& registry, entt::entity player, const Input& input, bool covered);
     void render(Ui& ui, const entt::registry& registry, entt::entity player) const;
     bool hasMouse() const { return panel.hasMouse(); }
 

@@ -21,7 +21,7 @@ std::optional<BuildAction> Placer::update(const entt::registry& registry, entt::
     problem = placeProblem(registry, *id, place); // the server asks the same
     if (!input.wasPressed(Key::MouseLeft) || !problem.empty()) return {};
 
-    BuildAction action{BuildAction::Place};
+    BuildAction action;
     action.building = int(*id);
     action.position = {ground.x, ground.z};
     action.turns = turns;

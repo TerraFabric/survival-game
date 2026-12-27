@@ -1,10 +1,10 @@
 #pragma once
 #include "client/building/blueprint_signs.h"
 #include "client/building/build_screen.h"
+#include "client/building/building_menu.h"
 #include "client/building/placer.h"
 #include "client/building/site_screen.h"
 #include "client/crafting/craft_screen.h"
-#include "client/crafting/station_menu.h"
 #include "client/inventory/inventory_screen.h"
 #include "client/inventory/item_placer.h"
 #include "client/inventory/world_pointer.h"
@@ -53,7 +53,7 @@ private:
     InventoryScreen inventory;
     SkillsScreen skillsScreen;
     CraftScreen craftScreen;
-    StationMenu stationMenu;
+    BuildingMenu buildingMenu;
     BuildScreen buildScreen;
     SiteScreen siteScreen;
     Placer placer;
