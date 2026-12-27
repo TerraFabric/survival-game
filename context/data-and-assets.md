@@ -42,7 +42,7 @@ Commit both.
 
 - `shapes.py` has what they share: the `Shape` class (tubes and boxes), the list of `COLORS`, and saving.
 - In Blender z is up and the front is -y. The export turns that into the engine's y up and front +z.
-- The clips are Idle, Walk, Run, Slash, Carry (only for the right arm), Jump and Jump_Land. Playing one that isn't there throws an error.
+- The clips are Idle, Walk, Run, Slash, Carry (only for the left arm), Jump and Jump_Land. Playing one that isn't there throws an error.
 
 ## Interface art: `assets/ui`
 
