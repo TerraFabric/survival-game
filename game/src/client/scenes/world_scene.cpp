@@ -1,13 +1,16 @@
 #include "world_scene.h"
+#include "menu_scene.h"
 #include "client/player/animation.h"
 #include "client/player/camera.h"
 #include "client/player/other_players.h"
 #include <engine/animation/animator.h>
+#include <engine/physics/collider.h>
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/components.h>
+#include <engine/scene/scene_manager.h>
 
-WorldScene::WorldScene(const GameOptions& options) : connection(options) {
+WorldScene::WorldScene(const GameOptions& options) : options(options), connection(options) {
     entt::entity camera = registry.create();
     registry.emplace<Transform>(camera); // the point it looks at
     registry.emplace<Camera>(camera).mapSize = {mapSize, mapSize};
@@ -47,7 +50,7 @@ void WorldScene::read(Message message) {
             double time = message.get<double>();
             PlayerState state = message.get<PlayerState>();
             if (message.broken()) return;
-            if (entity == entt::null) continue; // the World message about him is still on its way
+            if (entity == entt::null || !registry.all_of<Player, Transform, Collider>(entity)) continue; // the World message about him is still on its way
             if (entity == player) ownPlayer.correct(registry, player, lastDone, state);
             else addMoment(registry, entity, time, state);
         }
@@ -58,6 +61,11 @@ void WorldScene::update(const Input& input, float seconds) {
     windowSize = input.windowSize();
     connection.update(seconds);
     for (Message& message : connection.takeMessages()) read(std::move(message));
+    bool stopped = player == entt::null && input.wasPressed(Key::Escape); // while still connecting
+    if (connection.hasEnded() || stopped) {
+        scenes->change(std::make_unique<MenuScene>(options, stopped ? "" : connection.status()));
+        return;
+    }
     if (player != entt::null && connection.status().empty()) play(input, seconds);
     spin(registry, seconds);
     blowWind(registry, seconds);

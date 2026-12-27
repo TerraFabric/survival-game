@@ -12,6 +12,8 @@ struct Command {
     float seconds = 0;
 };
 
+const int mostUnanswered = 60; // commands that a client sends without an answer. Then it waits
+
 // Moves an item, once.
 struct ItemAction {
     enum Kind { Put, Wear, Drop } kind;

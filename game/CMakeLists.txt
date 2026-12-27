@@ -8,6 +8,7 @@ add_executable(game
     src/client/player/camera.cpp
     src/client/player/other_players.cpp
     src/client/player/own_player.cpp
+    src/client/scenes/menu_scene.cpp
     src/client/scenes/world_scene.cpp
     src/client/ui/hud.cpp
     src/client/ui/icons.cpp
@@ -22,7 +23,15 @@ add_executable(game
     src/shared/movement.cpp
     src/shared/player.cpp
     src/shared/vault.cpp
+    src/shared/version.cpp
     src/shared/world_message.cpp)
+add_custom_target(game_version
+    COMMAND "${CMAKE_COMMAND}" -D "SOURCE=${CMAKE_SOURCE_DIR}" -D "OUTPUT=${CMAKE_BINARY_DIR}/generated/game_version.h"
+            -P "${CMAKE_SOURCE_DIR}/cmake/version.cmake"
+    BYPRODUCTS "${CMAKE_BINARY_DIR}/generated/game_version.h")
+add_dependencies(game game_version)
+target_include_directories(game PRIVATE "${CMAKE_BINARY_DIR}/generated")
 target_include_directories(game PRIVATE src) # so includes start at src, such as "client/world/grass.h"
 target_link_libraries(game PRIVATE engine)
-target_compile_definitions(game PRIVATE ASSETS="${CMAKE_SOURCE_DIR}/assets/") # read straight from the project folder
+# No black console window next to the game in a Release build.
+target_link_options(game PRIVATE $<$<CONFIG:Release>:/SUBSYSTEM:WINDOWS> $<$<CONFIG:Release>:/ENTRY:mainCRTStartup>)

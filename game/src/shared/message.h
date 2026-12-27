@@ -1,4 +1,5 @@
 #pragma once
+#include "commands.h"
 #include <cstring>
 #include <engine/network/network.h>
 #include <string>
@@ -6,14 +7,15 @@
 
 // What a message is about. It is the first thing in each one.
 enum class MessageKind : unsigned char {
+    Hello,    // to the server, first of all: version, name and password. Keep this one the same in every version
     Commands, // to the server: how the player moves
     Item,     // to the server: an ItemAction
     World,    // to a client: everything there is, when something changed
     Moves,    // to a client: where the players are, every tick
 };
 
-// Why the server ended the connection.
-enum Goodbye { LostConnection, HostClosed, GameFull };
+// Why the server ended the connection. Add new ones at the end, so older games still understand the rest.
+enum Goodbye { LostConnection, HostClosed, GameFull, OtherVersion, WrongPassword, BadMessage };
 
 const int maxPlayers = 8;
 
@@ -34,10 +36,18 @@ public:
         for (char letter : text) put(letter);
     }
 
+    void putCommand(const Command& command) {
+        put(command.walk);
+        put(command.run);
+        put(command.vault);
+        put(command.seconds);
+    }
+
     // After the end, everything is 0 and broken() is true. What comes from a network can be anything.
     template <typename Value>
     Value get() {
         static_assert(std::is_trivially_copyable_v<Value>);
+        if constexpr (std::is_same_v<Value, bool>) return get<unsigned char>() != 0; // a bool may only be 0 or 1
         Value value{};
         if (place + sizeof(Value) > bytes.size()) place = bytes.size() + 1;
         else {
@@ -46,12 +56,23 @@ public:
         }
         return value;
     }
-    std::string getText() {
+    std::string getText(int longest = 100) {
         std::string text;
-        for (int left = get<int>(); left > 0 && !broken(); --left) text += get<char>();
+        int size = get<int>();
+        if (size < 0 || size > longest) place = bytes.size() + 1;
+        for (; size > 0 && !broken(); --size) text += get<char>();
         return text;
     }
+    Command getCommand() {
+        Command command;
+        command.walk = get<glm::vec2>();
+        command.run = get<bool>();
+        command.vault = get<bool>();
+        command.seconds = get<float>();
+        return command;
+    }
     bool broken() const { return place > bytes.size(); }
+    bool isAllRead() const { return place == bytes.size(); } // and nothing was missing
 
     const Bytes& data() const { return bytes; }
 

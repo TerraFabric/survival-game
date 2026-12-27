@@ -1,14 +1,16 @@
 #include "connection.h"
+#include "shared/version.h"
 #include <exception>
 #include <utility>
 
-Connection::Connection(const GameOptions& options) : address(options.address) {
+Connection::Connection(const GameOptions& options) : options(options) {
     try {
         if (options.mode == GameOptions::JoinGame) {
-            network = Network::connect(address, options.port);
-            text = "Connecting to " + address + "...";
+            network = Network::connect(options.address, options.port);
+            text = "Connecting to " + options.address + "... Escape to stop";
         } else {
-            host = options.mode == GameOptions::HostGame ? std::make_unique<Host>(options.port) : std::make_unique<Host>();
+            host = options.mode == GameOptions::HostGame ? std::make_unique<Host>(options.name, options.port, options.password)
+                                                          : std::make_unique<Host>(options.name);
         }
     } catch (const std::exception& error) { // such as when the port is taken. Say it in the window
         ended = true;
@@ -26,13 +28,21 @@ void Connection::update(float seconds) {
         if (event.kind == NetworkEvent::Connected) {
             connected = true;
             text.clear();
+            Message hello(MessageKind::Hello);
+            hello.putText(gameVersion);
+            hello.putText(options.name);
+            hello.putText(options.password);
+            send(hello, true);
         } else if (event.kind == NetworkEvent::Received) {
             messages.push_back(Message(std::move(event.data)));
         } else {
             ended = true;
             if (event.reason == HostClosed) text = "The host closed the game.";
             else if (event.reason == GameFull) text = "This game is full.";
-            else text = connected ? "Lost the connection to the host." : "No answer from " + address + ". Is someone hosting?";
+            else if (event.reason == OtherVersion) text = "The host has another version. Use the same game folder.";
+            else if (event.reason == WrongPassword) text = "Wrong password.";
+            else if (event.reason == BadMessage) text = "The host didn't understand this game, and ended the connection.";
+            else text = connected ? "Lost the connection to the host." : "No answer from " + options.address + ".";
         }
     }
 }

@@ -1,6 +1,7 @@
 #include "world_message.h"
 #include "components.h"
 #include "items.h"
+#include <algorithm>
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
 #include <unordered_set>
@@ -73,6 +74,10 @@ void WorldCopy::read(Message& message) {
         getPart<Prop>(message, registry, entity);
         getPart<Collider>(message, registry, entity);
         getPart<Item>(message, registry, entity);
+        if (Item* item = registry.try_get<Item>(entity)) { // a strange host must not make us read outside of a list
+            if (item->id < ItemId(0) || item->id >= ItemId::Count) item->id = ItemId::Nails;
+            item->count = std::max(item->count, 1);
+        }
         getPart<Wearable>(message, registry, entity);
         if (message.get<bool>()) registry.emplace_or_replace<Vaultable>(entity);
 
@@ -94,7 +99,7 @@ void WorldCopy::read(Message& message) {
             Container container;
             container.name = message.getText();
             container.maxWeight = message.get<float>();
-            container.largest = message.get<Size>();
+            container.largest = std::clamp(message.get<Size>(), Size::Small, Size::Bulky);
             container.hands = message.get<bool>();
             container.items = getList();
             registry.emplace_or_replace<Container>(entity, std::move(container));

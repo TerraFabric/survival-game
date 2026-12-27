@@ -2,6 +2,7 @@
 #include <engine/renderer/ui.h>
 #include <glm/glm.hpp>
 #include <string>
+#include <vector>
 
 // The looks that all parts of the interface share.
 

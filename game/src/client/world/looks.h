@@ -2,6 +2,7 @@
 #include "shared/items.h"
 #include <deque>
 #include <engine/animation/animated_model.h>
+#include <engine/files.h>
 #include <engine/renderer/mesh.h>
 #include <entt/entt.hpp>
 
@@ -20,7 +21,7 @@ public:
 private:
     const Mesh& meshOf(int propKind) const;
 
-    AnimatedModel matt{ASSETS "matt/matt.glb", 1.3f}; // about 30 pixels tall
+    AnimatedModel matt{assetPath("matt/matt.glb"), 1.3f}; // about 30 pixels tall
     Mesh windmill, wheel, fence, tree, bush, darkBush, crate;
     std::deque<Mesh> items; // in the order of ItemId. A deque, because a Mesh can't be moved in memory
 };

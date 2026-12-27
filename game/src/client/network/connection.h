@@ -7,7 +7,9 @@
 // How the game was started.
 struct GameOptions {
     enum Mode { Alone, HostGame, JoinGame } mode = Alone;
-    std::string address; // of the host, only to join
+    std::string name;     // of the player. Empty gets him a number
+    std::string address;  // of the host, only to join
+    std::string password; // empty if the host doesn't want one
     int port = 7777;
 };
 
@@ -20,11 +22,12 @@ public:
     void send(const Message& message, bool important);
     std::vector<Message> takeMessages();
     const std::string& status() const { return text; } // why we can't play right now, or empty
+    bool hasEnded() const { return ended; }            // the status says why
 
 private:
     std::unique_ptr<Host> host;       // one of these two
     std::unique_ptr<Network> network;
-    std::string address;
+    GameOptions options;
     bool connected = false, ended = false;
     std::vector<Message> messages;
     std::string text;

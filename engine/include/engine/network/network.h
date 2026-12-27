@@ -19,8 +19,8 @@ struct NetworkEvent {
 // Sends messages to other computers, over UDP with the ENet library.
 class Network {
 public:
-    // Waits for others to connect. With onlyThisComputer, nobody can reach it from outside.
-    static std::unique_ptr<Network> listen(int port, int maxPeers, bool onlyThisComputer);
+    // Waits for others to connect, from any computer that can reach this one.
+    static std::unique_ptr<Network> listen(int port, int maxPeers);
     // Starts to connect. Sooner or later, poll() says Connected or Disconnected.
     static std::unique_ptr<Network> connect(const std::string& address, int port);
     ~Network(); // tells the others that we leave, with closeReason

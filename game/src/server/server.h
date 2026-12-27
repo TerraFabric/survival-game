@@ -13,9 +13,9 @@ public:
     Server(); // builds the map
 
     // A client is a number that the caller picks.
-    bool join(int client); // false if the game is full
+    bool join(int client, const std::string& name); // false if the game is full
     void leave(int client);
-    void receive(int client, Message message);
+    bool receive(int client, Message message); // false if no real game would send this
     void tick(); // moves the world forward by tickSeconds
 
     struct Letter {
@@ -35,12 +35,13 @@ private:
         int playerNumber;
         std::deque<Numbered> waiting; // commands that are not carried out yet
         unsigned lastReceived = 0, lastDone = 0;
+        int messages = 0;  // since the last tick
         double time = 0;   // the seconds of all commands so far
         float allowed = 0; // seconds that he may still move, so nobody gets faster by sending more commands
     };
 
-    entt::entity addPlayer(int number);
-    void receiveCommands(Client& client, Message& message);
+    entt::entity addPlayer(int number, const std::string& name);
+    bool receiveCommands(Client& client, Message& message);
     void perform(entt::entity player, const ItemAction& action);
     void sendWorld();
     void sendMoves();

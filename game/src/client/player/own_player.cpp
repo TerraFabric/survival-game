@@ -4,7 +4,7 @@
 void OwnPlayer::update(entt::registry& registry, entt::entity player, const Command& now, Connection& connection) {
     if (!started) start = stateOf(registry, player);
     started = true;
-    if (unanswered.size() >= 60) return; // the server is not answering, so wait for it
+    if (unanswered.size() >= mostUnanswered) return; // the server is not answering, so wait for it
 
     bool otherKeys = now.walk != current.walk || now.run != current.run || now.vault;
     if (current.seconds > 0 && (otherKeys || current.seconds + now.seconds > tickSeconds)) finish(registry, player, connection);
@@ -31,7 +31,7 @@ void OwnPlayer::finish(entt::registry& registry, entt::entity player, Connection
     Message message(MessageKind::Commands);
     message.put(number - unsigned(unanswered.size()) + 1); // the number of the first one
     message.put(static_cast<unsigned char>(unanswered.size()));
-    for (const Command& command : unanswered) message.put(command);
+    for (const Command& command : unanswered) message.putCommand(command);
     connection.send(message, false);
 }
 

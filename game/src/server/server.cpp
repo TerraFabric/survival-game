@@ -13,12 +13,12 @@ Server::Server() { buildMap(registry); }
 
 // --- Coming and going
 
-bool Server::join(int client) {
+bool Server::join(int client, const std::string& name) {
     if (int(clients.size()) >= maxPlayers) return false;
     int number = 1; // the first one that is free
     auto isTaken = [&](const auto& pair) { return pair.second.playerNumber == number; };
     while (std::any_of(clients.begin(), clients.end(), isTaken)) ++number;
-    clients[client] = {addPlayer(number), number};
+    clients[client] = {addPlayer(number, name), number};
     changed = true;
     return true;
 }
@@ -40,11 +40,20 @@ void Server::leave(int client) {
     changed = true;
 }
 
-entt::entity Server::addPlayer(int number) {
+// Only letters that everyone can draw, and not too many. Without any, he gets a number.
+static std::string cleanName(const std::string& wanted, int number) {
+    const size_t longest = 16;
+    std::string name;
+    for (char letter : wanted)
+        if (letter >= ' ' && letter <= '~' && name.size() < longest && !(name.empty() && letter == ' ')) name += letter;
+    return name.empty() ? "Player " + std::to_string(number) : name;
+}
+
+entt::entity Server::addPlayer(int number, const std::string& name) {
     entt::entity player = registry.create();
     int place = number - 1; // next to each other, in two rows
     registry.emplace<Transform>(player, glm::vec3(0.9f * (place % 4), 0, -0.9f * (place / 4)));
-    registry.emplace<Player>(player).name = "Player " + std::to_string(number);
+    registry.emplace<Player>(player).name = cleanName(name, number);
     registry.emplace<Collider>(player, Collider{.radius = 0.3f, .moves = true});
 
     const float noLimit = 1000;
@@ -66,27 +75,33 @@ entt::entity Server::addPlayer(int number) {
 
 // --- What the clients send
 
-// A client can send anything, also by mistake, so nothing is used before it is checked.
-void Server::receive(int number, Message message) {
+// Anyone can send anything, so nothing is used before it is checked. A message never says who it is from:
+// we know that from the connection, so nobody can send one for another player.
+bool Server::receive(int number, Message message) {
     auto found = clients.find(number);
-    if (found == clients.end()) return;
+    if (found == clients.end()) return true; // he was just sent away
+    Client& client = found->second;
+    if (++client.messages > 1000) return false; // a normal game sends a few, or some hundreds after we were busy
+
     MessageKind kind = message.get<MessageKind>();
-    if (kind == MessageKind::Commands) {
-        receiveCommands(found->second, message);
-    } else if (kind == MessageKind::Item) {
-        ItemAction action = message.get<ItemAction>();
-        if (!message.broken()) perform(found->second.player, action);
-    }
+    if (kind == MessageKind::Commands) return receiveCommands(client, message);
+    if (kind != MessageKind::Item) return false;
+    ItemAction action = message.get<ItemAction>();
+    if (!message.isAllRead() || action.kind < ItemAction::Put || action.kind > ItemAction::Drop) return false;
+    perform(client.player, action);
+    return true;
 }
 
-void Server::receiveCommands(Client& client, Message& message) {
+bool Server::receiveCommands(Client& client, Message& message) {
     // Each message repeats the commands that we have not answered yet, in case the one before it got lost.
     unsigned number = message.get<unsigned>();
-    for (int left = message.get<unsigned char>(); left > 0; --left, ++number) {
-        Command command = message.get<Command>();
-        if (message.broken()) return;
+    int count = message.get<unsigned char>();
+    if (count > mostUnanswered) return false;
+    for (int i = 0; i < count; ++i, ++number) {
+        Command command = message.getCommand();
+        if (message.broken()) return false;
         if (number <= client.lastReceived) continue;
-        if (!std::isfinite(command.walk.x) || !std::isfinite(command.walk.y)) command.walk = {0, 0};
+        command.walk = glm::sign(command.walk); // -1, 0 or 1, as the keys give. Strange numbers become 0
         command.seconds = std::isfinite(command.seconds) ? std::clamp(command.seconds, 0.0f, 0.1f) : 0;
         client.waiting.push_back({number, command});
         client.lastReceived = number;
@@ -100,8 +115,10 @@ void Server::receiveCommands(Client& client, Message& message) {
         client.lastDone = client.waiting.front().number;
         client.waiting.pop_front();
     }
+    return message.isAllRead();
 }
 
+// Things can have changed since he asked, so this is no reason to send him away. It just doesn't happen.
 void Server::perform(entt::entity player, const ItemAction& action) {
     if (!registry.valid(action.item) || !registry.all_of<Item>(action.item) || !canReach(registry, player, action.item)) return;
 
@@ -124,6 +141,7 @@ void Server::perform(entt::entity player, const ItemAction& action) {
 
 void Server::tick() {
     for (auto& [number, client] : clients) {
+        client.messages = 0;
         // A tick's worth of time for each tick, and a bit more, so someone who is behind can catch up.
         client.allowed = std::min(client.allowed + 1.1f * tickSeconds, 0.25f);
         while (!client.waiting.empty() && client.waiting.front().command.seconds <= client.allowed) {

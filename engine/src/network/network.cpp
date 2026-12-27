@@ -12,16 +12,19 @@ static void startLibrary() {
     if (!started) throw std::runtime_error("Could not start the network");
 }
 
-std::unique_ptr<Network> Network::listen(int port, int maxPeers, bool onlyThisComputer) {
+std::unique_ptr<Network> Network::listen(int port, int maxPeers) {
     startLibrary();
     ENetAddress address;
     address.host = ENET_HOST_ANY;
-    if (onlyThisComputer) enet_address_set_host_ip(&address, "127.0.0.1");
     address.port = enet_uint16(port);
 
     std::unique_ptr<Network> network(new Network);
     network->host = enet_host_create(&address, maxPeers, channels, 0, 0); // the zeros are no speed limit
     if (!network->host) throw std::runtime_error("Could not host on port " + std::to_string(port) + ". Is another game already hosting?");
+    // Don't let anyone fill our memory. ENet allows 32 MB by itself.
+    // The first limit is also for what we send, so the message with the whole world has to fit.
+    network->host->maximumPacketSize = 1024 * 1024;
+    network->host->maximumWaitingData = 1024 * 1024;
     return network;
 }
 
@@ -68,7 +71,8 @@ std::vector<NetworkEvent> Network::poll() {
 
 void Network::send(int peer, const Bytes& data, bool important) {
     ENetPacket* packet = enet_packet_create(data.data(), data.size(), important ? ENET_PACKET_FLAG_RELIABLE : 0);
-    if (enet_peer_send(&host->peers[peer], important ? 0 : 1, packet) != 0) enet_packet_destroy(packet); // not connected
+    // It fails when he is no longer connected, or when the message is larger than the limit in listen().
+    if (enet_peer_send(&host->peers[peer], important ? 0 : 1, packet) != 0) enet_packet_destroy(packet);
     enet_host_flush(host); // now, not at the next poll()
 }
 

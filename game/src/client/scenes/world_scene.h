@@ -8,6 +8,7 @@
 #include "client/world/looks.h"
 #include "shared/components.h"
 #include "shared/world_message.h"
+#include <engine/files.h>
 #include <engine/renderer/texture.h>
 #include <engine/scene/scene.h>
 
@@ -23,6 +24,7 @@ private:
     void play(const Input& input, float seconds);
     void drawNames(Renderer& renderer) const;
 
+    GameOptions options;
     Connection connection;
     WorldCopy copy{registry};         // our registry is a copy of the server's, plus what is only for the screen
     entt::entity player = entt::null; // the one we play. Null until the server has told us
@@ -33,7 +35,7 @@ private:
     InventoryScreen inventory;
     WorldPointer pointer;
     Looks looks;
-    Image groundImage{ASSETS "ground.png"}; // painted in one piece, for the whole map
+    Image groundImage{assetPath("ground.png")}; // painted in one piece, for the whole map
     Texture ground{groundImage};
     Mesh grass{makeGrass(groundImage, mapSize)};
 };
