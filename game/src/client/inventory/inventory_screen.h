@@ -21,6 +21,7 @@ public:
     // A Place has no position yet, because the player still has to choose it.
     std::optional<ItemAction> update(const entt::registry& registry, entt::entity player, const Input& input, float seconds, bool covered);
     void render(Ui& ui, const entt::registry& registry, entt::entity player) const;
+    bool letGoInWorld() const { return inWorld; } // was that action from dragging an item to a spot in the world?
     bool isOpen() const { return windows[0].open || windows[1].open; }
     void show(const entt::registry& registry, entt::entity player, entt::entity container); // opens both windows with this one in Nearby. Null is the ground
     void say(const std::string& text, glm::vec4 color = red); // a short message at the bottom of the screen
@@ -85,6 +86,7 @@ private:
     bool dragMoved = false; // or it is only a click
     bool hasTarget = false;
     Option target{};        // what letting go does
+    bool inWorld = false;
 
     entt::entity menuItem = entt::null;
     glm::ivec2 menuPosition{0};

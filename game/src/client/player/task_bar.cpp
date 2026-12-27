@@ -2,7 +2,6 @@
 #include "client/ui/style.h"
 #include "shared/building.h"
 #include "shared/commands.h"
-#include "shared/crafting.h"
 #include "shared/trees.h"
 #include <engine/scene/components.h>
 
@@ -11,16 +10,12 @@ static const int barWidth = 56, barHeight = 6;
 static const int above = 12; // from the head to the bar, so the player's name fits between them
 
 static std::string stepName(const entt::registry& registry, const Task& task) {
-    auto itemName = [&](entt::entity entity, int count) {
-        const Item* item = registry.valid(entity) ? registry.try_get<Item>(entity) : nullptr;
-        return item ? " " + nameOf({item->id, count}) : "";
-    };
-    if (task.grabbing != entt::null) return "Grabbing" + itemName(task.grabbing, task.count);
+    if (task.grabbing != entt::null) return "Grabbing";
     if (task.walking) return "Walking there";
-    if (task.kind == Task::Place) return "Placing" + itemName(task.target, task.amount);
-    if (task.kind == Task::Craft) return "Making " + allRecipes()[task.recipe].name;
-    if (task.kind == Task::Read) return "Reading" + itemName(task.target, 1);
-    if (task.kind == Task::Move) return "Moving" + itemName(task.target, task.count);
+    if (task.kind == Task::Place) return "Placing";
+    if (task.kind == Task::Craft) return "Crafting";
+    if (task.kind == Task::Read) return "Reading";
+    if (task.kind == Task::Move) return "Moving";
     if (task.kind == Task::Chop) return "Chopping";
     if (task.kind == Task::Deliver) return "Adding materials";
     if (task.kind == Task::TakeApart) return "Taking it apart";

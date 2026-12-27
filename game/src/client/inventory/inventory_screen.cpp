@@ -153,7 +153,7 @@ void InventoryScreen::findTarget(const entt::registry& registry, entt::entity pl
         else target = {"", ItemAction::Put, container, roomInside(registry, player, dragged, container)};
         return;
     }
-    target = {"", ItemAction::Drop, entt::null, {1}}; // outside of the windows
+    target = {"", ItemAction::Place, entt::null, {1}}; // in the world, outside of the windows
 }
 
 void InventoryScreen::click(const entt::registry& registry) {
@@ -206,6 +206,7 @@ void InventoryScreen::say(const std::string& text, glm::vec4 color) {
 std::optional<ItemAction> InventoryScreen::update(const entt::registry& registry, entt::entity player, const Input& input, float seconds, bool covered) {
     this->covered = covered;
     wanted.reset();
+    inWorld = false;
     if (input.wasPressed(Key::Tab)) toggle();
     screen = Ui::size(input.windowSize());
     mouse = Ui::toUi(input.mouse(), input.windowSize());
@@ -244,6 +245,7 @@ std::optional<ItemAction> InventoryScreen::update(const entt::registry& registry
         findTarget(registry, player);
         if (!input.isDown(Key::MouseLeft)) {
             if (dragMoved && hasTarget) act(target, dragged);
+            inWorld = dragMoved && hasTarget && target.action == ItemAction::Place;
             dragged = entt::null;
         }
     }

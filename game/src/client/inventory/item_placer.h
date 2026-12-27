@@ -16,9 +16,15 @@ public:
 
     // With overUi, the mouse belongs to the interface. Returns what to ask the server, if the player clicked.
     std::optional<ItemAction> update(const entt::registry& registry, entt::entity player, const Input& input, bool overUi);
+    // For an item that was dragged there: all of it goes where the mouse is. Nothing if it can't be there, and then why() says why.
+    std::optional<ItemAction> dropAtMouse(const entt::registry& registry, const Input& input, entt::entity dropped);
+    const std::string& why() const { return problem; }
     void render(Renderer& renderer, const entt::registry& registry) const;
 
 private:
+    void findPlace(const entt::registry& registry, const Input& input); // under the mouse
+    ItemAction placeHere() const;
+
     entt::entity item = entt::null;
     int count = 0;
     int left = 0; // how many of the stack he has not given a place yet

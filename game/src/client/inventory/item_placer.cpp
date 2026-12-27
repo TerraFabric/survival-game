@@ -26,6 +26,33 @@ std::optional<ItemAction> ItemPlacer::update(const entt::registry& registry, ent
     visible = !overUi;
     if (overUi) return {};
 
+    findPlace(registry, input);
+    if (!input.wasPressed(Key::MouseLeft) || !problem.empty()) return {};
+
+    ItemAction action = placeHere();
+    left -= count; // counted here, because each one takes a while on the server
+    if (count == 0 || left <= 0) stop(); // that was all of it
+    return action;
+}
+
+std::optional<ItemAction> ItemPlacer::dropAtMouse(const entt::registry& registry, const Input& input, entt::entity dropped) {
+    start(dropped, 0);
+    findPlace(registry, input);
+    ItemAction action = placeHere();
+    stop();
+    if (!problem.empty()) return {};
+    return action;
+}
+
+ItemAction ItemPlacer::placeHere() const {
+    ItemAction action{ItemAction::Place, item};
+    action.count = count;
+    action.position = place.position;
+    action.angle = place.angles.y;
+    return action;
+}
+
+void ItemPlacer::findPlace(const entt::registry& registry, const Input& input) {
     // The ground, or the building in front of it.
     MouseRay ray = mouseRay(registry, input);
     BuildingHit closest{-std::numeric_limits<float>::infinity(), true};
@@ -39,15 +66,6 @@ std::optional<ItemAction> ItemPlacer::update(const entt::registry& registry, ent
         place.position.y = surfaceUnder(registry, place.position); // the server does and asks the same
         problem = placeItemProblem(registry, place.position);
     }
-    if (!input.wasPressed(Key::MouseLeft) || !problem.empty()) return {};
-
-    ItemAction action{ItemAction::Place, item};
-    action.count = count;
-    action.position = place.position;
-    action.angle = place.angles.y;
-    left -= count; // counted here, because each one takes a while on the server
-    if (count == 0 || left <= 0) stop(); // that was all of it
-    return action;
 }
 
 void ItemPlacer::render(Renderer& renderer, const entt::registry& registry) const {

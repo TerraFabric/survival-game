@@ -151,7 +151,11 @@ void WorldScene::play(const Input& input, float seconds) {
     skillsScreen.update(input, covered);
     covered |= skillsScreen.hasMouse();
     if (auto action = inventory.update(registry, player, input, seconds, covered)) {
-        if (action->kind == ItemAction::Place) { // first he has to choose where
+        if (inventory.letGoInWorld()) {
+            placer.stop();
+            if (std::optional<ItemAction> drop = itemPlacer.dropAtMouse(registry, input, action->item)) send(*drop);
+            else inventory.say(itemPlacer.why());
+        } else if (action->kind == ItemAction::Place) { // first he has to choose where
             placer.stop();
             itemPlacer.start(action->item, action->count);
         } else {
