@@ -12,6 +12,7 @@ add_executable(game
     src/client/network/connection.cpp
     src/client/network/player_id.cpp
     src/client/player/animation.cpp
+    src/client/player/task_bar.cpp
     src/client/player/camera.cpp
     src/client/player/other_players.cpp
     src/client/player/own_player.cpp
@@ -28,6 +29,7 @@ add_executable(game
     src/client/world/mouse_ray.cpp
     src/client/world/props.cpp
     src/client/world/tree_motion.cpp
+    src/server/grabbing.cpp
     src/server/host.cpp
     src/server/map.cpp
     src/server/saved_player.cpp

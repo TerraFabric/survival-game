@@ -1,7 +1,6 @@
 #include "crafting.h"
 #include "building.h"
 #include "knowledge.h"
-#include <algorithm>
 
 static std::vector<Recipe> recipes;
 
@@ -22,11 +21,14 @@ void loadRecipes() {
 
 const std::vector<Recipe>& allRecipes() { return recipes; }
 
-bool canCraft(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Recipe& recipe) {
-    if (!knows(registry, player, recipe) || !hasLevel(registry, player, recipe) || !hasTools(registry, usable, recipe)) return false;
-    if (!recipe.station.empty() && !stationInReach(registry, player, recipe.station)) return false;
-    return std::all_of(recipe.materials.begin(), recipe.materials.end(),
-                       [&](const Work::Part& part) { return countOf(registry, usable, part.item) >= part.count; });
+std::string craftProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Recipe& recipe) {
+    if (!knows(registry, player, recipe)) return "You don't know how to make that";
+    if (!hasLevel(registry, player, recipe)) return "Your skill is too low";
+    if (!recipe.station.empty() && !stationInReach(registry, player, recipe.station)) return "You need this in reach: " + stationName(recipe.station);
+    if (!hasTools(registry, usable, recipe)) return "A tool is missing";
+    for (const Work::Part& part : recipe.materials)
+        if (countOf(registry, usable, part.item) < part.count) return "Not enough of this: " + typeOf(part.item).name;
+    return "";
 }
 
 void craft(entt::registry& registry, entt::entity player, const Recipe& recipe) {

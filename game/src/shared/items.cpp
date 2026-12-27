@@ -91,7 +91,7 @@ float burden(const entt::registry& registry, entt::entity entity) {
     return glm::clamp(extra / (carrier.most() - carrier.comfortable()), 0.0f, 1.0f);
 }
 
-static bool isCarried(const entt::registry& registry, entt::entity carrier, entt::entity item) {
+bool isCarried(const entt::registry& registry, entt::entity carrier, entt::entity item) {
     const std::vector<entt::entity>& containers = registry.get<Carrier>(carrier).containers;
     if (contains(containers, item)) return true;
     for (entt::entity container : containers)

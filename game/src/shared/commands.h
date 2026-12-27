@@ -15,18 +15,21 @@ struct Command {
 const int mostUnanswered = 60; // commands that a client sends without an answer. Then it waits
 
 // Something that takes time, one at a time. The player stands still for it. None stops the current one.
+// It goes in steps: first he grabs what it needs, one thing after the other, and then he does the work.
 // A client only fills in the first three, and the server puts it on the player as a component.
 struct Task {
-    enum Kind { None, Craft, Build, TakeApart, Read, Chop } kind = None;
+    enum Kind { None, Craft, Build, TakeApart, Read, Chop, Deliver } kind = None;
     int recipe = 0;                   // its number, only for Craft
     entt::entity target = entt::null; // the blueprint, building, item or tree, for the others
-    float time = 0, seconds = 0;      // how far it is, and how long it takes. For Chop, one hit
+    entt::entity grabbing = entt::null; // the item he takes in this step, or null during the work itself
+    int count = 0;                      // how many of it
+    float time = 0, seconds = 0;        // how far this step is, and how long it takes. For Chop, one hit
 };
 
 // What he can do with blueprints right away.
 struct BuildAction {
-    enum Kind { Place, Deliver, Cancel } kind;
-    entt::entity target = entt::null; // only for the last two
+    enum Kind { Place, Cancel } kind;
+    entt::entity target = entt::null; // only for Cancel
     // Only for Place. The server rounds the position to the grid.
     int building = 0; // the number of its type
     glm::vec2 position{0};

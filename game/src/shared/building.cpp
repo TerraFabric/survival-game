@@ -99,6 +99,22 @@ bool isSomeoneInside(const entt::registry& registry, entt::entity blueprint) {
     return false;
 }
 
+std::optional<size_t> nextMaterial(const entt::registry& registry, entt::entity player, entt::entity entity) {
+    const Blueprint& blueprint = registry.get<Blueprint>(entity);
+    const std::vector<Work::Part>& materials = typeOf(blueprint.id).materials;
+    std::vector<entt::entity> usable = usableItems(registry, player);
+    for (size_t i = 0; i < materials.size(); ++i)
+        if (blueprint.delivered[i] < materials[i].count && countOf(registry, usable, materials[i].item) > 0) return i;
+    return {};
+}
+
+std::string deliverProblem(const entt::registry& registry, entt::entity player, entt::entity entity) {
+    if (!isInReach(registry, player, entity)) return "Too far away";
+    if (isComplete(registry.get<Blueprint>(entity))) return "It already has all materials";
+    if (!nextMaterial(registry, player, entity)) return "There are no materials for it in reach";
+    return "";
+}
+
 std::string buildProblem(const entt::registry& registry, entt::entity player, entt::entity entity) {
     const Blueprint& blueprint = registry.get<Blueprint>(entity);
     const BuildingType& type = typeOf(blueprint.id);
@@ -147,11 +163,13 @@ void addBlueprint(entt::registry& registry, BuildingId id, const Transform& plac
 }
 
 void deliver(entt::registry& registry, entt::entity player, entt::entity entity) {
+    std::optional<size_t> next = nextMaterial(registry, player, entity);
+    if (!next) return;
+    std::vector<entt::entity> carried = usableItems(registry, player);
+    std::erase_if(carried, [&](entt::entity item) { return !isCarried(registry, player, item); });
     Blueprint& blueprint = registry.get<Blueprint>(entity);
-    const std::vector<Work::Part>& materials = typeOf(blueprint.id).materials;
-    std::vector<entt::entity> usable = usableItems(registry, player);
-    for (size_t i = 0; i < materials.size(); ++i)
-        blueprint.delivered[i] += useUp(registry, usable, materials[i].item, materials[i].count - blueprint.delivered[i]);
+    const Work::Part& part = typeOf(blueprint.id).materials[*next];
+    blueprint.delivered[*next] += useUp(registry, carried, part.item, part.count - blueprint.delivered[*next]);
 }
 
 void finish(entt::registry& registry, entt::entity entity) {

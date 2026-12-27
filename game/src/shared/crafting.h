@@ -11,5 +11,6 @@ struct Recipe : Work {
 void loadRecipes(); // after the items, skills and buildings. Throws if there is a mistake in the file
 const std::vector<Recipe>& allRecipes(); // in the order of the file. A recipe's number is its place in here
 
-bool canCraft(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Recipe& recipe);
-void craft(entt::registry& registry, entt::entity player, const Recipe& recipe); // all at once. Ask canCraft first
+// Why he can't make it now, or an empty text if he can.
+std::string craftProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Recipe& recipe);
+void craft(entt::registry& registry, entt::entity player, const Recipe& recipe); // all at once. Ask craftProblem first

@@ -50,15 +50,18 @@ private:
     };
 
     bool receiveCommands(Client& client, Message& message);
-    void perform(entt::entity player, const ItemAction& action);
+    void perform(Client& client, const ItemAction& action);
     void gain(Client& client, SkillId skill, float experience);
     void build(entt::entity player, const BuildAction& action);
-    bool canDo(entt::entity player, const Task& task) const;
-    void startTask(entt::entity player, Task task);
+    std::string taskProblem(entt::entity player, const Task& task) const;
+    float workSeconds(entt::entity player, const Task& task) const;
+    void startTask(Client& client, const Task& wanted);
+    void nextStep(entt::entity player, Task task);
     void continueTask(Client& client);
     void finishTask(Client& client, const Task& task);
     void chop(Client& client, entt::entity target);
     void moveFallingTrees();
+    void say(const Client& client, const std::string& text); // shows it on his screen
     void sendWorld();
     void sendSkills();
     void sendMoves();

@@ -1,6 +1,5 @@
 #pragma once
 #include "panel.h"
-#include "shared/commands.h"
 #include "shared/work.h"
 #include <optional>
 
@@ -24,5 +23,4 @@ private:
 };
 
 void drawButton(Ui& ui, const Panel& panel, Rect place, const std::string& label, bool usable);
-void drawTask(Ui& ui, glm::ivec2 place, int width, const std::string& name, const Task& task); // how far it is
 std::string experienceText(const Work& work); // such as "+20 Carpentry", or empty

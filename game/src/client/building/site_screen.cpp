@@ -17,9 +17,13 @@ Rect SiteScreen::button(int number) const {
     return {panel.position + glm::ivec2(6 + number * (width + 5), windowSize.y - 20), {width, 14}};
 }
 
-bool SiteScreen::isBusy(const entt::registry& registry, entt::entity player) const {
+bool SiteScreen::isDoing(const entt::registry& registry, entt::entity player, Task::Kind kind) const {
     const Task* task = registry.try_get<Task>(player);
-    return task && task->kind != Task::Craft && task->target == target;
+    return task && task->kind == kind && task->target == target;
+}
+
+bool SiteScreen::isBusy(const entt::registry& registry, entt::entity player) const {
+    return isDoing(registry, player, Task::Deliver) || isDoing(registry, player, Task::Build) || isDoing(registry, player, Task::TakeApart);
 }
 
 SiteScreen::Request SiteScreen::update(const entt::registry& registry, entt::entity player, const Input& input, bool covered) {
@@ -34,9 +38,9 @@ SiteScreen::Request SiteScreen::update(const entt::registry& registry, entt::ent
     if (!panel.open) return busy ? Request{{}, Task{}} : Request{}; // closed by the player
     if (!input.wasPressed(Key::MouseLeft)) return {};
 
-    if (isBlueprint && panel.isOver(button(Add))) return {BuildAction{BuildAction::Deliver, target}, {}};
+    if (isBlueprint && panel.isOver(button(Add))) return {{}, Task{isDoing(registry, player, Task::Deliver) ? Task::None : Task::Deliver, 0, target}};
     if (isBlueprint && panel.isOver(button(Build))) {
-        if (busy) return {{}, Task{}};
+        if (isDoing(registry, player, Task::Build)) return {{}, Task{}};
         if (buildProblem(registry, player, target).empty()) return {{}, Task{Task::Build, 0, target}};
     }
     if (panel.isOver(button(Remove))) {
@@ -81,14 +85,10 @@ void SiteScreen::render(Ui& ui, const entt::registry& registry, entt::entity pla
         details.skill(registry, player, type);
     }
 
-    // At the bottom: how far it is, or what is in the way, or how long it takes
+    // At the bottom: what is in the way, or how long it takes. How far it is, is above the player's head
     std::string problem = blueprint ? buildProblem(registry, player, target) : takeApartProblem(registry, player, target);
     bool busy = isBusy(registry, player);
-    if (busy) {
-        const Task& task = registry.get<Task>(player);
-        bool waiting = blueprint && isSomeoneInside(registry, target);
-        drawTask(ui, foot, width, waiting ? "Someone is in the way" : blueprint ? "Building" : "Taking it apart", task);
-    } else if (!problem.empty()) {
+    if (!problem.empty() && !busy) {
         ui.text(foot + glm::ivec2(0, 5), problem, red);
     } else if (blueprint && isSomeoneInside(registry, target)) {
         ui.text(foot + glm::ivec2(0, 5), "Someone is in the way", red);
@@ -97,8 +97,9 @@ void SiteScreen::render(Ui& ui, const entt::registry& registry, entt::entity pla
         if (blueprint) drawTextRight(ui, foot + glm::ivec2(width, 5), experienceText(type), dim);
     }
     if (blueprint) {
-        drawButton(ui, panel, button(Add), "Add", canAdd);
-        drawButton(ui, panel, button(Build), busy ? "Stop" : "Build", busy || problem.empty());
+        bool adding = isDoing(registry, player, Task::Deliver), building = isDoing(registry, player, Task::Build);
+        drawButton(ui, panel, button(Add), adding ? "Stop" : "Add", adding || canAdd);
+        drawButton(ui, panel, button(Build), building ? "Stop" : "Build", building || problem.empty());
         drawButton(ui, panel, button(Remove), "Cancel", true);
     } else {
         drawButton(ui, panel, button(Remove), busy ? "Stop" : "Take apart", busy || problem.empty());

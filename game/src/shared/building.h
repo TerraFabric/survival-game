@@ -2,6 +2,7 @@
 #include "shape.h"
 #include "work.h"
 #include <engine/physics/collider.h>
+#include <optional>
 #include <engine/scene/components.h>
 
 // Everything that can be built. The types come from assets/data/buildings.json, and the map uses them too.
@@ -49,7 +50,10 @@ const float buildGrid = 1; // units. Buildings are placed on whole steps of it, 
 Transform placeOnGrid(glm::vec2 position, int turns);
 std::string placeProblem(const entt::registry& registry, entt::entity player, BuildingId id, const Transform& place);
 bool isComplete(const Blueprint& blueprint); // has all materials
+// Which material he can add next: its place in the type's list. Nothing if all are there, or none is in reach.
+std::optional<size_t> nextMaterial(const entt::registry& registry, entt::entity player, entt::entity blueprint);
 bool isSomeoneInside(const entt::registry& registry, entt::entity blueprint);
+std::string deliverProblem(const entt::registry& registry, entt::entity player, entt::entity blueprint);
 std::string buildProblem(const entt::registry& registry, entt::entity player, entt::entity blueprint);
 std::string takeApartProblem(const entt::registry& registry, entt::entity player, entt::entity building);
 float takeApartSeconds(const BuildingType& type);
@@ -58,7 +62,7 @@ float takeApartSeconds(const BuildingType& type);
 
 entt::entity addBuilding(entt::registry& registry, BuildingId id, glm::vec3 position, float angle = 0); // finished
 void addBlueprint(entt::registry& registry, BuildingId id, const Transform& place, int builder);
-void deliver(entt::registry& registry, entt::entity player, entt::entity blueprint); // all that is missing and in reach
+void deliver(entt::registry& registry, entt::entity player, entt::entity blueprint); // the next material, as far as he carries it
 void finish(entt::registry& registry, entt::entity blueprint);
 void cancel(entt::registry& registry, entt::entity player, entt::entity blueprint);      // drops what was delivered
 void takeApart(entt::registry& registry, entt::entity player, entt::entity building);    // drops half of the materials

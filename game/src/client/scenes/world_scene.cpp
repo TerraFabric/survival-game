@@ -3,6 +3,7 @@
 #include "client/player/animation.h"
 #include "client/player/camera.h"
 #include "client/player/other_players.h"
+#include "client/player/task_bar.h"
 #include <algorithm>
 #include "client/ui/work_details.h"
 #include "client/world/tree_motion.h"
@@ -51,6 +52,8 @@ void WorldScene::read(Message message) {
         player = copy.find(us);
     } else if (kind == MessageKind::Skills) {
         readSkills(message);
+    } else if (kind == MessageKind::Say) {
+        inventory.say(message.getText());
     } else if (kind == MessageKind::Moves) {
         for (int left = message.get<int>(); left > 0; --left) {
             entt::entity entity = copy.find(message.get<entt::entity>());
@@ -61,6 +64,7 @@ void WorldScene::read(Message message) {
             if (message.broken()) return;
             if (entity == entt::null || !registry.all_of<Player, Transform, Collider>(entity)) continue; // the World message about him is still on its way
             task.target = copy.find(task.target);
+            task.grabbing = copy.find(task.grabbing);
             bool known = task.kind != Task::Craft || (task.recipe >= 0 && task.recipe < int(allRecipes().size()));
             if (task.kind != Task::None && known) registry.emplace_or_replace<Task>(entity, task);
             else registry.remove<Task>(entity);
@@ -194,7 +198,6 @@ void WorldScene::render(Renderer& renderer) {
     if (player != entt::null) {
         drawBlueprintSigns(renderer.ui, registry, player, windowSize, time); // first, so the windows are in front
         drawNames(renderer);
-        drawBusy(renderer);
         hud.render(renderer.ui, {inventory.isOpen(), skillsScreen.isOpen(), craftScreen.isOpen(), buildScreen.isOpen()}, burden(registry, player));
         pointer.render(renderer, registry);
         placer.render(renderer, looks);
@@ -204,6 +207,7 @@ void WorldScene::render(Renderer& renderer) {
         craftScreen.render(renderer.ui, registry, player);
         buildScreen.render(renderer.ui, registry, player);
         siteScreen.render(renderer.ui, registry, player);
+        drawTaskBar(renderer.ui, registry, player, windowSize); // last, so no window hides it
     }
     if (const std::string& status = connection.status(); !status.empty()) {
         glm::ivec2 size(Ui::textWidth(status) + 17, 19);
@@ -211,27 +215,6 @@ void WorldScene::render(Renderer& renderer) {
         drawFrame(renderer.ui, place);
         renderer.ui.text(place.position + glm::ivec2(9, 6), status, bright);
     }
-}
-
-// How far the player is with reading or chopping. The other tasks show it in their own window.
-void WorldScene::drawBusy(Renderer& renderer) const {
-    const Task* task = registry.try_get<Task>(player);
-    if (!task || !registry.valid(task->target)) return;
-    std::string name;
-    Task shown = *task;
-    if (const Item* item = registry.try_get<Item>(task->target); item && task->kind == Task::Read) {
-        name = "Reading " + item->type().name;
-    } else if (const Tree* tree = registry.try_get<Tree>(task->target); tree && task->kind == Task::Chop) {
-        name = "Chopping";
-        shown.time = float(tree->hits); // the whole tree, and not only this hit
-        shown.seconds = float(typeOf(tree->id).hits);
-    } else {
-        return;
-    }
-    glm::ivec2 screen = Ui::size(windowSize);
-    Rect place{{screen.x / 2 - 70, screen.y - 66}, {140, 22}};
-    drawFrame(renderer.ui, place);
-    drawTask(renderer.ui, place.position + glm::ivec2(6, 4), place.size.x - 12, name, shown);
 }
 
 // Above everyone's head, when there is more than one player.

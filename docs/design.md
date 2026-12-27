@@ -42,6 +42,13 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - You get better at something by doing it, as in Zomboid. There are no points to spend. Strength grows by walking with a heavy load,
   and up to level 3 also by chopping trees.
 
+**Doing things**
+- Every action first grabs what it needs, one thing after the other, and then does the work. Heavier things take longer to grab.
+- Tools and things to read go to the hands, also out of a bag, and stay there. Materials only have to be somewhere on you.
+- Only bulky things fill the hands. What is in the way there goes in a bag if it fits, or on the ground.
+- Moving stops it. What you already grabbed stays with you.
+- A bar above your head shows the current step.
+
 **Crafting**
 - Some things are made by hand, and others need a station, such as an anvil.
 - What you can make depends on your level in the skill for it. Making it gives experience in that skill.

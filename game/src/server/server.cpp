@@ -1,4 +1,5 @@
 #include "server.h"
+#include "grabbing.h"
 #include "map.h"
 #include "shared/building.h"
 #include "shared/components.h"
@@ -79,9 +80,9 @@ bool Server::receive(int number, Message message) {
     if (kind == MessageKind::Commands) return receiveCommands(client, message);
     if (kind == MessageKind::Task) {
         Task task = message.get<Task>();
-        if (!message.isAllRead() || task.kind < Task::None || task.kind > Task::Chop) return false;
+        if (!message.isAllRead() || task.kind < Task::None || task.kind > Task::Deliver) return false;
         if (task.kind == Task::Craft && (task.recipe < 0 || task.recipe >= int(allRecipes().size()))) return false;
-        startTask(client.player, task);
+        startTask(client, task);
         return true;
     }
     if (kind == MessageKind::Build) {
@@ -98,7 +99,7 @@ bool Server::receive(int number, Message message) {
     bool finite = std::isfinite(action.angle);
     for (int axis = 0; axis < 3; ++axis) finite &= std::isfinite(action.position[axis]);
     if (!finite || action.count < 0) return false;
-    perform(client.player, action);
+    perform(client, action);
     return true;
 }
 
@@ -129,11 +130,12 @@ bool Server::receiveCommands(Client& client, Message& message) {
 }
 
 // Things can have changed since he asked, so this is no reason to send him away. It just doesn't happen.
-void Server::perform(entt::entity player, const ItemAction& action) {
+void Server::perform(Client& client, const ItemAction& action) {
+    const entt::entity player = client.player;
     if (!registry.valid(action.item) || !registry.all_of<Item>(action.item) || !canReach(registry, player, action.item)) return;
 
     if (action.kind == ItemAction::Read) {
-        startTask(player, {Task::Read, 0, action.item});
+        startTask(client, {Task::Read, 0, action.item});
         return;
     }
     if (action.kind == ItemAction::Put) {
@@ -160,60 +162,111 @@ void Server::build(entt::entity player, const BuildAction& action) {
         addBlueprint(registry, id, place, registry.get<Player>(player).number);
     } else {
         if (!registry.valid(action.target) || !registry.all_of<Blueprint>(action.target) || !isInReach(registry, player, action.target)) return;
-        if (action.kind == BuildAction::Deliver) deliver(registry, player, action.target);
-        else cancel(registry, player, action.target);
+        cancel(registry, player, action.target);
     }
     changed = true;
 }
 
 // --- Things that take time
 
-bool Server::canDo(entt::entity player, const Task& task) const {
-    if (task.kind == Task::Craft) return canCraft(registry, player, usableItems(registry, player), allRecipes()[task.recipe]);
-    if (!registry.valid(task.target)) return false;
-    if (task.kind == Task::Chop) return registry.all_of<Tree>(task.target) && chopProblem(registry, player, task.target).empty();
+// Why he can't do it, or an empty text if he can.
+std::string Server::taskProblem(entt::entity player, const Task& task) const {
+    if (task.kind == Task::Craft) return craftProblem(registry, player, usableItems(registry, player), allRecipes()[task.recipe]);
+    const std::string gone = "It is no longer there";
+    if (!registry.valid(task.target)) return gone;
     if (task.kind == Task::Read) {
         const Item* item = registry.try_get<Item>(task.target);
-        return item && canReach(registry, player, task.target) && teachesSomethingNew(registry, player, item->id);
+        if (!item) return gone;
+        if (!canReach(registry, player, task.target)) return "Too far away";
+        return teachesSomethingNew(registry, player, item->id) ? "" : "There is nothing new for you in it";
     }
-    if (task.kind == Task::Build) return registry.all_of<Blueprint>(task.target) && buildProblem(registry, player, task.target).empty();
-    return registry.all_of<Building>(task.target) && takeApartProblem(registry, player, task.target).empty();
+    if (task.kind == Task::Chop) return registry.all_of<Tree>(task.target) ? chopProblem(registry, player, task.target) : gone;
+    if (task.kind == Task::TakeApart) return registry.all_of<Building>(task.target) ? takeApartProblem(registry, player, task.target) : gone;
+    if (!registry.all_of<Blueprint>(task.target)) return gone;
+    return task.kind == Task::Build ? buildProblem(registry, player, task.target) : deliverProblem(registry, player, task.target);
 }
 
-void Server::startTask(entt::entity player, Task task) {
-    const Task* now = registry.try_get<Task>(player);
-    if (now && now->kind == Task::Chop && task.kind == Task::Chop && now->target == task.target) return; // another click changes nothing
-    registry.remove<Task>(player); // also when he only wants to stop
-    if (task.kind == Task::None || registry.all_of<Vault>(player) || !canDo(player, task)) return;
-    if (task.kind == Task::Build && isSomeoneInside(registry, task.target)) return;
+float Server::workSeconds(entt::entity player, const Task& task) const {
+    if (task.kind == Task::Craft) return allRecipes()[task.recipe].seconds;
+    if (task.kind == Task::Read) return readingSeconds(registry.get<Item>(task.target).id);
+    if (task.kind == Task::Chop) return chopSeconds(registry, player, typeOf(registry.get<Tree>(task.target).id));
+    if (task.kind == Task::Build) return typeOf(registry.get<Blueprint>(task.target).id).seconds;
+    if (task.kind == Task::TakeApart) return takeApartSeconds(typeOf(registry.get<Building>(task.target).id));
+    return 0.5f; // Deliver, for each material
+}
 
+void Server::startTask(Client& client, const Task& wanted) {
+    const Task* now = registry.try_get<Task>(client.player);
+    if (now && now->kind == Task::Chop && wanted.kind == Task::Chop && now->target == wanted.target) return; // another click changes nothing
+    registry.remove<Task>(client.player); // also when he only wants to stop
+    if (wanted.kind == Task::None || registry.all_of<Vault>(client.player)) return;
+
+    Task task{wanted.kind, wanted.recipe, wanted.target};
+    std::string problem = taskProblem(client.player, task);
+    if (problem.empty()) problem = grabProblem(registry, client.player, task, thingsToGrab(registry, client.player, task)); // before the first step
+    if (problem.empty() && task.kind == Task::Build && isSomeoneInside(registry, task.target)) problem = "Someone is in the way";
+    if (problem.empty()) nextStep(client.player, task);
+    else say(client, problem);
+}
+
+// Grabs the next thing, or begins with the work if he has everything.
+void Server::nextStep(entt::entity player, Task task) {
+    std::vector<Grab> grabs = thingsToGrab(registry, player, task);
     task.time = 0;
-    if (task.kind == Task::Craft) task.seconds = allRecipes()[task.recipe].seconds;
-    else if (task.kind == Task::Build) task.seconds = typeOf(registry.get<Blueprint>(task.target).id).seconds;
-    else if (task.kind == Task::Read) task.seconds = readingSeconds(registry.get<Item>(task.target).id);
-    else if (task.kind == Task::Chop) {
-        const Tree& tree = registry.get<Tree>(task.target);
-        task.seconds = chopSeconds(registry, player, typeOf(tree.id));
+    task.grabbing = grabs.empty() ? entt::entity(entt::null) : grabs[0].item;
+    task.count = grabs.empty() ? 0 : grabs[0].count;
+    task.seconds = grabs.empty() ? workSeconds(player, task) : grabSeconds(registry, grabs[0]);
+    if (grabs.empty() && task.kind == Task::Chop) { // look at it
         Transform& transform = registry.get<Transform>(player);
         glm::vec3 way = registry.get<Transform>(task.target).position - transform.position;
-        transform.angles.y = glm::atan(way.x, way.z); // look at it
+        transform.angles.y = glm::atan(way.x, way.z);
     }
-    else task.seconds = takeApartSeconds(typeOf(registry.get<Building>(task.target).id));
-    registry.emplace<Task>(player, task);
+    registry.emplace_or_replace<Task>(player, task);
 }
 
 void Server::continueTask(Client& client) {
-    if (!registry.all_of<Task>(client.player)) return;
-    Task task = registry.get<Task>(client.player);
-    task.time = std::min(task.time + tickSeconds, task.seconds);
+    const entt::entity player = client.player;
+    if (!registry.all_of<Task>(player)) return;
+    Task task = registry.get<Task>(player);
+    auto stop = [&](const std::string& problem) {
+        registry.remove<Task>(player);
+        say(client, problem);
+    };
 
     // Asked again every time, because others can take things or finish it first. Nothing is used up before the end.
-    bool stop = !canDo(client.player, task);
+    if (std::string problem = taskProblem(player, task); !problem.empty()) return stop(problem);
+    if (task.grabbing != entt::null) {
+        const Item* item = registry.valid(task.grabbing) ? registry.try_get<Item>(task.grabbing) : nullptr;
+        if (!item || item->count < task.count || !canReach(registry, player, task.grabbing)) return nextStep(player, task); // someone took it, but there is another
+    } else if (!thingsToGrab(registry, player, task).empty()) {
+        return nextStep(player, task); // he put something away that he needs
+    }
+
+    task.time = std::min(task.time + tickSeconds, task.seconds);
     bool ready = task.time >= task.seconds;
-    if (task.kind == Task::Build && !stop && ready) ready = !isSomeoneInside(registry, task.target); // wait until he is gone
-    if (stop || ready) registry.remove<Task>(client.player);
-    else registry.replace<Task>(client.player, task);
-    if (!stop && ready) finishTask(client, task);
+    if (ready && task.grabbing == entt::null && task.kind == Task::Build) ready = !isSomeoneInside(registry, task.target); // wait until he is gone
+    if (!ready) {
+        registry.replace<Task>(player, task);
+        return;
+    }
+    if (task.grabbing == entt::null) {
+        registry.remove<Task>(player);
+        finishTask(client, task);
+        return;
+    }
+    if (std::string problem = grabProblem(registry, player, task, {{task.grabbing, task.count}}); !problem.empty()) return stop(problem);
+    entt::entity held = grab(registry, player, task, {task.grabbing, task.count});
+    changed = true;
+    if (held == entt::null) return stop("There is no room for it in your hands");
+    if (task.kind == Task::Read) task.target = held; // one of a stack is another item than the stack was
+    nextStep(player, task);
+}
+
+void Server::say(const Client& client, const std::string& text) {
+    Message message(MessageKind::Say);
+    message.putText(text);
+    for (const auto& [number, other] : clients)
+        if (other.player == client.player) letters.push_back({number, message, true});
 }
 
 void Server::finishTask(Client& client, const Task& task) {
@@ -227,7 +280,12 @@ void Server::finishTask(Client& client, const Task& task) {
         finish(registry, task.target);
     } else if (task.kind == Task::Chop) {
         chop(client, task.target);
-        startTask(client.player, {Task::Chop, 0, task.target}); // the next hit, unless it falls
+        if (!registry.get<Tree>(task.target).falling) startTask(client, {Task::Chop, 0, task.target}); // the next hit
+        return;
+    } else if (task.kind == Task::Deliver) {
+        deliver(registry, client.player, task.target);
+        changed = true;
+        if (deliverProblem(registry, client.player, task.target).empty()) startTask(client, {Task::Deliver, 0, task.target}); // the next material
         return;
     } else if (task.kind == Task::Read) {
         learnFromReading(registry, client.player, registry.get<Item>(task.target).id);

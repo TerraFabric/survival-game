@@ -34,7 +34,6 @@ private:
     void send(Task task);
     void send(BuildAction action);
     void drawNames(Renderer& renderer) const;
-    void drawBusy(Renderer& renderer) const;
 
     GameOptions options;
     Connection connection;

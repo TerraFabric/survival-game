@@ -55,12 +55,6 @@ void drawButton(Ui& ui, const Panel& panel, Rect place, const std::string& label
     ui.text(place.position + glm::ivec2((place.size.x - Ui::textWidth(label)) / 2, 4), label, usable ? bright : dim);
 }
 
-void drawTask(Ui& ui, glm::ivec2 place, int width, const std::string& name, const Task& task) {
-    ui.text(place, fitText(name, width), bright);
-    ui.box(place + glm::ivec2(0, 9), {width, 5}, barColor);
-    ui.box(place + glm::ivec2(0, 9), {int(width * glm::clamp(task.time / glm::max(task.seconds, 0.01f), 0.0f, 1.0f)), 5}, yellow);
-}
-
 std::string experienceText(const Work& work) {
     return work.skill ? std::format("+{:.0f} {}", work.experience, typeOf(*work.skill).name) : "";
 }

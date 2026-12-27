@@ -83,7 +83,7 @@ std::optional<Task> CraftScreen::update(const entt::registry& registry, entt::en
             if (line + scroll >= 0 && panel.isOver(recipeRow(line))) selected = shown[line + scroll];
         if (panel.isOver(button())) {
             if (busy) return Task{};
-            if (!shown.empty() && canCraft(registry, player, usableItems(registry, player), allRecipes()[selected])) return Task{Task::Craft, selected};
+            if (!shown.empty() && craftProblem(registry, player, usableItems(registry, player), allRecipes()[selected]).empty()) return Task{Task::Craft, selected};
         }
     }
     lookUp(registry, player);
@@ -111,7 +111,7 @@ void CraftScreen::render(Ui& ui, const entt::registry& registry, entt::entity pl
         if (line + scroll >= int(shown.size())) continue;
         int number = shown[line + scroll];
         const Recipe& recipe = allRecipes()[number];
-        bool possible = canCraft(registry, player, usable, recipe);
+        bool possible = craftProblem(registry, player, usable, recipe).empty();
         if (number == selected) {
             ui.box(place.position, place.size, barColor);
             ui.box(place.position, {2, rowHeight}, yellow);
@@ -150,12 +150,11 @@ void CraftScreen::drawDetails(Ui& ui, const entt::registry& registry, entt::enti
     else details.line({}, stationName(recipe.station), "", stationInReach(registry, player, recipe.station) ? green : red);
     details.skill(registry, player, recipe);
 
-    // At the bottom: how long it takes, or how far it is, and the button
+    // At the bottom: how long it takes, and the button
     const Task* task = registry.try_get<Task>(player);
     bool crafting = task && task->kind == Task::Craft;
     glm::ivec2 foot(place.x, button().position.y);
     ui.text(foot - glm::ivec2(0, 11), experienceText(recipe), dim);
-    if (crafting) drawTask(ui, foot, width - 52, allRecipes()[task->recipe].name, *task);
-    else ui.text(foot + glm::ivec2(0, 4), std::format("{:g} seconds", recipe.seconds), dim);
-    drawButton(ui, panel, button(), crafting ? "Stop" : "Craft", crafting || canCraft(registry, player, usable, recipe));
+    ui.text(foot + glm::ivec2(0, 4), std::format("{:g} seconds", recipe.seconds), dim);
+    drawButton(ui, panel, button(), crafting ? "Stop" : "Craft", crafting || craftProblem(registry, player, usable, recipe).empty());
 }

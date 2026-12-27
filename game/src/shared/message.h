@@ -15,6 +15,7 @@ enum class MessageKind : unsigned char {
     Moves,    // to a client: where the players are and what they are making, every tick
     Task,     // to the server: a Task to start, or none to stop. Reading starts with an ItemAction
     Build,    // to the server: a BuildAction
+    Say,      // to a client: a short text for the player, such as why he had to stop
 };
 
 // Why the server ended the connection. Add new ones at the end, so older games still understand the rest.
