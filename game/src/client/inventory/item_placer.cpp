@@ -10,6 +10,7 @@
 void ItemPlacer::start(entt::entity newItem, int newCount) {
     item = newItem;
     count = newCount;
+    left = -1;
     visible = false; // until the mouse is over the world
 }
 
@@ -17,6 +18,7 @@ std::optional<ItemAction> ItemPlacer::update(const entt::registry& registry, ent
     if (input.wasPressed(Key::Escape) || (input.wasPressed(Key::MouseRight) && !overUi)) stop();
     if (!registry.valid(item) || !canReach(registry, player, item)) stop(); // used up, taken by someone, or he walked away from it
     if (!isActive()) return {};
+    if (left < 0) left = registry.get<Item>(item).count;
     if (input.wasPressed(Key::R)) turns = (turns + 1) % 16;
 
     screen = Ui::size(input.windowSize());
@@ -43,7 +45,8 @@ std::optional<ItemAction> ItemPlacer::update(const entt::registry& registry, ent
     action.count = count;
     action.position = place.position;
     action.angle = place.angles.y;
-    if (count == 0 || registry.get<Item>(item).count <= count) stop(); // that was all of it
+    left -= count; // counted here, because each one takes a while on the server
+    if (count == 0 || left <= 0) stop(); // that was all of it
     return action;
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 #include "saved_player.h"
 #include "shared/commands.h"
+#include "shared/items.h"
 #include "shared/message.h"
 #include "shared/skills.h"
 #include <deque>
@@ -37,9 +38,15 @@ private:
         unsigned number;
         Command command;
     };
+    struct Job {
+        Task task;
+        ItemAction move{}; // only for Task::Move
+    };
     struct Client {
         entt::entity player;
         std::string id;
+        std::deque<Job> jobs{}; // what he does after the current Task
+        ItemAction move{};      // what the current Task does, if it is a Move
         std::deque<Numbered> waiting; // commands that are not carried out yet
         unsigned lastReceived = 0, lastDone = 0;
         bool newSkills = true; // or something new that he knows, since we last told him
@@ -50,13 +57,19 @@ private:
     };
 
     bool receiveCommands(Client& client, Message& message);
-    void perform(Client& client, const ItemAction& action);
+    bool isAlreadyThere(const ItemAction& action) const;
+    std::string moveProblem(entt::entity player, const ItemAction& action) const;
+    int moveCount(entt::entity player, const ItemAction& action) const;
+    void moveItem(entt::entity player, const ItemAction& action);
     void gain(Client& client, SkillId skill, float experience);
     void build(entt::entity player, const BuildAction& action);
-    std::string taskProblem(entt::entity player, const Task& task) const;
-    float workSeconds(entt::entity player, const Task& task) const;
+    std::string taskProblem(const Client& client, const Task& task) const;
+    float workSeconds(const Client& client, const Task& task) const;
+    void plan(Client& client, const Job& job); // at the end of the waiting list
+    void stopAll(Client& client);
+    void startNext(Client& client);
     void startTask(Client& client, const Task& wanted);
-    void nextStep(entt::entity player, Task task);
+    void nextStep(Client& client, Task task);
     void continueTask(Client& client);
     void finishTask(Client& client, const Task& task);
     void chop(Client& client, entt::entity target);

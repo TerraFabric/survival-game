@@ -21,8 +21,6 @@ public:
 
 private:
     Rect button(int number) const; // from the left
-    bool isDoing(const entt::registry& registry, entt::entity player, Task::Kind kind) const; // this, with this target
-    bool isBusy(const entt::registry& registry, entt::entity player) const; // working on this one
 
     Panel panel{{330, 120}};
     entt::entity target = entt::null;

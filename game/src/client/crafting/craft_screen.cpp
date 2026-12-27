@@ -63,11 +63,6 @@ std::optional<Task> CraftScreen::update(const entt::registry& registry, entt::en
     if (input.wasPressed(Key::C)) toggle();
     panel.update(input, windowSize, covered);
 
-    const Task* task = registry.try_get<Task>(player);
-    bool busy = task && task->kind == Task::Craft;
-    bool justClosed = wasOpen && !panel.open;
-    wasOpen = panel.open;
-    if (justClosed && busy) return Task{};
     if (!panel.open) return {};
     lookUp(registry, player); // he can have learned something
     if (!panel.hasMouse()) return {};
@@ -81,10 +76,9 @@ std::optional<Task> CraftScreen::update(const entt::registry& registry, entt::en
             }
         for (int line = 0; line < visibleRows && line + scroll < int(shown.size()); ++line)
             if (line + scroll >= 0 && panel.isOver(recipeRow(line))) selected = shown[line + scroll];
-        if (panel.isOver(button())) {
-            if (busy) return Task{};
-            if (!shown.empty() && craftProblem(registry, player, usableItems(registry, player), allRecipes()[selected]).empty()) return Task{Task::Craft, selected};
-        }
+        // More clicks make more of it, one after the other.
+        if (panel.isOver(button()) && !shown.empty() && craftProblem(registry, player, usableItems(registry, player), allRecipes()[selected]).empty())
+            return Task{Task::Craft, selected};
     }
     lookUp(registry, player);
     return {};
@@ -151,10 +145,8 @@ void CraftScreen::drawDetails(Ui& ui, const entt::registry& registry, entt::enti
     details.skill(registry, player, recipe);
 
     // At the bottom: how long it takes, and the button
-    const Task* task = registry.try_get<Task>(player);
-    bool crafting = task && task->kind == Task::Craft;
     glm::ivec2 foot(place.x, button().position.y);
     ui.text(foot - glm::ivec2(0, 11), experienceText(recipe), dim);
     ui.text(foot + glm::ivec2(0, 4), std::format("{:g} seconds", recipe.seconds), dim);
-    drawButton(ui, panel, button(), crafting ? "Stop" : "Craft", crafting || craftProblem(registry, player, usable, recipe).empty());
+    drawButton(ui, panel, button(), "Craft", craftProblem(registry, player, usable, recipe).empty());
 }

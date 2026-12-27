@@ -40,5 +40,4 @@ private:
     std::vector<int> shown; // numbers of the recipes that he knows and that fit the filter
     int scroll = 0;         // how many of them are above the top
     int selected = 0;       // the number of a recipe
-    bool wasOpen = false;
 };

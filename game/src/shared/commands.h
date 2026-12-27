@@ -14,16 +14,18 @@ struct Command {
 
 const int mostUnanswered = 60; // commands that a client sends without an answer. Then it waits
 
-// Something that takes time, one at a time. The player stands still for it. None stops the current one.
+// Something that takes time. The player stands still for it. When he asks for more, the server keeps a waiting list
+// and does one after the other. None stops everything, and so does walking.
 // It goes in steps: first he grabs what it needs, one thing after the other, and then he does the work.
 // A client only fills in the first three, and the server puts it on the player as a component.
 struct Task {
-    enum Kind { None, Craft, Build, TakeApart, Read, Chop, Deliver } kind = None;
+    enum Kind { None, Craft, Build, TakeApart, Read, Chop, Deliver, Move } kind = None; // Move comes from an ItemAction
     int recipe = 0;                   // its number, only for Craft
     entt::entity target = entt::null; // the blueprint, building, item or tree, for the others
     entt::entity grabbing = entt::null; // the item he takes in this step, or null during the work itself
-    int count = 0;                      // how many of it
+    int count = 0;                      // how many of it, or of the target for Move
     float time = 0, seconds = 0;        // how far this step is, and how long it takes. For Chop, one hit
+    int waiting = 0;                    // how many tasks come after this one
 };
 
 // What he can do with blueprints right away.
@@ -36,7 +38,7 @@ struct BuildAction {
     int turns = 0; // quarters
 };
 
-// Moves an item, once.
+// Moves an item, once. It takes time too, so the server makes a Task of it.
 struct ItemAction {
     enum Kind { Put, Wear, Drop, Place, Read } kind;
     entt::entity item;

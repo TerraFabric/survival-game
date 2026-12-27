@@ -21,6 +21,7 @@ public:
 private:
     entt::entity item = entt::null;
     int count = 0;
+    int left = 0; // how many of the stack he has not given a place yet
     int turns = 0; // sixteenths. It stays the same for the next one
     Transform place;
     std::string problem; // why it can't be here

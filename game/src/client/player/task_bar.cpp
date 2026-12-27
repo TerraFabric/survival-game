@@ -18,6 +18,7 @@ static std::string stepName(const entt::registry& registry, const Task& task) {
     if (task.grabbing != entt::null) return "Grabbing" + itemName(task.grabbing, task.count);
     if (task.kind == Task::Craft) return "Making " + allRecipes()[task.recipe].name;
     if (task.kind == Task::Read) return "Reading" + itemName(task.target, 1);
+    if (task.kind == Task::Move) return "Moving" + itemName(task.target, task.count);
     if (task.kind == Task::Chop) return "Chopping";
     if (task.kind == Task::Deliver) return "Adding materials";
     if (task.kind == Task::TakeApart) return "Taking it apart";
@@ -43,6 +44,7 @@ void drawTaskBar(Ui& ui, const entt::registry& registry, entt::entity player, gl
         ui.box(bar + 1, {int(float(barWidth - 2) * progress(registry, *task)), barHeight - 2}, yellow);
 
         std::string name = stepName(registry, *task);
+        if (task->waiting > 0) name += " (+" + std::to_string(task->waiting) + ")"; // what comes after it
         glm::ivec2 text(place.x - Ui::textWidth(name) / 2, bar.y - 10);
         ui.text(text + 1, name, {0, 0, 0, 0.7f}); // a shadow, to read it on any color
         ui.text(text, name, bright);

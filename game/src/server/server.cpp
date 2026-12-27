@@ -82,7 +82,8 @@ bool Server::receive(int number, Message message) {
         Task task = message.get<Task>();
         if (!message.isAllRead() || task.kind < Task::None || task.kind > Task::Deliver) return false;
         if (task.kind == Task::Craft && (task.recipe < 0 || task.recipe >= int(allRecipes().size()))) return false;
-        startTask(client, task);
+        if (task.kind == Task::None) stopAll(client);
+        else plan(client, {task});
         return true;
     }
     if (kind == MessageKind::Build) {
@@ -99,7 +100,9 @@ bool Server::receive(int number, Message message) {
     bool finite = std::isfinite(action.angle);
     for (int axis = 0; axis < 3; ++axis) finite &= std::isfinite(action.position[axis]);
     if (!finite || action.count < 0) return false;
-    perform(client, action);
+    if (isAlreadyThere(action)) return true; // such as when he drags it within one list
+    if (action.kind == ItemAction::Read) plan(client, {{Task::Read, 0, action.item}});
+    else plan(client, {{Task::Move, 0, action.item}, action});
     return true;
 }
 
@@ -129,24 +132,51 @@ bool Server::receiveCommands(Client& client, Message& message) {
     return message.isAllRead();
 }
 
-// Things can have changed since he asked, so this is no reason to send him away. It just doesn't happen.
-void Server::perform(Client& client, const ItemAction& action) {
-    const entt::entity player = client.player;
-    if (!registry.valid(action.item) || !registry.all_of<Item>(action.item) || !canReach(registry, player, action.item)) return;
+bool Server::isAlreadyThere(const ItemAction& action) const {
+    if (!registry.valid(action.item)) return false;
+    if (action.kind == ItemAction::Drop) return registry.all_of<Transform>(action.item);
+    if (action.kind != ItemAction::Put || !registry.valid(action.container)) return false;
+    const Container* container = registry.try_get<Container>(action.container);
+    return container && std::find(container->items.begin(), container->items.end(), action.item) != container->items.end();
+}
 
-    if (action.kind == ItemAction::Read) {
-        startTask(client, {Task::Read, 0, action.item});
-        return;
+// Why he can't move it, or an empty text if he can.
+std::string Server::moveProblem(entt::entity player, const ItemAction& action) const {
+    if (!registry.valid(action.item) || !registry.all_of<Item>(action.item)) return "It is no longer there";
+    if (!canReach(registry, player, action.item)) return "Too far away";
+    if (action.kind == ItemAction::Wear) {
+        Room room = roomToWear(registry, player, action.item);
+        return room.count > 0 ? "" : room.problem;
+    }
+    if (action.kind == ItemAction::Place) {
+        glm::vec3 position = action.position;
+        position.y = surfaceUnder(registry, position);
+        return placeItemProblem(registry, player, position);
     }
     if (action.kind == ItemAction::Put) {
-        if (!registry.valid(action.container) || !registry.all_of<Container>(action.container)) return;
-        if (canOpen(registry, player, action.container)) putInside(registry, player, action.item, action.container);
+        if (!registry.valid(action.container) || !registry.all_of<Container>(action.container)) return "It is no longer there";
+        if (!canOpen(registry, player, action.container)) return "Too far away";
+        Room room = roomInside(registry, player, action.item, action.container);
+        return room.count > 0 ? "" : room.problem;
+    }
+    return "";
+}
+
+int Server::moveCount(entt::entity player, const ItemAction& action) const {
+    int all = registry.get<Item>(action.item).count;
+    if (action.kind == ItemAction::Put) return roomInside(registry, player, action.item, action.container).count;
+    return action.kind == ItemAction::Place && action.count > 0 ? std::min(action.count, all) : all;
+}
+
+// Ask moveProblem first.
+void Server::moveItem(entt::entity player, const ItemAction& action) {
+    if (action.kind == ItemAction::Put) {
+        putInside(registry, player, action.item, action.container);
     } else if (action.kind == ItemAction::Wear) {
         wear(registry, player, action.item);
     } else if (action.kind == ItemAction::Place) {
         glm::vec3 position = action.position;
         position.y = surfaceUnder(registry, position);
-        if (!placeItemProblem(registry, player, position).empty()) return;
         placeItem(registry, action.item, action.count, position, action.angle);
     } else if (!registry.all_of<Transform>(action.item)) { // not on the ground yet
         drop(registry, player, action.item);
@@ -170,7 +200,9 @@ void Server::build(entt::entity player, const BuildAction& action) {
 // --- Things that take time
 
 // Why he can't do it, or an empty text if he can.
-std::string Server::taskProblem(entt::entity player, const Task& task) const {
+std::string Server::taskProblem(const Client& client, const Task& task) const {
+    const entt::entity player = client.player;
+    if (task.kind == Task::Move) return moveProblem(player, client.move);
     if (task.kind == Task::Craft) return craftProblem(registry, player, usableItems(registry, player), allRecipes()[task.recipe]);
     const std::string gone = "It is no longer there";
     if (!registry.valid(task.target)) return gone;
@@ -186,36 +218,60 @@ std::string Server::taskProblem(entt::entity player, const Task& task) const {
     return task.kind == Task::Build ? buildProblem(registry, player, task.target) : deliverProblem(registry, player, task.target);
 }
 
-float Server::workSeconds(entt::entity player, const Task& task) const {
+float Server::workSeconds(const Client& client, const Task& task) const {
+    if (task.kind == Task::Move) return grabSeconds(registry, {task.target, moveCount(client.player, client.move)});
     if (task.kind == Task::Craft) return allRecipes()[task.recipe].seconds;
     if (task.kind == Task::Read) return readingSeconds(registry.get<Item>(task.target).id);
-    if (task.kind == Task::Chop) return chopSeconds(registry, player, typeOf(registry.get<Tree>(task.target).id));
+    if (task.kind == Task::Chop) return chopSeconds(registry, client.player, typeOf(registry.get<Tree>(task.target).id));
     if (task.kind == Task::Build) return typeOf(registry.get<Blueprint>(task.target).id).seconds;
     if (task.kind == Task::TakeApart) return takeApartSeconds(typeOf(registry.get<Building>(task.target).id));
     return 0.5f; // Deliver, for each material
 }
 
-void Server::startTask(Client& client, const Task& wanted) {
+void Server::plan(Client& client, const Job& job) {
+    const size_t most = 50;
+    auto isSame = [&](const Task& other) { // a second click changes nothing. Making or moving more than once is fine
+        return job.task.kind != Task::Craft && job.task.kind != Task::Move && other.kind == job.task.kind && other.target == job.task.target;
+    };
     const Task* now = registry.try_get<Task>(client.player);
-    if (now && now->kind == Task::Chop && wanted.kind == Task::Chop && now->target == wanted.target) return; // another click changes nothing
-    registry.remove<Task>(client.player); // also when he only wants to stop
-    if (wanted.kind == Task::None || registry.all_of<Vault>(client.player)) return;
+    if (now && isSame(*now)) return;
+    if (std::any_of(client.jobs.begin(), client.jobs.end(), [&](const Job& other) { return isSame(other.task); })) return;
+    if (client.jobs.size() >= most) say(client, "You have enough to do for now");
+    else client.jobs.push_back(job);
+}
 
+void Server::stopAll(Client& client) {
+    registry.remove<Task>(client.player);
+    client.jobs.clear();
+}
+
+// If one is not possible any more, he says why and goes on with the one after it.
+void Server::startNext(Client& client) {
+    while (!client.jobs.empty() && !registry.any_of<Task, Vault>(client.player)) {
+        Job job = client.jobs.front();
+        client.jobs.pop_front();
+        client.move = job.move;
+        startTask(client, job.task);
+    }
+}
+
+void Server::startTask(Client& client, const Task& wanted) {
     Task task{wanted.kind, wanted.recipe, wanted.target};
-    std::string problem = taskProblem(client.player, task);
+    std::string problem = taskProblem(client, task);
     if (problem.empty()) problem = grabProblem(registry, client.player, task, thingsToGrab(registry, client.player, task)); // before the first step
     if (problem.empty() && task.kind == Task::Build && isSomeoneInside(registry, task.target)) problem = "Someone is in the way";
-    if (problem.empty()) nextStep(client.player, task);
+    if (problem.empty()) nextStep(client, task);
     else say(client, problem);
 }
 
 // Grabs the next thing, or begins with the work if he has everything.
-void Server::nextStep(entt::entity player, Task task) {
+void Server::nextStep(Client& client, Task task) {
+    const entt::entity player = client.player;
     std::vector<Grab> grabs = thingsToGrab(registry, player, task);
     task.time = 0;
     task.grabbing = grabs.empty() ? entt::entity(entt::null) : grabs[0].item;
-    task.count = grabs.empty() ? 0 : grabs[0].count;
-    task.seconds = grabs.empty() ? workSeconds(player, task) : grabSeconds(registry, grabs[0]);
+    task.count = !grabs.empty() ? grabs[0].count : task.kind == Task::Move ? moveCount(player, client.move) : 0;
+    task.seconds = grabs.empty() ? workSeconds(client, task) : grabSeconds(registry, grabs[0]);
     if (grabs.empty() && task.kind == Task::Chop) { // look at it
         Transform& transform = registry.get<Transform>(player);
         glm::vec3 way = registry.get<Transform>(task.target).position - transform.position;
@@ -234,12 +290,12 @@ void Server::continueTask(Client& client) {
     };
 
     // Asked again every time, because others can take things or finish it first. Nothing is used up before the end.
-    if (std::string problem = taskProblem(player, task); !problem.empty()) return stop(problem);
+    if (std::string problem = taskProblem(client, task); !problem.empty()) return stop(problem);
     if (task.grabbing != entt::null) {
         const Item* item = registry.valid(task.grabbing) ? registry.try_get<Item>(task.grabbing) : nullptr;
-        if (!item || item->count < task.count || !canReach(registry, player, task.grabbing)) return nextStep(player, task); // someone took it, but there is another
+        if (!item || item->count < task.count || !canReach(registry, player, task.grabbing)) return nextStep(client, task); // someone took it, but there is another
     } else if (!thingsToGrab(registry, player, task).empty()) {
-        return nextStep(player, task); // he put something away that he needs
+        return nextStep(client, task); // he put something away that he needs
     }
 
     task.time = std::min(task.time + tickSeconds, task.seconds);
@@ -259,7 +315,7 @@ void Server::continueTask(Client& client) {
     changed = true;
     if (held == entt::null) return stop("There is no room for it in your hands");
     if (task.kind == Task::Read) task.target = held; // one of a stack is another item than the stack was
-    nextStep(player, task);
+    nextStep(client, task);
 }
 
 void Server::say(const Client& client, const std::string& text) {
@@ -286,6 +342,9 @@ void Server::finishTask(Client& client, const Task& task) {
         deliver(registry, client.player, task.target);
         changed = true;
         if (deliverProblem(registry, client.player, task.target).empty()) startTask(client, {Task::Deliver, 0, task.target}); // the next material
+        return;
+    } else if (task.kind == Task::Move) {
+        moveItem(client.player, client.move);
         return;
     } else if (task.kind == Task::Read) {
         learnFromReading(registry, client.player, registry.get<Item>(task.target).id);
@@ -355,13 +414,14 @@ void Server::tick() {
             float load = burden(registry, client.player);
             if (load > 0 && !registry.all_of<Vault>(client.player))
                 gain(client, strengthSkill(), (1 + load) * glm::distance(before, registry.get<Transform>(client.player).position));
-            if (next.command.walk != glm::vec2(0) || next.command.vault) registry.remove<Task>(client.player);
+            if (next.command.walk != glm::vec2(0) || next.command.vault) stopAll(client);
             client.allowed -= next.command.seconds;
             client.time += next.command.seconds;
             client.lastDone = next.number;
             client.waiting.pop_front();
         }
         continueTask(client);
+        startNext(client);
     }
     moveFallingTrees();
     if (changed) sendWorld();
@@ -412,7 +472,9 @@ void Server::sendMoves() {
         message.put(client.time);
         message.put(stateOf(registry, client.player));
         const Task* task = registry.try_get<Task>(client.player);
-        message.put(task ? *task : Task{});
+        Task shown = task ? *task : Task{};
+        shown.waiting = int(client.jobs.size());
+        message.put(shown);
     }
     for (const auto& [number, client] : clients) letters.push_back({number, message, false});
 }
