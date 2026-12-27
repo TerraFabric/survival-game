@@ -1,5 +1,6 @@
 #pragma once
 #include "items.h"
+#include "skills.h"
 #include "work.h"
 #include <set>
 
@@ -19,5 +20,7 @@ bool teachesSomethingNew(const entt::registry& registry, entt::entity player, It
 float readingSeconds(ItemId item);
 
 void learnFromSkills(entt::registry& registry, entt::entity player); // also what everyone knows from the start
+// Adds experience, and also what he knows with a new level. Returns true if the level went up.
+bool gainExperience(entt::registry& registry, entt::entity player, SkillId skill, float amount);
 void learnFromReading(entt::registry& registry, entt::entity player, ItemId item);
 std::string workName(const std::string& id); // of a recipe or building, for the interface

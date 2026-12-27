@@ -50,6 +50,7 @@ add_executable(game
     src/server/grabbing.cpp
     src/server/host.cpp
     src/server/map.cpp
+    src/server/player_tasks.cpp
     src/server/saved_player.cpp
     src/server/server.cpp
     src/shared/building.cpp

@@ -70,6 +70,12 @@ void learnFromSkills(entt::registry& registry, entt::entity player) {
             registry.get<Known>(player).ids.insert(work->id);
 }
 
+bool gainExperience(entt::registry& registry, entt::entity player, SkillId skill, float amount) {
+    if (!addExperience(registry, player, skill, amount)) return false;
+    learnFromSkills(registry, player);
+    return true;
+}
+
 void learnFromReading(entt::registry& registry, entt::entity player, ItemId item) {
     const std::vector<std::string>& teaches = typeOf(item).teaches;
     registry.get<Known>(player).ids.insert(teaches.begin(), teaches.end());

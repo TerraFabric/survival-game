@@ -59,11 +59,12 @@ Other players are drawn a tenth of a second in the past, between two moments tha
 
 ### Things that take time
 
-1. The client sends a `Task` or an `ItemAction`. The server puts it at the end of that player's waiting list (`Server::plan`).
-2. `startTask` asks the `PlayerAction` if it is possible. `nextStep` finds out what to do first: walk there, grab something, or do the work.
+1. The client sends a `Task` or an `ItemAction`. The server checks it, and gives it to the `PlayerTasks` component of that player, which has the waiting list.
+2. `PlayerTasks::startTask` asks the `PlayerAction` if it is possible. `nextStep` finds out what to do first: walk there, grab something, or do the work.
 3. The `Task` component on the player says what happens now. It is sent to everyone, for the bar above the head and the animation.
 4. The client does the walking itself (`AutoWalk`), and the server waits for it.
 5. `continueTask` runs every tick and asks again if it is still possible. At the end, `finish` changes the world.
+6. `PlayerTasks` sends nothing itself. It collects `News`, such as a text for the player, and `Server::tellNews` makes messages of it.
 
 ## One frame on the client
 

@@ -26,7 +26,8 @@ Patterns you will meet:
 
 ## `server/`
 
-- `server` has the players, the waiting lists and the messages. `actions/` has a class for each kind of `Task`.
+- `server` has the players and the messages, and moves the world each tick.
+- `player_tasks` is a component on each player: what they do now and what comes next. `actions/` has the rules, with a class for each kind of `Task`.
 - `grabbing` finds out what a player has to take first, and takes it.
 - `map` builds the world at the start. `saved_player` keeps a player who left, for as long as the host's game runs.
 - `host` lets players in: version, password, at most 8.

@@ -1,4 +1,5 @@
 #pragma once
+#include "player_tasks.h"
 #include "saved_player.h"
 #include "shared/commands.h"
 #include "shared/items.h"
@@ -12,6 +13,7 @@
 
 // Runs the world, and decides what happens. It has its own registry, that nobody else can see.
 // Everything goes in and out as messages, so it makes no difference whether a client is on this computer.
+// What a player does that takes time is in his PlayerTasks.
 class Server {
 public:
     Server(); // builds the map
@@ -38,15 +40,9 @@ private:
         unsigned number;
         Command command;
     };
-    struct Job {
-        Task task;
-        ItemAction move{}; // only for Task::Move
-    };
     struct Client {
         entt::entity player;
         std::string id;
-        std::deque<Job> jobs{}; // what he does after the current Task
-        ItemAction move{};      // what the current Task does, if it is a Move
         std::deque<Numbered> waiting; // commands that are not carried out yet
         unsigned lastReceived = 0, lastDone = 0;
         bool newSkills = true; // or something new that he knows, since we last told him
@@ -57,19 +53,11 @@ private:
     };
 
     bool receiveCommands(Client& client, Message& message);
-    bool isAlreadyThere(const ItemAction& action) const;
     void gain(Client& client, SkillId skill, float experience);
     void build(entt::entity player, const BuildAction& action);
-    std::string problemAt(const Client& client, const Task& task, glm::vec3 position);
-    void plan(Client& client, const Job& job); // at the end of the waiting list
-    void stopAll(Client& client);
-    void startNext(Client& client);
-    void startTask(Client& client, const Task& wanted);
-    void nextStep(Client& client, Task task);
-    void continueTask(Client& client);
-    void finishTask(Client& client, const Task& task);
+    PlayerTasks& tasksOf(const Client& client);
+    void tellNews(Client& client); // what happened in his PlayerTasks
     void send(const Client& client, const Message& message);
-    void say(const Client& client, const std::string& text); // shows it on his screen
     void sendWorld();
     void sendSkills();
     void sendMoves();

@@ -21,7 +21,7 @@ Read "Things that take time" in `context/architecture.md`, and `game/src/server/
    `client/inventory/world_pointer.cpp`. Return the `Task`, and `WorldScene` sends it.
 6. Maybe an animation in `client/player/animation.cpp`, and particles in `client/world/effects.cpp`.
 
-Don't put rules in the client, and don't change the world there. Don't add an `if` for your kind to `server.cpp`, unless no function of `PlayerAction` fits.
+Don't put rules in the client, and don't change the world there. Don't add an `if` for your kind to `player_tasks.cpp`, unless no function of `PlayerAction` fits.
 Add what was decided about it to `docs/design.md`.
 
 To try: near and far away, without the tool, with full hands, stopping halfway by walking, and two players with the same target.
