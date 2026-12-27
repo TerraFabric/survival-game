@@ -42,6 +42,9 @@ public:
     // A part of 1 is the normal width, and 0 is seen from its side.
     void fold(float x, float part) { foldX = x, foldPart = part; }
 
+    // Everything that is drawn after this is multiplied with it, such as paper at night. White changes nothing.
+    void setLight(glm::vec3 color) { light = color; }
+
     void present(glm::ivec2 windowSize); // Renderer calls this, after the game is in the window
 
 private:
@@ -53,6 +56,7 @@ private:
     };
     void add(Quad quad);
     std::vector<Quad> quads;
+    glm::vec3 light{1};
     float foldX = 0, foldPart = 1;
 
     std::unique_ptr<Shader> shader;

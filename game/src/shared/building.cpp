@@ -30,6 +30,7 @@ static BuildingType readType(Entry& entry) {
     type.shape = readShape(entry);
     type.collider = readCollider(entry, type.shape);
     if (entry.has("vaultable")) type.vaultable = entry.get("vaultable", Json::Bool).yes;
+    type.bed = entry.yes("bed");
     if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
     if (entry.has("station")) type.station = entry.text("station");
     return type;

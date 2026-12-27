@@ -59,6 +59,11 @@ void PlayerTasks::stopAll() {
     jobs.clear();
 }
 
+bool PlayerTasks::isWorkingHard() const {
+    const Task* task = registry.try_get<Task>(player);
+    return task && !task->walking && task->grabbing == entt::null && actionOf(*task).isHardWork();
+}
+
 void PlayerTasks::update() {
     continueTask();
     startNext();

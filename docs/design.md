@@ -59,6 +59,18 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Walking, jumping or Escape stops all of it. What you already grabbed stays with you.
 - A bar above your head shows the current step, without the name of the item.
 
+**Day and night**
+- A day takes an hour, and it is the same time for everyone. The night is blue and dark, but you can still see.
+- You sleep in a bed until you are no longer tired. When all players sleep, time goes 30 times as fast. While someone is awake, it doesn't.
+- Moving wakes you up.
+
+**Breath, tiredness and the mind**
+- Running, hard work and walking with too much cost breath. When you are exhausted, you can't run until you have rested.
+- You get tired in about a day. Tired players work slower, see less and lose their breath sooner.
+- Standing around is boring, and that makes you sad. Doing something helps, and so does a comic, which you can read again and again.
+- The dark causes stress, and so do hunger, thirst and too little sleep. A lot of stress turns into panic, and then you see less. Later, zombies cause panic too.
+- Whiskey helps against stress, but drunk players are slow and see less.
+
 **Hunger, thirst and mood**
 - Hunger and thirst grow with time, and thirst grows faster. Both have four levels, and each one is worse: you carry less, work slower and walk slower.
 - Being hungry or thirsty makes you sad. Sadness goes away by itself when you are fine, and sweets help. Being sad makes you work slower.

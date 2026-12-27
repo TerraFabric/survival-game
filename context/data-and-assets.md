@@ -13,20 +13,24 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - `teaches`: ids of recipes and buildings that you learn by reading it.
 - `wear`: `head`, `torso`, `legs`, `feet` or `back`. `holds`: `{ "weight": kg, "largest": size }`.
 - `grip`: where the hand holds it, along x.
-- `eat` or `drink`: `{ "seconds": 3, "lowers": { "thirst": 50 }, "leaves": "empty_bottle" }`. A number below 0 makes that need worse, and `leaves` can be missing.
+- `eat`, `drink` or `read` (for fun, and it stays): `{ "seconds": 3, "lowers": { "thirst": 50 }, "leaves": "empty_bottle" }`. A number below 0 makes that need worse, and `leaves` can be missing.
 
 **recipes.json** and **buildings.json** share: `name`, `category`, `learn`, `tools`, `skill`, `level`, `experience`, `seconds`.
 - `learn` is `"start"`, or an object with `"level"`, `"reading": true`, or both. A level needs a `skill`. For reading, some item has to have it in its `teaches`.
 - `level` and `experience` only make sense with a `skill`.
 - An id can't be both a recipe and a building.
 - Recipes also have `ingredients` and `makes`, such as `{ "plank": 4 }`, and `station`, or none to make it by hand.
-- Buildings also have `materials`, `shape`, and maybe `collider` (width and depth), `vaultable`, `holds` and `station`.
+- Buildings also have `materials`, `shape`, and maybe `collider` (width and depth), `vaultable`, `holds`, `station` and `bed` (someone can sleep in it).
 
-**needs.json**: hunger, thirst and sadness. Each goes from 0 (fine) to 100.
+**needs.json**: hunger, tiredness, sadness and so on. Each goes from 0 (fine) to 100.
 - `sprite`: the 24 x 24 picture of its sign on the screen, also from `notebook.json`.
 - `perMinute`: how fast it grows by itself. Below 0, it gets better by itself.
-- `levels`: from the mildest to the worst. `from` is where it starts. `walking`, `carrying` and `working` are the part that is left, so 0.8 is a fifth less.
+- `when`: what comes on top of that while he is `running`, `heavy` (walks with too much), `working` (hard, such as chopping), `busy`, `idle`, `sleeping`,
+  or while it is `dark`. A new situation is code: `Situation` in `shared/needs.h`, and `Server::situationOf`.
+- `levels`: from the mildest to the worst. `from` is where it starts, and below `until` it ends. `walking`, `running`, `carrying`, `working` and `seeing` are the part that is left, so 0.8 is a fifth less.
   `adds` is what it adds to other needs per minute.
+
+Only `tiredness` is known to the code by name. How long a day is, and how fast a night goes by, is in `shared/day.h`.
 
 **plants.json**: what you can pick from again and again. `gives` is what you get, `minutes` how long until it is ripe again, and `ripeModel` and
 `pickedModel` are names in `props.glb`.

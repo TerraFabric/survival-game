@@ -52,6 +52,7 @@ public:
     virtual Needs needs(const entt::registry&, const std::vector<entt::entity>& /*usable*/, const Task&) const { return {}; }
     virtual entt::entity tooFarFrom(const entt::registry& registry, const Doing& doing) const; // the thing he has to walk to first, or null
     virtual bool isBlocked(const entt::registry&, const Doing&) const { return false; } // someone is in the way
+    virtual bool isHardWork() const { return false; }  // costs breath
     virtual bool isAboutItem() const { return false; } // one that he takes or uses, and not something that stays where it is
     virtual bool canWaitTwice() const { return false; } // or a second click on the same thing changes nothing
 };
@@ -74,6 +75,7 @@ const PlayerAction& cancelAction();
 const PlayerAction& takeApartAction();
 const PlayerAction& chopAction();
 const PlayerAction& pickAction();
+const PlayerAction& sleepAction();
 const PlayerAction& readAction();
 const PlayerAction& eatAction();
 const PlayerAction& moveAction();

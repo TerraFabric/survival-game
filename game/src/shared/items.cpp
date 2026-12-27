@@ -22,8 +22,8 @@ void readHolds(Entry& entry, float& weight, Size& largest) {
     holds.checkNames();
 }
 
-static Meal readMeal(Entry entry, bool isDrink) {
-    Meal meal{isDrink, entry.number("seconds"), readAmounts(entry, "lowers"), entry.has("leaves") ? entry.text("leaves") : ""};
+static Meal readMeal(Entry entry, Meal::Kind kind) {
+    Meal meal{kind, entry.number("seconds"), readAmounts(entry, "lowers"), entry.has("leaves") ? entry.text("leaves") : ""};
     entry.checkNames();
     return meal;
 }
@@ -41,8 +41,9 @@ static ItemType readType(Entry& entry) {
     type.seconds = entry.has("seconds") ? entry.number("seconds") : usual[int(type.size)];
     type.uses = entry.texts("uses");
     type.teaches = entry.texts("teaches");
-    for (const char* name : {"eat", "drink"})
-        if (entry.has(name)) type.meal = readMeal(entry.inside(name), name == std::string("drink"));
+    if (entry.has("eat")) type.meal = readMeal(entry.inside("eat"), Meal::Eat);
+    if (entry.has("drink")) type.meal = readMeal(entry.inside("drink"), Meal::Drink);
+    if (entry.has("read")) type.meal = readMeal(entry.inside("read"), Meal::Read);
     if (entry.has("wear")) type.wear = Slot(entry.choice("wear", slotNames));
     if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
 

@@ -1,6 +1,8 @@
 #include "animation.h"
 #include "shared/commands.h"
 #include "shared/components.h"
+#include "shared/day.h"
+#include "shared/placing.h"
 #include <engine/animation/animator.h>
 
 void animatePlayers(entt::registry& registry) {
@@ -8,6 +10,14 @@ void animatePlayers(entt::registry& registry) {
     const float walkClipSpeed = 1.85f, runClipSpeed = 5.75f;
 
     for (auto [entity, player, animator] : registry.view<Player, Animator>().each()) {
+        animator.drawnAt.reset();
+        if (const entt::entity bed = isAsleep(registry, entity) ? registry.get<Task>(entity).target : entt::entity(entt::null); registry.valid(bed) && registry.all_of<Transform>(bed)) {
+            Transform place = registry.get<Transform>(bed);
+            place.position.y = surfaceUnder(registry, place.position + glm::vec3(0, 5, 0)); // on top of it
+            animator.drawnAt = place;
+            animator.play("Sleep");
+            continue;
+        }
         if (const Vault* vault = registry.try_get<Vault>(entity)) {
             // Jump goes from standing to the highest point, and Jump_Land from there to standing. Both take
             // a third of a second. Change just before the end of the first, or it would start over.

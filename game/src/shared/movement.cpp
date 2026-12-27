@@ -17,8 +17,9 @@ void movePlayer(entt::registry& registry, entt::entity entity, const Command& co
     direction = glm::normalize(direction); // or diagonals would be faster
 
     float load = burden(registry, entity); // 0 to 1
-    player.running = command.run && !command.look && load == 0;
-    player.speed = player.running ? player.runSpeed : (command.look ? player.lookSpeed : player.walkSpeed) * glm::mix(1.0f, 0.5f, load);
+    const float runningLeft = partLeft(registry, entity, Effect::Running); // 0 when he is exhausted
+    player.running = command.run && !command.look && load == 0 && runningLeft > 0;
+    player.speed = player.running ? glm::mix(player.walkSpeed, player.runSpeed, runningLeft) : (command.look ? player.lookSpeed : player.walkSpeed) * glm::mix(1.0f, 0.5f, load);
     const float slowest = 0.55f; // part of his speed that is left in the highest grass
     player.speed *= glm::mix(1.0f, slowest, grassAt(transform.position)) * partLeft(registry, entity, Effect::Walking);
     transform.position += direction * player.speed * command.seconds;

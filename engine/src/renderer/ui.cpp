@@ -75,6 +75,7 @@ int Ui::textWidth(const std::string& text) {
 void Ui::add(Quad quad) {
     quad.position.x = foldX + (quad.position.x - foldX) * foldPart;
     quad.size.x *= foldPart;
+    quad.color = glm::vec4(glm::vec3(quad.color) * light, quad.color.a);
     quads.push_back(quad);
 }
 

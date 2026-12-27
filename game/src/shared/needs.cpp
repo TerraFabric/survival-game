@@ -2,6 +2,7 @@
 #include "data_file.h"
 #include "items.h"
 #include <algorithm>
+#include <stdexcept>
 
 static std::vector<NeedType> types; // in the order of the file
 
@@ -21,11 +22,14 @@ std::vector<NeedAmount> readAmounts(Entry& entry, const std::string& name) {
 static NeedType::Level readLevel(Entry entry) {
     NeedType::Level level;
     level.from = entry.number("from");
+    level.until = entry.has("until") ? entry.number("until") : level.from - 3;
+    if (level.until > level.from) entry.fail("\"until\" should not be more than \"from\"");
     level.name = entry.text("name");
     level.about = entry.texts("about");
-    const char* const names[effectCount] = {"walking", "carrying", "working"}; // in the order of Effect
+    const char* const names[effectCount] = {"walking", "running", "carrying", "working", "seeing"}; // in the order of Effect
     for (int i = 0; i < effectCount; ++i)
-        if (entry.has(names[i])) level.left[i] = entry.number(names[i]);
+        if (entry.has(names[i])) level.left[i] = std::clamp(float(entry.get(names[i], Json::Number).number), 0.0f, 1.0f);
+    if (level.left[int(Effect::Working)] <= 0) entry.fail("\"working\" has to be more than 0, or nothing would ever be done");
     level.adds = readAmounts(entry, "adds");
     entry.checkNames();
     return level;
@@ -34,6 +38,13 @@ static NeedType::Level readLevel(Entry entry) {
 static void readType(Entry& entry, NeedType& type) {
     type.name = entry.text("name");
     type.perMinute = float(entry.get("perMinute", Json::Number).number);
+    if (entry.has("when")) {
+        Entry when = entry.inside("when");
+        const char* const names[Situation::count] = {"running", "heavy", "working", "busy", "idle", "sleeping", "dark"}; // in the order of Situation::Kind
+        for (int i = 0; i < Situation::count; ++i)
+            if (when.has(names[i])) type.when[i] = float(when.get(names[i], Json::Number).number);
+        when.checkNames();
+    }
     type.sprite = entry.text("sprite");
     for (const Json& level : entry.get("levels", Json::List).values) {
         type.levels.push_back(readLevel(Entry("needs.json", entry.id, level)));
@@ -47,15 +58,21 @@ void loadNeeds() {
     for (const std::string& id : parseDataFile("needs.json").names) types.push_back({id}); // all names first, because they can add to each other
     int next = 0;
     readDataFile("needs.json", [&](Entry& entry) { readType(entry, types[next++]); });
+    tirednessNeed(); // throws if it is missing
 }
 
 int needCount() { return int(types.size()); }
 const NeedType& typeOf(NeedId id) { return types[int(id)]; }
 
-int needLevel(NeedId id, float value) {
-    int level = -1;
-    for (const NeedType::Level& next : typeOf(id).levels)
-        if (value >= next.from) ++level;
+NeedId tirednessNeed() {
+    for (int i = 0; i < needCount(); ++i)
+        if (types[i].id == "tiredness") return NeedId(i);
+    throw std::runtime_error("needs.json has no \"tiredness\", and sleeping needs it");
+}
+
+static int levelAfter(const NeedType& type, float value, int level) {
+    while (level + 1 < int(type.levels.size()) && value >= type.levels[level + 1].from) ++level;
+    while (level >= 0 && value < type.levels[level].until) --level;
     return level;
 }
 
@@ -63,8 +80,9 @@ float partLeft(const entt::registry& registry, entt::entity player, Effect effec
     float left = 1;
     if (const Condition* condition = registry.try_get<Condition>(player))
         for (int i = 0; i < needCount(); ++i)
-            if (int level = needLevel(NeedId(i), condition->needs[i]); level >= 0) left *= types[i].levels[level].left[int(effect)];
-    return left;
+            if (int level = condition->levels[i]; level >= 0) left *= types[i].levels[level].left[int(effect)];
+    const float least = 0.25f; // of all together, or many small problems would make him stand still
+    return effect == Effect::Running ? left : std::max(left, least);
 }
 
 void applyCondition(entt::registry& registry, entt::entity player) {
@@ -74,24 +92,23 @@ void applyCondition(entt::registry& registry, entt::entity player) {
 static void change(Condition& condition, NeedId need, float amount) {
     float& value = condition.needs[int(need)];
     value = std::clamp(value + amount, 0.0f, mostNeed);
+    int& level = condition.levels[int(need)];
+    level = levelAfter(typeOf(need), value, level);
 }
 
-bool passTime(entt::registry& registry, entt::entity player, float seconds) {
+bool passTime(entt::registry& registry, entt::entity player, const Situation& situation, float seconds) {
     Condition& condition = registry.get<Condition>(player);
     const float minutes = seconds / 60;
     std::vector<float> added(needCount()); // first all together, or something that gets better by itself would go up and down around 0
-    std::vector<int> before;
+    const std::vector<int> before = condition.levels;
     for (int i = 0; i < needCount(); ++i) {
         added[i] += types[i].perMinute;
-        before.push_back(needLevel(NeedId(i), condition.needs[i]));
+        for (int kind = 0; kind < Situation::count; ++kind) added[i] += types[i].when[kind] * situation.now[kind];
         if (before[i] < 0) continue;
         for (const NeedAmount& other : types[i].levels[before[i]].adds) added[int(other.need)] += other.amount;
     }
-    bool changed = false;
-    for (int i = 0; i < needCount(); ++i) {
-        change(condition, NeedId(i), added[i] * minutes);
-        changed |= needLevel(NeedId(i), condition.needs[i]) != before[i];
-    }
+    for (int i = 0; i < needCount(); ++i) change(condition, NeedId(i), added[i] * minutes);
+    const bool changed = condition.levels != before;
     if (changed) applyCondition(registry, player);
     return changed;
 }
@@ -100,6 +117,7 @@ void consume(entt::registry& registry, entt::entity player, entt::entity item) {
     const Meal& meal = *registry.get<Item>(item).type().meal;
     for (const NeedAmount& less : meal.lowers) change(registry.get<Condition>(player), less.need, -less.amount);
     applyCondition(registry, player);
+    if (meal.kind == Meal::Read) return; // he can read it again
     removeSome(registry, item, 1);
     if (!meal.leaves.empty()) store(registry, player, addItem(registry, findItem(meal.leaves), 1));
 }

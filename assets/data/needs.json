@@ -2,29 +2,31 @@
   "hunger": {
     "name": "Hunger",
     "perMinute": 1.5,
+    "when": { "sleeping": -1 },
     "sprite": "icon_hunger",
     "levels": [
       { "from": 30, "name": "Peckish", "about": ["You could eat something."] },
       { "from": 50, "name": "Hungry", "about": ["You can carry less, and your mood gets worse."],
         "carrying": 0.9, "working": 0.95, "adds": { "sadness": 3 } },
       { "from": 75, "name": "Very hungry", "about": ["You are weak: you carry less, and work and walk slower."],
-        "carrying": 0.75, "working": 0.85, "walking": 0.95, "adds": { "sadness": 4 } },
+        "carrying": 0.75, "working": 0.85, "walking": 0.95, "adds": { "sadness": 4, "stress": 2 } },
       { "from": 95, "name": "Starving", "about": ["You can barely do anything. Eat!"],
-        "carrying": 0.6, "working": 0.7, "walking": 0.85, "adds": { "sadness": 6 } }
+        "carrying": 0.6, "working": 0.7, "walking": 0.85, "adds": { "sadness": 6, "stress": 4 } }
     ]
   },
   "thirst": {
     "name": "Thirst",
     "perMinute": 2.5,
+    "when": { "sleeping": -1.7 },
     "sprite": "icon_thirst",
     "levels": [
       { "from": 30, "name": "A bit thirsty", "about": ["You could drink something."] },
       { "from": 50, "name": "Thirsty", "about": ["You work slower, and your mood gets worse."],
         "working": 0.9, "adds": { "sadness": 3 } },
       { "from": 75, "name": "Very thirsty", "about": ["You are dizzy: you work and walk slower."],
-        "working": 0.8, "walking": 0.9, "adds": { "sadness": 4 } },
+        "working": 0.8, "walking": 0.9, "adds": { "sadness": 4, "stress": 2 } },
       { "from": 95, "name": "Parched", "about": ["You can barely do anything. Drink!"],
-        "carrying": 0.8, "working": 0.65, "walking": 0.8, "adds": { "sadness": 6 } }
+        "carrying": 0.8, "working": 0.65, "walking": 0.8, "adds": { "sadness": 6, "stress": 4 } }
     ]
   },
   "sadness": {
@@ -38,6 +40,88 @@
         "working": 0.85 },
       { "from": 80, "name": "Miserable", "about": ["Nothing seems to be worth the effort.", "Eat, drink, or have something sweet."],
         "working": 0.7, "walking": 0.95 }
+    ]
+  },
+  "exertion": {
+    "name": "Exertion",
+    "perMinute": -50,
+    "when": { "running": 130, "heavy": 80, "working": 85, "sleeping": -50 },
+    "sprite": "icon_exertion",
+    "levels": [
+      { "from": 40, "name": "Breathing hard", "about": ["Running, hard work and heavy loads cost breath.", "Stand still or walk to get it back."] },
+      { "from": 65, "name": "Out of breath", "about": ["You run and work slower.", "Rest for a moment."],
+        "running": 0.85, "working": 0.9 },
+      { "from": 85, "name": "Worn out", "about": ["You are slow at everything.", "Rest for a moment."],
+        "running": 0.7, "walking": 0.95, "working": 0.8 },
+      { "from": 97, "until": 60, "name": "Exhausted", "about": ["You can't run until you have rested."],
+        "running": 0, "walking": 0.85, "working": 0.65 }
+    ]
+  },
+  "tiredness": {
+    "name": "Tiredness",
+    "perMinute": 1.5,
+    "when": { "sleeping": -5.25 },
+    "sprite": "icon_tiredness",
+    "levels": [
+      { "from": 50, "name": "Drowsy", "about": ["It gets time for bed."] },
+      { "from": 65, "name": "Tired", "about": ["You work slower, and get out of breath sooner.", "Sleep in a bed."],
+        "working": 0.9, "seeing": 0.95, "adds": { "exertion": 8 } },
+      { "from": 80, "name": "Very tired", "about": ["You are slow, and don't notice much.", "Sleep in a bed."],
+        "working": 0.75, "walking": 0.95, "seeing": 0.85, "adds": { "exertion": 16, "stress": 1 } },
+      { "from": 95, "name": "Dead tired", "about": ["Your eyes fall shut. Sleep!"],
+        "working": 0.6, "walking": 0.8, "seeing": 0.7, "adds": { "exertion": 24, "stress": 3 } }
+    ]
+  },
+  "boredom": {
+    "name": "Boredom",
+    "perMinute": -0.5,
+    "when": { "idle": 3.5, "busy": -5 },
+    "sprite": "icon_boredom",
+    "levels": [
+      { "from": 30, "name": "Bored", "about": ["Do something, or read a comic."] },
+      { "from": 60, "name": "Very bored", "about": ["It makes you sad.", "Do something, or read a comic."],
+        "working": 0.95, "adds": { "sadness": 3 } },
+      { "from": 85, "name": "Bored to tears", "about": ["Nothing ever happens here.", "Do something, or read a comic."],
+        "working": 0.85, "adds": { "sadness": 4 } }
+    ]
+  },
+  "stress": {
+    "name": "Stress",
+    "perMinute": -2,
+    "when": { "dark": 4, "sleeping": -6 },
+    "sprite": "icon_stress",
+    "levels": [
+      { "from": 30, "name": "Uneasy", "about": ["The dark does that. Sleep through it, or read a comic."] },
+      { "from": 50, "name": "Stressed", "about": ["You work slower.", "Sleep, read a comic, or have a drink."],
+        "working": 0.9, "adds": { "sadness": 1 } },
+      { "from": 75, "name": "Very stressed", "about": ["You are close to a panic.", "Sleep, read a comic, or have a drink."],
+        "working": 0.8, "adds": { "sadness": 3, "panic": 25 } }
+    ]
+  },
+  "panic": {
+    "name": "Panic",
+    "perMinute": -15,
+    "sprite": "icon_panic",
+    "levels": [
+      { "from": 25, "name": "Nervous", "about": ["Your heart beats faster. Calm down."],
+        "seeing": 0.9 },
+      { "from": 50, "name": "Panic", "about": ["You only see what is in front of you.", "Do something against the stress."],
+        "seeing": 0.7, "working": 0.8 },
+      { "from": 75, "name": "Blind panic", "about": ["You hardly see anything around you.", "Do something against the stress."],
+        "seeing": 0.5, "working": 0.65 }
+    ]
+  },
+  "drunkenness": {
+    "name": "Drunkenness",
+    "perMinute": -4,
+    "sprite": "icon_drunkenness",
+    "levels": [
+      { "from": 20, "name": "Tipsy", "about": ["Everything is a bit easier."],
+        "adds": { "stress": -2, "sadness": -1 } },
+      { "from": 50, "name": "Drunk", "about": ["You walk and work slower, and see less."],
+        "walking": 0.9, "working": 0.8, "seeing": 0.8, "adds": { "stress": -3, "tiredness": 1 } },
+      { "from": 80, "name": "Very drunk", "about": ["You can hardly stand."],
+        "walking": 0.7, "running": 0.8, "working": 0.55, "seeing": 0.6, "adds": { "stress": -3, "tiredness": 2 } }
     ]
   }
 }

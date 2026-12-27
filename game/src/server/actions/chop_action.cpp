@@ -15,6 +15,7 @@ class ChopAction : public PlayerAction {
     Needs needs(const entt::registry& registry, const std::vector<entt::entity>&, const Task& task) const override {
         return {typeOf(registry.get<Tree>(task.target).id).tools};
     }
+    bool isHardWork() const override { return true; }
     Outcome finish(entt::registry& registry, const Doing& doing) const override {
         Tree& tree = registry.get<Tree>(doing.task.target);
         const TreeType& type = typeOf(tree.id);

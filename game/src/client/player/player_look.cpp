@@ -1,6 +1,7 @@
 #include "player_look.h"
 #include "client/world/mouse_ray.h"
 #include "shared/commands.h"
+#include "shared/needs.h"
 #include "shared/skills.h"
 #include <engine/renderer/sight.h>
 #include <engine/scene/components.h>
@@ -35,8 +36,9 @@ void PlayerLook::lateUpdate(float seconds) {
     // The first number is for level 0, the second one for the highest level.
     const Skills* skills = registry().try_get<Skills>(entity()); // the server sends them a moment after the world
     float perception = skills ? float((*skills)[perceptionSkill()].level) / maxLevel : 0;
-    sight->width = glm::radians(glm::mix(110.0f, 200.0f, perception));
-    sight->near = glm::mix(1.5f, 3.5f, perception);
+    const float seeing = partLeft(registry(), entity(), Effect::Seeing); // less when he is tired or in a panic
+    sight->width = glm::radians(glm::mix(110.0f, 200.0f, perception)) * seeing;
+    sight->near = glm::mix(1.5f, 3.5f, perception) * seeing;
     sight->strength = glm::mix(0.75f, 0.45f, perception);
 
     // The short way around: from half a turn to the left, to half a turn to the right.

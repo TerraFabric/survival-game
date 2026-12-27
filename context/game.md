@@ -12,7 +12,8 @@ Functions about the world that the server uses to decide and the client uses to 
 | `work` | what recipes and buildings share: materials, tools, skill, time |
 | `crafting`, `building`, `trees`, `skills`, `knowledge` | one system each, with its data file |
 | `plants` | what you can pick from, such as a berry bush, and how it grows back |
-| `needs` | hunger, thirst and mood: the `Condition` of a player, and what eating does. `partLeft` says how much weaker the player is |
+| `day` | the hour, darkness, and who sleeps. The server counts the days |
+| `needs` | hunger, tiredness, mood and so on: the `Condition` of a player, and what eating does. `partLeft` says how much weaker the player is |
 | `player`, `movement`, `vault`, `path` | walking. `stepPlayer` has to give the same result on server and client |
 | `placing`, `grass`, `shape`, `components` | putting items down, high grass, boxes from data files, the other components |
 | `commands` | what a player can ask for: `Command`, `Task`, `ItemAction`, `BuildAction` |

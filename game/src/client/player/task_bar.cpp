@@ -2,6 +2,7 @@
 #include "client/ui/style.h"
 #include "shared/building.h"
 #include "shared/commands.h"
+#include "shared/day.h"
 #include <engine/scene/components.h>
 
 // Sizes in UI pixels
@@ -16,9 +17,12 @@ static std::string stepName(const entt::registry& registry, const Task& task) {
     if (task.kind == Task::Read) return "Reading";
     if (task.kind == Task::Eat) {
         const Item* item = registry.valid(task.target) ? registry.try_get<Item>(task.target) : nullptr;
-        return item && item->type().meal && item->type().meal->isDrink ? "Drinking" : "Eating";
+        if (!item || !item->type().meal) return "Eating";
+        const Meal::Kind kind = item->type().meal->kind;
+        return kind == Meal::Drink ? "Drinking" : kind == Meal::Read ? "Reading" : "Eating";
     }
     if (task.kind == Task::Move) return "Moving";
+    if (task.kind == Task::Sleep) return isEveryoneAsleep(registry) ? "Sleeping" : "Sleeping. Someone is still awake";
     if (task.kind == Task::Pick) return "Picking";
     if (task.kind == Task::Chop) return "Chopping";
     if (task.kind == Task::Deliver) return "Adding materials";
@@ -36,7 +40,7 @@ void drawTaskBar(Ui& ui, const entt::registry& registry, entt::entity player, gl
         glm::ivec2 bar = place - glm::ivec2(barWidth / 2, above + barHeight);
         // Not for walking, because you can see how far that is, and not for chopping: he has to judge that by his hits.
         bool chopping = task->kind == Task::Chop && task->grabbing == entt::null;
-        if (!task->walking && !chopping && task->seconds > 0) {
+        if (!task->walking && !chopping && task->kind != Task::Sleep && task->seconds > 0) {
             drawBar(ui, {bar, {barWidth, barHeight}}, task->time / glm::max(task->seconds, 0.01f), redInk);
         }
 

@@ -15,6 +15,7 @@
 #include "client/world/grass.h"
 #include "client/world/looks.h"
 #include "shared/components.h"
+#include "shared/day.h"
 #include "shared/grass.h"
 #include "client/settings/options_screen.h"
 #include "shared/world_message.h"
@@ -49,6 +50,8 @@ private:
     MouseUse mouseUse;
     glm::ivec2 windowSize{0};
     float time = 0; // seconds since the scene started
+    double days = firstMorning; // of the game. The server tells us
+    float asleep = 0; // 0 is awake. At 1 it is dark, because his eyes are closed
 
     float frameSeconds = 1.0f / 60; // about how long a frame takes, for the frame rate
 

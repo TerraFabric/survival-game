@@ -1,6 +1,7 @@
 #include "building_menu.h"
 #include "client/crafting/recipe_text.h"
 #include "shared/building.h"
+#include "shared/day.h"
 #include "shared/knowledge.h"
 #include <algorithm>
 #include <engine/platform/input.h>
@@ -68,6 +69,7 @@ void BuildingMenu::makeLines(const entt::registry& registry, entt::entity player
     const BuildingType& type = typeOf(registry.get<Building>(target).id);
     if (!type.station.empty()) menu.lines.push_back(recipeLines(registry, player, usable, type.station, isFar));
     if (registry.all_of<Container>(target) || !type.station.empty()) menu.lines.push_back(line("Open", {Task::Approach, 0, target}, ""));
+    if (type.bed) menu.lines.push_back(line("Sleep", {Task::Sleep, 0, target}, isFar ? "" : sleepProblem(registry, player, target), {"Until you are no longer tired", "Time goes by quickly when everyone sleeps"}));
     std::vector<Work::Part> back;
     for (const Work::Part& part : type.materials)
         if (part.count / 2 > 0) back.push_back({part.item, part.count / 2});

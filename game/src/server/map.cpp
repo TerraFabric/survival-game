@@ -92,7 +92,8 @@ void buildMap(entt::registry& registry) {
     entt::entity crate = addBuilding(registry, findBuilding("crate"), {-2.0f, 0, 1.0f}, 0.2f);
     registry.get<Container>(crate).items = {
         addItem(registry, findItem("hammer"), 1), addItem(registry, findItem("nails"), 150), addItem(registry, findItem("food"), 4),
-        addItem(registry, findItem("empty_bottle"), 2), addItem(registry, findItem("chocolate"), 2)};
+        addItem(registry, findItem("empty_bottle"), 2), addItem(registry, findItem("chocolate"), 2),
+        addItem(registry, findItem("comic"), 1), addItem(registry, findItem("whiskey"), 1)};
 
     // Other clothes, to try them on.
     putOnGround(registry, addItem(registry, findItem("jacket"), 1), {-3.2f, 0, 2.2f}, 0.4f);
@@ -104,6 +105,7 @@ void buildMap(entt::registry& registry) {
     addBuilding(registry, findBuilding("furnace"), {6.6f, 0, -1.6f});
     addBuilding(registry, findBuilding("anvil"), {5.8f, 0, 0.8f}, 0.3f);
     addBuilding(registry, findBuilding("well"), {1.0f, 0, -4.4f}); // to fill bottles
+    addBuilding(registry, findBuilding("bed"), {-5.4f, 0, 0.6f}, 0.2f);
     // Something to read: on the workbench, next to the furnace, and close to where the players start.
     glm::vec3 onWorkbench(4.2f, 5, -1.4f);
     onWorkbench.y = surfaceUnder(registry, onWorkbench);

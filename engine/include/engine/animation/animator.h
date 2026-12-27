@@ -1,6 +1,8 @@
 #pragma once
 #include "engine/animation/animated_model.h"
+#include "engine/scene/components.h"
 #include <entt/entt.hpp>
+#include <optional>
 
 // A component that draws an AnimatedModel and plays its clips.
 struct Animator {
@@ -8,6 +10,8 @@ struct Animator {
     float posesPerSecond = 10;  // low looks like hand-drawn pixel art, 60 looks smooth
     bool silhouette = false;    // shows the parts behind other things as a flat color
     std::vector<const ModelPart*> parts{}; // what to draw, such as the body and a jacket. Empty is the whole model
+
+    std::optional<Transform> drawnAt{}; // somewhere else than at its own Transform, such as on a bed that he stands next to
 
     // Call it as often as you like: a clip that is already playing just goes on.
     // fadeSeconds is how long it takes to go from the clip before it to this one.

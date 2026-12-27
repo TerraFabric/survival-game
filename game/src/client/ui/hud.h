@@ -15,7 +15,7 @@ public:
 
 private:
     static constexpr int buttonSize = 40; // UI pixels
-    Rect sign(int number) const { return {{screen.x - 40, 56 + number * 44}, {34, 36}}; } // from the top down
+    Rect sign(int number, int count) const; // from the top down. Closer together when there are many
     void drawSign(Ui& ui, Rect place, float bad) const; // only the paper. Bad is from 0 to 1: the worse, the redder
     Rect button(int number) const { return {{0, screen.y - (number + 1) * buttonSize}, {buttonSize + 8, buttonSize}}; }
 

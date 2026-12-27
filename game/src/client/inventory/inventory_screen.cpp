@@ -178,7 +178,7 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
     if (const std::optional<Meal>& meal = typeOf(id).meal) {
         std::vector<std::string> tip;
         for (const NeedAmount& less : meal->lowers) tip.push_back((less.amount > 0 ? "Less " : "More ") + typeOf(less.need).name);
-        options.push_back({meal->isDrink ? "Drink" : "Eat", ItemAction::Eat, entt::null, {1}, 0, "", "", tip});
+        options.push_back({meal->kind == Meal::Drink ? "Drink" : meal->kind == Meal::Eat ? "Eat" : "Read", ItemAction::Eat, entt::null, {1}, 0, "", "", tip});
     }
     addRecipes(registry, player, isFar);
     int count = registry.get<Item>(menuItem).count;

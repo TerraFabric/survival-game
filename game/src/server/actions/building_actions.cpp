@@ -10,6 +10,7 @@ static const BuildingType& plannedIn(const entt::registry& registry, const Task&
 
 // Turns a blueprint with all its materials into the real thing.
 class FinishBuilding : public PlayerAction {
+    bool isHardWork() const override { return true; }
     bool isThere(const entt::registry& registry, const Doing& doing) const override { return stillHas<Blueprint>(registry, doing.task.target); }
     std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>& usable) const override {
         return buildProblem(registry, doing.player, usable, doing.task.target);
@@ -65,6 +66,7 @@ class CancelBlueprint : public PlayerAction {
 };
 
 class TakeApart : public PlayerAction {
+    bool isHardWork() const override { return true; }
     bool isThere(const entt::registry& registry, const Doing& doing) const override { return stillHas<Building>(registry, doing.task.target); }
     std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>& usable) const override {
         return takeApartProblem(registry, doing.player, usable, doing.task.target);

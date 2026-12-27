@@ -164,7 +164,26 @@ void Server::send(const Client& client, const Message& message) {
 
 // --- Moving the world
 
+Situation Server::situationOf(const Client& client) {
+    const Player& player = registry.get<Player>(client.player);
+    const Task* task = registry.try_get<Task>(client.player);
+    const bool asleep = isAsleep(registry, client.player), walking = player.speed > 0;
+    Situation situation;
+    situation.now[Situation::Running] = walking && player.running;
+    situation.now[Situation::Heavy] = walking ? burden(registry, client.player) : 0;
+    situation.now[Situation::Working] = tasksOf(client).isWorkingHard();
+    situation.now[Situation::Busy] = task && !task->walking && !asleep;
+    situation.now[Situation::Idle] = !task && !walking;
+    situation.now[Situation::Sleeping] = asleep;
+    situation.now[Situation::Dark] = darkness(hourOf(days));
+    return situation;
+}
+
 void Server::tick() {
+    // A night takes long, so it goes by quickly when nobody is awake to notice.
+    const float seconds = tickSeconds * (isEveryoneAsleep(registry) ? sleepSpeed : 1);
+    days += seconds / (minutesPerDay * 60);
+    bool newLevels = false;
     for (auto& [number, client] : clients) {
         client.messages = 0;
         client.silence += tickSeconds;
@@ -192,14 +211,15 @@ void Server::tick() {
             client.lastDone = next.number;
             client.waiting.pop_front();
         }
-        if (passTime(registry, client.player, tickSeconds)) client.newSkills = changed = true; // it also changes how much he can carry
+        if (passTime(registry, client.player, situationOf(client), seconds)) client.newSkills = newLevels = changed = true; // it also changes how much he can carry
         tasksOf(client).update();
         tellNews(client);
     }
     changed |= moveFallingTrees(registry);
-    changed |= growPlants(registry, tickSeconds);
+    changed |= growPlants(registry, seconds);
     if (changed) sendWorld();
-    if (++ticks % 10 == 0) sendSkills(); // twice per second is enough for a bar that fills up
+    // Twice per second is enough for a bar that fills up. But a new level can change his speed, and his own game has to know that at once.
+    if (++ticks % 10 == 0 || newLevels) sendSkills();
     sendMoves();
 }
 
@@ -221,7 +241,9 @@ void Server::sendSkills() {
         const std::set<std::string>& known = registry.get<Known>(client.player).ids;
         message.put(int(known.size()));
         for (const std::string& id : known) message.putText(id);
-        for (float need : registry.get<Condition>(client.player).needs) message.put(need);
+        const Condition& condition = registry.get<Condition>(client.player);
+        for (float need : condition.needs) message.put(need);
+        for (int level : condition.levels) message.put(level);
         letters.push_back({number, message, true});
     }
 }
@@ -238,6 +260,7 @@ void Server::sendWorld() {
 
 void Server::sendMoves() {
     Message message(MessageKind::Moves);
+    message.put(days);
     message.put(int(clients.size()));
     for (const auto& [number, client] : clients) {
         message.put(client.player);

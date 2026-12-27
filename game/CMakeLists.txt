@@ -36,6 +36,7 @@ add_executable(game
     src/client/ui/style.cpp
     src/client/ui/text_editor.cpp
     src/client/ui/work_details.cpp
+    src/client/world/daylight.cpp
     src/client/world/effects.cpp
     src/client/world/grass.cpp
     src/client/world/looks.cpp
@@ -48,6 +49,7 @@ add_executable(game
     src/server/actions/item_actions.cpp
     src/server/actions/pick_action.cpp
     src/server/actions/player_action.cpp
+    src/server/actions/sleep_action.cpp
     src/server/falling_trees.cpp
     src/server/grabbing.cpp
     src/server/host.cpp
@@ -57,6 +59,7 @@ add_executable(game
     src/server/server.cpp
     src/shared/building.cpp
     src/shared/crafting.cpp
+    src/shared/day.cpp
     src/shared/data_file.cpp
     src/shared/grass.cpp
     src/shared/items.cpp

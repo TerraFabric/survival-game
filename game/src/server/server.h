@@ -2,8 +2,10 @@
 #include "player_tasks.h"
 #include "saved_player.h"
 #include "shared/commands.h"
+#include "shared/day.h"
 #include "shared/items.h"
 #include "shared/message.h"
+#include "shared/needs.h"
 #include "shared/skills.h"
 #include <deque>
 #include <entt/entt.hpp>
@@ -56,6 +58,7 @@ private:
     void gain(Client& client, SkillId skill, float experience);
     void build(entt::entity player, const BuildAction& action);
     PlayerTasks& tasksOf(const Client& client);
+    Situation situationOf(const Client& client);
     void tellNews(Client& client); // what happened in his PlayerTasks
     void send(const Client& client, const Message& message);
     void sendWorld();
@@ -67,5 +70,6 @@ private:
     std::map<std::string, SavedPlayer> people; // everyone who ever joined, by ID, as they were when they last left
     std::vector<Letter> letters;
     int ticks = 0;
+    double days = firstMorning; // since midnight before the first day
     bool changed = false; // something other than where the players are
 };

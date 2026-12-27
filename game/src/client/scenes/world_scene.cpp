@@ -7,7 +7,9 @@
 #include "client/player/player_movement.h"
 #include "client/player/task_bar.h"
 #include <algorithm>
+#include <cmath>
 #include "client/ui/work_details.h"
+#include "client/world/daylight.h"
 #include "client/world/effects.h"
 #include "client/world/tree_motion.h"
 #include "shared/crafting.h"
@@ -55,6 +57,7 @@ void WorldScene::read(Message message) {
         entt::entity thing = copy.find(message.get<entt::entity>());
         if (player != entt::null && thing != entt::null) pointer.open(registry, player, thing, inventory, craftScreen, siteScreen);
     } else if (kind == MessageKind::Moves) {
+        if (double now = message.get<double>(); std::isfinite(now)) days = now;
         for (int left = message.get<int>(); left > 0; --left) {
             entt::entity entity = copy.find(message.get<entt::entity>());
             unsigned lastDone = message.get<unsigned>();
@@ -88,6 +91,7 @@ void WorldScene::readSkills(Message& message) {
         need = message.get<float>();
         need = need > 0 ? std::min(need, mostNeed) : 0; // also when it is not a number
     }
+    for (int i = 0; i < needCount(); ++i) condition.levels[i] = std::clamp(message.get<int>(), -1, int(typeOf(NeedId(i)).levels.size()) - 1);
     if (!message.isAllRead() || player == entt::null) return;
 
     std::string news;
@@ -145,6 +149,8 @@ void WorldScene::update(const Input& input, float seconds) {
         moveTrees(registry, particles, seconds);
         walkThroughGrass(particles, registry, seconds);
         animate(registry, seconds);
+        shine(registry, hourOf(days));
+        asleep = glm::mix(asleep, isAsleep(registry, player) ? 1.0f : 0.0f, 1 - glm::exp(-3 * seconds));
     }
     for (auto [entity, wind] : registry.view<Wind>().each()) particles.update(seconds, wind);
 }
@@ -231,6 +237,8 @@ void WorldScene::send(BuildAction action) {
 void WorldScene::render(Renderer& renderer) {
     Scene::render(renderer); // the camera, the sun and the entities
     renderer.drawGround(ground, mapSize);
+    if (asleep > 0.01f) renderer.ui.box({0, 0}, Ui::size(windowSize) + 1, {0.01f, 0.02f, 0.05f, 0.75f * asleep}); // below the interface
+    renderer.ui.setLight(paperLight(hourOf(days)));
     if (player != entt::null) {
         drawBlueprintSigns(renderer.ui, registry, player, windowSize, time); // first, so the windows are in front
         drawNames(renderer);
@@ -255,6 +263,7 @@ void WorldScene::render(Renderer& renderer) {
         drawLabel(renderer.ui, place);
         drawText(renderer.ui, Font::Hand, place.position + glm::ivec2(14, 4), status, ink);
     }
+    renderer.ui.setLight(glm::vec3(1)); // the menu has its own
 }
 
 // Above everyone's head, when there is more than one player.

@@ -1,6 +1,7 @@
 #include "hud.h"
 #include "icons.h"
 #include "client/settings/settings.h"
+#include <algorithm>
 #include <engine/platform/input.h>
 
 static const Icon icons[] = // in the order of Button
@@ -13,7 +14,7 @@ Hud::Button Hud::update(const Input& input, const Condition* condition, float se
     mouse = Ui::toUi(input.mouse(), input.windowSize());
     seen.resize(needCount());
     for (int i = 0; condition && i < needCount(); ++i) {
-        const int level = needLevel(NeedId(i), condition->needs[i]);
+        const int level = condition->levels[i];
         seen[i].shaking = level > seen[i].level ? 1.0f : glm::max(0.0f, seen[i].shaking - seconds); // it got worse, so he should notice
         seen[i].level = level;
     }
@@ -27,6 +28,11 @@ bool Hud::hasMouse() const {
     for (int i = 0; i < buttonCount; ++i)
         if (button(i).has(mouse)) return true;
     return false;
+}
+
+Rect Hud::sign(int number, int count) const {
+    const int top = 56, height = 36, room = screen.y - top - height - 8;
+    return {{screen.x - 40, top + number * std::min(44, room / std::max(1, count - 1))}, {34, height}};
 }
 
 void Hud::drawSign(Ui& ui, Rect place, float bad) const {
@@ -49,9 +55,10 @@ void Hud::render(Ui& ui, const bool (&isOpen)[buttonCount], float burden, const 
     }
 
     std::vector<std::string> tip; // of the sign under the mouse
-    int signs = 0;
+    int signs = 0, count = burden > 0;
+    if (condition) count += int(std::count_if(condition->levels.begin(), condition->levels.end(), [](int level) { return level >= 0; }));
     if (burden > 0) {
-        const Rect place = sign(signs++);
+        const Rect place = sign(signs++, count);
         const bool most = burden > 0.9f;
         drawSign(ui, place, most ? 1.0f : 0.3f);
         drawIcon(ui, Icon::Weight, place.position + 5, 1, true);
@@ -59,9 +66,9 @@ void Hud::render(Ui& ui, const bool (&isOpen)[buttonCount], float burden, const 
     }
     for (int i = 0; condition && i < needCount(); ++i) {
         const NeedType& type = typeOf(NeedId(i));
-        const int level = needLevel(NeedId(i), condition->needs[i]);
+        const int level = condition->levels[i];
         if (level < 0) continue;
-        Rect place = sign(signs++);
+        Rect place = sign(signs++, count);
         if (i < int(seen.size())) place.position.x += int(glm::round(4 * seen[i].shaking * glm::sin(35 * seen[i].shaking))); // less and less
         drawSign(ui, place, float(level) / float(glm::max(1, int(type.levels.size()) - 1)));
         drawSprite(ui, type.sprite, place.position + 5);

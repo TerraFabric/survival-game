@@ -20,13 +20,15 @@ void Scene::render(Renderer& renderer) {
                           model.hidesCharacters, model.facesCamera);
     for (auto [entity, transform, preview] : registry.view<Transform, Preview>().each())
         renderer.drawPreview(*preview.mesh, transform.position, transform.angles, preview.color);
-    for (auto [entity, transform, animator] : registry.view<Transform, Animator>().each())
+    for (auto [entity, own, animator] : registry.view<Transform, Animator>().each()) {
+        const Transform& transform = animator.drawnAt ? *animator.drawnAt : own;
         if (!animator.matrices.empty()) renderer.drawAnimated(*animator.model, animator.matrices, transform.position, transform.angles,
-                                                                      animator.parts, animator.silhouette);
+                                                              animator.parts, animator.silhouette);
+    }
     for (auto [entity, attached, model] : registry.view<Attached, Model>().each()) {
         if (!registry.valid(attached.to)) continue; // such as a player who just left
         const Animator& animator = registry.get<Animator>(attached.to);
-        const Transform& transform = registry.get<Transform>(attached.to);
+        const Transform& transform = animator.drawnAt ? *animator.drawnAt : registry.get<Transform>(attached.to);
         if (!animator.matrices.empty()) renderer.drawMesh(*model.mesh, transform.position, transform.angles, model.edgeLines, model.castsShadow,
                                                           false, false, animator.matrices[attached.bone] * attached.place);
     }

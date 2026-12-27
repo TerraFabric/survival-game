@@ -14,9 +14,9 @@ extern const char* const sizeNames[4];
 enum class Slot { Legs, Back, Torso, Feet, Head };
 extern const std::vector<std::string> slotNames;
 
-// For something to eat or drink.
+// For something to eat or drink, or to read for fun.
 struct Meal {
-    bool isDrink;
+    enum Kind { Eat, Drink, Read } kind;
     float seconds;
     std::vector<NeedAmount> lowers; // less than 0 makes it worse
     std::string leaves; // the id of the item that is left, such as an empty bottle. Or empty
@@ -34,7 +34,7 @@ struct ItemType {
 
     std::vector<std::string> teaches; // the ids of recipes and buildings, for something to read
 
-    std::optional<Meal> meal; // if you can eat or drink it
+    std::optional<Meal> meal; // if you can eat or drink it, or read it for fun
 
     std::optional<Slot> wear; // where, if you can wear it
     float holds = 0;          // kg. 0 if nothing can go inside

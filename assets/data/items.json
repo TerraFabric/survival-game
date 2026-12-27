@@ -199,5 +199,21 @@
     "size": "small",
     "eat": { "seconds": 1, "lowers": { "hunger": 5, "thirst": 2 } },
     "sprite": "item_berries"
+  },
+  "whiskey": {
+    "name": "Whiskey",
+    "category": "Drink",
+    "weight": 0.8,
+    "size": "small",
+    "drink": { "seconds": 4, "lowers": { "stress": 35, "sadness": 15, "boredom": 10, "drunkenness": -45 }, "leaves": "empty_bottle" },
+    "sprite": "item_whiskey"
+  },
+  "comic": {
+    "name": "Comic",
+    "category": "Magazine",
+    "weight": 0.1,
+    "size": "small",
+    "read": { "seconds": 20, "lowers": { "boredom": 40, "stress": 15, "sadness": 5 } },
+    "sprite": "item_comic"
   }
 }

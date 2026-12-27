@@ -18,6 +18,7 @@ public:
     void add(const ItemAction& action);
     void stopAll();
     void update(); // every tick
+    bool isWorkingHard() const; // right now, and not while he walks there or grabs something
     int waiting() const { return int(jobs.size()); }
 
     // What happened that others have to know. The server sends the messages about it.
