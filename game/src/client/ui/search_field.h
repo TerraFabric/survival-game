@@ -1,5 +1,5 @@
 #pragma once
-#include "style.h"
+#include "text_editor.h"
 
 class Input;
 
@@ -21,5 +21,6 @@ public:
 
 private:
     std::string text;
+    TextEditor editor;
     bool typing = false;
 };

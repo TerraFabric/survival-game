@@ -76,6 +76,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
   Until it has one, the small picture of letters from its entry in items.json shows.
 - The inventory, crafting and building windows have a field to search their list. It finds names and categories, and for crafting and
   building also materials. It never finds anything that the player hasn't discovered.
+- Every text field works like in other programs: Ctrl+A, selecting with Shift or the mouse, and copy, cut and paste. A password can't be copied.
 - The options are in the main menu, and behind Escape while playing: graphics and keys. Audio comes when there is sound.
   While playing, they also have the button to leave the game, back to the main menu. It asks once more, because nothing is saved yet.
 

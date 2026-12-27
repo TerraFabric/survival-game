@@ -32,7 +32,7 @@ Input Input::withoutKeys() const {
     Input calm = *this;
     std::fill(std::begin(calm.down), std::end(calm.down), false);
     std::fill(std::begin(calm.pressed), std::end(calm.pressed), false);
-    calm.text.clear();
+    calm.typings.clear();
     return calm;
 }
 
@@ -40,7 +40,7 @@ Input Input::withoutKeyboard() const {
     Input calm = *this;
     std::fill(calm.down, calm.down + mouseStart, false);
     std::fill(calm.pressed, calm.pressed + mouseStart, false);
-    calm.text.clear();
+    calm.typings.clear();
     return calm;
 }
 
@@ -48,7 +48,31 @@ void Input::newFrame(glm::ivec2 windowSize) {
     window = windowSize;
     std::fill(std::begin(pressed), std::end(pressed), false);
     wheelSteps = 0;
-    text.clear();
+    typings.clear();
+}
+
+void copyText(const std::string& text) { SDL_SetClipboardText(text.c_str()); }
+
+// What a key does while writing. Those that only write a letter come as text instead.
+static void addTyping(SDL_Keycode key, SDL_Keymod held, std::vector<Typing>& typings) {
+    const bool shift = held & SDL_KMOD_SHIFT;
+    const bool control = (held & SDL_KMOD_CTRL) && !(held & SDL_KMOD_ALT); // both together is AltGr, which writes letters
+    auto add = [&](Typing::Kind kind) { typings.push_back({kind, "", shift, control}); };
+    if (key == SDLK_BACKSPACE) add(Typing::Erase);
+    if (key == SDLK_DELETE) add(Typing::EraseNext);
+    if (key == SDLK_LEFT) add(Typing::Left);
+    if (key == SDLK_RIGHT) add(Typing::Right);
+    if (key == SDLK_HOME) add(Typing::Start);
+    if (key == SDLK_END) add(Typing::End);
+    if (!control) return;
+    if (key == SDLK_A) add(Typing::SelectAll);
+    if (key == SDLK_C) add(Typing::Copy);
+    if (key == SDLK_X) add(Typing::Cut);
+    if (key == SDLK_V) {
+        char* copied = SDL_GetClipboardText();
+        if (copied) typings.push_back({Typing::Text, copied});
+        SDL_free(copied);
+    }
 }
 
 void Input::handleEvent(const SDL_Event& event) {
@@ -60,13 +84,8 @@ void Input::handleEvent(const SDL_Event& event) {
         if (event.button.down) pressed[button] = true;
         down[button] = event.button.down;
     }
-    if (event.type == SDL_EVENT_TEXT_INPUT) text += event.text.text; // follows the layout, unlike the keys below
-    if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_BACKSPACE) text += '\b'; // again while it is held
-    if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_V && (event.key.mod & SDL_KMOD_CTRL)) {
-        char* copied = SDL_GetClipboardText();
-        if (copied) text += copied;
-        SDL_free(copied);
-    }
+    if (event.type == SDL_EVENT_TEXT_INPUT) typings.push_back({Typing::Text, event.text.text}); // follows the layout, unlike the keys below
+    if (event.type == SDL_EVENT_KEY_DOWN) addTyping(event.key.key, event.key.mod, typings);
     if (event.type != SDL_EVENT_KEY_DOWN && event.type != SDL_EVENT_KEY_UP) return;
     const int key = event.key.scancode;
     if (key <= 0 || key >= mouseStart || key == SDL_SCANCODE_F11) return; // Application uses that one

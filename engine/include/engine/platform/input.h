@@ -1,6 +1,7 @@
 #pragma once
 #include <glm/glm.hpp>
 #include <string>
+#include <vector>
 
 union SDL_Event; // private to the engine
 
@@ -15,6 +16,15 @@ enum class Key {
 };
 std::string keyName(Key key); // what is written on it, such as "Left Shift"
 
+// One thing that someone did while writing, in the order in which it happened. A held key repeats it.
+struct Typing {
+    enum Kind { Text, Erase, EraseNext, Left, Right, Start, End, SelectAll, Copy, Cut } kind;
+    std::string text{};  // typed or pasted, only for Text
+    bool select = false; // Shift is held, so moving the cursor selects
+    bool word = false;   // Ctrl is held, so it goes over a whole word
+};
+void copyText(const std::string& text); // to paste it somewhere, also in other programs
+
 // Remembers which keys and mouse buttons are held, and what the mouse does.
 class Input {
 public:
@@ -23,8 +33,7 @@ public:
     Key pressedKey() const;                                      // any key that went down this frame, or None
     int wheel() const { return wheelSteps; }                     // steps this frame, positive is away from you
 
-    // The text that was typed or pasted this frame. A '\b' in it means: delete the letter before it.
-    const std::string& typed() const { return text; }
+    const std::vector<Typing>& typing() const { return typings; } // this frame
 
     glm::vec2 mouse() const { return mousePosition; }            // in window pixels, from the top left corner
     glm::ivec2 windowSize() const { return window; }
@@ -41,7 +50,7 @@ private:
     bool down[int(Key::Count)] = {};
     bool pressed[int(Key::Count)] = {};
     int wheelSteps = 0;
-    std::string text;
+    std::vector<Typing> typings;
     glm::vec2 mousePosition{0};
     glm::ivec2 window{0};
 };

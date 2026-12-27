@@ -32,6 +32,7 @@ add_executable(game
     src/client/ui/panel.cpp
     src/client/ui/search_field.cpp
     src/client/ui/style.cpp
+    src/client/ui/text_editor.cpp
     src/client/ui/work_details.cpp
     src/client/world/effects.cpp
     src/client/world/grass.cpp

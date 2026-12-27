@@ -23,6 +23,7 @@ MenuScene::MenuScene(const GameOptions& options, const std::string& problem) : o
     if (problem.empty() || options.mode == GameOptions::Alone) return;
     second = true; // back where he was, because something there may have to be different
     turned = 1;
+    activate(Name);
 }
 
 std::vector<int> MenuScene::fields() const {
@@ -36,6 +37,7 @@ glm::ivec2 MenuScene::book() const {
     return glm::max(glm::ivec2(std::min(room.x / 2 + 60, room.x - 8), room.y / 2), 0);
 }
 Rect MenuScene::fieldBox(int line) const { return {book() + glm::ivec2(rightX, fieldsY + line * lineStep), {contentWidth, 20}}; }
+glm::ivec2 MenuScene::textStart(int line) const { return fieldBox(line).position + glm::ivec2(textX, 0); }
 Rect MenuScene::button(int number) const { return {book() + glm::ivec2(rightX, buttonsY + number * lineStep), {contentWidth, lineStep}}; }
 Rect MenuScene::secondButton(int number) const { return {book() + glm::ivec2(rightX, secondButtonsY + number * lineStep), {contentWidth, lineStep}}; }
 
@@ -55,28 +57,25 @@ void MenuScene::turnTo(GameOptions::Mode mode) {
     options.mode = mode;
     second = true;
     problem.clear();
-    active = options.name.empty() ? Name : fields()[1]; // the first one that he still has to fill in
+    activate(options.name.empty() ? Name : fields()[1]); // the first one that he still has to fill in
 }
 
 void MenuScene::start(GameOptions::Mode mode) {
     if (mode == GameOptions::JoinGame && options.address.empty()) {
         problem = "Type the address of the host first.";
-        active = Address;
+        activate(Address);
         return;
     }
     options.mode = mode;
     scenes->change(std::make_unique<WorldScene>(options));
 }
 
-void MenuScene::type(const std::string& letters) {
-    for (char letter : letters) {
-        std::string& text = textOf(active);
-        bool known = letter >= ' ' && letter <= '~'; // what our font has
-        if (active == Address && letter == ' ') known = false; // easy to copy along by accident
-        if (letter == '\b' && !text.empty()) text.pop_back();
-        else if (known && text.size() < longest[active]) text += letter;
-        time = 0; // keep the cursor visible while typing
-    }
+std::string MenuScene::shownText(int field) { return field == Password ? std::string(options.password.size(), '*') : textOf(field); }
+
+void MenuScene::activate(int field) {
+    active = field;
+    editor = {};
+    editor.selectAll(textOf(field));
 }
 
 void MenuScene::update(const Input& input, float seconds) {
@@ -94,7 +93,10 @@ void MenuScene::update(const Input& input, float seconds) {
 
     const float step = seconds / turnSeconds;
     turned = second ? std::min(turned + step, 1.0f) : std::max(turned - step, 0.0f);
-    if (second) type(input.typed()); // also while the page still turns, for someone who types fast
+    if (second) { // also while the page still turns, for someone who types fast
+        editor.type(input, textOf(active), {.longest = longest[active], .spaces = active != Address, .secret = active == Password});
+        if (!input.typing().empty()) time = 0; // keep the cursor visible while typing
+    }
     if (isTurning()) {
         mouse = glm::ivec2(-1); // nothing is where it seems to be
         return;
@@ -107,11 +109,17 @@ void MenuScene::update(const Input& input, float seconds) {
         return;
     }
     const std::vector<int> all = fields();
-    for (int i = 0; click && i < int(all.size()); ++i)
-        if (fieldBox(i).has(mouse)) active = all[i];
+    for (int i = 0; i < int(all.size()); ++i) {
+        const bool onField = fieldBox(i).has(mouse);
+        if (click && onField && active != all[i]) {
+            active = all[i];
+            editor = {};
+        }
+        if (active == all[i]) editor.point(input, shownText(active), textStart(i), contentWidth - textX - 4, mouse, onField);
+    }
     if (input.wasPressed(Key::Tab)) {
         const size_t line = std::find(all.begin(), all.end(), active) - all.begin();
-        active = all[(line + 1) % all.size()];
+        activate(all[(line + 1) % all.size()]);
     }
     if (input.wasPressed(Key::Escape) || (click && secondButton(1).has(mouse))) {
         second = false;
@@ -166,15 +174,10 @@ void MenuScene::drawSecondRight(Ui& ui) {
     const std::vector<int> all = fields();
     for (int i = 0; i < int(all.size()); ++i) {
         const Rect box = fieldBox(i);
-        const int room = contentWidth - textX;
         drawText(ui, Font::Hand, box.position, labels[all[i]], softInk);
-        std::string text = all[i] == Password ? std::string(options.password.size(), '*') : textOf(all[i]);
-        while (textWidth(Font::Hand, text) > room - 4) text.erase(0, 1); // show the end of a long one
-        const glm::ivec2 start = box.position + glm::ivec2(textX, 0);
-        drawText(ui, Font::Hand, start, text, ink);
-        if (all[i] != active) continue;
-        drawFilled(ui, "underline", {start + glm::ivec2(-3, 18), {room, 3}});
-        if (glm::fract(time) < 0.5f) ui.box(start + glm::ivec2(textWidth(Font::Hand, text) + 1, 4), {1, 13}, ink);
+        const bool isActive = all[i] == active;
+        (isActive ? editor : TextEditor()).draw(ui, shownText(all[i]), textStart(i), contentWidth - textX - 4, isActive && glm::fract(time) < 0.5f);
+        if (isActive) drawFilled(ui, "underline", {textStart(i) + glm::ivec2(-3, 18), {contentWidth - textX, 3}});
     }
     drawBigButton(ui, secondButton(0), joins ? "Join" : "Start", mouse);
     drawBigButton(ui, secondButton(1), "Back", mouse);
