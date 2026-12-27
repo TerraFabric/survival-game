@@ -6,7 +6,9 @@
 #include "shared/items.h"
 #include "shared/lamps.h"
 #include "shared/message.h"
+#include "shared/placing.h"
 #include "shared/plants.h"
+#include "shared/storeys.h"
 #include "shared/trees.h"
 #include <algorithm>
 #include <cmath>
@@ -18,7 +20,7 @@
 #include <stdexcept>
 
 // Raise it when an older game could no longer understand the file, and keep reading the older ones.
-static const int fileVersion = 1;
+static const int fileVersion = 2;
 
 static const char* const propNames[] = {"windmill", "stump", "dark_bush"}; // in the order of Prop::Kind
 
@@ -184,6 +186,7 @@ std::string writeWorldFile(const entt::registry& registry, double days, const Pe
 
     Json world{Json::Object};
     add(world, "version", number(fileVersion));
+    add(world, "storeyHeight", number(storeyHeight));
     add(world, "days", number(days));
     add(world, "props", props);
     add(world, "trees", trees);
@@ -291,6 +294,25 @@ static SavedPlayer readPlayer(const Json& json) {
     return player;
 }
 
+// For a world from when floors were closer together, or further apart: brings each upper floor to its new height, with all that is on it.
+static void moveStoreys(entt::registry& registry, People& people, float oldHeight) {
+    auto move = [&](glm::vec3& position) {
+        const float storey = glm::floor((position.y + 0.1f) / oldHeight); // a bit more, for what lies on top of a wall
+        position.y = glm::max(position.y + storey * (storeyHeight - oldHeight), 0.0f);
+    };
+    for (auto [entity, transform] : registry.view<Transform>().each()) move(transform.position);
+    for (auto& [id, player] : people) move(player.position);
+
+    // Stairs changed below what is on them. Lift that a bit too high, and then let it fall.
+    auto lift = [&](glm::vec3& position) {
+        if (const float ground = groundUnder(registry, position).height; ground > position.y) position.y = ground + 0.3f;
+    };
+    for (auto [entity, item, transform] : registry.view<const Item, Transform>().each()) lift(transform.position);
+    for (auto [entity, transform] : registry.view<const Corpse, Transform>().each()) lift(transform.position);
+    for (auto& [id, player] : people) lift(player.position);
+    letItemsFall(registry);
+}
+
 void readWorldFile(const std::string& text, entt::registry& registry, double& days, People& people) {
     const Json world = parseJson(text);
     const double version = numberIn(world, "version");
@@ -352,4 +374,7 @@ void readWorldFile(const std::string& text, entt::registry& registry, double& da
         }
     for (const Json& json : listIn(world, "players"))
         if (const std::string id = wordIn(json, "id"); isPlayerId(id)) people[id] = readPlayer(json);
+
+    const float oldHeight = float(std::clamp(numberIn(world, "storeyHeight", 2.4), 1.0, 10.0)); // 2.4 is from before it was saved
+    if (oldHeight != storeyHeight) moveStoreys(registry, people, oldHeight);
 }

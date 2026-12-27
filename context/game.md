@@ -27,7 +27,7 @@ Patterns you will meet:
 
 - A function called `...Problem` returns why something is not possible, as text for the player, or an empty text. Ask it before you call the action.
 - An item with a `Transform` lies in the world. Without one, it is inside a `Container`. Clothes and bags are items and containers at once.
-- A height is always `position.y`. Floors are 2.4 apart. Never put something at 0 because it "lies on the ground": ask `groundUnder` or `surfaceUnder`.
+- A height is always `position.y`. Floors are `storeyHeight` apart. Never put something at 0 because it "lies on the ground": ask `groundUnder` or `surfaceUnder`.
 - `usable` is the list of items that a player can use from where they are, see `usableItems`.
 - `ItemId`, `BuildingId`, `SkillId`, `WoundId` and the like are places in a list. They change when the file changes, so save the text `id` and not the number.
 

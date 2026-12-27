@@ -6,7 +6,7 @@
 
 // Buildings with several floors: what someone stands on, and what holds up what.
 
-const float storeyHeight = 2.4f; // units, from one floor to the next. Walls and stairs are this high
+const float storeyHeight = 2.8f; // units, from one floor to the next. Walls and stairs in buildings.json are this high
 const int mostStoreys = 4;
 
 int storeyAt(float height); // 0 is on the ground. Someone who is almost at the top of the stairs counts as up there
