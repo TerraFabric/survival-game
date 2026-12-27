@@ -58,16 +58,9 @@ private:
 
     bool receiveCommands(Client& client, Message& message);
     bool isAlreadyThere(const ItemAction& action) const;
-    std::string moveProblem(entt::entity player, const ItemAction& action) const;
-    int moveCount(entt::entity player, const ItemAction& action) const;
-    void moveItem(entt::entity player, const ItemAction& action);
     void gain(Client& client, SkillId skill, float experience);
     void build(entt::entity player, const BuildAction& action);
-    std::string goneProblem(const Client& client, const Task& task) const;
-    std::string taskProblem(const Client& client, const std::vector<entt::entity>& usable, const Task& task) const;
     std::string problemAt(const Client& client, const Task& task, glm::vec3 position);
-    entt::entity tooFarFrom(const Client& client, const Task& task) const;
-    float workSeconds(const Client& client, const Task& task) const;
     void plan(Client& client, const Job& job); // at the end of the waiting list
     void stopAll(Client& client);
     void startNext(Client& client);
@@ -75,8 +68,6 @@ private:
     void nextStep(Client& client, Task task);
     void continueTask(Client& client);
     void finishTask(Client& client, const Task& task);
-    void chop(Client& client, entt::entity target);
-    void moveFallingTrees();
     void send(const Client& client, const Message& message);
     void say(const Client& client, const std::string& text); // shows it on his screen
     void sendWorld();

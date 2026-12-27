@@ -1,0 +1,45 @@
+#include "player_action.h"
+#include "shared/building.h"
+#include "shared/items.h"
+#include <engine/scene/components.h>
+
+const PlayerAction& actionOf(const Task& task) {
+    switch (task.kind) {
+    case Task::Craft: return craftAction();
+    case Task::Build: return buildAction();
+    case Task::Deliver: return deliverAction();
+    case Task::Cancel: return cancelAction();
+    case Task::TakeApart: return takeApartAction();
+    case Task::Chop: return chopAction();
+    case Task::Read: return readAction();
+    case Task::Move: return moveAction();
+    case Task::Place: return placeAction();
+    default: return approachAction();
+    }
+}
+
+entt::entity ifFar(const entt::registry& registry, entt::entity player, entt::entity thing) {
+    const bool isFar = stillHas<Transform>(registry, thing) && !isInReach(registry, player, thing);
+    return isFar ? thing : entt::entity(entt::null);
+}
+
+entt::entity PlayerAction::tooFarFrom(const entt::registry& registry, const Doing& doing) const {
+    return ifFar(registry, doing.player, doing.task.target);
+}
+
+// Only walks to something, and then his own game opens it.
+class ApproachAction : public PlayerAction {
+    bool isThere(const entt::registry& registry, const Doing& doing) const override {
+        return stillHas<Transform>(registry, doing.task.target) && registry.any_of<Item, Building, Blueprint>(doing.task.target);
+    }
+    std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>&) const override {
+        return isInReach(registry, doing.player, doing.task.target) ? "" : "Too far away";
+    }
+    float seconds(const entt::registry&, const Doing&) const override { return 0; }
+    Outcome finish(entt::registry&, const Doing&) const override { return {.worldChanged = false, .opensIt = true}; }
+};
+
+const PlayerAction& approachAction() {
+    static const ApproachAction action;
+    return action;
+}

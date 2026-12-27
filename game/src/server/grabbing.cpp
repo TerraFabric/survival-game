@@ -1,30 +1,7 @@
 #include "grabbing.h"
-#include "shared/building.h"
-#include "shared/crafting.h"
-#include "shared/trees.h"
+#include "actions/player_action.h"
+#include "shared/items.h"
 #include <algorithm>
-
-// What a task uses.
-struct Needs {
-    std::vector<std::string> tools;
-    std::vector<Work::Part> materials;
-    entt::entity item = entt::null; // this very one
-};
-
-static Needs needsOf(const entt::registry& registry, const std::vector<entt::entity>& usable, const Task& task) {
-    if (task.kind == Task::Craft) return {allRecipes()[task.recipe].tools, allRecipes()[task.recipe].materials};
-    if (task.kind == Task::Move || task.kind == Task::Approach || task.kind == Task::Cancel) return {};
-    if (task.kind == Task::Read || task.kind == Task::Place) return {{}, {}, task.target};
-    if (task.kind == Task::Chop) return {typeOf(registry.get<Tree>(task.target).id).tools};
-    if (task.kind == Task::Build) return {typeOf(registry.get<Blueprint>(task.target).id).tools};
-    if (task.kind == Task::TakeApart) return {typeOf(registry.get<Building>(task.target).id).tools};
-    // Deliver: one material at a time
-    std::optional<size_t> next = nextMaterial(registry, usable, task.target, task.recipe);
-    if (!next) return {};
-    const Blueprint& blueprint = registry.get<Blueprint>(task.target);
-    const Work::Part& part = typeOf(blueprint.id).materials[*next];
-    return {{}, {{part.item, part.count - blueprint.delivered[*next]}}};
-}
 
 static entt::entity handsOf(const entt::registry& registry, entt::entity player) {
     return registry.get<Carrier>(player).containers.front();
@@ -39,7 +16,7 @@ static float handsFor(const entt::registry& registry, entt::entity item, int cou
 
 // The bulky things in his hands that this task doesn't use. Only bulky things can fill the hands.
 static std::vector<entt::entity> inTheWay(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Task& task) {
-    Needs needs = needsOf(registry, usable, task);
+    Needs needs = actionOf(task).needs(registry, usable, task);
     std::vector<entt::entity> others;
     for (entt::entity held : registry.get<Container>(handsOf(registry, player)).items) {
         auto isIt = [&](const Work::Part& part) { return part.item == registry.get<Item>(held).id; };
@@ -50,7 +27,7 @@ static std::vector<entt::entity> inTheWay(const entt::registry& registry, entt::
 }
 
 std::vector<Grab> thingsToGrab(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Task& task) {
-    Needs needs = needsOf(registry, usable, task);
+    Needs needs = actionOf(task).needs(registry, usable, task);
     const std::vector<entt::entity>& held = registry.get<Container>(handsOf(registry, player)).items;
     std::vector<Grab> grabs;
 

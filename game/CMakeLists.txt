@@ -40,6 +40,12 @@ add_executable(game
     src/client/world/mouse_ray.cpp
     src/client/world/props.cpp
     src/client/world/tree_motion.cpp
+    src/server/actions/building_actions.cpp
+    src/server/actions/chop_action.cpp
+    src/server/actions/craft_action.cpp
+    src/server/actions/item_actions.cpp
+    src/server/actions/player_action.cpp
+    src/server/falling_trees.cpp
     src/server/grabbing.cpp
     src/server/host.cpp
     src/server/map.cpp
