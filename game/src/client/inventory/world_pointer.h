@@ -29,6 +29,6 @@ private:
     bool inReach = false;
     bool showName = false;
     bool forRightClick = false;
-    std::string problem; // why a tree can't be chopped
+    std::string problem; // why a tree can't be chopped, or a plant can't be picked
     glm::ivec2 screen{0}, mouse{0}; // in UI pixels
 };

@@ -46,6 +46,7 @@ add_executable(game
     src/server/actions/chop_action.cpp
     src/server/actions/craft_action.cpp
     src/server/actions/item_actions.cpp
+    src/server/actions/pick_action.cpp
     src/server/actions/player_action.cpp
     src/server/falling_trees.cpp
     src/server/grabbing.cpp
@@ -63,6 +64,7 @@ add_executable(game
     src/shared/movement.cpp
     src/shared/needs.cpp
     src/shared/path.cpp
+    src/shared/plants.cpp
     src/shared/placing.cpp
     src/shared/player.cpp
     src/shared/shape.cpp

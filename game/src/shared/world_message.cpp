@@ -2,6 +2,7 @@
 #include "components.h"
 #include "items.h"
 #include "building.h"
+#include "plants.h"
 #include "trees.h"
 #include <algorithm>
 #include <engine/physics/collider.h>
@@ -36,6 +37,7 @@ void writeWorld(Message& message, entt::registry& registry) {
         putPart<Prop>(message, registry, entity);
         putPart<Building>(message, registry, entity);
         putPart<Tree>(message, registry, entity);
+        putPart<Plant>(message, registry, entity);
         putPart<Collider>(message, registry, entity);
         putPart<Item>(message, registry, entity);
         putPart<Wearable>(message, registry, entity);
@@ -94,6 +96,9 @@ void WorldCopy::read(Message& message) {
         getPart<Tree>(message, registry, entity);
         if (Tree* tree = registry.try_get<Tree>(entity)) // the same as for the items below
             if (int(tree->id) < 0 || int(tree->id) >= treeTypeCount()) tree->id = TreeId(0);
+        getPart<Plant>(message, registry, entity);
+        if (Plant* plant = registry.try_get<Plant>(entity))
+            if (int(plant->id) < 0 || int(plant->id) >= plantTypeCount()) plant->id = PlantId(0);
         getPart<Collider>(message, registry, entity);
         getPart<Item>(message, registry, entity);
         if (Item* item = registry.try_get<Item>(entity)) { // a strange host must not make us read outside of a list

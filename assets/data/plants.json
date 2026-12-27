@@ -1,0 +1,10 @@
+{
+  "berry_bush": {
+    "name": "Berry bush",
+    "seconds": 3,
+    "gives": { "berries": 3 },
+    "minutes": 30,
+    "ripeModel": "berry_bush",
+    "pickedModel": "bush"
+  }
+}

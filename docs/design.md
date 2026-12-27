@@ -66,6 +66,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - A sign at the right edge of the screen shows each one that you should do something about. More red marks on it are worse. There are no numbers.
 - Eating and drinking are actions: you take it in your hands first. An empty bottle stays, and you fill it at a well.
 - Time stands still for someone who left the game.
+- Berry bushes always give something to eat, but little. A picked bush has no berries, and they grow back after a while.
 - All numbers are in needs.json, and what each food does is in items.json.
 
 **Crafting**

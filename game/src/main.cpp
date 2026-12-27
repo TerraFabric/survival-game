@@ -5,6 +5,7 @@
 #include "client/ui/art.h"
 #include "shared/items.h"
 #include "shared/needs.h"
+#include "shared/plants.h"
 #include "shared/skills.h"
 #include "shared/building.h"
 #include "shared/crafting.h"
@@ -56,6 +57,7 @@ int main(int count, char** words) {
         loadItems();
         loadSkills();
         loadTrees();
+        loadPlants();
         loadBuildings();
         loadRecipes();
         loadKnowledge(); // last, because it uses the others

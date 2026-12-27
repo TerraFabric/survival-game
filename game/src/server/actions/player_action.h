@@ -73,6 +73,7 @@ const PlayerAction& deliverAction();
 const PlayerAction& cancelAction();
 const PlayerAction& takeApartAction();
 const PlayerAction& chopAction();
+const PlayerAction& pickAction();
 const PlayerAction& readAction();
 const PlayerAction& eatAction();
 const PlayerAction& moveAction();

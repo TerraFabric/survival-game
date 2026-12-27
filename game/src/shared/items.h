@@ -1,6 +1,5 @@
 #pragma once
 #include "needs.h"
-#include "shape.h"
 #include <entt/entt.hpp>
 #include <glm/glm.hpp>
 #include <optional>
@@ -44,7 +43,6 @@ struct ItemType {
 
     // How it looks. Only the client uses this, but a new item should be complete with one entry in the file.
     std::string sprite;            // for the interface: the name of a picture in assets/ui/notebook.json
-    std::vector<Box> shape;        // lying on the ground. Says where the mouse can click, and is drawn if items.glb has no model of it
     float grip = 0;                // where a hand holds it, along x
 };
 

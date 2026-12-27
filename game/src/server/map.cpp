@@ -3,6 +3,7 @@
 #include "shared/items.h"
 #include "shared/building.h"
 #include "shared/placing.h"
+#include "shared/plants.h"
 #include "shared/trees.h"
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
@@ -20,6 +21,30 @@ static void addTree(entt::registry& registry, glm::vec3 position, float angle = 
     registry.emplace<Transform>(tree, position, glm::vec3(0, angle, 0));
     registry.emplace<Tree>(tree, findTree("tree"));
     registry.emplace<Collider>(tree, Collider{.radius = 0.25f}); // only the trunk, so you can walk under the leaves
+}
+
+static void addPlant(entt::registry& registry, const std::string& id, glm::vec3 position, float angle = 0) {
+    entt::entity plant = registry.create();
+    registry.emplace<Transform>(plant, position, glm::vec3(0, angle, 0));
+    registry.emplace<Plant>(plant, findPlant(id));
+}
+
+// Between the trees, so there is a reason to go there. Also the same places every time.
+static void addForestBushes(entt::registry& registry) {
+    std::mt19937 random(7);
+    std::uniform_real_distribution<float> anywhere(-mapSize / 2 + 3, mapSize / 2 - 3), angle(0, 6.28f);
+    std::vector<glm::vec3> taken;
+    for (auto [entity, tree, transform] : registry.view<Tree, Transform>().each()) taken.push_back(transform.position);
+    int left = 10;
+    for (int tries = 0; tries < 300 && left > 0; ++tries) {
+        glm::vec3 place(anywhere(random), 0, anywhere(random));
+        bool good = glm::length(place) > 15;
+        for (glm::vec3 other : taken) good &= glm::distance(place, other) > 2.0f;
+        if (!good) continue;
+        taken.push_back(place);
+        addPlant(registry, "berry_bush", place, angle(random));
+        --left;
+    }
 }
 
 // Around the middle of the map, which stays open. The same places every time.
@@ -50,11 +75,12 @@ void buildMap(entt::registry& registry) {
     addTree(registry, {9.0f, 0, -7.5f}, 2.0f);
     addTree(registry, {12.5f, 0, -3.5f}, 4.0f);
     addForest(registry);
+    addForestBushes(registry);
 
-    add(registry, Prop::Bush, {-7.8f, 0, 3.0f});
-    add(registry, Prop::Bush, {0.5f, 0, 7.0f}, 1.5f);
-    add(registry, Prop::Bush, {5.5f, 0, -5.0f}, 3.0f);
-    add(registry, Prop::Bush, {-1.0f, 0, -8.0f}, 4.0f);
+    addPlant(registry, "berry_bush", {-7.8f, 0, 3.0f});
+    addPlant(registry, "berry_bush", {0.5f, 0, 7.0f}, 1.5f);
+    addPlant(registry, "berry_bush", {5.5f, 0, -5.0f}, 3.0f);
+    addPlant(registry, "berry_bush", {-1.0f, 0, -8.0f}, 4.0f);
 
     // Dark ones close to the camera frame the picture.
     add(registry, Prop::DarkBush, {10.5f, 0, 9.5f});

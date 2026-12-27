@@ -15,6 +15,7 @@ C            crafting
 B            building. R turns it, a right click or Escape stops placing
 Left click   walk to and open a crate, a bag, a workbench, a blueprint, or things on the ground
 Left click   on a tree: chop it, with an axe
+Left click   on a bush with berries: pick them
 Right click  on something built or a blueprint: everything you can do with it, such as make something or take it apart. On an item, in the inventory or in the world: eat, drink, take, use, move, split or place it, or make something with it
 Search       click "Search.." in a window with a list, and type. Enter goes back to playing, and Escape also clears it
 Drag         an item to another container, or out of the inventory to a spot in the world

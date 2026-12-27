@@ -19,6 +19,7 @@ static std::string stepName(const entt::registry& registry, const Task& task) {
         return item && item->type().meal && item->type().meal->isDrink ? "Drinking" : "Eating";
     }
     if (task.kind == Task::Move) return "Moving";
+    if (task.kind == Task::Pick) return "Picking";
     if (task.kind == Task::Chop) return "Chopping";
     if (task.kind == Task::Deliver) return "Adding materials";
     if (task.kind == Task::TakeApart) return "Taking it apart";

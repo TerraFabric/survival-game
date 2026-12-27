@@ -1,11 +1,12 @@
 #include "player_outfit.h"
 #include "shared/items.h"
 #include <engine/animation/animator.h>
+#include <engine/scene/components.h>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
 // From the space of an item that lies on the ground to that of the character, as he was modeled.
-static glm::mat4 inHand(const AnimatedModel& model, int hand, const ItemType& item) {
+static glm::mat4 inHand(const AnimatedModel& model, int hand, const ItemType& item, const Mesh& mesh) {
     glm::mat4 space = model.boneSpace(hand);
     glm::vec3 along = glm::normalize(glm::vec3(space[1])); // a bone points along its own y, here to the fingers
     glm::vec3 palm = glm::vec3(space[3]) + along * 0.085f;
@@ -13,7 +14,7 @@ static glm::mat4 inHand(const AnimatedModel& model, int hand, const ItemType& it
     glm::vec3 front = glm::normalize(glm::vec3(0, 0, 1) - along * along.z);
     glm::mat4 place(glm::vec4(front, 0), glm::vec4(glm::cross(along, front), 0), glm::vec4(along, 0), glm::vec4(palm, 1));
     place = glm::scale(place, glm::vec3(1 / model.scale)); // the character is drawn larger than he is, and the item is not
-    return glm::translate(place, -glm::vec3(item.grip, item.shape[0].center.y, 0));
+    return glm::translate(place, -glm::vec3(item.grip, (mesh.low.y + mesh.high.y) / 2, 0));
 }
 
 static glm::mat4 onShoulder(const AnimatedModel& model) {
@@ -50,7 +51,7 @@ void PlayerOutfit::update(float) {
         }
     }
     const int hand = model.bone("Hand.R");
-    if (held != entt::null) registry().emplace_or_replace<Attached>(held, entity(), hand, inHand(model, hand, registry().get<Item>(held).type()));
+    if (held != entt::null) registry().emplace_or_replace<Attached>(held, entity(), hand, inHand(model, hand, registry().get<Item>(held).type(), *registry().get<Model>(held).mesh));
     if (carried != entt::null) registry().emplace_or_replace<Attached>(carried, entity(), model.bone("Chest"), onShoulder(model));
     const bool needsBothHands = animator.clip && animator.clip->name == "Slash";
     animator.playOnTop(carried != entt::null && !needsBothHands ? "Carry" : "", "UpperArm.L"); // his left arm holds it

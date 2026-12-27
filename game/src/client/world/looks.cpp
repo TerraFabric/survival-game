@@ -2,16 +2,17 @@
 #include "client/player/player_outfit.h"
 #include "windmill.h"
 #include "shared/components.h"
+#include "shared/plants.h"
 #include "shared/trees.h"
 #include <engine/animation/animator.h>
 #include <engine/scene/components.h>
+#include <stdexcept>
 
-// The model with the id of this item or building. Until it has one, the boxes from the data file.
-template <typename Type>
-static LoadedShape modelOf(const Type& type, const std::unordered_map<std::string, LoadedShape>& models) {
-    if (auto model = models.find(type.id); model != models.end()) return model->second;
+// The model with this id. Until there is one, boxes.
+static LoadedShape modelOf(const std::string& id, const std::vector<Box>& boxes, const std::unordered_map<std::string, LoadedShape>& models) {
+    if (auto model = models.find(id); model != models.end()) return model->second;
     std::vector<Vertex> vertices;
-    for (const Box& box : type.shape) addBox(vertices, box.center, box.size, box.color);
+    for (const Box& box : boxes) addBox(vertices, box.center, box.size, box.color);
     return {vertices, {{nullptr, 0, int(vertices.size())}}};
 }
 
@@ -19,27 +20,37 @@ Looks::Looks() {
     // All made by the scripts in tools/blender.
     for (const auto& [name, shape] : loadShapes(assetPath("props/props.glb"))) props.try_emplace(name, shape);
     auto itemModels = loadShapes(assetPath("items/items.glb"));
-    for (int i = 0; i < itemTypeCount(); ++i) items.emplace_back(modelOf(typeOf(ItemId(i)), itemModels));
+    const std::vector<Box> noModel{{{0, 0.1f, 0}, {0.2f, 0.2f, 0.2f}, {0.9f, 0.2f, 0.7f}}}; // pink, so nobody forgets to make one
+    for (int i = 0; i < itemTypeCount(); ++i) items.emplace_back(modelOf(typeOf(ItemId(i)).id, noModel, itemModels));
     auto buildingModels = loadShapes(assetPath("buildings/buildings.glb"));
-    for (int i = 0; i < buildingTypeCount(); ++i) buildings.emplace_back(modelOf(typeOf(BuildingId(i)), buildingModels));
+    for (int i = 0; i < buildingTypeCount(); ++i) buildings.emplace_back(modelOf(typeOf(BuildingId(i)).id, typeOf(BuildingId(i)).shape, buildingModels));
+}
+
+const Mesh& Looks::meshOf(const std::string& prop) const {
+    if (auto found = props.find(prop); found != props.end()) return found->second;
+    throw std::runtime_error("There is no model \"" + prop + "\" in props.glb. A data file asks for it");
 }
 
 const Mesh& Looks::meshOf(int propKind) const {
     switch (propKind) {
     case Prop::Windmill: return props.at("windmill");
     case Prop::Stump: return props.at("stump");
-    case Prop::Bush: return props.at("bush");
     default: return props.at("dark_bush");
     }
 }
 
 void Looks::add(entt::registry& registry, entt::entity ownPlayer) {
     for (auto [entity, prop, transform] : registry.view<Prop, Transform>(entt::exclude<Model>).each()) {
-        bool plant = prop.kind == Prop::Bush || prop.kind == Prop::DarkBush;
-        registry.emplace<Model>(entity, &meshOf(prop.kind), !plant); // plants have no edge lines
+        registry.emplace<Model>(entity, &meshOf(prop.kind), prop.kind != Prop::DarkBush); // plants have no edge lines
         if (prop.kind == Prop::Windmill) addBehavior<Windmill>(registry, entity, props.at("windmill_wheel"));
     }
     for (auto [entity, someTree] : registry.view<Tree>(entt::exclude<Model>).each()) registry.emplace<Model>(entity, &props.at("tree"), false);
+    for (auto [entity, plant] : registry.view<Plant>().each()) { // it changes when someone picks it, and when it is ripe again
+        const PlantType& type = typeOf(plant.id);
+        const Mesh& mesh = meshOf(plant.isRipe() ? type.ripeModel : type.pickedModel);
+        const Model* now = registry.try_get<Model>(entity);
+        if (!now || now->mesh != &mesh) registry.emplace_or_replace<Model>(entity, &mesh, false);
+    }
     for (auto [entity, building] : registry.view<Building>(entt::exclude<Model>).each()) {
         registry.remove<Preview>(entity); // it was a blueprint until now
         registry.emplace<Model>(entity, &meshOf(building.id));

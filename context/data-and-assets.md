@@ -6,7 +6,7 @@ One object for each entry, and its name is the id: small letters and `_`. The ga
 of a mistake. A name that it doesn't know is also a mistake. Every player in a network game needs the same files.
 
 **items.json**
-- Needed: `name`, `category`, `weight` (kg), `size` (`small`, `medium`, `large`, `bulky`), `sprite`, `shape`.
+- Needed: `name`, `category`, `weight` (kg), `size` (`small`, `medium`, `large`, `bulky`), `sprite`. It also needs a model with its id, see below. Without one, it is a pink cube.
 - `sprite`: its 16 x 16 picture in the interface, by the name in `assets/ui/notebook.json`, such as `item_axe`. Until there is one, a question mark shows.
 - `inHands`: for bulky ones, how many fill both hands. `seconds`: to take it, or else it depends on the size.
 - `uses`: what it can do as a tool, such as `"cutting wood"`. Recipes, buildings and trees ask for these words, and not for an item.
@@ -28,9 +28,12 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - `levels`: from the mildest to the worst. `from` is where it starts. `walking`, `carrying` and `working` are the part that is left, so 0.8 is a fifth less.
   `adds` is what it adds to other needs per minute.
 
+**plants.json**: what you can pick from again and again. `gives` is what you get, `minutes` how long until it is ripe again, and `ripeModel` and
+`pickedModel` are names in `props.glb`.
+
 **trees.json** and **skills.json**: copy the entries that are there. `strength` and `perception` are the only skills that the code knows by name.
 
-`shape` is a list of boxes: `at` is the middle, `size`, and `color` from 0 to 1. It is not only a picture:
+The `shape` of a building is a list of boxes: `at` is the middle, `size`, and `color` from 0 to 1. It is not only a picture:
 - For an item, it says where the mouse can click, and it is drawn while the item has no model.
 - For a building, it says how high things lie on top of it, and what ground it takes up if there is no `collider`.
 

@@ -9,11 +9,11 @@ Read `context/data-and-assets.md` first: it lists every field. Then copy the ent
 
 1. Add the entry to its file in `assets/data`. The id can't be changed easily later, because other files use it.
 2. Make it possible to get:
-   - An item: from a recipe in `makes`, from a tree in `drops`, or on the map in `game/src/server/map.cpp`.
+   - An item: from a recipe in `makes`, from a tree in `drops`, from a plant in `gives`, or on the map in `game/src/server/map.cpp`.
    - A recipe or building: with `learn`. For `"reading": true`, add its id to the `teaches` of an item.
    - A skill needs something that gives experience in it, and that a beginner can do.
 3. If it is a tool, use a word in `uses` that already exists, if it fits. Search the data files for `"tools"`.
-4. Give it a model with the same id, see the skill `make-blender-model`. Until then the game draws the boxes of `shape`.
+4. Give it a model with the same id, see the skill `make-blender-model`. Until then an item is a pink cube, and a building the boxes of its `shape`.
    Something to wear needs two: lying on the ground, and on the body in `person.py`.
 5. For an item, `sprite` names its picture in `assets/ui/notebook.json`. Without one there, a question mark shows, so tell the person that it still has to be painted.
 6. Start the game. It checks all files, and says what is wrong and where.

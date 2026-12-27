@@ -5,6 +5,7 @@
 #include "client/crafting/craft_screen.h"
 #include "shared/items.h"
 #include "shared/building.h"
+#include "shared/plants.h"
 #include "shared/trees.h"
 #include "client/ui/style.h"
 #include "client/world/mouse_ray.h"
@@ -45,6 +46,9 @@ static entt::entity findUnderMouse(const entt::registry& registry, const Input& 
             if (!tree.falling) compare(entity, hitBox(ray, transform, low, high));
         }
     }
+    if (found == entt::null) // also a lot of leaves
+        for (auto [entity, transform, plant, model] : registry.view<const Transform, const Plant, const Model>().each())
+            compare(entity, hitBox(ray, transform, model.mesh->low, model.mesh->high));
     return found;
 }
 
@@ -72,13 +76,15 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
     inReach = isInReach(registry, player, pointed);
     bool left = input.wasPressed(Key::MouseLeft), right = input.wasPressed(Key::MouseRight);
     const Tree* tree = registry.try_get<Tree>(pointed);
-    problem = tree ? chopProblem(registry, player, usableItems(registry, player), pointed) : "";
+    const bool isPlant = registry.all_of<Plant>(pointed), growsHere = tree || isPlant;
+    problem = tree ? chopProblem(registry, player, usableItems(registry, player), pointed) : isPlant ? pickProblem(registry, player, pointed) : "";
     const bool isItem = registry.all_of<Item>(pointed);
-    forRightClick = !tree && !overUi;
+    forRightClick = !growsHere && !overUi;
     right &= forRightClick; // anywhere else, the right button is for looking around
     if (overUi || (!left && !right)) return {};
-    if (tree) {
-        if (problem.empty() || !inReach) return Task{Task::Chop, 0, pointed}; // he walks there first
+    if (growsHere) {
+        const bool nothingOnIt = isPlant && !registry.get<Plant>(pointed).isRipe();
+        if (problem.empty() || (!inReach && !nothingOnIt)) return Task{tree ? Task::Chop : Task::Pick, 0, pointed}; // he walks there first
         inventory.say(problem);
         return {};
     }
@@ -108,6 +114,10 @@ void WorldPointer::render(Renderer& renderer, const entt::registry& registry) co
     if (const Tree* tree = registry.try_get<Tree>(pointed)) {
         const TreeType& type = typeOf(tree->id);
         drawTooltip(renderer.ui, mouse, screen, {type.name, problem.empty() || !inReach ? "Click to chop" : problem});
+        return;
+    }
+    if (const Plant* plant = registry.try_get<Plant>(pointed)) {
+        drawTooltip(renderer.ui, mouse, screen, {typeOf(plant->id).name, plant->isRipe() ? "Click to pick" : problem});
         return;
     }
     const Blueprint* blueprint = registry.try_get<Blueprint>(pointed);

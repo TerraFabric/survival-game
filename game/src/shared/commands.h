@@ -23,10 +23,10 @@ const int mostUnanswered = 60; // commands that a client sends without an answer
 // Then he does the work. Approach is only the walking, and then his own game opens what is there. Cancel removes a blueprint.
 // A client only fills in the first four, and the server puts it on the player as a component.
 struct Task {
-    enum Kind { None, Craft, Build, TakeApart, Read, Eat, Chop, Deliver, Approach, Cancel, Move, Place } kind = None; // the last two come from an ItemAction
+    enum Kind { None, Craft, Build, TakeApart, Read, Eat, Chop, Pick, Deliver, Approach, Cancel, Move, Place } kind = None; // the last two come from an ItemAction
     int recipe = 0;                   // its number, for Craft. For Deliver, the place of a material in the list of the building, or allMaterials
     static constexpr int allMaterials = -1;
-    entt::entity target = entt::null; // the blueprint, building, item or tree. For Craft, the station or item to walk to, or null
+    entt::entity target = entt::null; // the blueprint, building, item, tree or plant. For Craft, the station or item to walk to, or null
     int repeat = 0;                   // 1 to make it again and again until something runs out, only for Craft
     entt::entity grabbing = entt::null; // the item he takes in this step, or null during the work itself
     int count = 0;                      // how many of it, or of the target for Move

@@ -5,12 +5,7 @@
     "weight": 14,
     "size": "bulky",
     "inHands": 1,
-    "sprite": "item_log",
-    "shape": [
-      { "at": [0, 0.15, 0], "size": [1.5, 0.3, 0.2], "color": [0.42, 0.3, 0.22] },
-      { "at": [0, 0.15, 0], "size": [1.5, 0.2, 0.3], "color": [0.42, 0.3, 0.22] },
-      { "at": [0, 0.15, 0], "size": [1.52, 0.18, 0.18], "color": [0.78, 0.62, 0.42] }
-    ]
+    "sprite": "item_log"
   },
   "plank": {
     "name": "Plank",
@@ -18,20 +13,14 @@
     "weight": 3,
     "size": "bulky",
     "inHands": 4,
-    "sprite": "item_plank",
-    "shape": [
-      { "at": [0, 0.05, 0], "size": [1.5, 0.1, 0.25], "color": [0.72, 0.55, 0.36] }
-    ]
+    "sprite": "item_plank"
   },
   "nails": {
     "name": "Nails",
     "category": "Material",
     "weight": 0.01,
     "size": "small",
-    "sprite": "item_nails",
-    "shape": [
-      { "at": [0, 0.08, 0], "size": [0.25, 0.16, 0.2], "color": [0.55, 0.58, 0.64] }
-    ]
+    "sprite": "item_nails"
   },
   "food": {
     "name": "Canned food",
@@ -39,11 +28,7 @@
     "weight": 0.4,
     "size": "medium",
     "eat": { "seconds": 4, "lowers": { "hunger": 40, "sadness": 5 } },
-    "sprite": "item_food",
-    "shape": [
-      { "at": [0, 0.12, 0], "size": [0.2, 0.24, 0.2], "color": [0.75, 0.3, 0.24] },
-      { "at": [0, 0.25, 0], "size": [0.2, 0.03, 0.2], "color": [0.75, 0.76, 0.78] }
-    ]
+    "sprite": "item_food"
   },
   "hammer": {
     "name": "Hammer",
@@ -52,11 +37,7 @@
     "size": "medium",
     "grip": -0.12,
     "uses": ["hammering"],
-    "sprite": "item_hammer",
-    "shape": [
-      { "at": [0, 0.05, 0], "size": [0.5, 0.08, 0.08], "color": [0.6, 0.42, 0.26] },
-      { "at": [0.25, 0.07, 0], "size": [0.12, 0.14, 0.32], "color": [0.5, 0.52, 0.56] }
-    ]
+    "sprite": "item_hammer"
   },
   "axe": {
     "name": "Axe",
@@ -65,11 +46,7 @@
     "size": "large",
     "grip": -0.25,
     "uses": ["cutting wood"],
-    "sprite": "item_axe",
-    "shape": [
-      { "at": [0, 0.05, 0], "size": [0.95, 0.08, 0.08], "color": [0.6, 0.42, 0.26] },
-      { "at": [0.42, 0.06, 0.12], "size": [0.2, 0.08, 0.34], "color": [0.58, 0.6, 0.64] }
-    ]
+    "sprite": "item_axe"
   },
   "jeans": {
     "name": "Jeans",
@@ -78,10 +55,7 @@
     "size": "medium",
     "wear": "legs",
     "holds": { "weight": 1, "largest": "small" },
-    "sprite": "item_jeans",
-    "shape": [
-      { "at": [0, 0.06, 0], "size": [0.45, 0.12, 0.35], "color": [0.25, 0.35, 0.55] }
-    ]
+    "sprite": "item_jeans"
   },
   "shirt": {
     "name": "Work shirt",
@@ -90,10 +64,7 @@
     "size": "medium",
     "wear": "torso",
     "holds": { "weight": 0.3, "largest": "small" },
-    "sprite": "item_shirt",
-    "shape": [
-      { "at": [0, 0.08, 0], "size": [0.4, 0.16, 0.32], "color": [0.22, 0.38, 0.56] }
-    ]
+    "sprite": "item_shirt"
   },
   "jacket": {
     "name": "Red jacket",
@@ -102,10 +73,7 @@
     "size": "medium",
     "wear": "torso",
     "holds": { "weight": 2, "largest": "small" },
-    "sprite": "item_jacket",
-    "shape": [
-      { "at": [0, 0.08, 0], "size": [0.4, 0.16, 0.32], "color": [0.62, 0.23, 0.18] }
-    ]
+    "sprite": "item_jacket"
   },
   "cargo_trousers": {
     "name": "Cargo trousers",
@@ -114,10 +82,7 @@
     "size": "medium",
     "wear": "legs",
     "holds": { "weight": 2.5, "largest": "small" },
-    "sprite": "item_cargo_trousers",
-    "shape": [
-      { "at": [0, 0.06, 0], "size": [0.42, 0.12, 0.3], "color": [0.55, 0.48, 0.34] }
-    ]
+    "sprite": "item_cargo_trousers"
   },
   "boots": {
     "name": "Boots",
@@ -125,10 +90,7 @@
     "weight": 1.4,
     "size": "medium",
     "wear": "feet",
-    "sprite": "item_boots",
-    "shape": [
-      { "at": [0, 0.125, 0], "size": [0.34, 0.25, 0.3], "color": [0.42, 0.26, 0.17] }
-    ]
+    "sprite": "item_boots"
   },
   "cap": {
     "name": "Cap",
@@ -136,10 +98,7 @@
     "weight": 0.1,
     "size": "small",
     "wear": "head",
-    "sprite": "item_cap",
-    "shape": [
-      { "at": [0, 0.065, 0], "size": [0.23, 0.13, 0.35], "color": [0.8, 0.44, 0.18] }
-    ]
+    "sprite": "item_cap"
   },
   "backpack": {
     "name": "Backpack",
@@ -148,22 +107,14 @@
     "size": "large",
     "wear": "back",
     "holds": { "weight": 12, "largest": "medium" },
-    "sprite": "item_backpack",
-    "shape": [
-      { "at": [0, 0.3, 0], "size": [0.45, 0.6, 0.28], "color": [0.36, 0.42, 0.28] },
-      { "at": [0, 0.2, 0.17], "size": [0.32, 0.26, 0.1], "color": [0.3, 0.35, 0.24] }
-    ]
+    "sprite": "item_backpack"
   },
   "rag": {
     "name": "Rag",
     "category": "Material",
     "weight": 0.15,
     "size": "small",
-    "sprite": "item_rag",
-    "shape": [
-      { "at": [0, 0.02, 0], "size": [0.34, 0.04, 0.26], "color": [0.8, 0.77, 0.7] },
-      { "at": [0.06, 0.05, 0.03], "size": [0.18, 0.03, 0.16], "color": [0.72, 0.69, 0.62] }
-    ]
+    "sprite": "item_rag"
   },
   "nailed_club": {
     "name": "Nailed club",
@@ -171,46 +122,28 @@
     "weight": 1.4,
     "size": "large",
     "grip": -0.33,
-    "sprite": "item_nailed_club",
-    "shape": [
-      { "at": [0, 0.05, 0], "size": [0.85, 0.08, 0.09], "color": [0.66, 0.48, 0.31] },
-      { "at": [0.28, 0.06, 0], "size": [0.3, 0.12, 0.13], "color": [0.6, 0.44, 0.28] },
-      { "at": [0.34, 0.07, 0], "size": [0.05, 0.04, 0.24], "color": [0.62, 0.64, 0.7] },
-      { "at": [0.22, 0.07, 0], "size": [0.05, 0.22, 0.04], "color": [0.62, 0.64, 0.7] }
-    ]
+    "sprite": "item_nailed_club"
   },
   "scrap_metal": {
     "name": "Scrap metal",
     "category": "Material",
     "weight": 0.5,
     "size": "medium",
-    "sprite": "item_scrap_metal",
-    "shape": [
-      { "at": [-0.08, 0.05, 0], "size": [0.3, 0.06, 0.22], "color": [0.5, 0.48, 0.47] },
-      { "at": [0.1, 0.09, 0.06], "size": [0.2, 0.08, 0.26], "color": [0.58, 0.44, 0.36] },
-      { "at": [0.02, 0.14, -0.04], "size": [0.24, 0.05, 0.1], "color": [0.6, 0.61, 0.65] }
-    ]
+    "sprite": "item_scrap_metal"
   },
   "metal_plate": {
     "name": "Metal plate",
     "category": "Material",
     "weight": 1.5,
     "size": "medium",
-    "sprite": "item_metal_plate",
-    "shape": [
-      { "at": [0, 0.03, 0], "size": [0.5, 0.05, 0.36], "color": [0.62, 0.64, 0.69] }
-    ]
+    "sprite": "item_metal_plate"
   },
   "axe_head": {
     "name": "Axe head",
     "category": "Material",
     "weight": 1.2,
     "size": "medium",
-    "sprite": "item_axe_head",
-    "shape": [
-      { "at": [0, 0.05, 0], "size": [0.2, 0.08, 0.34], "color": [0.58, 0.6, 0.64] },
-      { "at": [0, 0.05, -0.14], "size": [0.12, 0.1, 0.12], "color": [0.46, 0.48, 0.53] }
-    ]
+    "sprite": "item_axe_head"
   },
   "wood_magazine": {
     "name": "Working with Wood",
@@ -218,12 +151,7 @@
     "weight": 0.2,
     "size": "small",
     "teaches": ["workbench", "crate", "axe"],
-    "sprite": "item_wood_magazine",
-    "shape": [
-      { "at": [0, 0.02, 0], "size": [0.34, 0.04, 0.46], "color": [0.88, 0.86, 0.80] },
-      { "at": [0, 0.045, 0], "size": [0.36, 0.01, 0.48], "color": [0.45, 0.62, 0.30] },
-      { "at": [0, 0.052, -0.14], "size": [0.26, 0.006, 0.08], "color": [0.92, 0.90, 0.84] }
-    ]
+    "sprite": "item_wood_magazine"
   },
   "metal_magazine": {
     "name": "Scrap and Fire",
@@ -231,12 +159,7 @@
     "weight": 0.2,
     "size": "small",
     "teaches": ["metal_plate", "furnace"],
-    "sprite": "item_metal_magazine",
-    "shape": [
-      { "at": [0, 0.02, 0], "size": [0.34, 0.04, 0.46], "color": [0.88, 0.86, 0.80] },
-      { "at": [0, 0.045, 0], "size": [0.36, 0.01, 0.48], "color": [0.78, 0.30, 0.24] },
-      { "at": [0, 0.052, -0.14], "size": [0.26, 0.006, 0.08], "color": [0.92, 0.90, 0.84] }
-    ]
+    "sprite": "item_metal_magazine"
   },
   "smith_magazine": {
     "name": "Iron at Home",
@@ -244,12 +167,7 @@
     "weight": 0.2,
     "size": "small",
     "teaches": ["nails", "axe_head", "anvil"],
-    "sprite": "item_smith_magazine",
-    "shape": [
-      { "at": [0, 0.02, 0], "size": [0.34, 0.04, 0.46], "color": [0.88, 0.86, 0.80] },
-      { "at": [0, 0.045, 0], "size": [0.36, 0.01, 0.48], "color": [0.34, 0.47, 0.70] },
-      { "at": [0, 0.052, -0.14], "size": [0.26, 0.006, 0.08], "color": [0.92, 0.90, 0.84] }
-    ]
+    "sprite": "item_smith_magazine"
   },
   "water_bottle": {
     "name": "Bottle of water",
@@ -257,22 +175,14 @@
     "weight": 0.6,
     "size": "small",
     "drink": { "seconds": 3, "lowers": { "thirst": 50 }, "leaves": "empty_bottle" },
-    "sprite": "item_water_bottle",
-    "shape": [
-      { "at": [0, 0.12, 0], "size": [0.12, 0.24, 0.12], "color": [0.40, 0.58, 0.78] },
-      { "at": [0, 0.27, 0], "size": [0.06, 0.06, 0.06], "color": [0.78, 0.30, 0.24] }
-    ]
+    "sprite": "item_water_bottle"
   },
   "empty_bottle": {
     "name": "Empty bottle",
     "category": "Food",
     "weight": 0.1,
     "size": "small",
-    "sprite": "item_empty_bottle",
-    "shape": [
-      { "at": [0, 0.12, 0], "size": [0.12, 0.24, 0.12], "color": [0.78, 0.84, 0.86] },
-      { "at": [0, 0.27, 0], "size": [0.06, 0.06, 0.06], "color": [0.78, 0.30, 0.24] }
-    ]
+    "sprite": "item_empty_bottle"
   },
   "chocolate": {
     "name": "Chocolate bar",
@@ -280,10 +190,14 @@
     "weight": 0.1,
     "size": "small",
     "eat": { "seconds": 2, "lowers": { "hunger": 10, "sadness": 30, "thirst": -5 } },
-    "sprite": "item_chocolate",
-    "shape": [
-      { "at": [-0.05, 0.02, 0], "size": [0.12, 0.04, 0.12], "color": [0.32, 0.20, 0.14] },
-      { "at": [0.05, 0.025, 0], "size": [0.12, 0.05, 0.13], "color": [0.78, 0.30, 0.24] }
-    ]
+    "sprite": "item_chocolate"
+  },
+  "berries": {
+    "name": "Berries",
+    "category": "Food",
+    "weight": 0.05,
+    "size": "small",
+    "eat": { "seconds": 1, "lowers": { "hunger": 5, "thirst": 2 } },
+    "sprite": "item_berries"
   }
 }

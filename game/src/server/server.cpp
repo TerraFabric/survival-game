@@ -4,6 +4,7 @@
 #include "shared/building.h"
 #include "shared/components.h"
 #include "shared/placing.h"
+#include "shared/plants.h"
 #include "shared/crafting.h"
 #include "shared/items.h"
 #include "shared/knowledge.h"
@@ -196,6 +197,7 @@ void Server::tick() {
         tellNews(client);
     }
     changed |= moveFallingTrees(registry);
+    changed |= growPlants(registry, tickSeconds);
     if (changed) sendWorld();
     if (++ticks % 10 == 0) sendSkills(); // twice per second is enough for a bar that fills up
     sendMoves();

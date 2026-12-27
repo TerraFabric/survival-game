@@ -24,7 +24,7 @@ The models are made by scripts, so change the script and run it. Never edit the 
 Keep in mind:
 - z is up and the front is -y. Things stand on the ground at 0, with their middle at 0 in x and y.
 - Long items lie along x, with the end that hits at +x. `grip` in `items.json` says where the hand is.
-- Keep it as large as the boxes of `shape` in the data file. The tops of buildings must be equally high, because items lie on those boxes.
+- A building is as large as the boxes of its `shape` in buildings.json. The tops must be equally high, because items lie on those boxes.
 - Boxes in the colors of `WOODEN` in `shapes.py` get a texture of wood. Everything else gets one flat color for each triangle.
 - A model from somewhere else can have its own textures. They have to be PNG images inside the `.glb`, and small ones are enough: 20 pixels for each unit.
 - It is seen from above, and a unit is only 18 pixels. Clear shapes and a few colors work better than small details.

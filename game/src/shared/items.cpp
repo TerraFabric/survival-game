@@ -47,7 +47,6 @@ static ItemType readType(Entry& entry) {
     if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
 
     type.sprite = entry.text("sprite");
-    type.shape = readShape(entry);
     if (entry.has("grip")) type.grip = float(entry.get("grip", Json::Number).number);
     return type;
 }

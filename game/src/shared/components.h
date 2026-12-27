@@ -10,7 +10,7 @@ constexpr float tickSeconds = 1 / 20.0f; // the server moves the world forward i
 
 // Something that belongs to the map and can't be built. The client picks a shape for each kind.
 struct Prop {
-    enum Kind { Windmill, Stump, Bush, DarkBush } kind;
+    enum Kind { Windmill, Stump, DarkBush } kind;
 };
 
 struct Player {
