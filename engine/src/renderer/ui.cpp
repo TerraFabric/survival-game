@@ -1,27 +1,46 @@
 #include "engine/renderer/ui.h"
+#include "engine/renderer/image.h"
 #include "font.h"
 #include "shader.h"
 #include <algorithm>
 #include <glad/glad.h>
 
 // All letters side by side in one image, then a filled one that boxes use.
-static const int imageWidth = (glyphCount + 1) * glyphWidth;
+static const int fontWidth = (glyphCount + 1) * glyphWidth;
 
-Ui::Ui() : shader(std::make_unique<Shader>("ui.vert", "ui.frag")) {
-    std::vector<unsigned char> image(imageWidth * glyphHeight, 255);
+// White letters, so that a tint gives them any color.
+static std::vector<glm::u8vec4> fontPixels() {
+    std::vector<glm::u8vec4> pixels(fontWidth * glyphHeight, glm::u8vec4(255));
     for (int x = 0; x < glyphCount * glyphWidth; ++x)
         for (int y = 0; y < glyphHeight; ++y)
-            image[y * imageWidth + x] = (font[x / glyphWidth][x % glyphWidth] >> y & 1) ? 255 : 0;
+            if (!(font[x / glyphWidth][x % glyphWidth] >> y & 1)) pixels[y * fontWidth + x].a = 0;
+    return pixels;
+}
 
-    glCreateTextures(GL_TEXTURE_2D, 1, &fontTexture);
-    glTextureStorage2D(fontTexture, 1, GL_R8, imageWidth, glyphHeight);
-    glTextureSubImage2D(fontTexture, 0, 0, 0, imageWidth, glyphHeight, GL_RED, GL_UNSIGNED_BYTE, image.data());
+static unsigned int makeTexture(int width, int height) {
+    unsigned int texture;
+    glCreateTextures(GL_TEXTURE_2D, 1, &texture);
+    glTextureStorage2D(texture, 1, GL_RGBA8, width, height);
+    return texture;
+}
+
+Ui::Ui() : shader(std::make_unique<Shader>("ui.vert", "ui.frag")) {
+    texture = makeTexture(fontWidth, glyphHeight);
+    glTextureSubImage2D(texture, 0, 0, 0, fontWidth, glyphHeight, GL_RGBA, GL_UNSIGNED_BYTE, fontPixels().data());
     glCreateBuffers(1, &quadBuffer);
     glCreateVertexArrays(1, &emptyVertexArray);
 }
 
+void Ui::useArt(const Image& image) {
+    glDeleteTextures(1, &texture);
+    fontStart = image.height;
+    texture = makeTexture(std::max(image.width, fontWidth), image.height + glyphHeight);
+    glTextureSubImage2D(texture, 0, 0, 0, image.width, image.height, GL_RGBA, GL_UNSIGNED_BYTE, image.pixels.data());
+    glTextureSubImage2D(texture, 0, 0, fontStart, fontWidth, glyphHeight, GL_RGBA, GL_UNSIGNED_BYTE, fontPixels().data());
+}
+
 Ui::~Ui() {
-    glDeleteTextures(1, &fontTexture);
+    glDeleteTextures(1, &texture);
     glDeleteBuffers(1, &quadBuffer);
     glDeleteVertexArrays(1, &emptyVertexArray);
 }
@@ -54,14 +73,18 @@ int Ui::textWidth(const std::string& text) {
 }
 
 void Ui::box(glm::ivec2 position, glm::ivec2 size, glm::vec4 color) {
-    quads.push_back({position, size, color, {glyphCount * glyphWidth + 1, 1}, {0, 0}});
+    quads.push_back({position, size, color, {glyphCount * glyphWidth + 1, fontStart + 1}, {0, 0}});
+}
+
+void Ui::picture(glm::ivec2 position, glm::ivec2 size, glm::ivec2 artPosition, glm::ivec2 artSize, glm::vec4 tint) {
+    quads.push_back({position, size, tint, artPosition, artSize});
 }
 
 void Ui::text(glm::ivec2 position, const std::string& text, glm::vec4 color) {
     for (char letter : text) {
         Glyph glyph = findGlyph(letter);
         glm::vec2 size(glyph.width, glyphHeight);
-        if (letter != ' ') quads.push_back({position, size, color, {glyph.number * glyphWidth + glyph.first, 0}, size});
+        if (letter != ' ') quads.push_back({position, size, color, {glyph.number * glyphWidth + glyph.first, fontStart}, size});
         position.x += glyph.width + 1;
     }
 }
@@ -72,7 +95,7 @@ void Ui::present(glm::ivec2 windowSize) {
     shader->use();
     glNamedBufferData(quadBuffer, quads.size() * sizeof(Quad), quads.data(), GL_STREAM_DRAW);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, quadBuffer);
-    glBindTextureUnit(0, fontTexture);
+    glBindTextureUnit(0, texture);
     glBindVertexArray(emptyVertexArray);
 
     glEnable(GL_BLEND);

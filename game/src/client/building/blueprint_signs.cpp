@@ -7,10 +7,10 @@
 #include <glm/gtc/constants.hpp>
 
 // Sizes in UI pixels
-static const int half = 7;                         // of the sign, from its middle to its sides
-static const int above = 16;                       // from the top of the building to the middle of the sign
+static const int half = 10;                        // of the sign, from its middle to its sides
+static const int above = 19;                       // from the top of the building to the middle of the sign
 static const float bobHeight = 5, bobSeconds = 1.4f; // how far it moves up and down, and how long that takes
-static const glm::ivec2 sideMargin(36, 16);        // keeps signs at the edge away from the buttons there
+static const glm::ivec2 sideMargin(60, 20);        // keeps signs at the edge away from the buttons there
 
 // Smaller and smaller squares, so it can point in any direction.
 static void drawPointer(Ui& ui, glm::ivec2 middle, glm::vec2 direction, glm::vec4 color) {
@@ -40,7 +40,7 @@ void drawBlueprintSigns(Ui& ui, const entt::registry& registry, entt::entity pla
             glm::vec4 color = isComplete(blueprint) ? green : yellow;
             drawPointer(ui, middle, direction, color);
             ui.box(middle - half, glm::ivec2(2 * half), color);
-            ui.box(middle - half + 1, glm::ivec2(2 * half - 2), glm::vec4(glm::vec3(backColor), 1));
+            ui.box(middle - half + 1, glm::ivec2(2 * half - 2), paperColor);
             drawIcon(ui, Icon::Hammer, middle - iconSize / 2);
         }
 }

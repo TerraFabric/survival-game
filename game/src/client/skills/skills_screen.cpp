@@ -3,16 +3,16 @@
 #include <format>
 
 // Sizes in UI pixels
-static const int width = 176, rowHeight = 24, side = 6;
-static const int barWidth = width - 2 * side, cellWidth = barWidth / maxLevel;
+static const int width = 206, rowHeight = 30;
+static const int barWidth = width - 2 * Panel::side - 6, cellWidth = barWidth / maxLevel;
 
 Rect SkillsScreen::row(int number) const {
-    return {panel.position + glm::ivec2(1, Panel::titleHeight + number * rowHeight), {width - 2, rowHeight}};
+    return {panel.position + glm::ivec2(Panel::side, Panel::titleHeight + number * rowHeight), {width - 2 * Panel::side, rowHeight}};
 }
 
 void SkillsScreen::update(const Input& input, bool covered) {
     if (input.wasPressed(Key::K)) toggle();
-    panel.update(input, {width, Panel::titleHeight + skillCount() * rowHeight + 3}, covered);
+    panel.update(input, {width, Panel::titleHeight + skillCount() * rowHeight + Panel::bottom}, covered);
 }
 
 static std::string progressText(const SkillType& type, const Skills::Skill& skill) {
@@ -29,22 +29,20 @@ void SkillsScreen::render(Ui& ui, const Skills& skills) const {
         const SkillType& type = typeOf(SkillId(i));
         const Skills::Skill& skill = skills[SkillId(i)];
         Rect place = row(i);
-        if (i % 2 == 1) ui.box(place.position, place.size, shadeColor);
         if (panel.isOver(place)) {
-            ui.box(place.position, place.size, markColor);
+            ui.box(place.position, place.size, shadeColor);
             pointed = i;
         }
-        glm::ivec2 start = place.position + glm::ivec2(side - 1, 4);
-        ui.text(start, type.name, bright);
-        drawTextRight(ui, start + glm::ivec2(barWidth, 0), std::format("Level {}", skill.level), skill.level > 0 ? yellow : dim);
+        glm::ivec2 start = place.position + glm::ivec2(3, 0);
+        drawText(ui, Font::Hand, start, type.name, ink);
+        drawTextRight(ui, start + glm::ivec2(barWidth, 0), std::format("Level {}", skill.level), skill.level > 0 ? redInk : softInk, Font::Hand);
+        if (i + 1 < skillCount()) ui.box(place.position + glm::ivec2(0, rowHeight - 1), {place.size.x, 1}, ruleColor);
 
         // One cell for each level. The next one fills up with the experience.
         for (int level = 0; level < maxLevel; ++level) {
-            glm::ivec2 cell = start + glm::ivec2(level * cellWidth, 10);
-            glm::ivec2 size(cellWidth - 2, 5);
-            ui.box(cell, size, barColor);
-            if (level < skill.level) ui.box(cell, size, yellow);
-            else if (level == skill.level) ui.box(cell, {int(size.x * skill.experience / type.levels[level]), size.y}, green);
+            glm::ivec2 cell = start + glm::ivec2(level * cellWidth, 19);
+            const float part = level < skill.level ? 1.0f : level > skill.level ? 0.0f : skill.experience / type.levels[level];
+            drawBar(ui, {cell, {cellWidth - 2, 8}}, part, level < skill.level ? redInk : greenInk);
         }
     }
     if (pointed < 0) return;

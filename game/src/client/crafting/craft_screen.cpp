@@ -9,9 +9,9 @@
 #include <format>
 
 // Sizes in UI pixels
-static const int filterWidth = 74, listWidth = 112, detailWidth = 164;
-static const int rowHeight = 12, visibleRows = 14;
-static const glm::ivec2 windowSize(filterWidth + listWidth + detailWidth, Panel::titleHeight + visibleRows * rowHeight + 2);
+static const int filterWidth = 80, listWidth = 126, detailWidth = 176;
+static const int filterHeight = 14, rowHeight = 18, visibleRows = 10, height = visibleRows * rowHeight;
+static const glm::ivec2 windowSize(2 * Panel::side + filterWidth + listWidth + detailWidth, Panel::titleHeight + height + Panel::bottom);
 
 bool CraftScreen::Filter::fits(const Recipe& recipe) const {
     if (kind == Category) return recipe.category == label;
@@ -35,16 +35,16 @@ CraftScreen::CraftScreen() {
 }
 
 Rect CraftScreen::filterRow(int line) const {
-    return {panel.position + glm::ivec2(1, Panel::titleHeight + line * rowHeight), {filterWidth - 1, rowHeight}};
+    return {panel.position + glm::ivec2(Panel::side, Panel::titleHeight + line * filterHeight), {filterWidth - 4, filterHeight}};
 }
 Rect CraftScreen::recipeRow(int line) const {
-    return {panel.position + glm::ivec2(filterWidth, Panel::titleHeight + line * rowHeight), {listWidth, rowHeight}};
+    return {panel.position + glm::ivec2(Panel::side + filterWidth, Panel::titleHeight + line * rowHeight), {listWidth, rowHeight}};
 }
 Rect CraftScreen::button() const {
-    return {panel.position + glm::ivec2(windowSize.x - 52, windowSize.y - 20), {46, 14}};
+    return {panel.position + windowSize - glm::ivec2(Panel::side + 52, Panel::bottom + 20), {52, 18}};
 }
 Rect CraftScreen::allButton() const {
-    return {button().position - glm::ivec2(50, 0), {46, 14}};
+    return {button().position - glm::ivec2(58, 0), {54, 18}};
 }
 
 void CraftScreen::lookUp(const entt::registry& registry, entt::entity player) {
@@ -97,62 +97,55 @@ void CraftScreen::render(Ui& ui, const entt::registry& registry, entt::entity pl
 
     for (int i = 0; i < int(filters.size()); ++i) {
         Rect place = filterRow(i);
-        if (i == filter) ui.box(place.position, place.size, barColor);
-        if (panel.isOver(place)) ui.box(place.position, place.size, markColor);
-        if (filters[i].kind == Filter::ByHand) ui.box(place.position, {place.size.x, 1}, barColor); // from here on it is about where
-        ui.text(place.position + glm::ivec2(5, 3), fitText(filters[i].label, filterWidth - 10), i == filter ? bright : dim);
+        if (i == filter) ui.box(place.position, place.size, markColor);
+        else if (panel.isOver(place)) ui.box(place.position, place.size, shadeColor);
+        if (filters[i].kind == Filter::ByHand) ui.box(place.position, {place.size.x, 1}, ruleColor); // from here on it is about where
+        ui.text(place.position + glm::ivec2(4, 4), fitText(filters[i].label, place.size.x - 8), i == filter ? ink : softInk);
     }
 
     std::vector<entt::entity> usable = usableItems(registry, player);
     for (int line = 0; line < visibleRows; ++line) {
         Rect place = recipeRow(line);
-        if (line % 2 == 1) ui.box(place.position, place.size, shadeColor);
+        ui.box(place.position + glm::ivec2(0, rowHeight - 1), {listWidth, 1}, ruleColor);
         if (line + scroll >= int(shown.size())) continue;
         int number = shown[line + scroll];
         const Recipe& recipe = allRecipes()[number];
         bool possible = craftProblem(registry, player, usable, recipe).empty();
-        if (number == selected) {
-            ui.box(place.position, place.size, barColor);
-            ui.box(place.position, {2, rowHeight}, yellow);
-        }
-        if (panel.isOver(place)) ui.box(place.position, place.size, markColor);
+        if (number == selected) ui.box(place.position, place.size, markColor);
+        else if (panel.isOver(place)) ui.box(place.position, place.size, shadeColor);
         drawIcon(ui, recipe.makes.front().item, place.position + glm::ivec2(4, 1), possible ? 1.0f : 0.4f);
-        ui.text(place.position + glm::ivec2(17, 3), fitText(recipe.name, listWidth - 24), possible ? bright : dim);
+        drawText(ui, Font::Hand, place.position + glm::ivec2(24, -1), fitText(recipe.name, listWidth - 32, Font::Hand), possible ? ink : softInk);
     }
-    if (int count = int(shown.size()); count > visibleRows) { // how far the list is scrolled
-        int height = visibleRows * rowHeight;
-        ui.box(recipeRow(0).position + glm::ivec2(listWidth - 3, height * scroll / count), {2, height * visibleRows / count}, frameColor);
-    }
-    int height = visibleRows * rowHeight;
-    ui.box(recipeRow(0).position - glm::ivec2(1, 0), {1, height}, barColor);
-    ui.box(recipeRow(0).position + glm::ivec2(listWidth, 0), {1, height}, barColor);
+    drawScroll(ui, {recipeRow(0).position, {listWidth, height}}, scroll, visibleRows, int(shown.size()));
+    ui.box(recipeRow(0).position - glm::ivec2(1, 0), {1, height}, ruleColor);
+    ui.box(recipeRow(0).position + glm::ivec2(listWidth, 0), {1, height}, ruleColor);
 
-    if (shown.empty()) ui.text(recipeRow(0).position + glm::ivec2(5, 3), "Nothing you know yet", dim);
+    if (shown.empty()) ui.text(recipeRow(0).position + glm::ivec2(5, 3), "Nothing you know yet", softInk);
     else drawDetails(ui, registry, player, usable);
 }
 
 void CraftScreen::drawDetails(Ui& ui, const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable) const {
     const Recipe& recipe = allRecipes()[selected];
-    const int width = detailWidth - 12;
-    glm::ivec2 place = panel.position + glm::ivec2(filterWidth + listWidth + 6, Panel::titleHeight + 4);
-    WorkDetails details(ui, place, width, button().position.y - 15);
+    const int width = detailWidth - 8;
+    glm::ivec2 place = panel.position + glm::ivec2(Panel::side + filterWidth + listWidth + 8, Panel::titleHeight);
+    WorkDetails details(ui, place, width, button().position.y - 13);
     details.title(recipe.name);
-    for (const Work::Part& part : recipe.makes) details.line(part.item, typeOf(part.item).name, std::format("x{}", part.count), bright);
+    for (const Work::Part& part : recipe.makes) details.line(part.item, typeOf(part.item).name, std::format("x{}", part.count), ink);
     details.head("Uses up");
     for (const Work::Part& part : recipe.materials) {
         int have = countOf(registry, usable, part.item);
-        details.line(part.item, typeOf(part.item).name, std::format("{} / {}", have, part.count), have >= part.count ? green : red);
+        details.line(part.item, typeOf(part.item).name, std::format("{} / {}", have, part.count), have >= part.count ? greenInk : redInk);
     }
     details.tools(registry, usable, recipe);
     details.head("Needs");
-    if (recipe.station.empty()) details.line({}, "Only your hands", "", green);
-    else details.line({}, stationName(recipe.station), "", stationInReach(registry, player, recipe.station) ? green : red);
+    if (recipe.station.empty()) details.line({}, "Only your hands", "", greenInk);
+    else details.line({}, stationName(recipe.station), "", stationInReach(registry, player, recipe.station) ? greenInk : redInk);
     details.skill(registry, player, recipe);
 
-    // At the bottom: how long it takes, and the button
-    glm::ivec2 foot(place.x, button().position.y);
-    ui.text(foot - glm::ivec2(0, 11), experienceText(recipe), dim);
-    ui.text(foot + glm::ivec2(0, 4), std::format("{:g} seconds", recipe.seconds), dim);
+    // At the bottom: how long it takes, and the buttons
+    glm::ivec2 foot(place.x, button().position.y - 11);
+    ui.text(foot, std::format("{:g} seconds", recipe.seconds), softInk);
+    drawTextRight(ui, foot + glm::ivec2(width, 0), experienceText(recipe), softInk);
     const bool possible = craftProblem(registry, player, usable, recipe).empty();
     drawButton(ui, panel, button(), "Craft", possible);
     drawButton(ui, panel, allButton(), possible ? allText(timesPossible(registry, usable, recipe)) : "All", possible);

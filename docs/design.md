@@ -67,6 +67,11 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - It takes time. Walking away stops it, and nothing is used up until it is finished.
 - Items and recipes can be added later without changing the code.
 
+**The look of the interface**
+- A survivor's notebook: torn paper, tape, handwriting and red pencil. The main menu is the notebook on a desk.
+- The art is in assets/ui, and its README says how to use it. A new item needs a 16 x 16 picture there called "item_" and its id.
+  Until it has one, the small picture of letters from its entry in items.json shows.
+
 **Moving**
 - High grass slows everyone down, the higher the more. Paths and short grass don't.
 

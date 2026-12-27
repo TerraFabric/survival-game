@@ -1,12 +1,14 @@
 #include "menu_scene.h"
 #include "world_scene.h"
 #include "shared/version.h"
+#include <algorithm>
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/scene_manager.h>
 
-static const int width = 270, left = 10, fieldX = 66;
-static const int fieldsY = 30, buttonsY = 92;
+// In UI pixels, from the corner of the book. The lines of its paper are 18 apart, and everything stands on one.
+static const glm::ivec2 bookSize(481, 350);
+static const int fieldX = 22, fieldsY = 212, fieldWidth = 204, textX = 70, buttonX = 260, buttonsY = 118, lineStep = 36;
 static const char* const labels[] = {"Your name", "Address", "Password"};
 static const size_t longest[] = {16, 60, 30}; // letters in each field. The server checks the name again
 static const char* const buttons[] = {"Play alone", "Host a game", "Join a game", "Quit"};
@@ -19,16 +21,13 @@ static const char* const hints[] = {
 
 MenuScene::MenuScene(const GameOptions& options, const std::string& problem) : options(options), problem(problem) {}
 
-Rect MenuScene::panel() const {
-    glm::ivec2 size(width, 190);
-    return {(screen - size) / 2, size};
+// Right of the middle, to leave room for the map, but always completely on the screen.
+glm::ivec2 MenuScene::book() const {
+    glm::ivec2 room = screen - bookSize;
+    return glm::max(glm::ivec2(std::min(room.x / 2 + 60, room.x - 8), room.y / 2), 0);
 }
-Rect MenuScene::fieldBox(int field) const {
-    return {panel().position + glm::ivec2(fieldX, fieldsY + field * 18), {width - fieldX - left, 14}};
-}
-Rect MenuScene::button(int number) const {
-    return {panel().position + glm::ivec2(left, buttonsY + number * 19), {width - 2 * left, 16}};
-}
+Rect MenuScene::fieldBox(int field) const { return {book() + glm::ivec2(fieldX, fieldsY + field * lineStep), {fieldWidth, 20}}; }
+Rect MenuScene::button(int number) const { return {book() + glm::ivec2(buttonX, buttonsY + number * lineStep), {200, lineStep}}; }
 
 std::string& MenuScene::textOf(int field) {
     return field == Name ? options.name : field == Address ? options.address : options.password;
@@ -75,35 +74,52 @@ void MenuScene::update(const Input& input, float seconds) {
     if (input.wasPressed(Key::Enter) && active != Name) press(JoinIt);
 }
 
+static void drawWithShadow(Ui& ui, const std::string& name, glm::ivec2 position, glm::ivec2 offset) {
+    drawPicture(ui, name, position + offset, {0, 0, 0, 0.5f});
+    drawPicture(ui, name, position);
+}
+
 void MenuScene::render(Renderer& renderer) {
     Ui& ui = renderer.ui;
-    ui.box({0, 0}, screen, {0.09f, 0.12f, 0.13f, 1});
-    glm::ivec2 place = panel().position;
-    drawFrame(ui, panel());
-    drawFrame(ui, {place, {width, 16}}, barColor);
-    ui.text(place + glm::ivec2(left, 5), "Survival game", bright);
-    drawTextRight(ui, place + glm::ivec2(width - left, 5), "version " + gameVersion(), dim);
+    const glm::ivec2 place = book();
+    drawFilled(ui, "menu_desk", {{0, 0}, screen});
+    drawWithShadow(ui, "menu_map", place + glm::ivec2(-230, 200), {4, 6});
+    drawWithShadow(ui, "menu_pencil", place + glm::ivec2(-110, 20), {4, 5});
+    drawWithShadow(ui, "menu_book", place, {5, 7});
+    drawWithShadow(ui, "menu_photo", place + glm::ivec2(18, 24), {3, 4});
+    drawPicture(ui, "tape1", place + glm::ivec2(98, 20));
+    drawText(ui, Font::Title, place + glm::ivec2(260, 14), "Survival", ink);
+    drawText(ui, Font::Title, place + glm::ivec2(302, 52), "game", ink);
 
     for (int i = 0; i < fieldCount; ++i) {
-        Rect box = fieldBox(i);
-        ui.text({place.x + left, box.position.y + 4}, labels[i], dim);
-        drawFrame(ui, box, i == active ? barColor : backColor);
+        const Rect box = fieldBox(i);
+        const int room = fieldWidth - textX;
+        drawText(ui, Font::Hand, box.position, labels[i], softInk);
         std::string text = i == Password ? std::string(options.password.size(), '*') : textOf(i);
-        while (Ui::textWidth(text) > box.size.x - 10) text.erase(0, 1); // show the end of a long one
-        ui.text(box.position + glm::ivec2(4, 4), text, bright);
-        if (i == active && glm::fract(time) < 0.5f) ui.box(box.position + glm::ivec2(4 + Ui::textWidth(text), 3), {1, 9}, bright);
+        while (textWidth(Font::Hand, text) > room - 4) text.erase(0, 1); // show the end of a long one
+        const glm::ivec2 start = box.position + glm::ivec2(textX, 0);
+        drawText(ui, Font::Hand, start, text, ink);
+        if (i != active) continue;
+        drawFilled(ui, "underline", {start + glm::ivec2(-3, 18), {room, 3}});
+        if (glm::fract(time) < 0.5f) ui.box(start + glm::ivec2(textWidth(Font::Hand, text) + 1, 4), {1, 13}, ink);
     }
 
     std::string hint = "The password is only for hosting and joining.";
     for (int i = 0; i < buttonCount; ++i) {
-        Rect box = button(i);
-        drawFrame(ui, box, barColor);
-        if (box.has(mouse)) {
-            ui.box(box.position, box.size, markColor);
-            hint = hints[i];
-        }
-        ui.text(box.position + glm::ivec2((box.size.x - Ui::textWidth(buttons[i])) / 2, 5), buttons[i], bright);
+        const Rect box = button(i);
+        drawText(ui, Font::HandBig, box.position + glm::ivec2(12, 0), buttons[i], ink);
+        if (!box.has(mouse)) continue;
+        drawFilled(ui, "ring_big", {box.position, {textWidth(Font::HandBig, buttons[i]) + 28, 34}});
+        hint = hints[i];
     }
-    ui.text(place + glm::ivec2(left, 176), hint, dim);
-    ui.text({(screen.x - Ui::textWidth(problem)) / 2, place.y - 16}, problem, red);
+
+    // On the desk, around the book
+    ui.text({place.x + (bookSize.x - Ui::textWidth(hint)) / 2, place.y + bookSize.y + 11}, hint, dim);
+    if (!problem.empty()) {
+        const int width = std::min(textWidth(Font::Hand, problem) + 24, screen.x - 8);
+        const Rect note{{glm::clamp(place.x + (bookSize.x - width) / 2, 4, std::max(4, screen.x - width - 4)), std::max(place.y - 20, 2)}, {width, 26}};
+        drawLabel(ui, note);
+        drawText(ui, Font::Hand, note.position + glm::ivec2(12, 3), fitText(problem, width - 20, Font::Hand), redInk);
+    }
+    drawTextRight(ui, screen - glm::ivec2(6, 12), "version " + gameVersion(), dim);
 }

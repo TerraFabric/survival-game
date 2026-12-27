@@ -6,8 +6,8 @@
 #include <format>
 
 // Sizes in UI pixels
-static const int listWidth = 112, detailWidth = 164, rowHeight = 12, visibleRows = 14;
-static const glm::ivec2 windowSize(listWidth + detailWidth, Panel::titleHeight + visibleRows * rowHeight + 2);
+static const int listWidth = 126, detailWidth = 176, rowHeight = 18, visibleRows = 10, height = visibleRows * rowHeight;
+static const glm::ivec2 windowSize(2 * Panel::side + listWidth + detailWidth, Panel::titleHeight + height + Panel::bottom);
 
 // The categories come from the buildings that he knows, so a new one shows up by itself.
 void BuildScreen::lookUp(const entt::registry& registry, entt::entity player) {
@@ -28,9 +28,9 @@ void BuildScreen::lookUp(const entt::registry& registry, entt::entity player) {
 }
 
 Rect BuildScreen::listRow(int line) const {
-    return {panel.position + glm::ivec2(1, Panel::titleHeight + line * rowHeight), {listWidth - 1, rowHeight}};
+    return {panel.position + glm::ivec2(Panel::side, Panel::titleHeight + line * rowHeight), {listWidth, rowHeight}};
 }
-Rect BuildScreen::button() const { return {panel.position + windowSize - glm::ivec2(52, 20), {46, 14}}; }
+Rect BuildScreen::button() const { return {panel.position + windowSize - glm::ivec2(Panel::side + 52, Panel::bottom + 20), {52, 18}}; }
 
 std::optional<BuildingId> BuildScreen::update(const entt::registry& registry, entt::entity player, const Input& input, bool covered) {
     if (input.wasPressed(Key::B)) toggle();
@@ -52,50 +52,45 @@ void BuildScreen::render(Ui& ui, const entt::registry& registry, entt::entity pl
     if (!panel.open) return;
     panel.draw(ui, "Building");
     if (rows.empty()) {
-        ui.text(listRow(0).position + glm::ivec2(5, 3), "Nothing you know yet", dim);
+        ui.text(listRow(0).position + glm::ivec2(5, 3), "Nothing you know yet", softInk);
         return;
     }
 
     for (int line = 0; line < visibleRows && line + scroll < int(rows.size()); ++line) {
         const Row& row = rows[line + scroll];
         Rect place = listRow(line);
+        ui.box(place.position + glm::ivec2(0, rowHeight - 1), {listWidth, 1}, ruleColor);
         if (!row.category.empty()) {
-            ui.box(place.position, place.size, shadeColor);
-            ui.text(place.position + glm::ivec2(5, 3), fitText(row.category, listWidth - 10), dim);
+            ui.text(place.position + glm::ivec2(4, 7), fitText(row.category, listWidth - 10), softInk);
             continue;
         }
-        if (row.id == selected) {
-            ui.box(place.position, place.size, barColor);
-            ui.box(place.position, {2, rowHeight}, yellow);
-        }
-        if (panel.isOver(place)) ui.box(place.position, place.size, markColor);
-        ui.text(place.position + glm::ivec2(12, 3), fitText(typeOf(row.id).name, listWidth - 18), bright);
+        if (row.id == selected) ui.box(place.position, place.size, markColor);
+        else if (panel.isOver(place)) ui.box(place.position, place.size, shadeColor);
+        drawText(ui, Font::Hand, place.position + glm::ivec2(12, -1), fitText(typeOf(row.id).name, listWidth - 20, Font::Hand), ink);
     }
-    int height = visibleRows * rowHeight;
-    if (int count = int(rows.size()); count > visibleRows) // how far the list is scrolled
-        ui.box(listRow(0).position + glm::ivec2(listWidth - 4, height * scroll / count), {2, height * visibleRows / count}, frameColor);
-    ui.box(listRow(0).position + glm::ivec2(listWidth - 1, 0), {1, height}, barColor);
+    drawScroll(ui, {listRow(0).position, {listWidth, height}}, scroll, visibleRows, int(rows.size()));
+    ui.box(listRow(0).position + glm::ivec2(listWidth, 0), {1, height}, ruleColor);
 
     const BuildingType& type = typeOf(selected);
     std::vector<entt::entity> usable = usableItems(registry, player);
-    glm::ivec2 place = panel.position + glm::ivec2(listWidth + 6, Panel::titleHeight + 4);
-    const int width = detailWidth - 12;
-    WorkDetails details(ui, place, width, button().position.y - 14);
+    glm::ivec2 place = panel.position + glm::ivec2(Panel::side + listWidth + 8, Panel::titleHeight);
+    const int width = detailWidth - 8;
+    WorkDetails details(ui, place, width, button().position.y - 13);
     details.title(type.name);
-    if (type.vaultable) details.line({}, "You can jump over it", "", bright);
-    if (type.holds > 0) details.line({}, std::format("Holds {:g} kg", type.holds), "", bright);
-    if (!type.station.empty()) details.line({}, "A place to craft", "", bright);
+    if (type.vaultable) details.line({}, "You can jump over it", "", ink);
+    if (type.holds > 0) details.line({}, std::format("Holds {:g} kg", type.holds), "", ink);
+    if (!type.station.empty()) details.line({}, "A place to craft", "", ink);
     details.head("Materials, here / needed");
     for (const Work::Part& part : type.materials) {
         int have = countOf(registry, usable, part.item);
-        details.line(part.item, typeOf(part.item).name, std::format("{} / {}", have, part.count), have >= part.count ? green : red);
+        details.line(part.item, typeOf(part.item).name, std::format("{} / {}", have, part.count), have >= part.count ? greenInk : redInk);
     }
     details.tools(registry, usable, type);
     if (type.skill) details.head("Skill");
     details.skill(registry, player, type);
 
-    glm::ivec2 foot(place.x, button().position.y);
-    ui.text(foot - glm::ivec2(0, 11), experienceText(type), dim);
-    ui.text(foot + glm::ivec2(0, 4), std::format("{:g} seconds", type.seconds), dim);
+    glm::ivec2 foot(place.x, button().position.y - 11);
+    ui.text(foot, std::format("{:g} seconds", type.seconds), softInk);
+    drawTextRight(ui, foot + glm::ivec2(width, 0), experienceText(type), softInk);
     drawButton(ui, panel, button(), "Place", true); // always, because the materials can come later
 }

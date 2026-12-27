@@ -23,6 +23,7 @@ add_executable(game
     src/client/scenes/menu_scene.cpp
     src/client/scenes/world_scene.cpp
     src/client/skills/skills_screen.cpp
+    src/client/ui/art.cpp
     src/client/ui/hud.cpp
     src/client/ui/icons.cpp
     src/client/ui/menu.cpp

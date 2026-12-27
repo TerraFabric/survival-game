@@ -23,8 +23,7 @@ void Panel::update(const Input& input, glm::ivec2 newSize, bool covered) {
 }
 
 void Panel::draw(Ui& ui, const std::string& title) const {
-    drawFrame(ui, {position, size});
-    drawFrame(ui, titleBar(), barColor);
-    ui.text(position + glm::ivec2(5, 3), title, bright);
-    ui.text(closeButton().position + glm::ivec2(4, 3), "x", isOver(closeButton()) ? red : dim);
+    drawSheet(ui, {position, size});
+    drawTitle(ui, position + glm::ivec2(side + 3, 1), title);
+    drawText(ui, Font::Hand, closeButton().position + glm::ivec2(5, -2), "x", isOver(closeButton()) ? ink : redInk);
 }

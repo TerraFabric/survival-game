@@ -17,7 +17,7 @@ private:
 
     std::string& textOf(int field);
     void press(int button);
-    Rect panel() const;
+    glm::ivec2 book() const; // its top left corner
     Rect fieldBox(int field) const;
     Rect button(int number) const;
 

@@ -4,7 +4,9 @@ set(SHARE_FOLDER "${CMAKE_SOURCE_DIR}/share")
 
 install(TARGETS game CONFIGURATIONS Release RUNTIME DESTINATION .)
 install(DIRECTORY "${CMAKE_SOURCE_DIR}/engine/shaders/" DESTINATION shaders)
-install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/" DESTINATION assets PATTERN "*.blend*" EXCLUDE)
+install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/" DESTINATION assets
+    PATTERN "*.blend*" EXCLUDE
+    PATTERN "target-look.png" EXCLUDE PATTERN "main-menu-*.png" EXCLUDE) # these two only show how it should look
 install(FILES "${CMAKE_SOURCE_DIR}/cmake/how to play.txt" DESTINATION .)
 
 # Microsoft's C++ libraries, or every friend would have to install them.

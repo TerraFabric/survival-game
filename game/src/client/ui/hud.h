@@ -13,9 +13,8 @@ public:
     void render(Ui& ui, const bool (&isOpen)[buttonCount], float burden) const;
 
 private:
-    static constexpr int buttonSize = 30; // UI pixels
-    // Each shares one line with the next, or the line between them would be twice as thick.
-    Rect button(int number) const { return {{0, screen.y - buttonSize - number * (buttonSize - 1)}, {buttonSize, buttonSize}}; }
+    static constexpr int buttonSize = 40; // UI pixels
+    Rect button(int number) const { return {{0, screen.y - (number + 1) * buttonSize}, {buttonSize + 8, buttonSize}}; }
 
     glm::ivec2 screen{0}, mouse{0};
 };

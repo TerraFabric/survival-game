@@ -1,7 +1,7 @@
 #version 450 core
-// The font image only says where there is ink. The color comes from C++.
-layout(binding = 0) uniform sampler2D fontImage;
-in vec2 fontPixel;
+// The art and the letters. Those and boxes are white in the image, so there the tint is the color.
+layout(binding = 0) uniform sampler2D image;
+in vec2 imagePixel;
 flat in vec4 quadColor;
 out vec4 color;
-void main() { color = vec4(quadColor.rgb, quadColor.a * texelFetch(fontImage, ivec2(fontPixel), 0).r); }
+void main() { color = quadColor * texelFetch(image, ivec2(imagePixel), 0); }

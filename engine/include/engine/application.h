@@ -14,6 +14,7 @@ public:
     Application(const char* title, int width, int height, WindowPlace place = WindowPlace::Fullscreen);
     ~Application();
 
+    Ui& ui() { return renderer.ui; } // to give it its art
     void run(std::unique_ptr<Scene> firstScene);
 
 private:

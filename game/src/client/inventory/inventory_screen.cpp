@@ -7,12 +7,13 @@
 #include <format>
 
 // Sizes in UI pixels
-static const int listWidth = 206, columnWidth = 20;
-static const int titleHeight = 13, headHeight = 11, rowHeight = 12, visibleRows = 10, footHeight = 13;
+static const int listWidth = 262, columnWidth = 30; // the column with the tabs is next to the paper
+static const int titleHeight = 23, headHeight = 11, rowHeight = 18, visibleRows = 7, footHeight = 26;
 static const glm::ivec2 windowSize(listWidth + columnWidth, titleHeight + headHeight + visibleRows * rowHeight + footHeight);
+static const glm::ivec2 tabSize(34, 27);
 
 // Where the columns of a list start or end
-static const int nameX = 17, countEnd = 108, categoryX = 118, weightEnd = listWidth - 6;
+static const int marginX = 30, iconX = 36, nameX = 56, categoryX = 160, weightEnd = listWidth - 10;
 
 template <typename List>
 static bool contains(const List& list, entt::entity entity) {
@@ -22,20 +23,23 @@ static bool contains(const List& list, entt::entity entity) {
 // --- Where the parts are
 
 Rect InventoryScreen::whole(Side side) const { return {windows[side].position, windowSize}; }
-Rect InventoryScreen::titleBar(Side side) const { return {windows[side].position, {windowSize.x, titleHeight}}; }
-Rect InventoryScreen::closeButton(Side side) const {
-    return {windows[side].position + glm::ivec2(windowSize.x - titleHeight, 0), glm::ivec2(titleHeight)};
+Rect InventoryScreen::sheet(Side side) const {
+    return {windows[side].position + glm::ivec2(side == Carried ? columnWidth : 0, 0), {listWidth, windowSize.y}};
 }
+Rect InventoryScreen::titleBar(Side side) const { return {sheet(side).position, {listWidth, titleHeight}}; }
+Rect InventoryScreen::closeButton(Side side) const { return {sheet(side).position + glm::ivec2(listWidth - 21, 4), glm::ivec2(16)}; }
 Rect InventoryScreen::iconColumn(Side side) const { // at the outer side of each window
     int x = side == Carried ? 0 : listWidth;
     return {windows[side].position + glm::ivec2(x, titleHeight), {columnWidth, windowSize.y - titleHeight}};
 }
 Rect InventoryScreen::icon(Side side, int number) const {
-    return {iconColumn(side).position + glm::ivec2(1, 1 + number * 18), glm::ivec2(18)};
+    // Closer together when there are many, so that all of them fit.
+    const int room = windowSize.y - titleHeight - tabSize.y, last = std::max(1, int(windows[side].containers.size()) - 1);
+    const int step = std::min(tabSize.y + 2, room / last);
+    return {iconColumn(side).position + glm::ivec2(0, number * step), {columnWidth, std::min(step, tabSize.y)}};
 }
 Rect InventoryScreen::row(Side side, int line) const {
-    int x = side == Carried ? columnWidth : 0;
-    return {windows[side].position + glm::ivec2(x, titleHeight + headHeight + line * rowHeight), {listWidth, rowHeight}};
+    return {sheet(side).position + glm::ivec2(0, titleHeight + headHeight + line * rowHeight), {listWidth, rowHeight}};
 }
 
 // --- What is under the mouse
@@ -339,79 +343,81 @@ std::vector<std::string> InventoryScreen::describe(const entt::registry& registr
     return lines;
 }
 
+// Half under the paper. The one that is open sticks out more.
+void InventoryScreen::drawTab(Ui& ui, const entt::registry& registry, Side side, int number) const {
+    const entt::entity container = windows[side].containers[number];
+    const Rect place = icon(side, number);
+    const bool left = side == Carried;
+    const int out = container == windows[side].selected ? 0 : 6;
+    const glm::ivec2 position = place.position + glm::ivec2(left ? out : columnWidth - tabSize.x - out, 0);
+    const bool dropHere = dragged != entt::null && dragMoved && hasTarget && target.action == ItemAction::Put && target.container == container;
+    glm::vec4 tint(1);
+    if (dropHere) tint = target.room.count > 0 ? glm::vec4(0.70f, 0.95f, 0.60f, 1) : glm::vec4(1, 0.65f, 0.55f, 1);
+    else if (isOver(side) && place.has(mouse)) tint = {1, 0.92f, 0.65f, 1};
+    drawFilled(ui, "tab", {position + glm::ivec2(2, 3), tabSize}, {0, 0, 0, 0.35f}, !left);
+    drawFilled(ui, "tab", {position, tabSize}, tint, !left);
+    drawContainerIcon(ui, registry, container, position + glm::ivec2(left ? 7 : tabSize.x - 7 - iconSize, 5));
+}
+
 void InventoryScreen::drawWindow(Ui& ui, const entt::registry& registry, entt::entity player, Side side) const {
     const Window& window = windows[side];
-    drawFrame(ui, whole(side));
+    const glm::ivec2 paper = sheet(side).position;
+    for (int i = 0; i < int(window.containers.size()); ++i) drawTab(ui, registry, side, i);
+    drawSheet(ui, sheet(side));
+    drawPicture(ui, "stain", paper + glm::ivec2(listWidth - 72, windowSize.y - 68), {1, 1, 1, 0.8f});
+    for (int x : {marginX - 2, marginX}) ui.box(paper + glm::ivec2(x, 5), {1, windowSize.y - 10}, glm::vec4(glm::vec3(redInk), 0.4f));
 
-    // The title bar: which container this is, and how full
+    // The title: which container this is, and how full
     std::string name = window.selected == entt::null ? "Ground" : registry.get<Container>(window.selected).name;
-    drawFrame(ui, titleBar(side), barColor);
-    ui.text(window.position + glm::ivec2(5, 3), (side == Carried ? "Inventory - " : "Nearby - ") + name, bright);
+    drawTitle(ui, paper + glm::ivec2(iconX + 3, 0), name);
     if (window.selected != entt::null)
-        drawTextRight(ui, window.position + glm::ivec2(windowSize.x - titleHeight - 3, 3), weightText(registry, window.selected), dim);
-    ui.text(closeButton(side).position + glm::ivec2(4, 3), "x", closeButton(side).has(mouse) ? red : dim);
-
-    // The icons of all containers
-    for (int i = 0; i < int(window.containers.size()); ++i) {
-        entt::entity container = window.containers[i];
-        Rect place = icon(side, i);
-        if (container == window.selected) drawFrame(ui, place, barColor);
-        bool dropHere = dragged != entt::null && dragMoved && hasTarget && target.action == ItemAction::Put && target.container == container;
-        if (dropHere) ui.box(place.position, place.size, glm::vec4(glm::vec3(target.room.count > 0 ? green : red), 0.5f));
-        else if (isOver(side) && place.has(mouse)) ui.box(place.position, place.size, markColor);
-        drawContainerIcon(ui, registry, container, place.position + 4);
-    }
+        drawTextRight(ui, paper + glm::ivec2(listWidth - 26, 2), weightText(registry, window.selected), softInk, Font::Hand);
+    drawText(ui, Font::Hand, closeButton(side).position + glm::ivec2(5, -2), "x", closeButton(side).has(mouse) ? ink : redInk);
 
     // The heads of the columns
     glm::ivec2 head = row(side, 0).position - glm::ivec2(0, headHeight);
-    ui.text(head + glm::ivec2(nameX, 2), "Name", dim);
-    ui.text(head + glm::ivec2(categoryX, 2), "Category", dim);
-    drawTextRight(ui, head + glm::ivec2(weightEnd, 2), "Weight", dim);
-    ui.box(head + glm::ivec2(1, headHeight - 1), {listWidth - 2, 1}, barColor);
+    ui.text(head + glm::ivec2(nameX, 2), "Name", softInk);
+    ui.text(head + glm::ivec2(categoryX, 2), "Category", softInk);
+    drawTextRight(ui, head + glm::ivec2(weightEnd, 2), "Weight", softInk);
+    ui.box(head + glm::ivec2(4, headHeight - 1), {listWidth - 10, 1}, ruleColor);
 
     // The items
     for (int line = 0; line < visibleRows; ++line) {
         Rect place = row(side, line);
-        if (line % 2 == 1) ui.box(place.position + glm::ivec2(1, 0), place.size - glm::ivec2(2, 0), shadeColor);
+        ui.box(place.position + glm::ivec2(4, rowHeight - 1), {listWidth - 10, 1}, ruleColor);
         if (line + window.scroll >= int(window.items.size())) continue;
 
         entt::entity entity = window.items[line + window.scroll];
         const Item& item = registry.get<Item>(entity);
         bool faded = entity == dragged && dragMoved;
         bool marked = entity == menuItem || (menuItem == entt::null && dragged == entt::null && isOver(side) && place.has(mouse));
-        if (marked) {
-            ui.box(place.position + glm::ivec2(1, 0), place.size - glm::ivec2(2, 0), markColor);
-            ui.box(place.position + glm::ivec2(1, 0), {2, rowHeight}, yellow);
-        }
-        drawIcon(ui, item.id, place.position + glm::ivec2(4, 1), faded ? 0.4f : 1.0f);
-        ui.text(place.position + glm::ivec2(nameX, 3), item.type().name, faded ? dim : marked ? yellow : bright);
-        if (item.count > 1) drawTextRight(ui, place.position + glm::ivec2(countEnd, 3), std::format("x{}", item.count), dim);
-        ui.text(place.position + glm::ivec2(categoryX, 3), item.type().category, dim);
-        drawTextRight(ui, place.position + glm::ivec2(weightEnd, 3), std::format("{:.1f}", weightOf(registry, entity)), dim);
+        if (marked) ui.box(place.position + glm::ivec2(marginX + 3, 0), {listWidth - marginX - 10, rowHeight - 1}, markColor);
+        drawIcon(ui, item.id, place.position + glm::ivec2(iconX, 1), faded ? 0.4f : 1.0f);
+        const std::string count = item.count > 1 ? std::format("x{}", item.count) : "";
+        const std::string name = fitText(item.type().name, categoryX - nameX - 8 - Ui::textWidth(count), Font::Hand);
+        drawText(ui, Font::Hand, place.position + glm::ivec2(nameX, -1), name, faded ? softInk : ink);
+        ui.text(place.position + glm::ivec2(nameX + textWidth(Font::Hand, name) + 5, 7), count, softInk);
+        ui.text(place.position + glm::ivec2(categoryX, 7), item.type().category, softInk);
+        drawTextRight(ui, place.position + glm::ivec2(weightEnd, 7), std::format("{:.1f}", weightOf(registry, entity)), ink);
     }
-    if (window.items.empty()) ui.text(row(side, 0).position + glm::ivec2(nameX, 3), "Empty", dim);
+    if (window.items.empty()) drawText(ui, Font::Hand, row(side, 0).position + glm::ivec2(nameX, -1), "Empty", softInk);
 
-    // How far the list is scrolled
-    if (int count = int(window.items.size()); count > visibleRows) {
-        int height = visibleRows * rowHeight;
-        ui.box(row(side, 0).position + glm::ivec2(listWidth - 4, height * window.scroll / count), {2, height * visibleRows / count}, frameColor);
-    }
+    drawScroll(ui, {row(side, 0).position, {listWidth - 5, visibleRows * rowHeight}}, window.scroll, visibleRows, int(window.items.size()));
 
     // The foot of the first window: everything he carries. The bar ends at the most he can take.
-    glm::ivec2 foot = row(side, visibleRows).position;
+    glm::ivec2 foot = row(side, visibleRows).position + glm::ivec2(iconX, 1);
     if (side == Carried) {
         const Carrier& carrier = registry.get<Carrier>(player);
         float weight = carriedWeight(registry, player);
-        glm::vec4 color = weight <= carrier.comfortable() ? green : burden(registry, player) > 0.9f ? red : yellow;
-        ui.text(foot + glm::ivec2(6, 3), std::format("Total {:.1f} / {:.0f} kg", weight, carrier.comfortable()), color);
-        const int start = 100, width = weightEnd - start;
-        ui.box(foot + glm::ivec2(start, 4), {width, 5}, barColor);
-        ui.box(foot + glm::ivec2(start, 4), {int(width * glm::min(weight / carrier.most(), 1.0f)), 5}, color);
-        ui.box(foot + glm::ivec2(start + int(width * carrier.comfortable() / carrier.most()), 3), {1, 7}, bright); // heavy from here on
+        glm::vec4 color = weight <= carrier.comfortable() ? greenInk : burden(registry, player) > 0.9f ? redInk : brownInk;
+        drawText(ui, Font::Hand, foot, std::format("Total {:.1f} / {:.0f} kg", weight, carrier.comfortable()), ink);
+        const int start = categoryX - iconX, width = weightEnd - categoryX;
+        drawBar(ui, {foot + glm::ivec2(start, 7), {width, 8}}, weight / carrier.most(), color);
+        ui.box(foot + glm::ivec2(start + int(width * carrier.comfortable() / carrier.most()), 5), {1, 12}, redInk); // heavy from here on
     } else if (window.selected == entt::null) {
-        ui.text(foot + glm::ivec2(6, 3), std::format("{} {} in reach", window.items.size(), window.items.size() == 1 ? "thing" : "things"), dim);
+        drawText(ui, Font::Hand, foot, std::format("{} {} in reach", window.items.size(), window.items.size() == 1 ? "thing" : "things"), softInk);
     } else {
-        ui.text(foot + glm::ivec2(6, 3), std::format("Takes items up to {}", sizeNames[int(registry.get<Container>(window.selected).largest)]), dim);
+        drawText(ui, Font::Hand, foot, std::format("Takes items up to {}", sizeNames[int(registry.get<Container>(window.selected).largest)]), softInk);
     }
 }
 
@@ -423,7 +429,7 @@ void InventoryScreen::render(Ui& ui, const entt::registry& registry, entt::entit
         menu.draw(ui);
     } else if (dragged != entt::null && dragMoved) {
         const Item& item = registry.get<Item>(dragged);
-        drawIcon(ui, item.id, mouse + glm::ivec2(-5, -5), 0.8f);
+        drawIcon(ui, item.id, mouse - iconSize / 2, 0.8f);
         if (hasTarget && !target.room.problem.empty()) drawTooltip(ui, mouse, screen, {item.type().name, target.room.problem});
     } else if (entt::entity item = itemUnderMouse(registry); item != entt::null) {
         drawTooltip(ui, mouse, screen, describe(registry, item));
@@ -437,10 +443,10 @@ void InventoryScreen::render(Ui& ui, const entt::registry& registry, entt::entit
     }
 
     if (messageSeconds > 0) {
-        std::string message = fitText(this->message, screen.x - 40);
-        int width = Ui::textWidth(message) + 11;
-        Rect place{{screen.x / 2 - width / 2, screen.y - 40}, {width, 14}};
-        drawFrame(ui, place);
-        ui.text(place.position + glm::ivec2(6, 4), message, messageColor);
+        std::string message = fitText(this->message, screen.x - 130, Font::Hand); // not over the buttons
+        int width = textWidth(Font::Hand, message) + 24;
+        Rect place{{screen.x / 2 - width / 2, screen.y - 48}, {width, 26}};
+        drawLabel(ui, place);
+        drawText(ui, Font::Hand, place.position + glm::ivec2(12, 3), message, messageColor);
     }
 }

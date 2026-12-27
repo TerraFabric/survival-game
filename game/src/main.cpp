@@ -1,6 +1,7 @@
 #include "client/network/player_id.h"
 #include "client/scenes/menu_scene.h"
 #include "client/scenes/world_scene.h"
+#include "client/ui/art.h"
 #include "shared/items.h"
 #include "shared/skills.h"
 #include "shared/building.h"
@@ -57,6 +58,7 @@ int main(int count, char** words) {
         gameVersion(); // now, because it depends on the data files that were just read
 
         Application app("Survival game", 1440, 810, place);
+        loadArt(app.ui()); // after the window, because it goes to the graphics card
         if (first.empty()) app.run(std::make_unique<MenuScene>(options));
         else app.run(std::make_unique<WorldScene>(options));
     } catch (const std::exception& error) {

@@ -5,7 +5,7 @@
 #include <engine/scene/components.h>
 
 // Sizes in UI pixels
-static const int barWidth = 56, barHeight = 6;
+static const int barWidth = 60, barHeight = 8;
 static const int above = 12; // from the head to the bar, so the player's name fits between them
 
 static std::string stepName(const entt::registry& registry, const Task& task) {
@@ -32,15 +32,13 @@ void drawTaskBar(Ui& ui, const entt::registry& registry, entt::entity player, gl
         // Not for walking, because you can see how far that is, and not for chopping: he has to judge that by his hits.
         bool chopping = task->kind == Task::Chop && task->grabbing == entt::null;
         if (!task->walking && !chopping && task->seconds > 0) {
-            float progress = glm::clamp(task->time / glm::max(task->seconds, 0.01f), 0.0f, 1.0f);
-            ui.box(bar, {barWidth, barHeight}, {0, 0, 0, 0.8f});
-            ui.box(bar + 1, {int(float(barWidth - 2) * progress), barHeight - 2}, yellow);
+            drawBar(ui, {bar, {barWidth, barHeight}}, task->time / glm::max(task->seconds, 0.01f), redInk);
         }
 
         std::string name = stepName(registry, *task);
         if (task->waiting > 0) name += " (+" + std::to_string(task->waiting) + ")"; // what comes after it
-        glm::ivec2 text(place.x - Ui::textWidth(name) / 2, bar.y - 10);
-        ui.text(text + 1, name, {0, 0, 0, 0.7f}); // a shadow, to read it on any color
-        ui.text(text, name, bright);
+        glm::ivec2 text(place.x - textWidth(Font::Hand, name) / 2, bar.y - 19);
+        drawText(ui, Font::Hand, text + 1, name, {0, 0, 0, 0.7f}); // a shadow, to read it on any color
+        drawText(ui, Font::Hand, text, name, bright);
     }
 }

@@ -3,26 +3,27 @@
 #include <algorithm>
 #include <format>
 
-static const int lineHeight = 11;
+static const int lineHeight = 11, iconLineHeight = 17;
 
 void WorkDetails::title(const std::string& text) {
-    ui.text(place, fitText(text, width), yellow);
-    place.y += lineHeight;
+    drawText(ui, Font::Hand, place - glm::ivec2(0, 3), fitText(text, width, Font::Hand), ink);
+    place.y += iconLineHeight;
 }
 
 void WorkDetails::head(const std::string& text) {
-    if (place.y + lineHeight <= end) ui.text(place + glm::ivec2(0, 2), text, dim);
+    if (place.y + lineHeight <= end) ui.text(place + glm::ivec2(0, 2), text, softInk);
     place.y += lineHeight;
 }
 
 void WorkDetails::line(std::optional<ItemId> icon, const std::string& text, const std::string& right, glm::vec4 color) {
-    if (place.y + lineHeight <= end) {
+    const int height = icon ? iconLineHeight : lineHeight;
+    if (place.y + height <= end) {
         if (icon) drawIcon(ui, *icon, place);
-        int start = icon ? 14 : 4;
-        ui.text(place + glm::ivec2(start, 2), fitText(text, width - start - Ui::textWidth(right) - 4), color);
-        drawTextRight(ui, place + glm::ivec2(width, 2), right, color);
+        const int start = icon ? iconSize + 4 : 4, down = (height - 7) / 2;
+        ui.text(place + glm::ivec2(start, down), fitText(text, width - start - Ui::textWidth(right) - 4), color);
+        drawTextRight(ui, place + glm::ivec2(width, down), right, color);
     }
-    place.y += lineHeight;
+    place.y += height;
 }
 
 // Such as "Axe or Saw", for everything that has this use.
@@ -38,7 +39,7 @@ static std::string namesWith(const std::string& use) {
 void WorkDetails::tools(const entt::registry& registry, const std::vector<entt::entity>& usable, const Work& work) {
     if (work.tools.empty()) return;
     head("Tools");
-    for (const std::string& use : work.tools) line({}, namesWith(use), "", hasTool(registry, usable, use) ? green : red);
+    for (const std::string& use : work.tools) line({}, namesWith(use), "", hasTool(registry, usable, use) ? greenInk : redInk);
 }
 
 void WorkDetails::skill(const entt::registry& registry, entt::entity player, const Work& work) {
@@ -46,13 +47,15 @@ void WorkDetails::skill(const entt::registry& registry, entt::entity player, con
     const Skills* skills = registry.try_get<Skills>(player);
     int level = skills ? (*skills)[*work.skill].level : 0;
     line({}, std::format("{} {}", typeOf(*work.skill).name, work.level), std::format("you: {}", level),
-         hasLevel(registry, player, work) ? green : red);
+         hasLevel(registry, player, work) ? greenInk : redInk);
 }
 
 void drawButton(Ui& ui, const Panel& panel, Rect place, const std::string& label, bool usable) {
-    drawFrame(ui, place, barColor);
-    if (usable && panel.isOver(place)) ui.box(place.position, place.size, markColor);
-    ui.text(place.position + glm::ivec2((place.size.x - Ui::textWidth(label)) / 2, 4), label, usable ? bright : dim);
+    drawLabel(ui, place);
+    const int width = textWidth(Font::Hand, label);
+    glm::ivec2 text = place.position + glm::ivec2((place.size.x - width) / 2, (place.size.y - 20) / 2);
+    drawText(ui, Font::Hand, text, label, usable ? ink : softInk);
+    if (usable && panel.isOver(place)) drawRing(ui, text, width);
 }
 
 std::string experienceText(const Work& work) {

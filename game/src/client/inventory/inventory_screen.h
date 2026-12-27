@@ -28,7 +28,7 @@ public:
     void show(const entt::registry& registry, entt::entity player, entt::entity container); // opens both windows with this one in Nearby. Null is the ground
     void showMenu(const entt::registry& registry, entt::entity player, entt::entity item); // at the mouse, also without the windows
     entt::entity itemOfMenu() const { return menuItem; } // null when there is no menu
-    void say(const std::string& text, glm::vec4 color = red); // a short message at the bottom of the screen
+    void say(const std::string& text, glm::vec4 color = redInk); // a short message at the bottom of the screen
     bool hasMouse() const { return mouseTaken; } // is the mouse over a window, or busy with something of it?
     entt::entity itemUnderMouse(const entt::registry& registry) const;
 
@@ -59,7 +59,8 @@ private:
     };
 
     // Where the parts are
-    Rect whole(Side side) const;
+    Rect whole(Side side) const; // with the tabs at its side
+    Rect sheet(Side side) const; // without them
     Rect titleBar(Side side) const;
     Rect closeButton(Side side) const;
     Rect iconColumn(Side side) const;
@@ -78,10 +79,11 @@ private:
     void act(const Option& option, entt::entity item);
     void click(const entt::registry& registry);
 
+    void drawTab(Ui& ui, const entt::registry& registry, Side side, int number) const;
     void drawWindow(Ui& ui, const entt::registry& registry, entt::entity player, Side side) const;
     std::vector<std::string> describe(const entt::registry& registry, entt::entity item) const;
 
-    Window windows[2] = {{.offset = {-230, 4}}, {.offset = {4, 4}}};
+    Window windows[2] = {{.offset = {-296, 10}}, {.offset = {4, 10}}};
     glm::ivec2 screen{0}, mouse{0}; // in UI pixels, like all positions here
 
     bool covered = false;

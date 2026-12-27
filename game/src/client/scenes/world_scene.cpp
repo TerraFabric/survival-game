@@ -101,7 +101,7 @@ void WorldScene::readSkills(Message& message) {
             if (!old->ids.contains(id)) learned += (learned.empty() ? "" : ", ") + workName(id);
         if (!learned.empty()) news += "You can now make: " + learned;
     }
-    if (!news.empty()) inventory.say(news, green);
+    if (!news.empty()) inventory.say(news, greenInk);
     registry.emplace_or_replace<Skills>(player, skills);
     registry.emplace_or_replace<Known>(player, known);
 }
@@ -241,10 +241,10 @@ void WorldScene::render(Renderer& renderer) {
         drawTaskBar(renderer.ui, registry, player, windowSize); // last, so no window hides it
     }
     if (const std::string& status = connection.status(); !status.empty()) {
-        glm::ivec2 size(Ui::textWidth(status) + 17, 19);
+        glm::ivec2 size(textWidth(Font::Hand, status) + 28, 28);
         Rect place{(Ui::size(windowSize) - size) / 2, size};
-        drawFrame(renderer.ui, place);
-        renderer.ui.text(place.position + glm::ivec2(9, 6), status, bright);
+        drawLabel(renderer.ui, place);
+        drawText(renderer.ui, Font::Hand, place.position + glm::ivec2(14, 4), status, ink);
     }
 }
 

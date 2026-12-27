@@ -17,13 +17,13 @@ public:
     bool isOver(Rect place) const { return mouseTaken && !moving && place.has(mouse); }
 
     // In UI pixels, like all positions here
-    static const int titleHeight = 13;
+    static const int titleHeight = 25, side = 9, bottom = 9; // what is inside should stay this far from the edges
     glm::ivec2 position{0}, size{0}; // of the whole window
     glm::ivec2 screen{0}, mouse{0};
 
 private:
     Rect titleBar() const { return {position, {size.x, titleHeight}}; }
-    Rect closeButton() const { return {position + glm::ivec2(size.x - titleHeight, 0), glm::ivec2(titleHeight)}; }
+    Rect closeButton() const { return {position + glm::ivec2(size.x - 21, 4), glm::ivec2(16)}; }
 
     glm::ivec2 offset; // where the player wants it. The position is the same, but moved so that all of it is on the screen
     glm::ivec2 grabbed{0};
