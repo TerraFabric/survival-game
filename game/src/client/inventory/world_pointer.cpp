@@ -4,11 +4,13 @@
 #include "client/crafting/craft_screen.h"
 #include "shared/items.h"
 #include "shared/building.h"
+#include "shared/trees.h"
 #include "client/ui/style.h"
 #include "client/world/mouse_ray.h"
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/components.h>
+#include <format>
 #include <limits>
 
 // Blueprints look different, so they have no Model.
@@ -35,11 +37,19 @@ static entt::entity findUnderMouse(const entt::registry& registry, const Input& 
         compare(entity, hitBuilding(ray, transform, typeOf(building.id)).distance);
     for (auto [entity, transform, blueprint] : registry.view<const Transform, const Blueprint>().each())
         compare(entity, hitBuilding(ray, transform, typeOf(blueprint.id)).distance);
+    // The trunk of a tree first, and the leaves only when there is nothing else, because they cover a lot.
+    for (bool trunk : {true, false}) {
+        if (!trunk && found != entt::null) break;
+        for (auto [entity, transform, tree, model] : registry.view<const Transform, const Tree, const Model>().each()) {
+            glm::vec3 low = trunk ? glm::vec3(-0.25f, 0, -0.25f) : model.mesh->low, high = trunk ? glm::vec3(0.25f, 2, 0.25f) : model.mesh->high;
+            if (!tree.falling) compare(entity, hitBox(ray, transform, low, high));
+        }
+    }
     return found;
 }
 
-void WorldPointer::update(const entt::registry& registry, entt::entity player, const Input& input, InventoryScreen& inventory, CraftScreen& craft,
-                          SiteScreen& site, bool overUi) {
+std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::entity player, const Input& input, InventoryScreen& inventory,
+                                         CraftScreen& craft, SiteScreen& site, bool overUi) {
     screen = Ui::size(input.windowSize());
     mouse = Ui::toUi(input.mouse(), input.windowSize());
     showName = !overUi;
@@ -47,18 +57,26 @@ void WorldPointer::update(const entt::registry& registry, entt::entity player, c
     pointed = overUi ? inventory.itemUnderMouse(registry) : findUnderMouse(registry, input);
     if (pointed == entt::null || !registry.all_of<Transform>(pointed) || !meshOf(registry, pointed)) {
         pointed = entt::null;
-        return;
+        return {};
     }
     inReach = isInReach(registry, player, pointed);
     bool left = input.wasPressed(Key::MouseLeft), right = input.wasPressed(Key::MouseRight);
     const Building* building = registry.try_get<Building>(pointed);
-    if (overUi || (!left && !(right && building))) return;
+    const Tree* tree = registry.try_get<Tree>(pointed);
+    problem = tree ? chopProblem(registry, player, pointed) : "";
+    if (overUi || (!left && !(right && (building || tree)))) return {};
+    if (tree) {
+        if (problem.empty()) return Task{Task::Chop, 0, pointed};
+        inventory.say(problem);
+        return {};
+    }
     if (!inReach) inventory.say("Too far away");
     else if (right) site.show(registry, pointed);
     else if (registry.all_of<Item>(pointed)) inventory.show(registry, player, entt::null); // null is the ground
     else if (registry.all_of<Container>(pointed)) inventory.show(registry, player, pointed);
     else if (building && !typeOf(building->id).station.empty()) craft.show(registry, player, typeOf(building->id).station);
     else site.show(registry, pointed);
+    return {};
 }
 
 void WorldPointer::render(Renderer& renderer, const entt::registry& registry) const {
@@ -67,6 +85,12 @@ void WorldPointer::render(Renderer& renderer, const entt::registry& registry) co
     renderer.drawOutline(*meshOf(registry, pointed), transform.position, transform.angles, inReach ? 1.0f : 0.4f);
     if (!showName) return;
     const Item* item = registry.try_get<Item>(pointed);
+    if (const Tree* tree = registry.try_get<Tree>(pointed)) {
+        const TreeType& type = typeOf(tree->id);
+        std::string hits = tree->hits > 0 ? std::format(", {} of {} hits", tree->hits, type.hits) : "";
+        drawTooltip(renderer.ui, mouse, screen, {type.name + hits, problem.empty() ? "Click to chop" : problem});
+        return;
+    }
     const Blueprint* blueprint = registry.try_get<Blueprint>(pointed);
     std::vector<std::string> lines{item        ? nameOf(*item)
                                    : blueprint ? typeOf(blueprint->id).name + " (blueprint)"

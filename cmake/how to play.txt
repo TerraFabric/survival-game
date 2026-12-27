@@ -12,6 +12,7 @@ K            skills
 C            crafting
 B            building. R turns it, a right click or Escape stops placing
 Left click   open a crate, a bag, a workbench, a blueprint, or things on the ground
+Left click   on a tree: chop it, with an axe
 Right click  on something built: take it apart. On an item in the inventory: use, move or place it
 Wheel        zoom
 F11          window or fullscreen

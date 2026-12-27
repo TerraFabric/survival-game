@@ -4,7 +4,10 @@
 #include "client/player/camera.h"
 #include "client/player/other_players.h"
 #include <algorithm>
+#include "client/ui/work_details.h"
+#include "client/world/tree_motion.h"
 #include "shared/crafting.h"
+#include "shared/trees.h"
 #include "shared/knowledge.h"
 #include <engine/animation/animator.h>
 #include <engine/physics/collider.h>
@@ -151,8 +154,9 @@ void WorldScene::play(const Input& input, float seconds) {
     bool overUi = overWindow || hud.hasMouse(), placing = placer.isActive() || itemPlacer.isActive();
     if (std::optional<BuildAction> action = placer.update(registry, player, input, overUi)) send(*action);
     if (std::optional<ItemAction> action = itemPlacer.update(registry, player, input, overUi)) send(*action);
-    pointer.update(registry, player, input, inventory, craftScreen, siteScreen, overUi || placing);
+    if (std::optional<Task> task = pointer.update(registry, player, input, inventory, craftScreen, siteScreen, overUi || placing)) send(*task);
     animatePlayers(registry);
+    moveTrees(registry, seconds);
     animate(registry, seconds);
 }
 
@@ -189,6 +193,7 @@ void WorldScene::render(Renderer& renderer) {
     if (player != entt::null) {
         drawBlueprintSigns(renderer.ui, registry, player, windowSize); // first, so the windows are in front
         drawNames(renderer);
+        drawBusy(renderer);
         hud.render(renderer.ui, {inventory.isOpen(), skillsScreen.isOpen(), craftScreen.isOpen(), buildScreen.isOpen()}, burden(registry, player));
         pointer.render(renderer, registry);
         placer.render(renderer, looks);
@@ -205,6 +210,27 @@ void WorldScene::render(Renderer& renderer) {
         drawFrame(renderer.ui, place);
         renderer.ui.text(place.position + glm::ivec2(9, 6), status, bright);
     }
+}
+
+// How far the player is with reading or chopping. The other tasks show it in their own window.
+void WorldScene::drawBusy(Renderer& renderer) const {
+    const Task* task = registry.try_get<Task>(player);
+    if (!task || !registry.valid(task->target)) return;
+    std::string name;
+    Task shown = *task;
+    if (const Item* item = registry.try_get<Item>(task->target); item && task->kind == Task::Read) {
+        name = "Reading " + item->type().name;
+    } else if (const Tree* tree = registry.try_get<Tree>(task->target); tree && task->kind == Task::Chop) {
+        name = "Chopping";
+        shown.time = float(tree->hits); // the whole tree, and not only this hit
+        shown.seconds = float(typeOf(tree->id).hits);
+    } else {
+        return;
+    }
+    glm::ivec2 screen = Ui::size(windowSize);
+    Rect place{{screen.x / 2 - 70, screen.y - 66}, {140, 22}};
+    drawFrame(renderer.ui, place);
+    drawTask(renderer.ui, place.position + glm::ivec2(6, 4), place.size.x - 12, name, shown);
 }
 
 // Above everyone's head, when there is more than one player.

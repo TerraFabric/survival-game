@@ -1,0 +1,57 @@
+#include "trees.h"
+#include <stdexcept>
+
+static std::vector<TreeType> types; // in the order of the file
+
+static TreeType readType(Entry& entry) {
+    TreeType type;
+    type.id = entry.id;
+    type.name = entry.text("name");
+    type.tools = readTools(entry);
+    type.hits = entry.count("hits");
+    type.seconds = entry.number("seconds");
+    type.drops = readParts(entry, "drops");
+    type.skill = readSkill(entry);
+
+    Entry experience = entry.inside("experience");
+    type.hitExperience = experience.number("hit");
+    type.felledExperience = experience.number("felled");
+    experience.checkNames();
+    if (entry.has("alsoTrains")) {
+        Entry also = entry.inside("alsoTrains");
+        type.alsoTrains = readSkill(also);
+        type.alsoExperience = also.number("hit");
+        type.alsoBelow = also.count("belowLevel");
+        also.checkNames();
+    }
+    return type;
+}
+
+void loadTrees() {
+    types.clear();
+    readDataFile("trees.json", [](Entry& entry) { types.push_back(readType(entry)); });
+}
+
+int treeTypeCount() { return int(types.size()); }
+const TreeType& typeOf(TreeId id) { return types[int(id)]; }
+
+TreeId findTree(const std::string& id) {
+    for (int i = 0; i < treeTypeCount(); ++i)
+        if (types[i].id == id) return TreeId(i);
+    throw std::runtime_error("There is no tree \"" + id + "\" in trees.json");
+}
+
+std::string chopProblem(const entt::registry& registry, entt::entity player, entt::entity entity) {
+    const Tree& tree = registry.get<Tree>(entity);
+    if (tree.falling) return "It is falling";
+    if (!isInReach(registry, player, entity)) return "Too far away";
+    std::vector<entt::entity> usable = usableItems(registry, player);
+    for (const std::string& use : typeOf(tree.id).tools)
+        if (!hasTool(registry, usable, use)) return "You need something for " + use;
+    return "";
+}
+
+float chopSeconds(const entt::registry& registry, entt::entity player, const TreeType& type) {
+    const float fasterPerLevel = 0.15f; // two and a half times as fast at level 10
+    return type.seconds / (1 + fasterPerLevel * float(registry.get<Skills>(player)[type.skill].level));
+}

@@ -26,6 +26,7 @@ add_executable(game
     src/client/world/looks.cpp
     src/client/world/mouse_ray.cpp
     src/client/world/props.cpp
+    src/client/world/tree_motion.cpp
     src/server/host.cpp
     src/server/map.cpp
     src/server/server.cpp
@@ -39,6 +40,7 @@ add_executable(game
     src/shared/player.cpp
     src/shared/shape.cpp
     src/shared/skills.cpp
+    src/shared/trees.cpp
     src/shared/vault.cpp
     src/shared/version.cpp
     src/shared/work.cpp

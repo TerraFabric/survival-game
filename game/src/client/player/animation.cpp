@@ -1,4 +1,5 @@
 #include "animation.h"
+#include "shared/commands.h"
 #include "shared/components.h"
 #include <engine/animation/animator.h>
 
@@ -11,6 +12,11 @@ void animatePlayers(entt::registry& registry) {
             // Jump goes from standing to the highest point, and Jump_Land from there to standing. Both take
             // a third of a second. Change just before the end of the first, or it would start over.
             animator.play(vault->time < 0.31f ? "Jump" : "Jump_Land", 1, 0.1f);
+        } else if (const Task* task = registry.try_get<Task>(entity); task && task->kind == Task::Chop && player.speed == 0) {
+            // The clip follows the server's time instead of its own, so the blade arrives when the tree shakes.
+            const float impact = 0.45f; // where that is in the clip: 0 is the start, 1 the end
+            animator.play("Slash", 0, 0.15f);
+            animator.time = glm::fract(task->time / glm::max(task->seconds, 0.01f) + impact) * animator.clip->length;
         } else if (player.speed == 0) {
             animator.play("Idle");
         } else if (player.running) {

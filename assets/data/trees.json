@@ -1,0 +1,12 @@
+{
+  "tree": {
+    "name": "Tree",
+    "tools": ["cutting wood"],
+    "hits": 10,
+    "seconds": 1.4,
+    "skill": "woodcutting",
+    "experience": { "hit": 2, "felled": 15 },
+    "alsoTrains": { "skill": "strength", "hit": 3, "belowLevel": 3 },
+    "drops": { "log": 3 }
+  }
+}

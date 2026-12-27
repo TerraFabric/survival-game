@@ -3,8 +3,10 @@
 #include "shared/items.h"
 #include "shared/building.h"
 #include "shared/placing.h"
+#include "shared/trees.h"
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
+#include <random>
 
 static entt::entity add(entt::registry& registry, Prop::Kind kind, glm::vec3 position, float angle = 0) {
     entt::entity entity = registry.create();
@@ -14,8 +16,25 @@ static entt::entity add(entt::registry& registry, Prop::Kind kind, glm::vec3 pos
 }
 
 static void addTree(entt::registry& registry, glm::vec3 position, float angle = 0) {
-    entt::entity tree = add(registry, Prop::Tree, position, angle);
+    entt::entity tree = registry.create();
+    registry.emplace<Transform>(tree, position, glm::vec3(0, angle, 0));
+    registry.emplace<Tree>(tree, findTree("tree"));
     registry.emplace<Collider>(tree, Collider{.radius = 0.25f}); // only the trunk, so you can walk under the leaves
+}
+
+// Around the middle of the map, which stays open. The same places every time.
+static void addForest(entt::registry& registry) {
+    std::mt19937 random(3);
+    std::uniform_real_distribution<float> anywhere(-mapSize / 2 + 2, mapSize / 2 - 2), angle(0, 6.28f);
+    std::vector<glm::vec3> places;
+    for (int tries = 0; tries < 300 && places.size() < 40; ++tries) {
+        glm::vec3 place(anywhere(random), 0, anywhere(random));
+        bool good = glm::length(place) > 17 && place.z > -mapSize / 2 + 5; // players can't get closer to the back edge
+        for (glm::vec3 other : places) good &= glm::distance(place, other) > 3.5f;
+        if (!good) continue;
+        places.push_back(place);
+        addTree(registry, place, angle(random));
+    }
 }
 
 void buildMap(entt::registry& registry) {
@@ -30,6 +49,7 @@ void buildMap(entt::registry& registry) {
     addTree(registry, {-11.5f, 0, -4.5f});
     addTree(registry, {9.0f, 0, -7.5f}, 2.0f);
     addTree(registry, {12.5f, 0, -3.5f}, 4.0f);
+    addForest(registry);
 
     add(registry, Prop::Bush, {-7.8f, 0, 3.0f});
     add(registry, Prop::Bush, {0.5f, 0, 7.0f}, 1.5f);

@@ -27,6 +27,22 @@ static bool someItemHas(const std::string& use) {
     return false;
 }
 
+std::vector<std::string> readTools(Entry& entry) {
+    std::vector<std::string> tools = entry.texts("tools");
+    for (const std::string& use : tools)
+        if (!someItemHas(use)) entry.fail("no item has \"" + use + "\" in its \"uses\"");
+    return tools;
+}
+
+SkillId readSkill(Entry& entry) {
+    std::string id = entry.text("skill");
+    try {
+        return findSkill(id);
+    } catch (const std::exception& error) {
+        entry.fail(error.what());
+    }
+}
+
 static Work::Learn readLearn(Entry& entry) {
     if (entry.isText("learn")) {
         entry.choice("learn", {"start"});
@@ -47,15 +63,9 @@ void readWork(Entry& entry, const std::string& materialsName, Work& work) {
     work.learn = readLearn(entry);
     if (work.learn.level && !entry.has("skill")) entry.fail("it is learned at a level, so it also needs a \"skill\"");
     work.materials = readParts(entry, materialsName);
-    work.tools = entry.texts("tools");
-    for (const std::string& use : work.tools)
-        if (!someItemHas(use)) entry.fail("no item has \"" + use + "\" in its \"uses\"");
+    work.tools = readTools(entry);
     if (entry.has("skill")) {
-        try {
-            work.skill = findSkill(entry.text("skill"));
-        } catch (const std::exception& error) {
-            entry.fail(error.what());
-        }
+        work.skill = readSkill(entry);
         work.level = entry.level("level"); // these two make no sense without a skill
         if (work.level > maxLevel) entry.fail("the highest \"level\" is " + std::to_string(maxLevel));
         work.experience = entry.number("experience");

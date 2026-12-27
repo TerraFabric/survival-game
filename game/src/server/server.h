@@ -51,6 +51,8 @@ private:
     void startTask(entt::entity player, Task task);
     void continueTask(Client& client);
     void finishTask(Client& client, const Task& task);
+    void chop(Client& client, entt::entity target);
+    void moveFallingTrees();
     void sendWorld();
     void sendSkills();
     void sendMoves();

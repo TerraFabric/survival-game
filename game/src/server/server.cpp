@@ -7,11 +7,18 @@
 #include "shared/items.h"
 #include "shared/knowledge.h"
 #include "shared/player.h"
+#include "shared/trees.h"
 #include "shared/world_message.h"
 #include <algorithm>
 #include <cmath>
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
+#include <glm/gtc/constants.hpp>
+
+// On a tree that is falling, to know when it lies on the ground.
+struct Falling {
+    float time = 0; // seconds
+};
 
 Server::Server() { buildMap(registry); }
 
@@ -89,7 +96,7 @@ bool Server::receive(int number, Message message) {
     if (kind == MessageKind::Commands) return receiveCommands(client, message);
     if (kind == MessageKind::Task) {
         Task task = message.get<Task>();
-        if (!message.isAllRead() || task.kind < Task::None || task.kind > Task::TakeApart) return false;
+        if (!message.isAllRead() || task.kind < Task::None || task.kind > Task::Chop) return false;
         if (task.kind == Task::Craft && (task.recipe < 0 || task.recipe >= int(allRecipes().size()))) return false;
         startTask(client.player, task);
         return true;
@@ -181,6 +188,7 @@ void Server::build(entt::entity player, const BuildAction& action) {
 bool Server::canDo(entt::entity player, const Task& task) const {
     if (task.kind == Task::Craft) return canCraft(registry, player, usableItems(registry, player), allRecipes()[task.recipe]);
     if (!registry.valid(task.target)) return false;
+    if (task.kind == Task::Chop) return registry.all_of<Tree>(task.target) && chopProblem(registry, player, task.target).empty();
     if (task.kind == Task::Read) {
         const Item* item = registry.try_get<Item>(task.target);
         return item && canReach(registry, player, task.target) && teachesSomethingNew(registry, player, item->id);
@@ -190,6 +198,8 @@ bool Server::canDo(entt::entity player, const Task& task) const {
 }
 
 void Server::startTask(entt::entity player, Task task) {
+    const Task* now = registry.try_get<Task>(player);
+    if (now && now->kind == Task::Chop && task.kind == Task::Chop && now->target == task.target) return; // another click changes nothing
     registry.remove<Task>(player); // also when he only wants to stop
     if (task.kind == Task::None || registry.all_of<Vault>(player) || !canDo(player, task)) return;
     if (task.kind == Task::Build && isSomeoneInside(registry, task.target)) return;
@@ -198,6 +208,13 @@ void Server::startTask(entt::entity player, Task task) {
     if (task.kind == Task::Craft) task.seconds = allRecipes()[task.recipe].seconds;
     else if (task.kind == Task::Build) task.seconds = typeOf(registry.get<Blueprint>(task.target).id).seconds;
     else if (task.kind == Task::Read) task.seconds = readingSeconds(registry.get<Item>(task.target).id);
+    else if (task.kind == Task::Chop) {
+        const Tree& tree = registry.get<Tree>(task.target);
+        task.seconds = chopSeconds(registry, player, typeOf(tree.id));
+        Transform& transform = registry.get<Transform>(player);
+        glm::vec3 way = registry.get<Transform>(task.target).position - transform.position;
+        transform.angles.y = glm::atan(way.x, way.z); // look at it
+    }
     else task.seconds = takeApartSeconds(typeOf(registry.get<Building>(task.target).id));
     registry.emplace<Task>(player, task);
 }
@@ -225,6 +242,10 @@ void Server::finishTask(Client& client, const Task& task) {
     } else if (task.kind == Task::Build) {
         work = &typeOf(registry.get<Blueprint>(task.target).id);
         finish(registry, task.target);
+    } else if (task.kind == Task::Chop) {
+        chop(client, task.target);
+        startTask(client.player, {Task::Chop, 0, task.target}); // the next hit, unless it falls
+        return;
     } else if (task.kind == Task::Read) {
         learnFromReading(registry, client.player, registry.get<Item>(task.target).id);
         client.newSkills = true;
@@ -234,6 +255,46 @@ void Server::finishTask(Client& client, const Task& task) {
     }
     if (work && work->skill) gain(client, *work->skill, work->experience);
     changed = true;
+}
+
+void Server::chop(Client& client, entt::entity target) {
+    Tree& tree = registry.get<Tree>(target);
+    const TreeType& type = typeOf(tree.id);
+    tree.direction = registry.get<Transform>(client.player).angles.y; // he looks at it
+    ++tree.hits;
+    changed = true;
+    gain(client, type.skill, type.hitExperience);
+    if (type.alsoTrains && registry.get<Skills>(client.player)[*type.alsoTrains].level < type.alsoBelow)
+        gain(client, *type.alsoTrains, type.alsoExperience);
+    if (tree.hits < type.hits) return;
+
+    gain(client, type.skill, type.felledExperience);
+    tree.falling = true;
+    registry.remove<Collider>(target);
+    registry.emplace<Falling>(target);
+    entt::entity stump = registry.create(); // without a Collider, so it is in nobody's way
+    registry.emplace<Prop>(stump, Prop::Stump);
+    registry.emplace<Transform>(stump, Transform(registry.get<Transform>(target)));
+}
+
+void Server::moveFallingTrees() {
+    for (auto [entity, tree, falling, transform] : registry.view<Tree, Falling, Transform>().each()) {
+        falling.time += tickSeconds;
+        if (falling.time < fallSeconds) continue;
+
+        // What it leaves lies one after the other, along the trunk.
+        glm::vec3 direction(glm::sin(tree.direction), 0, glm::cos(tree.direction));
+        glm::vec3 place = transform.position;
+        const float edge = mapSize / 2 - 0.5f;
+        for (const Work::Part& part : typeOf(tree.id).drops)
+            for (int i = 0; i < part.count; ++i) {
+                place += direction * (i == 0 ? 1.1f : 1.6f);
+                glm::vec3 inside(glm::clamp(place.x, -edge, edge), 0, glm::clamp(place.z, -edge, edge));
+                putOnGround(registry, addItem(registry, part.item, 1), inside, tree.direction - glm::half_pi<float>()); // a log is long in x
+            }
+        registry.destroy(entity);
+        changed = true;
+    }
 }
 
 // --- Moving the world
@@ -260,6 +321,7 @@ void Server::tick() {
         }
         continueTask(client);
     }
+    moveFallingTrees();
     if (changed) sendWorld();
     if (++ticks % 10 == 0) sendSkills(); // twice per second is enough for a bar that fills up
     sendMoves();

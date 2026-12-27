@@ -5,6 +5,7 @@
 #include "shared/building.h"
 #include "shared/crafting.h"
 #include "shared/knowledge.h"
+#include "shared/trees.h"
 #include "shared/version.h"
 #include <engine/application.h>
 #include <engine/files.h>
@@ -33,6 +34,7 @@ int main(int count, char** words) {
 
         loadItems();
         loadSkills();
+        loadTrees();
         loadBuildings();
         loadRecipes();
         loadKnowledge(); // last, because it uses the others

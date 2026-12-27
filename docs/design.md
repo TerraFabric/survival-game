@@ -36,14 +36,20 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Strength raises the limits.
 
 **Skills**
-- Strength, carpentry, metallurgy (making metal) and blacksmithing (making things from metal). Each goes from level 0 to 10.
-- You get better at something by doing it, as in Zomboid. There are no points to spend. Strength grows by walking with a heavy load.
+- Strength, woodcutting (chopping trees), carpentry, metallurgy (making metal) and blacksmithing (making things from metal). Each goes from level 0 to 10.
+- You get better at something by doing it, as in Zomboid. There are no points to spend. Strength grows by walking with a heavy load,
+  and up to level 3 also by chopping trees.
 
 **Crafting**
 - Some things are made by hand, and others need a station, such as an anvil.
 - What you can make depends on your level in the skill for it. Making it gives experience in that skill.
 - It takes time. Walking away stops it, and nothing is used up until it is finished.
 - Items and recipes can be added later without changing the code.
+
+**Trees**
+- You chop a tree in hits, with a tool that cuts wood. The tree remembers the hits, and several players can chop the same one.
+- It falls away from you, and leaves logs and a stump. A falling tree hurts nobody for now.
+- Each level of woodcutting makes you faster.
 
 **Discovering recipes**
 - You don't know every recipe and building at the start. A few basics are known, and the rest is discovered.
@@ -75,7 +81,6 @@ Ideas we like, without a design or a place in the order of work.
 - Voice and text chat
 - Vehicles
 - Farming and hunting
-- Chopping trees
 - A currency
 - Relationships with NPCs, and betrayal
 - Guilds with only NPCs

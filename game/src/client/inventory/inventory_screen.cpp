@@ -1,5 +1,4 @@
 #include "inventory_screen.h"
-#include "client/ui/work_details.h"
 #include "shared/knowledge.h"
 #include <algorithm>
 #include <engine/platform/input.h>
@@ -387,12 +386,6 @@ void InventoryScreen::render(Ui& ui, const entt::registry& registry, entt::entit
             }
     }
 
-    if (const Task* task = registry.try_get<Task>(player); task && task->kind == Task::Read) {
-        Rect place{{screen.x / 2 - 70, screen.y - 66}, {140, 22}};
-        const Item* item = registry.valid(task->target) ? registry.try_get<Item>(task->target) : nullptr;
-        drawFrame(ui, place);
-        drawTask(ui, place.position + glm::ivec2(6, 4), place.size.x - 12, item ? "Reading " + item->type().name : "Reading", *task);
-    }
     if (messageSeconds > 0) {
         std::string message = fitText(this->message, screen.x - 40);
         int width = Ui::textWidth(message) + 11;

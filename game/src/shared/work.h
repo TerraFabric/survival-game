@@ -31,8 +31,10 @@ struct Work {
     float seconds = 0;
 };
 
-// These two read a part of an entry in a data file.
+// These read a part of an entry in a data file.
 void readWork(Entry& entry, const std::string& materialsName, Work& work);
+std::vector<std::string> readTools(Entry& entry); // its "tools"
+SkillId readSkill(Entry& entry);                  // its "skill"
 std::vector<Work::Part> readParts(Entry& entry, const std::string& name); // such as { "plank": 1, "nails": 6 }
 
 // --- Questions

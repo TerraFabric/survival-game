@@ -140,6 +140,13 @@ std::vector<Vertex> makeTree(glm::vec3 leaves) {
     return tree;
 }
 
+std::vector<Vertex> makeStump() {
+    std::vector<Vertex> stump;
+    addBeam(stump, {0, 0, 0}, {0.02f, 0.34f, 0}, 0.36f, {0.30f, 0.23f, 0.22f});
+    addBox(stump, {0.02f, 0.35f, 0}, {0.30f, 0.03f, 0.30f}, {0.72f, 0.56f, 0.38f});
+    return stump;
+}
+
 std::vector<Vertex> makeBush(glm::vec3 leaves) {
     std::mt19937 random(8);
     std::vector<Vertex> bush;
