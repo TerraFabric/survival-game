@@ -178,10 +178,10 @@ def metal_plate():
     return shape
 
 
-def rag():
+def rag(light="cloth", dark="cloth dark"):
     shape = Shape()
     dice = random.Random(3)
-    for height, size, color in ((.012, 1, "cloth"), (.032, .72, "cloth dark"), (.048, .5, "cloth")):  # crumpled layers
+    for height, size, color in ((.012, 1, light), (.032, .72, dark), (.048, .5, light)):  # crumpled layers
         outline = [(math.cos(a * math.pi / 5) * .17 * size * dice.uniform(.8, 1.1), math.sin(a * math.pi / 5) * .13 * size * dice.uniform(.8, 1.15)) for a in range(10)]
         start = len(shape.points)
         for lift, grow in ((0, 1), (.018, .93)):
@@ -192,6 +192,69 @@ def rag():
         for i in range(10):
             j = (i + 1) % 10
             shape.add_face((start + i, start + j, start + 10 + j, start + 10 + i), color, False)
+    return shape
+
+
+def dirty_rag():
+    """The same rag, after it was around a wound."""
+    shape = rag("dirt", "dirt dark")
+    for x, y, z, wide, deep, color in ((.005, -.005, .068, .058, .040, "blood"), (.012, -.010, .071, .030, .020, "blood dark"),
+                                       (-.115, -.030, .034, .030, .024, "blood"), (.105, .045, .034, .026, .020, "blood"), (.070, -.070, .036, .022, .017, "blood dark")):
+        shape.add_tube([((x, y, h), (wide, 0, 0), (0, deep, 0)) for h in (z - .03, z)], [color], 7, smooth=False)
+    return shape
+
+
+def bandage():
+    """A roll that stands up, with a loose end."""
+    shape = Shape()
+    shape.add_tube([((0, 0, z), (r, 0, 0), (0, r, 0)) for z, r in ((0, .046), (.004, .049), (.066, .049), (.070, .046))], ["bandage"], 14)
+    for r, z, color in ((.038, .0712, "bandage dark"), (.031, .0722, "bandage"), (.022, .0732, "bandage dark"), (.015, .0742, "bandage"), (.007, .0750, "bandage dark")):
+        shape.add_tube([((0, 0, h), (r, 0, 0), (0, r, 0)) for h in (.06, z)], [color], 12, smooth=False)  # the layers, from above
+    shape.add_box((.030, -.050, .035), (.062, .005, .066), "bandage", turned(z=8))
+    shape.add_box((.062, -.046, .035), (.006, .007, .066), "bandage dark", turned(z=8))
+    shape.add_box((.030, -.0535, .035), (.022, .003, .012), "metal", turned(z=8))  # the clip
+    return shape
+
+
+def suture_kit():
+    """An open case with thread, a bent needle and tweezers."""
+    shape = Shape()
+    shape.add_box((0, 0, .009), (.14, .10, .018), "case")
+    shape.add_box((0, 0, .0185), (.124, .084, .003), "bandage")
+    for x, y, wide, deep in ((0, -.047, .14, .006), (0, .047, .14, .006), (-.067, 0, .006, .10), (.067, 0, .006, .10)):  # its edge
+        shape.add_box((x, y, .015), (wide, deep, .030), "case dark")
+    for r, z0, z1, color in ((.021, .018, .023, "wood light"), (.016, .023, .043, "blue"), (.021, .043, .048, "wood light"), (.006, .048, .0485, "wood dark")):  # the thread
+        shape.add_tube([((-.038, .010, z), (r, 0, 0), (0, r, 0)) for z in (z0, z1)], [color], 10, smooth=color == "blue")
+    bent = [Vector((.020 + math.cos(math.radians(a)) * .022, .012 + math.sin(math.radians(a)) * .022, .023)) for a in (-20, 25, 70, 115, 160, 200)]
+    for a, b in zip(bent, bent[1:]):
+        beam(shape, a, b, .005, "metal dark")
+    beam(shape, (-.030, -.010, .024), bent[-1], .003, "blue")
+    for side in (-1, 1):
+        beam(shape, (-.030, -.030, .023), (.052, -.030 + side * .007, .023), .005, "metal")
+    return shape
+
+
+def splint():
+    """Two pieces of wood, with cloth around them."""
+    shape = Shape()
+    for y, long, shift, color in ((-.033, .40, 0, "wood"), (.033, .385, .006, "wood light")):
+        shape.add_box((shift, y, .026), (long, .046, .022), color, turned(z=1.5 if y > 0 else -1))
+        shape.add_box((shift - .03, y + .008, .0375), (long * .5, .004, .002), "wood dark")
+    for x, wide, tilt in ((-.125, .050, 4), (.005, .040, -5), (.128, .052, 3)):
+        shape.add_tube([((x + d, 0, .026), (0, .066, 0), (0, 0, .026)) for d in (-wide / 2, wide / 2)], ["bandage"], 10, .45, smooth=False)
+        shape.add_box((x, 0, .0515), (.005, .10, .003), "bandage dark", turned(z=tilt * 3))
+    shape.add_box((.018, -.030, .056), (.040, .014, .008), "bandage", turned(z=35))  # the knot
+    shape.add_box((.000, -.040, .056), (.036, .012, .008), "bandage", turned(z=-40))
+    return shape
+
+
+def painkillers():
+    shape = Shape()
+    color = lambda p: "pills light" if 100 < math.degrees(math.atan2(p.y, p.x)) % 180 < 135 else "pills"
+    shape.add_tube([((0, 0, z), (r, 0, 0), (0, r, 0)) for z, r in ((0, .031), (.004, .034), (.082, .034), (.090, .027))], color, 12)
+    shape.add_tube([((0, 0, z), (r, 0, 0), (0, r, 0)) for z, r in ((.088, .028), (.090, .030), (.107, .030), (.110, .027))], ["bandage dark", "bandage", "bandage"], 12)
+    shape.add_box((0, -.0335, .034), (.034, .006, .026), "paper")  # a small label: a large one would hide the orange in the game
+    shape.add_box((0, -.0355, .039), (.026, .005, .006), "red")
     return shape
 
 
@@ -308,7 +371,8 @@ def on_ground(shape, turn=0):
 ITEMS = {
     "log": log(), "plank": plank(), "nails": nails(), "food": food(), "water_bottle": bottle(.20), "empty_bottle": bottle(0), "chocolate": chocolate(), "berries": berries(), "whiskey": whiskey(), "torch": torch(), "lantern": lantern(), "lamp_oil": lamp_oil(),
    
-    "hammer": hammer(), "axe": axe(), "rag": rag(), "nailed_club": nailed_club(),
+    "hammer": hammer(), "axe": axe(), "rag": rag(), "dirty_rag": dirty_rag(), "bandage": bandage(), "suture_kit": suture_kit(),
+    "splint": splint(), "painkillers": painkillers(), "nailed_club": nailed_club(),
     "scrap_metal": scrap_metal(), "metal_plate": metal_plate(), "axe_head": axe_head(),
     "wood_magazine": magazine("green"), "metal_magazine": magazine("red"), "smith_magazine": magazine("blue"), "comic": comic(),
     "shirt": folded_top("shirt", "shirt dark"), "jacket": folded_top("jacket", "jacket dark"),
