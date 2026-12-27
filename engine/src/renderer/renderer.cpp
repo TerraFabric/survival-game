@@ -151,7 +151,7 @@ void Renderer::addQuad(const Texture& texture, const Quad& quad) {
 static glm::mat4 sunMatrix(const Sun& sun, glm::vec3 target, float area) {
     glm::mat4 view = glm::lookAt(sun.direction, glm::vec3(0), glm::vec3(0, 0, -1));
 
-    // Keep the player in the middle, but move in whole shadow map pixels,
+    // Follow the camera, but move in whole shadow map pixels,
     // or the edges of the shadows flicker while walking.
     glm::vec3 center = glm::vec3(view * glm::vec4(target, 1));
     float pixel = area / shadowMapSize;
@@ -176,9 +176,13 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glm::ivec2 half = (glm::ivec2(windowWidth, windowHeight) + 2 * step - 1) / (2 * step);
     resizePicture(glm::max(half, 1) * 2);
 
+    // At the edge of the map the camera stops, while the target can go on.
+    glm::vec3 middle = camera.keepOnMap(target, glm::vec2(windowWidth, windowHeight) / scale);
+    glm::mat4 toScreen = camera.matrix(middle, pictureSize);
+
     // When the picture shows more of the world, the shadows have to cover more too.
     float wider = std::max({1.0f, float(pictureSize.x) / width, float(pictureSize.y) / height});
-    glm::mat4 fromSun = sunMatrix(sun, target, shadowArea * wider);
+    glm::mat4 fromSun = sunMatrix(sun, middle, shadowArea * wider);
 
     for (const Shader* shader : {shadowShader.get(), meshShader.get()}) { // both, so the shadows sway too
         shader->set("windStrength", wind.strength);
@@ -204,7 +208,7 @@ void Renderer::present(int windowWidth, int windowHeight) {
     const float none[] = {0, 0, 0, 0};
     glClearNamedFramebufferfv(framebuffer, GL_COLOR, 1, none); // the normals
     for (const Shader* shader : {meshShader.get(), skinnedShader.get(), silhouetteShader.get(), quadShader.get()}) {
-        shader->set("camera", camera.matrix(target, pictureSize));
+        shader->set("camera", toScreen);
         shader->set("sunMatrix", fromSun);
         shader->set("toSun", glm::normalize(sun.direction));
         shader->set("sunLight", sun.light);
@@ -231,6 +235,7 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glBindTextureUnit(1, normals);
     glBindTextureUnit(2, depth);
     finishShader->set("fogColor", fog.color);
+    finishShader->set("targetDepth", (toScreen * glm::vec4(target, 1)).z * 0.5f + 0.5f); // -1 to 1 becomes 0 to 1
     finishShader->set("fogStart", fog.start);
     finishShader->set("fogEnd", fog.end);
     finishShader->set("fogStrength", fog.strength);

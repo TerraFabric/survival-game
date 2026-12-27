@@ -4,13 +4,13 @@ layout(binding = 0) uniform sampler2D picture;
 layout(binding = 1) uniform sampler2D normals; // alpha is 1 on models with edge lines, 0 on everything else
 layout(binding = 2) uniform sampler2D depth;
 uniform vec3 fogColor;
+uniform float targetDepth; // of what the camera follows, the fog is measured from there
 uniform float fogStart;
 uniform float fogEnd;
 uniform float fogStrength;
 out vec4 color;
 
 const float cameraRange = 100.0; // the far distance in camera.cpp, to turn depth into units
-const float cameraDistance = 50.0; // from the camera to the point it looks at, also in camera.cpp
 const float jump = 0.25;         // units between two pixels that count as a gap, not a slope
 const float dark = 0.45;
 const float bright = 1.35;
@@ -44,6 +44,6 @@ void main() {
     else if (ridge) color.rgb *= bright;
 
     // Fog comes after the lines, so they fade too. 0 at its start, 1 at its end.
-    float fog = clamp((myDistance - cameraDistance - fogStart) / (fogEnd - fogStart), 0.0, 1.0);
+    float fog = clamp((myDistance - targetDepth * cameraRange - fogStart) / (fogEnd - fogStart), 0.0, 1.0);
     color.rgb = mix(color.rgb, fogColor, fog * fogStrength);
 }

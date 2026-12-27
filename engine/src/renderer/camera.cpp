@@ -15,6 +15,17 @@ glm::mat4 Camera::matrix(glm::vec3 target, glm::ivec2 pictureSize) const {
     return projection * view;
 }
 
+glm::vec3 Camera::keepOnMap(glm::vec3 target, glm::vec2 viewSize) const {
+    if (mapSize == glm::vec2(0)) return target;
+    // How far we see from the middle, in units. One pixel extra, because matrix() rounds to a whole pixel.
+    glm::vec2 seen = (viewSize / 2.0f + 1.0f) / pixelsPerUnit;
+    seen.y /= glm::sin(pitch); // the tilt makes the ground look shorter in z, so we see more of it
+    glm::vec2 limit = glm::max(mapSize / 2.0f - seen, 0.0f); // 0 if the map is smaller than the view
+    target.x = glm::clamp(target.x, -limit.x, limit.x);
+    target.z = glm::clamp(target.z, -limit.y, limit.y);
+    return target;
+}
+
 glm::vec3 Camera::snap(glm::vec3 position) const {
     float x = pixelsPerUnit;
     float z = pixelsPerUnit * glm::sin(pitch); // the tilt makes the ground look shorter in z

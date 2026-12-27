@@ -14,6 +14,8 @@ public:
     void render(Renderer& renderer) override;
 
 private:
+    static constexpr float mapSize = 64; // units, around the middle of the world
+
     entt::entity add(const Mesh& mesh, glm::vec3 position, float angle = 0);
     entt::entity addPlant(const Mesh& mesh, glm::vec3 position, float angle = 0); // without edge lines
     void addTree(glm::vec3 position, float angle = 0);
@@ -26,7 +28,7 @@ private:
     Mesh tree{makeTree({0.27f, 0.42f, 0.30f})};
     Mesh bush{makeBush({0.36f, 0.50f, 0.27f})};
     Mesh darkBush{makeBush({0.17f, 0.29f, 0.28f})};
-    Image groundImage{ASSETS "ground.png"}; // painted in one piece, 64 x 64 units
+    Image groundImage{ASSETS "ground.png"}; // painted in one piece, for the whole map
     Texture ground{groundImage};
-    Mesh grass{makeGrass(groundImage, 64)};
+    Mesh grass{makeGrass(groundImage, mapSize)};
 };

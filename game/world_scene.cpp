@@ -19,7 +19,7 @@ WorldScene::WorldScene() {
 
     entt::entity camera = registry.create();
     registry.emplace<Transform>(camera); // the point it looks at
-    registry.emplace<Camera>(camera);
+    registry.emplace<Camera>(camera).mapSize = {mapSize, mapSize};
 
     entt::entity sun = registry.create();
     registry.emplace<Sun>(sun);
@@ -93,6 +93,16 @@ static void movePlayer(entt::registry& registry, const Input& input, float secon
     }
 }
 
+// The camera stops at the edge of the map, so the player has to stop too, or he walks out of the picture.
+static void keepPlayerOnMap(entt::registry& registry, float mapSize) {
+    const float side = 0.5f;
+    const float back = 3.5f; // more here, because his head is higher on the screen than his feet
+    for (auto [entity, transform, player] : registry.view<Transform, Player>().each()) {
+        transform.position.x = std::clamp(transform.position.x, -mapSize / 2 + side, mapSize / 2 - side);
+        transform.position.z = std::clamp(transform.position.z, -mapSize / 2 + back, mapSize / 2 - side);
+    }
+}
+
 static void followPlayer(entt::registry& registry) {
     for (auto [player, playerTransform, tag] : registry.view<Transform, Player>().each())
         for (auto [camera, cameraTransform, settings] : registry.view<Transform, Camera>().each())
@@ -126,6 +136,7 @@ static void blowWind(entt::registry& registry, float seconds) {
 void WorldScene::update(const Input& input, float seconds) {
     movePlayer(registry, input, seconds);
     collide(registry);
+    keepPlayerOnMap(registry, mapSize);
     followPlayer(registry); // after moving, or the camera is a frame behind
     zoomCamera(registry, input, seconds);
     animate(registry, seconds);
@@ -135,7 +146,7 @@ void WorldScene::update(const Input& input, float seconds) {
 
 void WorldScene::render(Renderer& renderer) {
     Scene::render(renderer); // the camera, the sun and the entities
-    renderer.drawGround(ground, 64, 64);
+    renderer.drawGround(ground, mapSize, mapSize);
 }
 
 entt::entity WorldScene::addPlant(const Mesh& mesh, glm::vec3 position, float angle) {

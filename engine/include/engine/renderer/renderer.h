@@ -87,7 +87,7 @@ private:
     void resizePicture(glm::ivec2 size);
 
     Camera camera;
-    glm::vec3 target{0};
+    glm::vec3 target{0}; // what the camera follows. Near the edge of the map, it is not in the middle
     Sun sun;
     Fog fog;
     Wind wind;
