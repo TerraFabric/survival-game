@@ -6,11 +6,13 @@ void OwnPlayer::update(entt::registry& registry, entt::entity player, const Comm
     started = true;
     if (unanswered.size() >= mostUnanswered) return; // the server is not answering, so wait for it
 
-    bool otherKeys = now.walk != current.walk || now.run != current.run || now.automatic != current.automatic || now.vault;
+    bool otherKeys = now.walk != current.walk || now.run != current.run || now.look != current.look || now.automatic != current.automatic || now.vault;
     if (current.seconds > 0 && (otherKeys || current.seconds + now.seconds > tickSeconds)) finish(registry, player, connection);
 
     current.walk = now.walk;
     current.run = now.run;
+    current.look = now.look;
+    current.angle = now.angle; // the newest one counts. A command for every bit that the mouse moves would be too many
     current.automatic = now.automatic;
     current.vault |= now.vault;
     current.seconds += now.seconds;

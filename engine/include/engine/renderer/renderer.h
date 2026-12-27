@@ -2,6 +2,7 @@
 #include "engine/renderer/camera.h"
 #include "engine/renderer/fog.h"
 #include "engine/renderer/mesh.h"
+#include "engine/renderer/sight.h"
 #include "engine/renderer/sun.h"
 #include "engine/renderer/texture.h"
 #include "engine/renderer/ui.h"
@@ -33,6 +34,7 @@ public:
     void setSun(const Sun& sun);
     void setFog(const Fog& fog);    // without it, there is none
     void setWind(const Wind& wind); // the same
+    void setSight(const Sight& sight, glm::vec3 position); // the same
 
     // A 3D shape. The angles turn it around x, y and z, in radians.
     void drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles,
@@ -120,6 +122,8 @@ private:
     Sun sun;
     Fog fog;
     Wind wind;
+    Sight sight;
+    glm::vec3 sightFrom{0};
     std::vector<Shape> shapes;
     std::vector<Outline> outlines;
     std::vector<Preview> previews;

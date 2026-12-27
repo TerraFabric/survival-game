@@ -1,6 +1,7 @@
 #pragma once
 #include "engine/renderer/camera.h" // Camera
 #include "engine/renderer/fog.h"    // Fog
+#include "engine/renderer/sight.h"  // Sight
 #include "engine/renderer/sun.h"    // Sun
 #include "engine/renderer/wind.h"   // Wind
 #include <glm/glm.hpp>

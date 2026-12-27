@@ -8,16 +8,19 @@ void movePlayer(entt::registry& registry, entt::entity entity, const Command& co
     Player& player = registry.get<Player>(entity);
     player.speed = 0;
     player.running = false;
+    player.backwards = false;
+    Transform& transform = registry.get<Transform>(entity);
+    if (command.look) transform.angles.y = command.angle;
     glm::vec3 direction(command.walk.x, 0, command.walk.y);
     if (direction == glm::vec3(0)) return;
     direction = glm::normalize(direction); // or diagonals would be faster
 
     float load = burden(registry, entity); // 0 to 1
-    player.running = command.run && load == 0;
-    player.speed = player.running ? player.runSpeed : player.walkSpeed * glm::mix(1.0f, 0.5f, load);
-    Transform& transform = registry.get<Transform>(entity);
+    player.running = command.run && !command.look && load == 0;
+    player.speed = player.running ? player.runSpeed : (command.look ? player.lookSpeed : player.walkSpeed) * glm::mix(1.0f, 0.5f, load);
     transform.position += direction * player.speed * command.seconds;
-    transform.angles.y = glm::atan(direction.x, direction.z); // face the way we walk
+    if (command.look) player.backwards = glm::dot(direction, glm::vec3(glm::sin(command.angle), 0, glm::cos(command.angle))) < -0.1f;
+    else transform.angles.y = glm::atan(direction.x, direction.z); // face the way we walk
 }
 
 glm::vec3 clampToMap(glm::vec3 position) {

@@ -22,7 +22,7 @@ void animatePlayers(entt::registry& registry) {
         } else if (player.running) {
             animator.play("Run", player.speed / runClipSpeed);
         } else {
-            animator.play("Walk", player.speed / walkClipSpeed);
+            animator.play("Walk", (player.backwards ? -1 : 1) * player.speed / walkClipSpeed); // backwards, the clip does too
         }
     }
 }

@@ -8,7 +8,7 @@ PlayerState stateOf(const entt::registry& registry, entt::entity entity) {
     const Transform& transform = registry.get<Transform>(entity);
     const Player& player = registry.get<Player>(entity);
     const Vault* vault = registry.try_get<Vault>(entity);
-    return {transform.position, transform.angles.y, player.speed, player.running, vault != nullptr, vault ? *vault : Vault{}};
+    return {transform.position, transform.angles.y, player.speed, player.running, player.backwards, vault != nullptr, vault ? *vault : Vault{}};
 }
 
 void setState(entt::registry& registry, entt::entity entity, const PlayerState& state) {
@@ -18,6 +18,7 @@ void setState(entt::registry& registry, entt::entity entity, const PlayerState& 
     Player& player = registry.get<Player>(entity);
     player.speed = state.speed;
     player.running = state.running;
+    player.backwards = state.backwards;
     if (state.vaulting) registry.emplace_or_replace<Vault>(entity, state.vault);
     else registry.remove<Vault>(entity);
 }

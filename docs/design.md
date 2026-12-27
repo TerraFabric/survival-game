@@ -59,6 +59,11 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - It takes time. Walking away stops it, and nothing is used up until it is finished.
 - Items and recipes can be added later without changing the code.
 
+**Looking**
+- You see what is in front of you. Fog covers what is behind you and far to the sides, except very close to you.
+- Holding the right mouse button turns you towards the cursor. You walk slower then, in any direction, and can't run.
+- While you do something that takes time, you look at your work.
+
 **Trees**
 - You chop a tree in hits, with a tool that cuts wood. The tree remembers the hits, and several players can chop the same one.
   Nothing shows how far it is: you judge that by your own hits.

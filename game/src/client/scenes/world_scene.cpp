@@ -3,6 +3,7 @@
 #include "client/player/animation.h"
 #include "client/player/camera.h"
 #include "client/player/other_players.h"
+#include "client/player/look.h"
 #include "client/player/task_bar.h"
 #include <algorithm>
 #include "client/ui/work_details.h"
@@ -124,6 +125,12 @@ void WorldScene::play(const Input& input, float seconds) {
     command.run = input.isDown(Key::Shift);
     command.vault = input.wasPressed(Key::Space);
     command.seconds = seconds;
+    // Holding the right button looks around. Not during a Task, because he looks at his work.
+    if (input.wasPressed(Key::MouseRight)) canLook = !mouseOverUi;
+    if (canLook && input.isHeld(Key::MouseRight) && !registry.all_of<Task>(player)) {
+        command.look = true;
+        command.angle = angleToMouse(registry, player, input).value_or(registry.get<Transform>(player).angles.y);
+    }
     glm::vec2 way = autoWalk.update(registry, player, command.run, seconds);
     if (way != glm::vec2(0) && command.walk == glm::vec2(0) && !command.vault) { // his own keys come first
         command.walk = way;
@@ -131,6 +138,7 @@ void WorldScene::play(const Input& input, float seconds) {
     }
     ownPlayer.update(registry, player, command, connection);
     showOtherPlayers(registry, seconds);
+    turnSight(registry, player, seconds);
 
     looks.add(registry, player); // the server can have sent something new
     followPlayer(registry, registry.get<Transform>(player).position); // after moving, or the camera is a frame behind
@@ -168,7 +176,8 @@ void WorldScene::play(const Input& input, float seconds) {
     bool overWindow = covered || inventory.hasMouse();
     zoomCamera(registry, overWindow ? 0 : input.wheel(), seconds); // over a list, the wheel scrolls it
     // After the camera has moved. While placing, a click in the world is only about that.
-    bool overUi = overWindow || hud.hasMouse(), placing = placer.isActive() || itemPlacer.isActive();
+    bool overUi = mouseOverUi = overWindow || hud.hasMouse();
+    bool placing = placer.isActive() || itemPlacer.isActive();
     if (input.wasPressed(Key::Escape) && !placing) send(Task{}); // stops everything he is doing
     if (std::optional<BuildAction> action = placer.update(registry, player, input, overUi)) send(*action);
     if (std::optional<ItemAction> action = itemPlacer.update(registry, player, input, overUi)) send(*action);

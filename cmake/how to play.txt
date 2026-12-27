@@ -7,6 +7,7 @@ Everyone needs the same version. The menu shows it in the corner.
 W A S D      walk
 Shift        run
 Space        jump over a fence
+Right mouse  hold it to look at the cursor. You walk slower, and can walk backwards
 Tab          inventory
 K            skills
 C            crafting

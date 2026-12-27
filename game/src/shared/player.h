@@ -8,6 +8,7 @@ struct PlayerState {
     float angle;
     float speed;
     bool running;
+    bool backwards;
     bool vaulting;
     Vault vault; // only counts when vaulting
 };

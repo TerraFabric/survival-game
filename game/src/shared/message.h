@@ -50,6 +50,8 @@ public:
         put(command.walk);
         put(command.run);
         put(command.vault);
+        put(command.look);
+        put(command.angle);
         put(command.automatic);
         put(command.seconds);
     }
@@ -79,6 +81,8 @@ public:
         command.walk = get<glm::vec2>();
         command.run = get<bool>();
         command.vault = get<bool>();
+        command.look = get<bool>();
+        command.angle = get<float>();
         command.automatic = get<bool>();
         command.seconds = get<float>();
         return command;

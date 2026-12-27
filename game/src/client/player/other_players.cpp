@@ -1,5 +1,6 @@
 #include "other_players.h"
 #include <algorithm>
+#include <glm/gtc/constants.hpp>
 
 void addMoment(entt::registry& registry, entt::entity player, double time, const PlayerState& state) {
     Seen& seen = registry.get_or_emplace<Seen>(player);
@@ -9,6 +10,9 @@ void addMoment(entt::registry& registry, entt::entity player, double time, const
 static PlayerState between(const PlayerState& from, const PlayerState& to, float amount) {
     PlayerState state = to;
     state.position = glm::mix(from.position, to.position, amount);
+    const float half = glm::pi<float>();
+    float turn = glm::mod(to.angle - from.angle + half, 2 * half) - half; // the short way around
+    state.angle = from.angle + turn * amount;
     if (to.vaulting) state.vault.time = glm::mix(from.vaulting ? from.vault.time : 0.0f, to.vault.time, amount);
     return state;
 }

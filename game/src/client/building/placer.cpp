@@ -5,7 +5,7 @@
 #include <engine/renderer/renderer.h>
 
 std::optional<BuildAction> Placer::update(const entt::registry& registry, entt::entity player, const Input& input, bool overUi) {
-    if (input.wasPressed(Key::Escape) || (input.wasPressed(Key::MouseRight) && !overUi)) stop();
+    if (input.wasPressed(Key::Escape) || (input.wasClicked(Key::MouseRight) && !overUi)) stop();
     if (!id) return {};
     if (input.wasPressed(Key::R)) turns = (turns + 1) % 4;
 

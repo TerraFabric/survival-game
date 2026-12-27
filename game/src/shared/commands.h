@@ -9,6 +9,8 @@ struct Command {
     glm::vec2 walk{0}; // x is right, y is towards the camera
     bool run = false;
     bool vault = false; // starts with a jump over what is in front of him
+    bool look = false;  // turns to the angle below, and walks slower without turning
+    float angle = 0;    // around y, only for look
     bool automatic = false; // walks to where his Task has to happen, so it doesn't stop the Task
     float seconds = 0;
 };

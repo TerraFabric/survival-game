@@ -59,7 +59,7 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
         return {};
     }
     inReach = isInReach(registry, player, pointed);
-    bool left = input.wasPressed(Key::MouseLeft), right = input.wasPressed(Key::MouseRight);
+    bool left = input.wasPressed(Key::MouseLeft), right = input.wasClicked(Key::MouseRight);
     const Building* building = registry.try_get<Building>(pointed);
     const Tree* tree = registry.try_get<Tree>(pointed);
     problem = tree ? chopProblem(registry, player, pointed) : "";

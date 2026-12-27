@@ -9,6 +9,13 @@ uniform float targetDepth; // of what the camera follows, the fog is measured fr
 uniform float fogStart;
 uniform float fogEnd;
 uniform float fogStrength;
+uniform mat4 toWorld;    // from the screen back to the world
+uniform vec2 sightFrom;  // where the player is: x and z
+uniform vec2 sightWay;   // the direction he looks, with length 1
+uniform float sightWidth; // an angle, from the left to the right side of what he sees
+uniform float sightNear;
+uniform vec3 sightColor;
+uniform float sightStrength;
 out vec4 color;
 
 const float cameraRange = 100.0; // the far distance in camera.cpp, to turn depth into units
@@ -16,6 +23,15 @@ const float jump = 0.25;         // units between two pixels that count as a gap
 const float dark = 0.45;
 const float bright = 1.35;
 const vec3 highlight = vec3(1.0, 0.86, 0.45); // the bright outline
+
+// How much of this place he doesn't see: 0 is clear, 1 is all in the fog.
+float unseen(vec2 place) {
+    vec2 way = place - sightFrom;
+    float far = length(way);
+    float angle = acos(clamp(dot(way / max(far, 0.001), sightWay), -1.0, 1.0)); // between this place and where he looks
+    float side = smoothstep(sightWidth * 0.5 - 0.15, sightWidth * 0.5 + 0.15, angle); // soft sides
+    return side * smoothstep(sightNear, sightNear + 1.2, far);
+}
 
 void main() {
     ivec2 here = ivec2(gl_FragCoord.xy);
@@ -50,6 +66,11 @@ void main() {
     // Fog comes after the lines, so they fade too. 0 at its start, 1 at its end.
     float fog = clamp((myDistance - targetDepth * cameraRange - fogStart) / (fogEnd - fogStart), 0.0, 1.0);
     color.rgb = mix(color.rgb, fogColor, fog * fogStrength);
+
+    // Where he doesn't look. The pixel and its depth together say which place in the world we see here.
+    vec3 screen = vec3(gl_FragCoord.xy / vec2(textureSize(picture, 0)), texelFetch(depth, here, 0).r) * 2.0 - 1.0;
+    vec3 place = (toWorld * vec4(screen, 1.0)).xyz;
+    color.rgb = mix(color.rgb, sightColor, unseen(place.xz) * sightStrength);
 
     // Just outside of something marked. After the fog, so it is always clear.
     if (texelFetch(marks, here, 0).r == 0.0) color.rgb = mix(color.rgb, highlight, nextToMark);

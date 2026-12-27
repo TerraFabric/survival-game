@@ -12,6 +12,8 @@ void Scene::render(Renderer& renderer) {
         renderer.setFog(fog);
     for (auto [entity, wind] : registry.view<Wind>().each())
         renderer.setWind(wind);
+    for (auto [entity, transform, sight] : registry.view<Transform, Sight>().each())
+        renderer.setSight(sight, transform.position);
 
     for (auto [entity, transform, model] : registry.view<Transform, Model>().each())
         renderer.drawMesh(*model.mesh, transform.position, transform.angles, model.edgeLines, model.castsShadow,

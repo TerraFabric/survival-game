@@ -31,6 +31,7 @@ Renderer::Renderer()
       enlargeShader(std::make_unique<Shader>("finish.vert", "enlarge.frag")) {
     fog.strength = 0;
     wind.strength = 0;
+    sight.strength = 0;
     // present() makes the textures for these, because it knows the size.
     glCreateFramebuffers(1, &framebuffer);
     glCreateFramebuffers(1, &marksFramebuffer);
@@ -108,6 +109,11 @@ void Renderer::setSun(const Sun& newSun) { sun = newSun; }
 void Renderer::setFog(const Fog& newFog) { fog = newFog; }
 
 void Renderer::setWind(const Wind& newWind) { wind = newWind; }
+
+void Renderer::setSight(const Sight& newSight, glm::vec3 position) {
+    sight = newSight;
+    sightFrom = position;
+}
 
 // From a shape's own space to the world: turn it, then move it to a whole pixel.
 static glm::mat4 placeInWorld(const Camera& camera, glm::vec3 position, glm::vec3 angles) {
@@ -266,8 +272,16 @@ void Renderer::present(int windowWidth, int windowHeight) {
     finishShader->set("fogStart", fog.start);
     finishShader->set("fogEnd", fog.end);
     finishShader->set("fogStrength", fog.strength);
-    fog.strength = 0; // the next scene may not have fog or wind
+    finishShader->set("toWorld", glm::inverse(toScreen));
+    finishShader->set("sightFrom", glm::vec2(sightFrom.x, sightFrom.z));
+    finishShader->set("sightWay", glm::vec2(glm::sin(sight.angle), glm::cos(sight.angle)));
+    finishShader->set("sightWidth", sight.width);
+    finishShader->set("sightNear", sight.near);
+    finishShader->set("sightColor", sight.color);
+    finishShader->set("sightStrength", sight.strength);
+    fog.strength = 0; // the next scene may not have these
     wind.strength = 0;
+    sight.strength = 0;
     finishShader->use();
     glBindVertexArray(emptyVertexArray);
     glDrawArrays(GL_TRIANGLES, 0, 3);
