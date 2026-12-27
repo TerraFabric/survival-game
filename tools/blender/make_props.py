@@ -171,20 +171,40 @@ def stump():
     return shape
 
 
-def bush(kind):
+def bush(kind, berries=False):
     shape, dice = Shape(), random.Random(8)
-    for middle, radius, dark in (((0, 0, .45), (.80, .66, .60), 0), ((-.70, -.20, .30), (.55, .50, .43), 1), ((.70, -.15, .32), (.58, .50, .46), 0),
-                                 ((.15, .40, .36), (.55, .42, .46), 1)):
+    clumps = (((0, 0, .45), (.80, .66, .60), 0), ((-.70, -.20, .30), (.55, .50, .43), 1), ((.70, -.15, .32), (.58, .50, .46), 0),
+              ((.15, .40, .36), (.55, .42, .46), 1))
+    for middle, radius, dark in clumps:
         add_clump(shape, dice, middle, radius, kind, dark, leaves=26)
     for _ in range(9):  # sprigs that stick out at the top
         turn, far = dice.uniform(0, 2 * math.pi), dice.uniform(.1, .75)
         x, y = math.cos(turn) * far, math.sin(turn) * far * .6
         add_clump(shape, dice, (x * 1.15, y * 1.15, 1.02 - far * .45 + dice.uniform(-.05, .1)), (.09, .09, .16), kind, 0, leaves=60)
+    if berries:  # last, so the leaves are the same as without them
+        add_berries(shape, clumps)
     return shape
+
+
+def add_berries(shape, clumps):
+    """Bunches of three, all around on the outside of the leaves. Each berry is about two pixels wide in the game."""
+    dice, bunches = random.Random(3), []
+    while len(bunches) < 22:
+        middle, radius, _ = dice.choice(clumps)
+        out = Vector((dice.gauss(0, 1), dice.gauss(0, 1), abs(dice.gauss(0, 1)) * .9)).normalized()
+        place = Vector([middle[k] + radius[k] * out[k] * 1.12 for k in range(3)])
+        inside = any(sum(((place[k] - m[k]) / r[k]) ** 2 for k in range(3)) < 1.15 for m, r, _ in clumps)
+        if inside or place.z < .15 or any((place - other).length < .24 for other in bunches):
+            continue
+        bunches.append(place)
+        for turn in (0, 120, 240):
+            way = Vector((math.cos(math.radians(turn + 40)) * .055, math.sin(math.radians(turn + 40)) * .055, -.03 if turn else .035))
+            for point in shape.add_berry(place + way, dice.uniform(.048, .060)):
+                shape.wind[point] = (1.0, place.x, place.y)  # a bunch moves as one
 
 
 material = start_scene()
 for name, shape in {"windmill": windmill(), "windmill_wheel": windmill_wheel(), "tree": tree(), "stump": stump(),
-                    "bush": bush("bush"), "dark_bush": bush("dark")}.items():
+                    "bush": bush("bush"), "berry_bush": bush("bush", berries=True), "dark_bush": bush("dark")}.items():
     add_object(name, shape, material)
 save(ASSETS / "props" / "props.glb")

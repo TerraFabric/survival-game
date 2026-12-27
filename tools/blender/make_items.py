@@ -99,6 +99,17 @@ def chocolate():
     return shape
 
 
+def berries():
+    shape = Shape()
+    for x, y, z, radius in ((-.038, -.022, .027, .027), (.028, -.040, .025, .025), (.042, .022, .027, .027), (-.018, .040, .026, .026), (.004, .000, .060, .025)):
+        shape.add_berry((x, y, z), radius)
+    for side in (-1, 1):  # a leaf, folded a bit along its middle
+        points = [shape.add_point(p) for p in ((-.030, .030, .040), (-.062, .062 + side * .002, .062), (-.080 if side < 0 else -.036, .042 if side < 0 else .080, .046), (-.080, .080, .034))]
+        shape.add_face((points[0], points[1], points[2]), "green", False)
+        shape.add_face((points[1], points[3], points[2]), "green", False)
+    return shape
+
+
 def hammer():
     shape = Shape()
     rod(shape, [(-.25, .045, .034), (-.20, .045, .038), (-.05, .045, .030), (.27, .045, .026)], ["wood dark", "wood"], 8, .8)
@@ -226,7 +237,7 @@ def on_ground(shape, turn=0):
 
 
 ITEMS = {
-    "log": log(), "plank": plank(), "nails": nails(), "food": food(), "water_bottle": bottle(.20), "empty_bottle": bottle(0), "chocolate": chocolate(),
+    "log": log(), "plank": plank(), "nails": nails(), "food": food(), "water_bottle": bottle(.20), "empty_bottle": bottle(0), "chocolate": chocolate(), "berries": berries(),
     "hammer": hammer(), "axe": axe(), "rag": rag(), "nailed_club": nailed_club(),
     "scrap_metal": scrap_metal(), "metal_plate": metal_plate(), "axe_head": axe_head(),
     "wood_magazine": magazine("green"), "metal_magazine": magazine("red"), "smith_magazine": magazine("blue"),

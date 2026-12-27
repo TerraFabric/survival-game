@@ -28,6 +28,7 @@ COLORS = {
     "plastic": (0.74, 0.82, 0.85), "plastic light": (0.93, 0.97, 0.98), "plastic dark": (0.58, 0.68, 0.73),
     "water": (0.32, 0.55, 0.80), "water light": (0.62, 0.80, 0.94), "water dark": (0.22, 0.42, 0.66),
     "chocolate": (0.33, 0.20, 0.13), "chocolate light": (0.45, 0.28, 0.18), "foil": (0.80, 0.80, 0.82),
+    "berry": (0.80, 0.13, 0.17), "berry light": (0.95, 0.34, 0.32), "berry dark": (0.56, 0.08, 0.15),
     # the map
     "leaf 1": (0.216, 0.336, 0.240), "leaf 2": (0.243, 0.378, 0.270), "leaf 3": (0.270, 0.420, 0.300), "leaf 4": (0.292, 0.454, 0.324), "leaf 5": (0.335, 0.500, 0.305),
     "bush 1": (0.288, 0.400, 0.216), "bush 2": (0.324, 0.450, 0.243), "bush 3": (0.360, 0.500, 0.270), "bush 4": (0.389, 0.540, 0.292), "bush 5": (0.450, 0.590, 0.275),
@@ -119,6 +120,14 @@ class Shape:
                 self.uvs[len(self.faces)] = (places[0], places[1], places[2])  # add_face makes these two triangles
                 self.uvs[len(self.faces) + 1] = (places[0], places[2], places[3])
             self.add_face((start + c for c in corners), color, False)
+
+    def add_berry(self, middle, radius):
+        """Lighter at the top. Returns the numbers of its points."""
+        start = len(self.points)
+        rings = [(math.cos(math.radians(down)), math.sin(math.radians(down))) for down in (172, 125, 90, 50, 12)]
+        self.add_tube([(Vector(middle) + Vector((0, 0, z * radius)), (r * radius, 0, 0), (0, r * radius, 0)) for z, r in rings],
+                      ["berry dark", "berry", "berry", "berry light"], 7)
+        return range(start, len(self.points))
 
     def move(self, change):
         """change: a function from the old place of a point to the new one."""
