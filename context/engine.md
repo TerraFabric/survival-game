@@ -56,6 +56,10 @@ Inside, `get<T>()` is another component of the same entity, and `registry()`, `e
 `findBehavior<Name>(registry, entity)` gets another behavior. One entity updates its behaviors in the order in which they were added.
 Don't keep a reference to a component, because EnTT moves them in memory. Don't destroy your own entity in `update`.
 
+## Animations
+
+`Animator::play` plays a clip on the whole body. `Animator::playOnTop` plays another one on a bone and all that hangs on it, such as an arm that carries something.
+
 ## Input
 
 Ask `Input` for the frame: `isDown`, `wasPressed`, `wheel`, `mouse`, and `typing` for text. A key is its place on the keyboard, not its letter.

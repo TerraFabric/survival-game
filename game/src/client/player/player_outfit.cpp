@@ -17,7 +17,7 @@ static glm::mat4 inHand(const AnimatedModel& model, int hand, const ItemType& it
 }
 
 static glm::mat4 onShoulder(const AnimatedModel& model) {
-    glm::mat4 place = glm::translate(glm::mat4(1), glm::vec3(-0.27f, 1.53f, 0));  // the right one
+    glm::mat4 place = glm::translate(glm::mat4(1), glm::vec3(0.27f, 1.53f, 0)); // the left one, so the right hand is free for a tool
     place = glm::rotate(place, -glm::half_pi<float>(), glm::vec3(0, 1, 0)); // long things from the back to the front
     return glm::scale(place, glm::vec3(1 / model.scale));
 }

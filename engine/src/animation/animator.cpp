@@ -10,6 +10,17 @@ void Animator::play(const std::string& name, float newSpeed, float newFadeSecond
     sincePlay = 0;
 }
 
+void Animator::playOnTop(const std::string& name, const std::string& bone) {
+    topWanted = !name.empty();
+    if (!topWanted || (topClip && topClip->name == name)) return;
+    topClip = &model->clip(name);
+    topTime = 0;
+    topBones.assign(model->bones.size(), false);
+    topBones[model->bone(bone)] = true;
+    for (size_t i = 0; i < topBones.size(); ++i) // parents come before their children
+        if (int parent = model->bones[i].parent; parent >= 0 && topBones[parent]) topBones[i] = true;
+}
+
 // A pose between two others: 0 is the first, 1 is the second.
 static Pose blend(const Pose& from, const Pose& to, float amount) {
     Pose result = to;
@@ -28,6 +39,9 @@ void animate(entt::registry& registry, float seconds) {
         animator.time += seconds * animator.speed;
         if (animator.clip->length > 0) animator.time = glm::mod(animator.time, animator.clip->length); // start over at the end
         animator.sincePlay += seconds;
+        const float topSeconds = 0.25f; // to raise the arm, or to let it go
+        animator.topAmount = glm::clamp(animator.topAmount + (animator.topWanted ? 1 : -1) * seconds / topSeconds, 0.0f, 1.0f);
+        if (animator.topClip) animator.topTime = glm::mod(animator.topTime + seconds, glm::max(animator.topClip->length, 0.01f));
         animator.sincePose += seconds;
 
         // Time always moves on, but the pose only changes a few times per second.
@@ -38,6 +52,13 @@ void animate(entt::registry& registry, float seconds) {
         animator.pose = animator.model->sample(*animator.clip, animator.time);
         if (!animator.fadeFrom.empty() && animator.sincePlay < animator.fadeSeconds)
             animator.pose = blend(animator.fadeFrom, animator.pose, animator.sincePlay / animator.fadeSeconds);
-        animator.matrices = animator.model->matrices(animator.pose);
+        // The first clip goes on below, so a fade between two clips never sees the second one.
+        Pose shown = animator.pose;
+        if (animator.topClip && animator.topAmount > 0) {
+            const Pose top = blend(animator.pose, animator.model->sample(*animator.topClip, animator.topTime), animator.topAmount);
+            for (size_t i = 0; i < shown.size(); ++i)
+                if (animator.topBones[i]) shown[i] = top[i];
+        }
+        animator.matrices = animator.model->matrices(shown);
     }
 }

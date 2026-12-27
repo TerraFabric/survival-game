@@ -13,15 +13,24 @@ struct Animator {
     // fadeSeconds is how long it takes to go from the clip before it to this one.
     void play(const std::string& name, float speed = 1, float fadeSeconds = 0.3f);
 
-    // The rest is filled in by play() and animate().
+    // Plays a second clip on one bone and all that hangs on it, while the rest of the body goes on with the first:
+    // such as an arm that carries something while he walks. An empty name goes back to only the first clip.
+    void playOnTop(const std::string& name, const std::string& bone);
+
+    // The rest is filled in by play(), playOnTop() and animate().
     const Clip* clip = nullptr;
     float speed = 1;
     float fadeSeconds = 0;
     float time = 0;      // where we are in the clip, in seconds
     float sincePose = 0; // seconds since the pose last changed
     float sincePlay = 0; // seconds since the clip started
-    Pose pose;           // the pose on the screen
-    Pose fadeFrom;       // the pose on the screen when the clip started
+    Pose pose;           // without what playOnTop() adds
+    Pose fadeFrom;       // the pose when the clip started
+    const Clip* topClip = nullptr;
+    std::vector<bool> topBones; // for each bone: does topClip move it?
+    float topTime = 0;
+    float topAmount = 0;    // 0 is only the first clip, 1 only topClip. In between while it starts or ends
+    bool topWanted = false; // or it is ending
     std::vector<glm::mat4> matrices; // the same pose, ready for the graphics card
 };
 
