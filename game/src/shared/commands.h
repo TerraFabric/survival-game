@@ -25,7 +25,7 @@ const int mostUnanswered = 60; // commands that a client sends without an answer
 struct Task {
     enum Kind { None, Craft, Build, TakeApart, Read, Chop, Deliver, Approach, Move, Place } kind = None; // the last two come from an ItemAction
     int recipe = 0;                   // its number, only for Craft
-    entt::entity target = entt::null; // the blueprint, building, item or tree, for the others
+    entt::entity target = entt::null; // the blueprint, building, item or tree. For Craft, the station to walk to, or null
     entt::entity grabbing = entt::null; // the item he takes in this step, or null during the work itself
     int count = 0;                      // how many of it, or of the target for Move
     float time = 0, seconds = 0;        // how far this step is, and how long it takes. For Chop, one hit

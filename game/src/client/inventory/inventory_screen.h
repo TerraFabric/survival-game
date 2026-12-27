@@ -3,6 +3,7 @@
 #include "shared/items.h"
 #include <optional>
 #include "client/ui/icons.h"
+#include "client/ui/menu.h"
 #include "client/ui/style.h"
 #include <entt/entt.hpp>
 #include <string>
@@ -58,8 +59,6 @@ private:
     Rect iconColumn(Side side) const;
     Rect icon(Side side, int number) const;
     Rect row(Side side, int line) const;
-    Rect menu() const;
-    Rect option(int number) const;
 
     // What is under the mouse
     bool isOver(Side side) const;
@@ -91,8 +90,8 @@ private:
     bool inWorld = false;
 
     entt::entity menuItem = entt::null;
-    glm::ivec2 menuPosition{0};
     std::vector<Option> options;
+    Menu menu; // the same, to show them
 
     std::optional<ItemAction> wanted; // what update() returns
     std::string message; // such as why the last thing didn't work

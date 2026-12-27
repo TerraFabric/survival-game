@@ -225,7 +225,10 @@ entt::entity Server::tooFarFrom(const Client& client, const Task& task) const {
         bool isFar = registry.valid(thing) && registry.all_of<Transform>(thing) && !isInReach(registry, player, thing);
         return isFar ? thing : entt::entity(entt::null);
     };
-    if (task.kind == Task::Craft) return entt::null;
+    if (task.kind == Task::Craft) { // only when he picked a station
+        bool isStation = registry.valid(task.target) && registry.all_of<Building>(task.target);
+        return isStation ? ifFar(task.target) : entt::entity(entt::null);
+    }
     if (!isAboutItem(task)) return ifFar(task.target);
     if (!canReach(registry, player, task.target)) return ifFar(lyingThing(registry, task.target));
     // He has it. Then where it goes can be too far away.
@@ -342,7 +345,7 @@ void Server::nextStep(Client& client, Task task) {
         task.walking = !path->empty();
         if (task.walking) task.seconds = 3 + 1.5f * float(path->size());
     }
-    const Transform* thing = task.kind == Task::Craft ? nullptr : registry.try_get<Transform>(task.target);
+    const Transform* thing = registry.valid(task.target) ? registry.try_get<Transform>(task.target) : nullptr;
     if (grabs.empty() && !task.walking && (thing || task.kind == Task::Place)) { // look at it
         Transform& transform = registry.get<Transform>(player);
         glm::vec3 way = (task.kind == Task::Place ? client.move.position : thing->position) - transform.position;
@@ -364,15 +367,17 @@ void Server::continueTask(Client& client) {
     if (std::string problem = goneProblem(client, task); !problem.empty()) return stop(problem);
     const entt::entity goal = tooFarFrom(client, task);
     const bool isFar = goal != entt::null;
-    if (!isFar)
+    // While he walks to a thing, the rest has to wait until he stands there: some of it can be in reach before the rest is.
+    const bool onTheWay = task.walking && task.towards != entt::null;
+    if (!isFar && !onTheWay)
         if (std::string problem = taskProblem(client, task); !problem.empty()) return stop(problem);
     if (task.grabbing != entt::null) {
         const Item* item = registry.valid(task.grabbing) ? registry.try_get<Item>(task.grabbing) : nullptr;
         if (!item || item->count < task.count || !canReach(registry, player, task.grabbing)) return nextStep(client, task); // someone took it, but there is another
     } else if (isFar && !task.walking) {
         return nextStep(client, task); // someone moved it
-    } else if (!(isFar && isAboutItem(task)) && !thingsToGrab(registry, player, task).empty()) {
-        return nextStep(client, task); // he put something away that he needs, or came past it
+    } else if (!onTheWay && !thingsToGrab(registry, player, task).empty()) {
+        return nextStep(client, task); // he put something away that he needs
     }
 
     if (task.walking && registry.get<Player>(player).speed == 0) { // he stopped, so he can be there

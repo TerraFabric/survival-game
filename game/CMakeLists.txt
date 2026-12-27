@@ -6,6 +6,7 @@ add_executable(game
     src/client/building/placer.cpp
     src/client/building/site_screen.cpp
     src/client/crafting/craft_screen.cpp
+    src/client/crafting/station_menu.cpp
     src/client/inventory/inventory_screen.cpp
     src/client/inventory/item_placer.cpp
     src/client/inventory/world_pointer.cpp
@@ -23,6 +24,7 @@ add_executable(game
     src/client/skills/skills_screen.cpp
     src/client/ui/hud.cpp
     src/client/ui/icons.cpp
+    src/client/ui/menu.cpp
     src/client/ui/panel.cpp
     src/client/ui/style.cpp
     src/client/ui/work_details.cpp

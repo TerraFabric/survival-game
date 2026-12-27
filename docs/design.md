@@ -59,6 +59,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 **Crafting**
 - Some things are made by hand, and others need a station, such as an anvil.
 - What you can make depends on your level in the skill for it. Making it gives experience in that skill.
+- A right click on a station lists what you can make there, and the player walks to it. The Craft window does the same with more details.
 - It takes time. Walking away stops it, and nothing is used up until it is finished.
 - Items and recipes can be added later without changing the code.
 

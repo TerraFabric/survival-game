@@ -36,16 +36,6 @@ Rect InventoryScreen::row(Side side, int line) const {
     int x = side == Carried ? columnWidth : 0;
     return {windows[side].position + glm::ivec2(x, titleHeight + headHeight + line * rowHeight), {listWidth, rowHeight}};
 }
-Rect InventoryScreen::menu() const {
-    int width = 60;
-    for (const Option& option : options) width = std::max(width, Ui::textWidth(option.label) + 12);
-    glm::ivec2 size(width, int(options.size()) * rowHeight + 2);
-    return {glm::min(menuPosition, screen - size), size};
-}
-Rect InventoryScreen::option(int number) const {
-    Rect all = menu();
-    return {all.position + glm::ivec2(1, 1 + number * rowHeight), {all.size.x - 2, rowHeight}};
-}
 
 // --- What is under the mouse
 
@@ -108,6 +98,7 @@ void InventoryScreen::lookUp(const entt::registry& registry, entt::entity player
 // Everything that can be done with the item of the menu.
 void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity player) {
     options.clear();
+    menu.lines.clear();
     if (menuItem == entt::null) return;
     if (registry.all_of<Wearable>(menuItem) && !contains(windows[Carried].containers, menuItem))
         options.push_back({"Wear", ItemAction::Wear, entt::null, roomToWear(registry, player, menuItem)});
@@ -131,6 +122,10 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
     options.push_back({count > 1 ? "Place all" : "Place", ItemAction::Place, entt::null, {1}});
     if (count > 1) options.push_back({"Place one by one", ItemAction::Place, entt::null, {1}, 1});
     if (!registry.all_of<Transform>(menuItem)) options.push_back({"Drop", ItemAction::Drop, entt::null, {1}});
+    for (const Option& option : options) {
+        const std::string& problem = option.room.problem;
+        menu.lines.push_back({option.label, option.room.count > 0, problem.empty() ? std::vector<std::string>{} : std::vector{problem}});
+    }
 }
 
 // --- Doing things
@@ -162,8 +157,7 @@ void InventoryScreen::findTarget(const entt::registry& registry, entt::entity pl
 
 void InventoryScreen::click(const entt::registry& registry) {
     if (menuItem != entt::null) { // a click always closes the menu
-        for (int i = 0; i < int(options.size()); ++i)
-            if (option(i).has(mouse)) act(options[i], menuItem);
+        if (int line = menu.lineAt(mouse, screen); line >= 0) act(options[line], menuItem);
         menuItem = entt::null;
         return;
     }
@@ -197,7 +191,7 @@ void InventoryScreen::toggle() {
 void InventoryScreen::showMenu(const entt::registry& registry, entt::entity player, entt::entity item) {
     lookUp(registry, player); // where it can go. Without the windows, nobody has looked yet
     menuItem = item;
-    menuPosition = mouse;
+    menu.position = mouse;
     makeOptions(registry, player); // the menu is drawn before the next update
 }
 
@@ -250,7 +244,7 @@ std::optional<ItemAction> InventoryScreen::update(const entt::registry& registry
     if (input.wasPressed(Key::MouseLeft) && !covered) click(registry);
     if (input.wasPressed(Key::MouseRight) && !covered && dragged == entt::null) {
         menuItem = itemUnderMouse(registry);
-        menuPosition = mouse;
+        menu.position = mouse;
     }
     if (dragged != entt::null) {
         dragMoved |= glm::abs(mouse.x - dragStart.x) + glm::abs(mouse.y - dragStart.y) > 3;
@@ -374,17 +368,7 @@ void InventoryScreen::render(Ui& ui, const entt::registry& registry, entt::entit
         if (windows[side].open) drawWindow(ui, registry, player, side);
 
     if (menuItem != entt::null) {
-        drawFrame(ui, menu());
-        std::string problem;
-        for (int i = 0; i < int(options.size()); ++i) {
-            Rect place = option(i);
-            if (place.has(mouse)) {
-                ui.box(place.position, place.size, markColor);
-                problem = options[i].room.problem;
-            }
-            ui.text(place.position + glm::ivec2(5, 3), options[i].label, options[i].room.count > 0 ? bright : dim);
-        }
-        if (!problem.empty()) drawTooltip(ui, mouse, screen, {problem});
+        menu.draw(ui, mouse, screen);
     } else if (dragged != entt::null && dragMoved) {
         const Item& item = registry.get<Item>(dragged);
         drawIcon(ui, item.id, mouse + glm::ivec2(-5, -5), 0.8f);
