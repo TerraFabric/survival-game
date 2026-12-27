@@ -13,6 +13,8 @@ from mathutils import Euler, Vector
 sys.path.insert(0, str(Path(__file__).parent))
 from shapes import ASSETS, Shape, add_object, beam, save, start_scene
 
+BED_LENGTH = 2.4
+
 
 def turned(x=0, y=0, z=0):
     return Euler((math.radians(x), math.radians(y), math.radians(z))).to_matrix()
@@ -200,7 +202,43 @@ def well():
     return shape
 
 
+def bed():
+    """The head is at the back, which is +y. Long enough for the person, who is almost 2.2 in the game."""
+    shape = Shape()
+    dice = random.Random(12)
+    half = BED_LENGTH / 2
+    for x in (-.455, .455):
+        shape.add_box((x, half - .045, .45), (.09, .09, .90), "board dark")
+        shape.add_box((x, -half + .045, .26), (.09, .09, .52), "board dark")
+        shape.add_box((x, 0, .235), (.06, BED_LENGTH - .16, .17), "board")
+    for z, color in ((.42, "board"), (.58, "board light"), (.74, "board")):  # the head board
+        shape.add_box((0, half - .045, z), (.84, .045, .150), color, turned(y=dice.uniform(-.5, .5)))
+    shape.add_box((0, half - .045, .855), (.98, .075, .07), "board dark")
+    shape.add_box((0, -half + .045, .30), (.84, .045, .26), "board")
+    long = BED_LENGTH - .18
+    shape.add_box((0, 0, .345), (.88, long, .19), "sheet", top=.985)
+    for x in (-.442, .442):  # the seam of the mattress
+        shape.add_box((x, 0, .35), (.006, long, .016), "sheet dark")
+    # The pillow is lower in the middle, where the head lies.
+    top = half - .28
+    for x, wide, high in ((-.235, .15, .085), (-.10, .14, .060), (.03, .14, .055), (.16, .14, .065), (.27, .10, .080)):
+        shape.add_box((x, top, .44 + high / 2), (wide, .36, high), "cloth", top=.97)
+    # The blanket covers the lower part, and hangs over the sides.
+    low, high = -half + .10, half - 1.02
+    middle, size = (low + high) / 2, high - low
+    shape.add_box((0, middle, .452), (.94, size, .022), "blanket red")
+    for x in (-.472, .472):
+        shape.add_box((x, middle, .37), (.018, size, .185), "blanket red", turned(y=2 if x < 0 else -2))
+    shape.add_box((0, high - .06, .467), (.95, .17, .016), "sheet")  # folded back at the top
+    for k in range(4):  # stripes
+        y = low + .12 + k * (size - .36) / 3
+        shape.add_box((0, y, .4635), (.945, .055, .004), "blanket dark")
+        for x in (-.483, .483):
+            shape.add_box((x, y, .37), (.006, .055, .180), "blanket dark", turned(y=2 if x < 0 else -2))
+    return shape
+
+
 material = start_scene()
-for name, shape in {"fence": fence(), "wall": wall(), "crate": crate(), "workbench": workbench(), "furnace": furnace(), "anvil": anvil(), "well": well()}.items():
+for name, shape in {"fence": fence(), "wall": wall(), "crate": crate(), "workbench": workbench(), "furnace": furnace(), "anvil": anvil(), "well": well(), "bed": bed()}.items():
     add_object(name, shape, material)
 save(ASSETS / "buildings" / "buildings.glb")

@@ -206,6 +206,35 @@ def magazine(color):
     return shape
 
 
+def comic():
+    """Thinner than a magazine, with a hero in front of a burst of light."""
+    shape = Shape()
+    shape.add_box((0, 0, .012), (.285, .385, .020), "paper")
+    shape.add_box((0, 0, .025), (.30, .40, .006), "yellow")
+    shape.add_box((-.147, 0, .014), (.008, .40, .027), "yellow")
+    shape.add_box((0, .145, .0295), (.27, .075, .003), "red")  # the title
+    for x in (-.09, -.045, 0, .045, .09):
+        shape.add_box((x, .145, .0320), (.028, .045, .002), "paper")
+    shape.add_box((0, -.045, .0295), (.27, .275, .003), "blue")  # the picture
+    for i in range(4):
+        shape.add_box((0, -.045, .0318 + i * .0002), (.045, .25, .0015), "yellow", turned(z=22.5 + 45 * i))
+    shape.add_box((0, -.10, .0345), (.080, .12, .002), "red")  # the hero, with a cape
+    shape.add_box((0, -.085, .0365), (.045, .10, .002), "ink")
+    shape.add_box((0, -.015, .0365), (.040, .042, .002), "skin")
+    return shape
+
+
+def whiskey():
+    shape = Shape()
+    outline = [(0, .042), (.008, .050), (.165, .050), (.195, .042), (.215, .020), (.262, .017)]
+    streak = lambda p: "whiskey dark" if p.z < .012 else "whiskey light" if 100 < math.degrees(math.atan2(p.y, p.x)) % 180 < 135 else "whiskey"
+    shape.add_tube([((0, 0, z), (r, 0, 0), (0, r, 0)) for z, r in outline], streak, 12, .6)
+    shape.add_tube([((0, 0, z), (r, 0, 0), (0, r, 0)) for z, r in ((.255, .021), (.258, .022), (.296, .022), (.300, .019))], ["ink"], 8)
+    shape.add_tube([((0, 0, z), (.0525, 0, 0), (0, .0525, 0)) for z in (.045, .055, .125, .135)], ["yellow", "paper", "yellow"], 12, .6)  # the label
+    shape.add_box((0, -.0515, .092), (.045, .004, .022), "ink")
+    return shape
+
+
 def folded(colors, size, layers):
     """Clothes, folded in a pile."""
     shape = Shape()
@@ -237,10 +266,10 @@ def on_ground(shape, turn=0):
 
 
 ITEMS = {
-    "log": log(), "plank": plank(), "nails": nails(), "food": food(), "water_bottle": bottle(.20), "empty_bottle": bottle(0), "chocolate": chocolate(), "berries": berries(),
+    "log": log(), "plank": plank(), "nails": nails(), "food": food(), "water_bottle": bottle(.20), "empty_bottle": bottle(0), "chocolate": chocolate(), "berries": berries(), "whiskey": whiskey(),
     "hammer": hammer(), "axe": axe(), "rag": rag(), "nailed_club": nailed_club(),
     "scrap_metal": scrap_metal(), "metal_plate": metal_plate(), "axe_head": axe_head(),
-    "wood_magazine": magazine("green"), "metal_magazine": magazine("red"), "smith_magazine": magazine("blue"),
+    "wood_magazine": magazine("green"), "metal_magazine": magazine("red"), "smith_magazine": magazine("blue"), "comic": comic(),
     "shirt": folded_top("shirt", "shirt dark"), "jacket": folded_top("jacket", "jacket dark"),
     "jeans": folded_trousers("jeans"), "cargo_trousers": folded_trousers("cargo"),
     "boots": on_ground(person.make_boots()), "cap": on_ground(person.make_cap()), "backpack": on_ground(person.make_backpack(worn=False), 180),

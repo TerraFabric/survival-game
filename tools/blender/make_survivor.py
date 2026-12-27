@@ -254,6 +254,25 @@ def carry(at):
     return pose
 
 
+def sleep(at):
+    """On his back, with the right hand on his belly. He is posed as if he stands, and then laid down: the head goes to
+    the back, the middle of him is at 0, and his back is on the ground."""
+    pose = PoseMaker()
+    breath = math.sin(2 * math.pi * at)
+    pose.hips = HEAD["Hips"] + Vector((0, -0.135, -0.94))
+    pose.turns["Chest"] = turn(X, 1.2 * breath)
+    pose.turns["Neck"], pose.turns["Head"] = turn(X, 9), turn(Z, 14) @ turn(X, 13)  # on the pillow, a bit to the side
+    for side, x, out in (("L", 1, 0.15), ("R", -1, 0.12)):
+        pose.leg(side, Vector((x * out, 0.045 - 0.135, ANKLE - 0.94 + 0.015)), pitch=32, out=28)
+    pose.arm("L", -7, 14, 17)
+    pose.point("UpperArm.R", "LowerArm.R", Vector((-0.10, -0.140 - 0.135 - 0.008 * breath, 1.10 - 0.94)), Vector((-1, 0.55, 0)))
+    fingers, thumb = Vector((1, 0.10, -0.12)), Vector((0.1, 0, 1))  # flat on the belly
+    pose.turns["Hand.R"] = facing(thumb, fingers) @ facing(Vector((0, -1, 0)), HEAD["Hand.R"] - HEAD["LowerArm.R"]).inverted()
+    for bone in pose.turns:
+        pose.turns[bone] = turn(X, -90) @ pose.turns[bone]
+    return pose
+
+
 def over_fence(seconds):
     """Jump and Jump_Land together: over a fence, with the left hand on it and the legs to the right.
     0.33 is the highest point. The game moves him to the other side between 0.16 and 0.50, and 0.25 up in the middle."""
@@ -285,6 +304,7 @@ CLIPS = {  # how long it takes in seconds, and the pose at each moment from 0 to
     "Run": (0.6, run),
     "Slash": (0.8, slash),
     "Carry": (1.0, carry),
+    "Sleep": (4.0, sleep),
     "Jump": (0.3333, lambda at: over_fence(at * 0.33)),
     "Jump_Land": (0.3333, lambda at: over_fence(0.33 + at * 0.33)),
 }
