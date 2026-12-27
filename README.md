@@ -17,7 +17,7 @@ To build only the engine: `cmake --build build --target engine`
 - `engine/include/engine/` is the engine's API, the only part the game can include.
 - `engine/src/` is how it works inside. SDL3 and OpenGL stay in here.
   `renderer/` is everything OpenGL draws, `platform/` is the window and keyboard,
-  `animation/` is characters with bones, `physics/` is what you can bump into, `scene/` is scenes, entities and components.
+  `network/` sends messages to other computers, `animation/` is characters with bones, `physics/` is what you can bump into, `scene/` is scenes, entities and components.
 - `engine/shaders/` holds the programs that run on the graphics card.
 - `game/src/` is the game, in three parts, so it can be played over a network:
   - `shared/` is the rules: walking, vaulting, items, and the commands that players send, and the messages.
