@@ -44,6 +44,7 @@ void writeWorld(Message& message, entt::registry& registry) {
         putPart<Wearable>(message, registry, entity);
         putPart<Lamp>(message, registry, entity);
         message.put(registry.all_of<Vaultable>(entity));
+        message.put(registry.all_of<Corpse>(entity));
 
         const Blueprint* blueprint = registry.try_get<Blueprint>(entity);
         message.put(blueprint != nullptr);
@@ -111,6 +112,7 @@ void WorldCopy::read(Message& message) {
         getPart<Lamp>(message, registry, entity);
         if (Lamp* lamp = registry.try_get<Lamp>(entity)) lamp->left = lamp->left > 0 ? std::min(lamp->left, 1e6f) : 0; // also when it is not a number
         if (message.get<bool>()) registry.emplace_or_replace<Vaultable>(entity);
+        if (message.get<bool>()) registry.emplace_or_replace<Corpse>(entity);
 
         if (message.get<bool>()) {
             Blueprint blueprint{checked(message.get<BuildingId>())};

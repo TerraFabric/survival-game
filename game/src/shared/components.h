@@ -23,8 +23,11 @@ struct Player {
     float speed = 0;
     bool running = false;
     bool backwards = false; // walks away from where he looks
-    bool dead = false; // lies there until he starts again
+    bool dead = false; // waits until he starts again. His body is a Corpse
 };
+
+// The body of a player who died. It is also a Container, with everything he had. What he wore is in there too, and he shows it while it is.
+struct Corpse {};
 
 // Can be jumped over from the front and the back (its z sides). It needs a box Collider.
 struct Vaultable {};

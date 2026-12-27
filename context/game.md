@@ -34,7 +34,7 @@ Patterns you will meet:
 - `server` has the players and the messages, and moves the world each tick.
 - `player_tasks` is a component on each player: what they do now and what comes next. `actions/` has the rules, with a class for each kind of `Task`.
 - `grabbing` finds out what a player has to take first, and takes it.
-- `accidents` throws the dice when something can go wrong, such as with each hit of an axe. `Server::passBody` lets time pass for a player, and notices when he dies.
+- `accidents` throws the dice when something can go wrong, such as with each hit of an axe. `Server::passBody` lets time pass for a player, and notices when he dies. His body is then an entity with a `Corpse` and a `Container`, and he himself is hidden until he starts again.
 - `map` builds the world at the start. `saved_player` keeps a player who left. `saved_world` turns the whole world into the text of a file and back, and `Host` decides when.
 - `host` lets players in: version, password, at most 8.
 

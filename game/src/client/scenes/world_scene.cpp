@@ -316,6 +316,7 @@ void WorldScene::drawNames(Renderer& renderer) const {
     if (registry.view<const Player>().size() < 2) return;
     for (auto [cameraEntity, center, camera] : registry.view<const Transform, const Camera>().each())
         for (auto [entity, transform, someone] : registry.view<const Transform, const Player>().each()) {
+            if (someone.dead) continue;
             glm::vec3 head = transform.position + glm::vec3(0, 2.2f, 0);
             glm::ivec2 place = Ui::toUi(camera.windowAt(head, windowSize, center.position), windowSize);
             place -= glm::ivec2(Ui::textWidth(someone.name) / 2, 7);

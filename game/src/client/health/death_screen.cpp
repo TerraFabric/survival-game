@@ -31,7 +31,7 @@ void DeathScreen::render(Ui& ui, float lived) const {
     };
     middle(10, "You died", redInk);
     middle(32, how, ink);
-    middle(54, "Your things stay where you lie.", softInk);
+    middle(54, "Your things are still on your body.", softInk);
     middle(92, "Start as someone new", ink);
     if (button().has(mouse)) drawRing(ui, sheet().position + glm::ivec2((sheet().size.x - textWidth(Font::Hand, "Start as someone new")) / 2, 92), textWidth(Font::Hand, "Start as someone new"));
 }

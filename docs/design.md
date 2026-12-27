@@ -109,7 +109,9 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - The health window shows the body, each part in the color of its health. A click on a part shows what you can do for it. Pain, bleeding, infection and weakness are signs at the right edge.
 
 **Dying**
-- You lie where you died, until you start again as someone new. Your things stay on the ground there, and what you built stays.
+- Your body stays where you died, with everything you carried and wore. It is a container that anyone can open, also right away, and it stays in the world.
+  It wears its clothes until someone takes them. A backpack has to be taken off the body before you can look inside.
+- You start again as someone new when you want to. What you built stays.
 - The new survivor has the same name, but starts with no skills and only knows the basic recipes.
 
 **Crafting**

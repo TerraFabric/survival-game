@@ -6,6 +6,7 @@
 #include "shared/items.h"
 #include "shared/lamps.h"
 #include "shared/building.h"
+#include "shared/components.h"
 #include "shared/plants.h"
 #include "shared/trees.h"
 #include "client/ui/style.h"
@@ -39,6 +40,8 @@ static entt::entity findUnderMouse(const entt::registry& registry, const Input& 
         compare(entity, hitBuilding(ray, transform, typeOf(building.id)).distance);
     for (auto [entity, transform, blueprint] : registry.view<const Transform, const Blueprint>().each())
         compare(entity, hitBuilding(ray, transform, typeOf(blueprint.id)).distance);
+    for (auto [entity, transform] : registry.view<const Transform, const Corpse>().each())
+        compare(entity, hitBox(ray, transform, {-0.35f, 0, -0.95f}, {0.35f, 0.35f, 0.95f})); // about as large as someone who lies there
     // The trunk of a tree first, and the leaves only when there is nothing else, because they cover a lot.
     for (bool trunk : {true, false}) {
         if (!trunk && found != entt::null) break;
@@ -70,7 +73,7 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
     else if (inventory.itemOfMenu() != entt::null) pointed = inventory.itemOfMenu();
     else if (buildingMenu.isOpen()) pointed = buildingMenu.thing();
     else pointed = inventory.itemUnderMouse(registry);
-    if (pointed == entt::null || !registry.all_of<Transform>(pointed) || !meshOf(registry, pointed)) {
+    if (pointed == entt::null || !registry.all_of<Transform>(pointed) || (!meshOf(registry, pointed) && !registry.all_of<Corpse>(pointed))) {
         pointed = entt::null;
         return {};
     }
@@ -90,7 +93,7 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
         return {};
     }
     if (right && isItem) inventory.showMenu(registry, player, pointed);
-    else if (right) buildingMenu.show(pointed, mouse);
+    else if (right && !registry.all_of<Corpse>(pointed)) buildingMenu.show(pointed, mouse);
     else if (!opensSomething(registry, pointed)) return {}; // a fence only has its right click menu
     else if (!inReach) return Task{Task::Approach, 0, pointed}; // the server tells us when he is there
     else open(registry, player, pointed, inventory, craft, site);
@@ -109,8 +112,12 @@ void WorldPointer::open(const entt::registry& registry, entt::entity player, ent
 void WorldPointer::render(Renderer& renderer, const entt::registry& registry) const {
     if (pointed == entt::null) return;
     const Transform& transform = registry.get<Transform>(pointed);
-    renderer.drawOutline(*meshOf(registry, pointed), transform.position, transform.angles, inReach ? 1.0f : 0.4f);
+    if (const Mesh* mesh = meshOf(registry, pointed)) renderer.drawOutline(*mesh, transform.position, transform.angles, inReach ? 1.0f : 0.4f);
     if (!showName) return;
+    if (registry.all_of<Corpse>(pointed)) {
+        drawTooltip(renderer.ui, mouse, screen, {registry.get<Container>(pointed).name, "Click to see what is on it"});
+        return;
+    }
     const Item* item = registry.try_get<Item>(pointed);
     if (const Tree* tree = registry.try_get<Tree>(pointed)) {
         const TreeType& type = typeOf(tree->id);

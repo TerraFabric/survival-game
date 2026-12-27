@@ -11,7 +11,7 @@ class CraftScreen;
 class SiteScreen;
 class BuildingMenu;
 
-// The mouse in the world: outlines the item, tree, building or blueprint under it, and opens it with a left click.
+// The mouse in the world: outlines the item, tree, building or blueprint under it (a body only gets its name), and opens it with a left click.
 // A right click opens a menu with everything that can be done with it. For an item, it is the same as in the inventory. When something is too far away, the player walks there first.
 class WorldPointer {
 public:

@@ -218,6 +218,8 @@ bool Server::passBody(Client& client, float seconds) {
         player.speed = 0;
         player.running = player.backwards = false;
         registry.get<Transform>(client.player).position.y = 0;
+        registry.get<Collider>(client.player).solid = false; // nobody bumps into someone who is only waiting
+        leaveBody(registry, client.player);
         isDifferent = true;
     }
     if (isDifferent) applyCondition(registry, client.player);

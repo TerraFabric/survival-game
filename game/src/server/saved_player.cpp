@@ -102,6 +102,7 @@ static void fill(entt::registry& registry, entt::entity player, const SavedPlaye
     registry.emplace_or_replace<Condition>(player, saved.condition);
     registry.emplace_or_replace<Health>(player, saved.health);
     registry.get<Player>(player).dead = saved.health.whole <= 0;
+    registry.get<Collider>(player).solid = saved.health.whole > 0;
     applyStrength(registry, player);
     applyCondition(registry, player);
     learnFromSkills(registry, player);
@@ -115,14 +116,30 @@ entt::entity restorePlayer(entt::registry& registry, const SavedPlayer& saved, c
     return player;
 }
 
-void startAgain(entt::registry& registry, entt::entity player) {
-    for (entt::entity container : std::vector(registry.get<Carrier>(player).containers)) {
-        if (!registry.get<Container>(container).hands) {
-            drop(registry, player, container); // with everything in it
-            continue;
-        }
-        for (entt::entity held : std::vector(registry.get<Container>(container).items)) drop(registry, player, held);
-        registry.destroy(container);
+entt::entity addCorpse(entt::registry& registry, const Transform& place, const std::string& name, const std::vector<entt::entity>& items) {
+    const float mostWeight = 50; // kg, for who wants to hide something in there. What he had always fits
+    const entt::entity corpse = registry.create();
+    registry.emplace<Corpse>(corpse);
+    registry.emplace<Transform>(corpse, place);
+    registry.emplace<Container>(corpse, name, mostWeight, Size::Bulky, false, items);
+    return corpse;
+}
+
+void leaveBody(entt::registry& registry, entt::entity player) {
+    std::vector<entt::entity> items;
+    std::vector<entt::entity>& containers = registry.get<Carrier>(player).containers;
+    for (entt::entity container : containers) {
+        Container& inside = registry.get<Container>(container);
+        if (!inside.hands) items.push_back(container); // with everything in it
+        else items.insert(items.end(), inside.items.begin(), inside.items.end()), inside.items.clear();
     }
+    std::erase_if(containers, [&](entt::entity container) { return !registry.get<Container>(container).hands; });
+    addCorpse(registry, registry.get<Transform>(player), "Body of " + registry.get<Player>(player).name, items);
+}
+
+void startAgain(entt::registry& registry, entt::entity player) {
+    const std::vector<entt::entity> left = registry.get<Carrier>(player).containers;
+    if (left.size() > 1 || !registry.get<Container>(left[0]).items.empty()) leaveBody(registry, player); // from a file that is older than the bodies
+    destroyWithContents(registry, left[0]); // the hands
     fill(registry, player, newPlayer(registry.get<Player>(player).number));
 }

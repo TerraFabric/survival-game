@@ -1,5 +1,6 @@
 #include "player_action.h"
 #include "shared/building.h"
+#include "shared/components.h"
 #include "shared/items.h"
 #include <engine/scene/components.h>
 
@@ -37,7 +38,7 @@ entt::entity PlayerAction::tooFarFrom(const entt::registry& registry, const Doin
 // Only walks to something, and then his own game opens it.
 class ApproachAction : public PlayerAction {
     bool isThere(const entt::registry& registry, const Doing& doing) const override {
-        return stillHas<Transform>(registry, doing.task.target) && registry.any_of<Item, Building, Blueprint>(doing.task.target);
+        return stillHas<Transform>(registry, doing.task.target) && registry.any_of<Item, Building, Blueprint, Corpse>(doing.task.target);
     }
     std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>&) const override {
         return isInReach(registry, doing.player, doing.task.target) ? "" : "Too far away";

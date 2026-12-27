@@ -1,5 +1,4 @@
 #include "player_outfit.h"
-#include "shared/components.h"
 #include "shared/day.h"
 #include "shared/items.h"
 #include "shared/lamps.h"
@@ -54,7 +53,7 @@ void PlayerOutfit::update(float) {
     Animator& animator = get<Animator>();
     const AnimatedModel& model = *animator.model;
     animator.parts = {model.part("body")};
-    const bool asleep = isAsleep(registry(), entity()) || get<Player>().dead; // then he puts everything down that would go through the mattress or the ground
+    const bool asleep = isAsleep(registry(), entity()); // then he puts everything down that would go through the mattress
     for (entt::entity container : get<Carrier>().containers) {
         if (const Item* worn = registry().try_get<Item>(container)) {
             if (asleep && worn->type().wear == Slot::Back) continue;

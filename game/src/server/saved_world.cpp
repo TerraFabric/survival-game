@@ -120,7 +120,7 @@ static Json playerJson(const std::string& id, const SavedPlayer& player) {
 }
 
 std::string writeWorldFile(const entt::registry& registry, double days, const People& people) {
-    Json props{Json::List}, trees{Json::List}, plants{Json::List}, buildings{Json::List}, blueprints{Json::List}, items{Json::List}, players{Json::List};
+    Json props{Json::List}, trees{Json::List}, plants{Json::List}, buildings{Json::List}, blueprints{Json::List}, bodies{Json::List}, items{Json::List}, players{Json::List};
     for (auto [entity, prop, transform] : registry.view<const Prop, const Transform>().each()) {
         Json json{Json::Object};
         add(json, "type", word(propNames[prop.kind]));
@@ -165,6 +165,15 @@ std::string writeWorldFile(const entt::registry& registry, double days, const Pe
         add(json, "delivered", delivered);
         blueprints.values.push_back(json);
     }
+    for (auto [entity, container, transform] : registry.view<const Corpse, const Container, const Transform>().each()) {
+        Json json{Json::Object};
+        std::vector<SavedItem> inside;
+        for (entt::entity item : container.items) inside.push_back(saveItem(registry, item));
+        add(json, "name", word(container.name));
+        add(json, "place", placeJson(transform));
+        add(json, "inside", itemsJson(inside));
+        bodies.values.push_back(json);
+    }
     for (auto [entity, item, transform] : registry.view<const Item, const Transform>().each()) {
         Json json = itemJson(saveItem(registry, entity));
         add(json, "place", placeJson(transform));
@@ -180,6 +189,7 @@ std::string writeWorldFile(const entt::registry& registry, double days, const Pe
     add(world, "plants", plants);
     add(world, "buildings", buildings);
     add(world, "blueprints", blueprints);
+    add(world, "bodies", bodies);
     add(world, "items", items);
     add(world, "players", players);
     return writeJson(world);
@@ -327,6 +337,11 @@ void readWorldFile(const std::string& text, entt::registry& registry, double& da
         if (const Json* delivered = json.find("delivered"))
             for (size_t i = 0; i < materials.size(); ++i)
                 registry.get<Blueprint>(entity).delivered[i] = int(between(*delivered, typeOf(materials[i].item).id, 0, float(materials[i].count)));
+    }
+    for (const Json& json : listIn(world, "bodies")) {
+        std::vector<entt::entity> inside;
+        for (const SavedItem& saved : itemsIn(json, "inside")) inside.push_back(restoreItem(registry, saved));
+        addCorpse(registry, placeIn(json), wordIn(json, "name"), inside);
     }
     for (const Json& json : listIn(world, "items"))
         if (const std::optional<SavedItem> saved = readItem(json)) {

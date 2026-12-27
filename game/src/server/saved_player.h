@@ -4,6 +4,7 @@
 #include "shared/lamps.h"
 #include "shared/needs.h"
 #include "shared/skills.h"
+#include <engine/scene/components.h>
 #include <entt/entt.hpp>
 #include <glm/glm.hpp>
 #include <optional>
@@ -41,5 +42,9 @@ void removePlayer(entt::registry& registry, entt::entity player); // with all he
 // Back at his place, or at the nearest free one if something was built there.
 entt::entity restorePlayer(entt::registry& registry, const SavedPlayer& saved, const std::string& name);
 
-// After he died: what he had stays on the ground, and he is someone new with the same name and number.
+// Everything he has goes into a body that lies where he is. He has nothing left, not even clothes.
+void leaveBody(entt::registry& registry, entt::entity player);
+entt::entity addCorpse(entt::registry& registry, const Transform& place, const std::string& name, const std::vector<entt::entity>& items);
+
+// After he died, he is someone new with the same name and number.
 void startAgain(entt::registry& registry, entt::entity player);
