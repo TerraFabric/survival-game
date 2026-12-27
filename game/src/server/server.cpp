@@ -150,6 +150,8 @@ std::string Server::moveProblem(entt::entity player, const ItemAction& action) c
         Room room = roomToWear(registry, player, action.item);
         return room.count > 0 ? "" : room.problem;
     }
+    if (action.kind == ItemAction::Split) return registry.get<Item>(action.item).count > 1 && action.count > 0 ? "" : "There is nothing to split";
+    if (action.kind == ItemAction::Join) return sameBeside(registry, action.item).empty() ? "There is no other stack of it here" : "";
     if (action.kind == ItemAction::Place) {
         glm::vec3 position = action.position;
         position.y = surfaceUnder(registry, position);
@@ -167,6 +169,7 @@ std::string Server::moveProblem(entt::entity player, const ItemAction& action) c
 int Server::moveCount(entt::entity player, const ItemAction& action) const {
     int all = registry.get<Item>(action.item).count;
     if (action.count > 0 && (action.kind == ItemAction::Put || action.kind == ItemAction::Place)) all = std::min(action.count, all);
+    if (action.kind == ItemAction::Split) return std::min(action.count, all - 1); // someone can have taken some
     if (action.kind == ItemAction::Put) return std::min(all, roomInside(registry, player, action.item, action.container).count);
     return all;
 }
@@ -184,6 +187,10 @@ void Server::moveItem(entt::entity player, const ItemAction& action) {
         putInside(registry, player, item, action.container);
     } else if (action.kind == ItemAction::Wear) {
         wear(registry, player, action.item);
+    } else if (action.kind == ItemAction::Split) {
+        splitStack(registry, player, action.item, moveCount(player, action));
+    } else if (action.kind == ItemAction::Join) {
+        joinStacks(registry, action.item);
     } else if (action.kind == ItemAction::Place) {
         glm::vec3 position = action.position;
         position.y = surfaceUnder(registry, position);

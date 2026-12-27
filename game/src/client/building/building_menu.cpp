@@ -72,7 +72,7 @@ void BuildingMenu::makeLines(const entt::registry& registry, entt::entity player
     for (const Work::Part& part : type.materials)
         if (part.count / 2 > 0) back.push_back({part.item, part.count / 2});
     menu.lines.push_back(line("Take apart", {Task::TakeApart, 0, target}, isFar ? "" : takeApartProblem(registry, player, usable, target),
-                              {back.empty() ? "Gives nothing back" : "Gives back " + partsText(back)}));
+                              {back.empty() ? "Gives nothing back" : "Gives back " + partsText(back), std::format("{:g} seconds", takeApartSeconds(type))}));
 }
 
 std::optional<Task> BuildingMenu::update(const entt::registry& registry, entt::entity player, const Input& input) {

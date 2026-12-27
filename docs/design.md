@@ -34,7 +34,9 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Items have a weight and a size. A log doesn't fit in a backpack.
 - Every item can be placed at an exact spot in the world, turned as you like, on the ground or on top of something built.
   It is decoration and storage at once: anyone in reach can take it.
-- A right click on an item in the world opens the same menu as in the inventory: take it, put it somewhere, wear, read or place it.
+- A right click on an item in the world opens the same menu as in the inventory: take it, put it somewhere, wear, read, split or place it.
+- A stack can be split: one, half, or any number with the mouse wheel. The new stack stays apart until it is joined, or moved to where there already is one.
+- Taking apart is only in the right click menu. A left click opens things, and does nothing on a building that has nothing to open.
 - Above a first weight limit you are slow and can't run. Above a second one you can't take more.
 - Strength raises the limits.
 

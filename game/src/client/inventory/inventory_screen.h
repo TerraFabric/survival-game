@@ -74,6 +74,7 @@ private:
     void lookUp(const entt::registry& registry, entt::entity player);
     std::vector<entt::entity> itemsIn(const entt::registry& registry, entt::entity player, entt::entity container) const;
     void makeOptions(const entt::registry& registry, entt::entity player);
+    void addSplits(const entt::registry& registry);
     void addRecipes(const entt::registry& registry, entt::entity player, bool isFar);
     void findTarget(const entt::registry& registry, entt::entity player);
     void act(const Option& option, entt::entity item);
@@ -100,6 +101,7 @@ private:
 
     entt::entity menuItem = entt::null;
     std::vector<Option> options;
+    int splitCount = 2; // how many to split off, which the wheel changes
     Menu menu; // the same, to show them
 
     std::optional<ItemAction> wanted; // what update() returns

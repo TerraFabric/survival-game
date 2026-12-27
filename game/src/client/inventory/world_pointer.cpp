@@ -48,6 +48,12 @@ static entt::entity findUnderMouse(const entt::registry& registry, const Input& 
     return found;
 }
 
+// Is there a window that a left click can show?
+static bool opensSomething(const entt::registry& registry, entt::entity thing) {
+    const Building* building = registry.try_get<Building>(thing);
+    return !building || registry.all_of<Container>(thing) || !typeOf(building->id).station.empty();
+}
+
 std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::entity player, const Input& input, InventoryScreen& inventory,
                                          CraftScreen& craft, SiteScreen& site, BuildingMenu& buildingMenu, bool overUi) {
     screen = Ui::size(input.windowSize());
@@ -78,6 +84,7 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
     }
     if (right && isItem) inventory.showMenu(registry, player, pointed);
     else if (right) buildingMenu.show(pointed, mouse);
+    else if (!opensSomething(registry, pointed)) return {}; // a fence only has its right click menu
     else if (!inReach) return Task{Task::Approach, 0, pointed}; // the server tells us when he is there
     else open(registry, player, pointed, inventory, craft, site);
     return {};
@@ -89,7 +96,7 @@ void WorldPointer::open(const entt::registry& registry, entt::entity player, ent
     if (registry.all_of<Item>(thing)) inventory.show(registry, player, entt::null); // null is the ground
     else if (registry.all_of<Container>(thing)) inventory.show(registry, player, thing);
     else if (building && !typeOf(building->id).station.empty()) craft.show(registry, player, typeOf(building->id).station);
-    else if (building || registry.all_of<Blueprint>(thing)) site.show(registry, thing);
+    else if (registry.all_of<Blueprint>(thing)) site.show(thing);
 }
 
 void WorldPointer::render(Renderer& renderer, const entt::registry& registry) const {

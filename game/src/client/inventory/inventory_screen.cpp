@@ -124,6 +124,21 @@ void InventoryScreen::addRecipes(const entt::registry& registry, entt::entity pl
     }
 }
 
+void InventoryScreen::addSplits(const entt::registry& registry) {
+    const int count = registry.get<Item>(menuItem).count;
+    auto add = [&](int part, const std::string& label, const std::vector<std::string>& tip) {
+        options.push_back({"Split off one", ItemAction::Split, entt::null, {1}, part, "Split", label, tip});
+    };
+    if (count > 1) add(1, "One", {});
+    if (count > 3) add(count / 2, std::format("Half, {}", count / 2), {});
+    if (count > 2) {
+        splitCount = std::clamp(splitCount, 1, count - 1);
+        add(splitCount, std::format("This many: {}", splitCount), {"Turn the mouse wheel to change it"});
+    }
+    if (!sameBeside(registry, menuItem).empty())
+        options.push_back({"Join the stacks", ItemAction::Join, entt::null, {1}, 0, "", "", {"All of this kind in here become one stack"}});
+}
+
 // Everything that can be done with the item of the menu.
 void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity player) {
     options.clear();
@@ -157,6 +172,7 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
     int count = registry.get<Item>(menuItem).count;
     options.push_back({"Place", ItemAction::Place, entt::null, {1}, 0, "Place", "All"});
     if (count > 1) options.push_back({"Place", ItemAction::Place, entt::null, {1}, 1, "Place", "One by one"});
+    addSplits(registry);
     if (!registry.all_of<Transform>(menuItem)) options.push_back({"Drop", ItemAction::Drop, entt::null, {1}});
     for (int i = 0; i < int(options.size()); ++i) {
         const Option& option = options[i];
@@ -247,6 +263,7 @@ void InventoryScreen::toggle() {
 void InventoryScreen::showMenu(const entt::registry& registry, entt::entity player, entt::entity item) {
     lookUp(registry, player); // where it can go. Without the windows, nobody has looked yet
     menuItem = item;
+    splitCount = 2;
     menu.open(mouse);
     makeOptions(registry, player); // the menu is drawn before the next update
 }
@@ -294,13 +311,16 @@ std::optional<ItemAction> InventoryScreen::update(const entt::registry& registry
     lookUp(registry, player);
     makeOptions(registry, player);
     for (Side side : {Carried, Nearby})
-        if (isOver(side)) windows[side].scroll -= input.wheel(); // lookUp() keeps it in range
+        if (isOver(side) && menuItem == entt::null) windows[side].scroll -= input.wheel(); // lookUp() keeps it in range
+    if (menuItem != entt::null)
+        if (int line = menu.pick(); line >= 0 && options[line].action == ItemAction::Split) splitCount += input.wheel(); // addSplits() keeps it in range
 
     // Before the click, because that can close what is under the mouse.
     mouseTaken = isOver(Carried) || isOver(Nearby) || menuItem != entt::null || dragged != entt::null || moving >= 0;
     if (input.wasPressed(Key::MouseLeft) && !covered) click(registry);
     if (input.wasPressed(Key::MouseRight) && !covered && dragged == entt::null) {
         menuItem = itemUnderMouse(registry);
+        splitCount = 2;
         menu.open(mouse);
     }
     if (dragged != entt::null) {

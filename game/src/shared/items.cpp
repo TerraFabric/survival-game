@@ -135,6 +135,17 @@ Room roomInside(const entt::registry& registry, entt::entity carrier, entt::enti
     return room;
 }
 
+std::vector<entt::entity> sameBeside(const entt::registry& registry, entt::entity item) {
+    std::vector<entt::entity> same;
+    if (registry.all_of<Container>(item)) return same; // bags don't stack
+    for (auto [entity, container] : registry.view<const Container>().each()) {
+        if (!contains(container.items, item)) continue;
+        for (entt::entity other : container.items)
+            if (other != item && registry.get<Item>(other).id == registry.get<Item>(item).id) same.push_back(other);
+    }
+    return same;
+}
+
 Room roomToWear(const entt::registry& registry, entt::entity carrier, entt::entity entity) {
     const std::vector<entt::entity>& containers = registry.get<Carrier>(carrier).containers;
     if (contains(containers, entity)) return {1};
@@ -204,6 +215,26 @@ void putInside(entt::registry& registry, entt::entity carrier, entt::entity enti
     }
     takeAway(registry, entity);
     registry.get<Container>(to).items.push_back(entity);
+}
+
+void splitStack(entt::registry& registry, entt::entity carrier, entt::entity item, int count) {
+    if (count < 1 || count >= registry.get<Item>(item).count) return;
+    registry.get<Item>(item).count -= count;
+    const entt::entity part = addItem(registry, registry.get<Item>(item).id, count);
+    for (auto [entity, container] : registry.view<Container>().each())
+        if (auto place = std::find(container.items.begin(), container.items.end(), item); place != container.items.end()) {
+            container.items.insert(place + 1, part); // not with putInside, because that would join them again
+            return;
+        }
+    drop(registry, carrier, part); // it lies on the ground
+}
+
+void joinStacks(entt::registry& registry, entt::entity item) {
+    for (entt::entity other : sameBeside(registry, item)) {
+        const int count = registry.get<Item>(other).count;
+        registry.get<Item>(item).count += count;
+        removeSome(registry, other, count);
+    }
 }
 
 void wear(entt::registry& registry, entt::entity carrier, entt::entity item) {

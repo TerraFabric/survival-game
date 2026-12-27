@@ -94,6 +94,7 @@ struct Room {
     std::string problem{}; // empty if they all fit
 };
 Room roomInside(const entt::registry& registry, entt::entity carrier, entt::entity item, entt::entity container);
+std::vector<entt::entity> sameBeside(const entt::registry& registry, entt::entity item); // the other stacks of it in the same container
 Room roomToWear(const entt::registry& registry, entt::entity carrier, entt::entity item);
 
 // --- Actions
@@ -108,4 +109,6 @@ void wear(entt::registry& registry, entt::entity carrier, entt::entity item);
 void putOnGround(entt::registry& registry, entt::entity item, glm::vec3 position, float angle = 0);
 void drop(entt::registry& registry, entt::entity carrier, entt::entity item); // on the ground, next to him
 void store(entt::registry& registry, entt::entity carrier, entt::entity item); // in what he carries, and drops what doesn't fit
+void splitStack(entt::registry& registry, entt::entity carrier, entt::entity item, int count); // this many become a stack of their own, right below it
+void joinStacks(entt::registry& registry, entt::entity item); // with the stacks beside it
 void removeSome(entt::registry& registry, entt::entity item, int count); // they are gone, and with the last one the item too
