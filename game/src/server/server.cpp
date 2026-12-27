@@ -444,10 +444,14 @@ void Server::tick() {
             if (command.automatic && !(task && task->walking)) command.walk = {0, 0}; // that Task was stopped or is done
             stepPlayer(registry, client.player, command);
             // Walking with a heavy load makes strong: one point for each unit, up to two with the most he can carry.
+            // Walking also trains perception, and looking around does it more. Who runs doesn't notice much.
             // It is about how far he really got, so pushing against a wall doesn't count, and neither do jumps.
-            float load = burden(registry, client.player);
-            if (load > 0 && !registry.all_of<Vault>(client.player))
-                gain(client, strengthSkill(), (1 + load) * glm::distance(before, registry.get<Transform>(client.player).position));
+            if (!registry.all_of<Vault>(client.player)) {
+                float load = burden(registry, client.player);
+                float walked = glm::distance(before, registry.get<Transform>(client.player).position);
+                if (load > 0) gain(client, strengthSkill(), (1 + load) * walked);
+                if (!registry.get<Player>(client.player).running) gain(client, perceptionSkill(), (command.look ? 1.0f : 0.3f) * walked);
+            }
             if ((command.walk != glm::vec2(0) && !command.automatic) || command.vault) stopAll(client);
             client.allowed -= next.command.seconds;
             client.time += next.command.seconds;

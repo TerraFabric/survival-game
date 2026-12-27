@@ -38,9 +38,9 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Strength raises the limits.
 
 **Skills**
-- Strength, woodcutting (chopping trees), carpentry, metallurgy (making metal) and blacksmithing (making things from metal). Each goes from level 0 to 10.
+- Strength, perception, woodcutting (chopping trees), carpentry, metallurgy (making metal) and blacksmithing (making things from metal). Each goes from level 0 to 10.
 - You get better at something by doing it, as in Zomboid. There are no points to spend. Strength grows by walking with a heavy load,
-  and up to level 3 also by chopping trees.
+  and up to level 3 also by chopping trees. Perception grows by walking, and faster while looking around, but not by running.
 
 **Doing things**
 - Every action first grabs what it needs, one thing after the other, and then does the work. How long grabbing, moving and placing take depends on the size and weight of the item, and an item can have its own time.
@@ -64,6 +64,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Looking**
 - You see what is in front of you. Fog covers what is behind you and far to the sides, except very close to you.
+  Perception makes the view wider and the fog thinner.
 - Holding the right mouse button turns you towards the cursor. You walk slower then, in any direction, and can't run.
 - While you do something that takes time, you look at your work.
 

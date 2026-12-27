@@ -4,7 +4,7 @@
 #include <stdexcept>
 
 static std::vector<SkillType> types; // in the order of the file
-static SkillId strength;
+static SkillId strength, perception;
 
 static SkillType readType(Entry& entry) {
     SkillType type;
@@ -21,11 +21,13 @@ void loadSkills() {
     types.clear();
     readDataFile("skills.json", [](Entry& entry) { types.push_back(readType(entry)); });
     strength = findSkill("strength");
+    perception = findSkill("perception");
 }
 
 int skillCount() { return int(types.size()); }
 const SkillType& typeOf(SkillId id) { return types[int(id)]; }
 SkillId strengthSkill() { return strength; }
+SkillId perceptionSkill() { return perception; }
 
 SkillId findSkill(const std::string& id) {
     for (int i = 0; i < skillCount(); ++i)

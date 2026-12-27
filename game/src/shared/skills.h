@@ -20,7 +20,8 @@ void loadSkills(); // before anything else here. Throws if there is a mistake in
 int skillCount();
 const SkillType& typeOf(SkillId id);
 SkillId findSkill(const std::string& id); // throws if there is no such skill
-SkillId strengthSkill();                  // the only one that our code itself knows
+SkillId strengthSkill();                  // these two are the only ones that our code itself knows
+SkillId perceptionSkill();
 
 // On every player.
 struct Skills {
