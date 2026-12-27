@@ -1,0 +1,16 @@
+Unpack the whole folder first, then start game.exe.
+
+To join a friend: type your name, the friend's address, and the password if there is one. Then click "Join a game".
+To host: click "Host a game". Friends need your address, and Windows has to let the game through its firewall.
+Everyone needs the same version. The menu shows it in the corner.
+
+W A S D      walk
+Shift        run
+Space        jump over a fence
+Tab          inventory
+Left click   open a crate, a bag, or things on the ground
+Wheel        zoom
+F11          window or fullscreen
+Alt+F4       quit
+
+The licenses folder has the licenses of the libraries inside the game. The character is "Characters Matt" by Quaternius (CC0).

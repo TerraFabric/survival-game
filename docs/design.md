@@ -3,7 +3,7 @@
 What has been decided about the game, what is wanted later, and what is still open.
 This is about the game itself. How the code is organized is in the [README](../README.md).
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 ## Decided
 
@@ -14,7 +14,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Playing together**
 - Up to 8 players.
-- One player hosts, and the others join.
+- One player hosts, and the others join with the address of the host.
 - The host's game runs the server, and the server decides everything. The others send what they want to do, and get the state of the world back.
 - Playing alone uses the same server, on your own computer.
 

@@ -11,4 +11,5 @@ set(CMAKE_CXX_STANDARD 20)
 
 add_subdirectory(engine)
 add_subdirectory(game)
+include(cmake/share.cmake)
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT game)

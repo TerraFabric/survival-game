@@ -5,12 +5,21 @@ C++20, SDL3 and OpenGL 4.5. The engine is a static library, and the game is a pr
 ```powershell
 cmake -S . -B build
 cmake --build build
-.\build\game\Debug\game.exe                    # alone
+.\build\game\Debug\game.exe                    # starts with the menu
+.\build\game\Debug\game.exe --alone            # these three skip it
 .\build\game\Debug\game.exe --host             # others can join
 .\build\game\Debug\game.exe --join 127.0.0.1   # join the game at this address
 ```
 
-For now, a host can only be reached from the same computer. See `Host` in `game/src/server/host.cpp`.
+To play with friends, make a folder that runs without this project, and a zip of it to send:
+
+```powershell
+cmake --build build --config Release --target share
+```
+
+They end up in `share/`. Everyone needs a folder with the same version, which the menu shows. It changes when
+the rules, the server or the engine's API change, see `cmake/version.cmake`.
+The host's computer and router have to let UDP port 7777 through. Messages, and the password, are not encrypted.
 
 To build only the engine: `cmake --build build --target engine`
 
