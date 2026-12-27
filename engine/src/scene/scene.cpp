@@ -24,6 +24,7 @@ void Scene::render(Renderer& renderer) {
         if (!animator.matrices.empty()) renderer.drawAnimated(*animator.model, animator.matrices, transform.position, transform.angles,
                                                                       animator.parts, animator.silhouette);
     for (auto [entity, attached, model] : registry.view<Attached, Model>().each()) {
+        if (!registry.valid(attached.to)) continue; // such as a player who just left
         const Animator& animator = registry.get<Animator>(attached.to);
         const Transform& transform = registry.get<Transform>(attached.to);
         if (!animator.matrices.empty()) renderer.drawMesh(*model.mesh, transform.position, transform.angles, model.edgeLines, model.castsShadow,

@@ -17,7 +17,6 @@ public:
 
 private:
     const Mesh& meshOf(int propKind) const;
-    void dress(entt::registry& registry); // shows what the players wear and hold
 
     AnimatedModel survivor{assetPath("survivor/survivor.glb"), 1.15f}; // with everything that can be worn, made by tools/blender/make_survivor.py
     std::unordered_map<std::string, Mesh> props; // the windmill, trees and so on, by their names in the file

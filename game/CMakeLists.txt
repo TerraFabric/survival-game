@@ -20,6 +20,7 @@ add_executable(game
     src/client/player/player_camera.cpp
     src/client/player/player_look.cpp
     src/client/player/player_movement.cpp
+    src/client/player/player_outfit.cpp
     src/client/player/prediction.cpp
     src/client/scenes/menu_scene.cpp
     src/client/scenes/world_scene.cpp

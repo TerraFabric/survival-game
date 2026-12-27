@@ -42,7 +42,7 @@ void WorldScene::read(Message message) {
         entt::entity us = message.get<entt::entity>();
         copy.read(message);
         player = copy.find(us);
-        if (player != entt::null && !registry.all_of<Behaviors>(player)) { // the first time
+        if (player != entt::null && !findBehavior<PlayerMovement>(registry, player)) { // the first time
             addBehavior<PlayerLook>(registry, player, mouseUse);
             addBehavior<PlayerMovement>(registry, player, connection);
             addBehavior<PlayerCamera>(registry, camera, player, mouseUse);

@@ -23,7 +23,7 @@ There are three places for logic. Choose the first one that fits:
 | Kind | For | Example |
 | --- | --- | --- |
 | A function that goes over all entities with a component (a system) | what exists in large numbers, what the server sends, and what server and client both calculate. The normal choice | `animate`, `moveTrees`, `stepPlayer` |
-| A `Behavior`: a class with its own `update`, on one entity | one special thing, only on the client: something you see or hear, our own player, the camera | `Windmill`, `PlayerMovement`, `PlayerLook`, `PlayerCamera` |
+| A `Behavior`: a class with its own `update`, on one entity | one special thing, only on the client: something you see or hear, the players, the camera | `Windmill`, `PlayerMovement`, `PlayerLook`, `PlayerOutfit`, `PlayerCamera` |
 | A `PlayerAction`: a class with the rules of one action | what a player does that takes time, on the server | `ChopAction` |
 
 Zombies will come in hordes, so they will be plain data with systems, and not behaviors.
