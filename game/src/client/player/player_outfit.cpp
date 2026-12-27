@@ -52,4 +52,6 @@ void PlayerOutfit::update(float) {
     const int hand = model.bone("Hand.R");
     if (held != entt::null) registry().emplace_or_replace<Attached>(held, entity(), hand, inHand(model, hand, registry().get<Item>(held).type()));
     if (carried != entt::null) registry().emplace_or_replace<Attached>(carried, entity(), model.bone("Chest"), onShoulder(model));
+    const bool needsBothHands = animator.clip && animator.clip->name == "Slash";
+    animator.playOnTop(carried != entt::null && !needsBothHands ? "Carry" : "", "UpperArm.L"); // his left arm holds it
 }
