@@ -9,7 +9,7 @@
 #include <algorithm>
 
 WorldScene::WorldScene() {
-    entt::entity player = registry.create();
+    player = registry.create();
     registry.emplace<Transform>(player);
     Animator& animator = registry.emplace<Animator>(player, &matt);
     animator.silhouette = true; // so we never lose sight of the player
@@ -62,6 +62,47 @@ WorldScene::WorldScene() {
     addPlant(darkBush, {12.0f, 0, 11.0f}, 2.0f);
     addPlant(darkBush, {-3.0f, 0, 12.5f}, 1.0f);
     addPlant(darkBush, {-6.5f, 0, -3.6f}, 2.5f);
+
+    addThingsToCarry();
+}
+
+entt::entity WorldScene::addItem(const ItemType& type, int count) {
+    entt::entity item = registry.create();
+    registry.emplace<Item>(item, &type, count);
+    return item;
+}
+
+void WorldScene::addThingsToCarry() {
+    const float noLimit = 1000;
+    registry.emplace<Carrier>(player);
+    entt::entity hands = registry.create();
+    registry.emplace<Container>(hands, "Hands", noLimit, Size::Bulky, true);
+    registry.get<Carrier>(player).containers.push_back(hands);
+
+    entt::entity jeans = addItem(itemTypes.jeans, 1);
+    registry.emplace<Container>(jeans, "Jeans", 1.0f, Size::Small);
+    registry.emplace<Wearable>(jeans, Slot::Legs);
+    wear(registry, player, jeans);
+
+    entt::entity backpack = addItem(itemTypes.backpack, 1);
+    registry.emplace<Container>(backpack, "Backpack", 12.0f, Size::Medium);
+    registry.emplace<Wearable>(backpack, Slot::Back);
+    wear(registry, player, backpack);
+    putInside(registry, player, addItem(itemTypes.food, 2), backpack);
+
+    // Something of everything to try it out, close to where the player starts.
+    entt::entity box = add(crate, {-2.0f, 0, 1.0f}, 0.2f);
+    registry.emplace<Collider>(box, Collider{.halfSize = {0.5f, 0.35f}});
+    registry.emplace<Container>(box, "Crate", 60.0f, Size::Large);
+    putInside(registry, player, addItem(itemTypes.hammer, 1), box);
+    putInside(registry, player, addItem(itemTypes.nails, 150), box);
+    putInside(registry, player, addItem(itemTypes.food, 4), box);
+
+    putOnGround(registry, addItem(itemTypes.log, 1), {1.6f, 0, 1.6f}, 0.3f);
+    putOnGround(registry, addItem(itemTypes.log, 1), {1.9f, 0, 2.1f}, 0.2f);
+    putOnGround(registry, addItem(itemTypes.plank, 6), {2.2f, 0, 0.6f}, -0.2f);
+    putOnGround(registry, addItem(itemTypes.nails, 50), {0.6f, 0, 1.3f});
+    putOnGround(registry, addItem(itemTypes.axe, 1), {-0.6f, 0, 1.8f}, 0.5f);
 }
 
 entt::entity WorldScene::add(const Mesh& mesh, glm::vec3 position, float angle) {
@@ -77,11 +118,12 @@ static void movePlayer(entt::registry& registry, const Input& input, float secon
                         input.isDown(Key::S) - input.isDown(Key::W));
     bool moving = direction != glm::vec3(0);
     if (moving) direction = glm::normalize(direction); // or diagonals would be faster
-    bool running = input.isDown(Key::Shift);
 
     for (auto [entity, transform, animator, player] : registry.view<Transform, Animator, Player>(entt::exclude<Vault>).each()) {
         if (moving) {
-            float speed = running ? player.runSpeed : player.walkSpeed;
+            float load = burden(registry, entity); // 0 to 1
+            bool running = input.isDown(Key::Shift) && load == 0;
+            float speed = running ? player.runSpeed : player.walkSpeed * glm::mix(1.0f, 0.5f, load);
             transform.position += direction * speed * seconds;
             transform.angles.y = glm::atan(direction.x, direction.z); // face the way we walk
             // Match the clip to the speed, so the feet slide less over the ground.

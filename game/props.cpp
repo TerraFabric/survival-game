@@ -129,6 +129,15 @@ std::vector<Vertex> makeWindmillWheel() {
     return wheel;
 }
 
+std::vector<Vertex> makeCrate() {
+    const glm::vec3 wood(0.58f, 0.44f, 0.30f);
+    std::vector<Vertex> crate;
+    addBox(crate, {0, 0.35f, 0}, {0.94f, 0.66f, 0.64f}, wood * 0.8f);
+    for (float y : {0.12f, 0.35f, 0.58f})
+        addBox(crate, {0, y, 0}, {1.0f, 0.18f, 0.7f}, wood);
+    return crate;
+}
+
 std::vector<Vertex> makeFence() {
     const glm::vec3 wood(0.50f, 0.42f, 0.34f);
     std::vector<Vertex> fence;
