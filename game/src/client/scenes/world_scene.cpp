@@ -116,7 +116,12 @@ void WorldScene::update(const Input& input, float seconds) {
         scenes->change(std::make_unique<MenuScene>(options, stopped ? "" : connection.status()));
         return;
     }
-    if (player != entt::null && connection.status().empty()) play(input, seconds);
+    frameSeconds = glm::mix(frameSeconds, seconds, 0.05f);
+    if (player != entt::null && connection.status().empty()) {
+        const bool choosingKey = optionsScreen.isWaitingForKey(); // also in the frame where he presses it
+        optionsScreen.update(input, scenes->graphics);
+        play(choosingKey ? input.withoutKeys() : input, seconds);
+    }
     spin(registry, seconds);
     blowWind(registry, seconds);
     blowAroundWindmills(particles, registry, seconds);
@@ -125,9 +130,9 @@ void WorldScene::update(const Input& input, float seconds) {
 
 void WorldScene::play(const Input& input, float seconds) {
     Command command;
-    command.walk = {input.isDown(Key::D) - input.isDown(Key::A), input.isDown(Key::S) - input.isDown(Key::W)};
-    command.run = input.isDown(Key::Shift);
-    command.vault = input.wasPressed(Key::Space);
+    command.walk = {input.isDown(keyOf(Action::Right)) - input.isDown(keyOf(Action::Left)), input.isDown(keyOf(Action::Down)) - input.isDown(keyOf(Action::Up))};
+    command.run = input.isDown(keyOf(Action::Run));
+    command.vault = input.wasPressed(keyOf(Action::Jump));
     command.seconds = seconds;
     // The right button looks around, unless it does something else where it went down.
     if (input.wasPressed(Key::MouseRight)) looking = !rightClickTaken;
@@ -154,7 +159,7 @@ void WorldScene::play(const Input& input, float seconds) {
     if (clicked == Hud::Build) buildScreen.toggle();
     // From the front to the back
     const bool hadMenu = buildingMenu.isOpen(); // also in the frame of the click that closes it
-    bool covered = hadMenu;
+    bool covered = hadMenu || optionsScreen.hasMouse();
     if (std::optional<Task> task = buildingMenu.update(registry, player, input)) send(*task);
     if (std::optional<Task> task = siteScreen.update(registry, player, input, covered)) send(*task);
     covered |= siteScreen.hasMouse();
@@ -185,7 +190,10 @@ void WorldScene::play(const Input& input, float seconds) {
     // After the camera has moved. While placing, a click in the world is only about that.
     bool overUi = overWindow || hud.hasMouse();
     bool placing = placer.isActive() || itemPlacer.isActive();
-    if (input.wasPressed(Key::Escape) && !placing && !hadMenu) send(Task{}); // stops everything he is doing
+    if (input.wasPressed(Key::Escape) && !placing && !hadMenu) {
+        if (optionsScreen.isOpen() || !registry.all_of<Task>(player)) optionsScreen.toggle();
+        else send(Task{}); // stops everything he is doing
+    }
     if (std::optional<BuildAction> action = placer.update(registry, player, input, overUi)) send(*action);
     if (std::optional<ItemAction> action = itemPlacer.update(registry, player, input, overUi)) send(*action);
     if (std::optional<Task> task = pointer.update(registry, player, input, inventory, craftScreen, siteScreen, buildingMenu, overUi || placing)) send(*task);
@@ -240,6 +248,9 @@ void WorldScene::render(Renderer& renderer) {
         buildingMenu.render(renderer.ui);
         drawTaskBar(renderer.ui, registry, player, windowSize); // last, so no window hides it
     }
+    optionsScreen.render(renderer.ui, scenes->graphics);
+    if (settings().showFrameRate)
+        drawTextRight(renderer.ui, {Ui::size(windowSize).x - 4, 4}, std::to_string(int(glm::round(1 / glm::max(frameSeconds, 0.0001f)))), bright);
     if (const std::string& status = connection.status(); !status.empty()) {
         glm::ivec2 size(textWidth(Font::Hand, status) + 28, 28);
         Rect place{(Ui::size(windowSize) - size) / 2, size};

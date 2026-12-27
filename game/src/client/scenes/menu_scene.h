@@ -1,5 +1,6 @@
 #pragma once
 #include "client/network/connection.h"
+#include "client/settings/options_screen.h"
 #include "client/ui/style.h"
 #include <engine/scene/scene.h>
 
@@ -13,7 +14,7 @@ public:
 
 private:
     enum { Name, Address, Password, fieldCount };
-    enum { PlayAlone, HostIt, JoinIt, Quit, buttonCount };
+    enum { PlayAlone, HostIt, JoinIt, ShowOptions, Quit, buttonCount };
 
     std::string& textOf(int field);
     void press(int button);
@@ -22,6 +23,7 @@ private:
     Rect button(int number) const;
 
     GameOptions options;
+    OptionsScreen optionsScreen;
     std::string problem;
     int active = Name; // the field that gets what you type
     float time = 0;    // makes the cursor blink

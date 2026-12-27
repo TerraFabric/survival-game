@@ -1,5 +1,6 @@
 #include "inventory_screen.h"
 #include "client/crafting/recipe_text.h"
+#include "client/settings/settings.h"
 #include "shared/knowledge.h"
 #include <algorithm>
 #include <engine/platform/input.h>
@@ -269,7 +270,7 @@ std::optional<ItemAction> InventoryScreen::update(const entt::registry& registry
     wanted.reset();
     task.reset();
     inWorld = false;
-    if (input.wasPressed(Key::Tab)) toggle();
+    if (input.wasPressed(keyOf(Action::Inventory))) toggle();
     screen = Ui::size(input.windowSize());
     mouse = Ui::toUi(input.mouse(), input.windowSize());
     messageSeconds -= seconds;

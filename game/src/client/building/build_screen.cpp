@@ -1,4 +1,5 @@
 #include "build_screen.h"
+#include "client/settings/settings.h"
 #include "client/ui/work_details.h"
 #include "shared/knowledge.h"
 #include <algorithm>
@@ -33,7 +34,7 @@ Rect BuildScreen::listRow(int line) const {
 Rect BuildScreen::button() const { return {panel.position + windowSize - glm::ivec2(Panel::side + 52, Panel::bottom + 20), {52, 18}}; }
 
 std::optional<BuildingId> BuildScreen::update(const entt::registry& registry, entt::entity player, const Input& input, bool covered) {
-    if (input.wasPressed(Key::B)) toggle();
+    if (input.wasPressed(keyOf(Action::Building))) toggle();
     panel.update(input, windowSize, covered);
     if (!panel.open) return {};
     lookUp(registry, player);

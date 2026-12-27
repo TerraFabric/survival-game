@@ -2,24 +2,38 @@
 #include <SDL3/SDL.h>
 #include <algorithm>
 
-// Scancodes are positions on the keyboard, so WASD stays in place on any layout.
-static Key toKey(SDL_Scancode code) {
-    switch (code) {
-    case SDL_SCANCODE_W: return Key::W;
-    case SDL_SCANCODE_A: return Key::A;
-    case SDL_SCANCODE_S: return Key::S;
-    case SDL_SCANCODE_D: return Key::D;
-    case SDL_SCANCODE_B: return Key::B;
-    case SDL_SCANCODE_R: return Key::R;
-    case SDL_SCANCODE_C: return Key::C;
-    case SDL_SCANCODE_K: return Key::K;
-    case SDL_SCANCODE_SPACE: return Key::Space;
-    case SDL_SCANCODE_LSHIFT: return Key::Shift;
-    case SDL_SCANCODE_TAB: return Key::Tab;
-    case SDL_SCANCODE_ESCAPE: return Key::Escape;
-    case SDL_SCANCODE_RETURN: return Key::Enter;
-    default: return Key::Count; // a key we don't use
+// Our numbers are the scancodes of SDL, and the mouse buttons come after them.
+static const int mouseStart = SDL_SCANCODE_COUNT;
+static_assert(int(Key::A) == SDL_SCANCODE_A && int(Key::B) == SDL_SCANCODE_B && int(Key::C) == SDL_SCANCODE_C && int(Key::D) == SDL_SCANCODE_D);
+static_assert(int(Key::K) == SDL_SCANCODE_K && int(Key::R) == SDL_SCANCODE_R && int(Key::S) == SDL_SCANCODE_S && int(Key::W) == SDL_SCANCODE_W);
+static_assert(int(Key::Enter) == SDL_SCANCODE_RETURN && int(Key::Escape) == SDL_SCANCODE_ESCAPE && int(Key::Tab) == SDL_SCANCODE_TAB);
+static_assert(int(Key::Space) == SDL_SCANCODE_SPACE && int(Key::Shift) == SDL_SCANCODE_LSHIFT);
+static_assert(int(Key::MouseLeft) == mouseStart + SDL_BUTTON_LEFT && int(Key::MouseMiddle) == mouseStart + SDL_BUTTON_MIDDLE);
+static_assert(int(Key::MouseRight) == mouseStart + SDL_BUTTON_RIGHT && int(Key::Count) == mouseStart + SDL_BUTTON_X2 + 1);
+
+std::string keyName(Key key) {
+    if (int(key) > mouseStart) {
+        const char* const names[] = {"Left mouse", "Middle mouse", "Right mouse", "Mouse 4", "Mouse 5"};
+        return names[int(key) - mouseStart - 1];
     }
+    const SDL_Scancode code = SDL_Scancode(key);
+    std::string name = SDL_GetKeyName(SDL_GetKeyFromScancode(code, SDL_KMOD_NONE, false)); // follows the layout of the keyboard
+    bool known = !name.empty() && std::all_of(name.begin(), name.end(), [](char letter) { return letter >= ' ' && letter <= '~'; });
+    if (!known) name = SDL_GetScancodeName(code); // our fonts don't have every letter
+    return name.empty() ? "Key " + std::to_string(int(key)) : name;
+}
+
+Key Input::pressedKey() const {
+    const bool* found = std::find(std::begin(pressed), std::end(pressed), true);
+    return found == std::end(pressed) ? Key::None : Key(found - std::begin(pressed));
+}
+
+Input Input::withoutKeys() const {
+    Input calm = *this;
+    std::fill(std::begin(calm.down), std::end(calm.down), false);
+    std::fill(std::begin(calm.pressed), std::end(calm.pressed), false);
+    calm.text.clear();
+    return calm;
 }
 
 void Input::newFrame(glm::ivec2 windowSize) {
@@ -33,10 +47,10 @@ void Input::handleEvent(const SDL_Event& event) {
     if (event.type == SDL_EVENT_MOUSE_WHEEL) wheelSteps += event.wheel.integer_y;
     if (event.type == SDL_EVENT_MOUSE_MOTION) mousePosition = {event.motion.x, event.motion.y};
     if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
-        if (event.button.button != SDL_BUTTON_LEFT && event.button.button != SDL_BUTTON_RIGHT) return;
-        Key button = event.button.button == SDL_BUTTON_LEFT ? Key::MouseLeft : Key::MouseRight;
-        if (event.button.down) pressed[int(button)] = true;
-        down[int(button)] = event.button.down;
+        const int button = mouseStart + event.button.button;
+        if (button >= int(Key::Count)) return;
+        if (event.button.down) pressed[button] = true;
+        down[button] = event.button.down;
     }
     if (event.type == SDL_EVENT_TEXT_INPUT) text += event.text.text; // follows the layout, unlike the keys below
     if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_BACKSPACE) text += '\b'; // again while it is held
@@ -46,10 +60,10 @@ void Input::handleEvent(const SDL_Event& event) {
         SDL_free(copied);
     }
     if (event.type != SDL_EVENT_KEY_DOWN && event.type != SDL_EVENT_KEY_UP) return;
-    Key key = toKey(event.key.scancode);
-    if (key == Key::Count) return;
+    const int key = event.key.scancode;
+    if (key <= 0 || key >= mouseStart || key == SDL_SCANCODE_F11) return; // Application uses that one
 
     // Holding a key makes Windows repeat it. Only the first one is a press.
-    if (event.key.down && !event.key.repeat) pressed[int(key)] = true;
-    down[int(key)] = event.key.down;
+    if (event.key.down && !event.key.repeat) pressed[key] = true;
+    down[key] = event.key.down;
 }

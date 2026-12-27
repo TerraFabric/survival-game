@@ -1,5 +1,6 @@
 #include "craft_screen.h"
 #include "client/crafting/recipe_text.h"
+#include "client/settings/settings.h"
 #include "client/ui/icons.h"
 #include "client/ui/work_details.h"
 #include "shared/building.h"
@@ -64,7 +65,7 @@ void CraftScreen::show(const entt::registry& registry, entt::entity player, cons
 }
 
 std::optional<Task> CraftScreen::update(const entt::registry& registry, entt::entity player, const Input& input, bool covered) {
-    if (input.wasPressed(Key::C)) toggle();
+    if (input.wasPressed(keyOf(Action::Crafting))) toggle();
     panel.update(input, windowSize, covered);
 
     if (!panel.open) return {};

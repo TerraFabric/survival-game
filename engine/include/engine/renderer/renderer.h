@@ -61,6 +61,8 @@ public:
 
     Ui ui; // boxes and text over the game
 
+    bool shadows = true, edgeLines = true; // what the player chose, see graphics.h
+
     // Application calls this after the scene's render.
     void present(int windowWidth, int windowHeight);
 

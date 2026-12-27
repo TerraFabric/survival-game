@@ -1,10 +1,12 @@
 #include "hud.h"
 #include "icons.h"
+#include "client/settings/settings.h"
 #include <engine/platform/input.h>
 
 static const Icon icons[] = // in the order of Button
     {Icon::Backpack, Icon::Skills, Icon::Craft, Icon::Build};
-static const std::vector<std::string> tips[] = {{"Inventory", "Tab"}, {"Skills", "K"}, {"Crafting", "C"}, {"Building", "B"}}; // the second line is the key
+static const char* const names[] = {"Inventory", "Skills", "Crafting", "Building"};
+static const Action actions[] = {Action::Inventory, Action::Skills, Action::Crafting, Action::Building};
 
 Hud::Button Hud::update(const Input& input) {
     screen = Ui::size(input.windowSize());
@@ -29,7 +31,7 @@ void Hud::render(Ui& ui, const bool (&isOpen)[buttonCount], float burden) const 
         drawPicture(ui, scrap, place + glm::ivec2(2, 3), {0, 0, 0, 0.35f});
         drawPicture(ui, scrap, place);
         drawIcon(ui, icons[i], place + glm::ivec2((buttonSize - bigIconSize) / 2, 3), 1, true);
-        const std::string& key = tips[i][1];
+        const std::string key = fitText(keyName(keyOf(actions[i])), buttonSize - 8);
         ui.text(place + glm::ivec2((buttonSize - Ui::textWidth(key)) / 2, 28), key, isOpen[i] ? ink : softInk);
         if (isOpen[i]) drawFilled(ui, "underline", {place + glm::ivec2(9, 35), {22, 3}});
     }
@@ -46,5 +48,5 @@ void Hud::render(Ui& ui, const bool (&isOpen)[buttonCount], float burden) const 
             drawTooltip(ui, mouse, screen, {most ? "At your limit" : "Heavy", "You walk slower and can't run.", "Put something down to fix it."});
     }
     for (int i = 0; i < buttonCount; ++i)
-        if (button(i).has(mouse)) drawTooltip(ui, mouse, screen, tips[i]);
+        if (button(i).has(mouse)) drawTooltip(ui, mouse, screen, {names[i], keyName(keyOf(actions[i]))});
 }

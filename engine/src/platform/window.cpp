@@ -21,14 +21,13 @@ Window::Window(const char* title, int width, int height, WindowPlace place) {
     if (place == WindowPlace::Fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
     window = SDL_CreateWindow(title, width, height, flags);
     check(window);
-    if (SDL_Rect free; place != WindowPlace::Fullscreen && SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(window), &free)) {
+    if (SDL_Rect free; (place == WindowPlace::Left || place == WindowPlace::Right) && SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(window), &free)) {
         const int border = 8, bar = 40; // about the size of what Windows puts around it
         SDL_SetWindowSize(window, free.w / 2 - 2 * border, free.h - bar - border);
         SDL_SetWindowPosition(window, free.x + border + (place == WindowPlace::Right ? free.w / 2 : 0), free.y + bar);
     }
     context = SDL_GL_CreateContext(window);
     check(context);
-    SDL_GL_SetSwapInterval(1); // vsync
     SDL_StartTextInput(window); // so typing also arrives as text, see Input::typed
 
     // Find the OpenGL functions in the graphics driver.
@@ -44,10 +43,9 @@ Window::~Window() {
 
 void Window::swap() { SDL_GL_SwapWindow(window); }
 
-void Window::toggleFullscreen() {
-    bool fullscreen = SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN;
-    SDL_SetWindowFullscreen(window, !fullscreen);
-}
+void Window::setFullscreen(bool on) { SDL_SetWindowFullscreen(window, on); }
+
+void Window::setVsync(bool on) { SDL_GL_SetSwapInterval(on ? 1 : 0); }
 
 int Window::width() const {
     int width = 0;

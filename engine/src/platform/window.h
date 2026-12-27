@@ -11,7 +11,8 @@ public:
     Window& operator=(const Window&) = delete;
 
     void swap(); // show the finished frame
-    void toggleFullscreen();
+    void setFullscreen(bool on);
+    void setVsync(bool on);
     int width() const;  // in pixels
     int height() const;
 

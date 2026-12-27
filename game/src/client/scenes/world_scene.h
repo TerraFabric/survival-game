@@ -17,6 +17,7 @@
 #include "client/world/looks.h"
 #include "shared/components.h"
 #include "shared/grass.h"
+#include "client/settings/options_screen.h"
 #include "shared/world_message.h"
 #include <engine/files.h>
 #include <engine/renderer/texture.h>
@@ -49,6 +50,9 @@ private:
     glm::ivec2 windowSize{0};
     float time = 0; // seconds since the scene started
 
+    float frameSeconds = 1.0f / 60; // about how long a frame takes, for the frame rate
+
+    OptionsScreen optionsScreen;
     Hud hud;
     InventoryScreen inventory;
     SkillsScreen skillsScreen;

@@ -11,11 +11,12 @@ static const glm::ivec2 bookSize(481, 350);
 static const int fieldX = 22, fieldsY = 212, fieldWidth = 204, textX = 70, buttonX = 260, buttonsY = 118, lineStep = 36;
 static const char* const labels[] = {"Your name", "Address", "Password"};
 static const size_t longest[] = {16, 60, 30}; // letters in each field. The server checks the name again
-static const char* const buttons[] = {"Play alone", "Host a game", "Join a game", "Quit"};
+static const char* const buttons[] = {"Play alone", "Host a game", "Join a game", "Options", "Quit"};
 static const char* const hints[] = {
     "No one else can join.",
     "Friends join with your address, UDP port 7777.",
     "Fill in the address of the host first.",
+    "Graphics and keys.",
     "",
 };
 
@@ -38,6 +39,10 @@ void MenuScene::press(int button) {
         scenes->quit();
         return;
     }
+    if (button == ShowOptions) {
+        optionsScreen.toggle();
+        return;
+    }
     if (button == JoinIt && options.address.empty()) {
         problem = "Type the address of the host first.";
         active = Address;
@@ -52,6 +57,14 @@ void MenuScene::update(const Input& input, float seconds) {
     screen = Ui::size(input.windowSize());
     mouse = Ui::toUi(input.mouse(), input.windowSize());
     time += seconds;
+
+    if (optionsScreen.isOpen()) { // the menu behind it waits
+        mouse = glm::ivec2(-1);
+        const bool close = input.wasPressed(Key::Escape) && !optionsScreen.isWaitingForKey();
+        optionsScreen.update(input, scenes->graphics);
+        if (close) optionsScreen.toggle();
+        return;
+    }
 
     for (char letter : input.typed()) {
         std::string& text = textOf(active);
@@ -109,7 +122,7 @@ void MenuScene::render(Renderer& renderer) {
         const Rect box = button(i);
         drawText(ui, Font::HandBig, box.position + glm::ivec2(12, 0), buttons[i], ink);
         if (!box.has(mouse)) continue;
-        drawFilled(ui, "ring_big", {box.position, {textWidth(Font::HandBig, buttons[i]) + 28, 34}});
+        drawRing(ui, box.position + glm::ivec2(12, 0), textWidth(Font::HandBig, buttons[i]), 38);
         hint = hints[i];
     }
 
@@ -122,4 +135,5 @@ void MenuScene::render(Renderer& renderer) {
         drawText(ui, Font::Hand, note.position + glm::ivec2(12, 3), fitText(problem, width - 20, Font::Hand), redInk);
     }
     drawTextRight(ui, screen - glm::ivec2(6, 12), "version " + gameVersion(), dim);
+    optionsScreen.render(ui, scenes->graphics);
 }

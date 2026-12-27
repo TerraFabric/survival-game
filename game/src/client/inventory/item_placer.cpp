@@ -1,4 +1,5 @@
 #include "item_placer.h"
+#include "client/settings/settings.h"
 #include "client/ui/style.h"
 #include "client/world/mouse_ray.h"
 #include "shared/placing.h"
@@ -20,7 +21,7 @@ std::optional<ItemAction> ItemPlacer::update(const entt::registry& registry, ent
     if (!registry.valid(item) || (!registry.all_of<Transform>(item) && !canReach(registry, player, item))) stop();
     if (!isActive()) return {};
     if (left < 0) left = registry.get<Item>(item).count;
-    if (input.wasPressed(Key::R)) turns = (turns + 1) % 16;
+    if (input.wasPressed(keyOf(Action::Turn))) turns = (turns + 1) % 16;
 
     screen = Ui::size(input.windowSize());
     mouse = Ui::toUi(input.mouse(), input.windowSize());
@@ -73,5 +74,5 @@ void ItemPlacer::render(Renderer& renderer, const entt::registry& registry) cons
     if (!isActive() || !visible || !registry.valid(item)) return;
     glm::vec4 color = problem.empty() ? glm::vec4(0.45f, 0.90f, 0.45f, 0.75f) : glm::vec4(0.90f, 0.30f, 0.25f, 0.75f);
     if (const Model* model = registry.try_get<Model>(item)) renderer.drawPreview(*model->mesh, place.position, place.angles, color);
-    drawTooltip(renderer.ui, mouse, screen, {problem.empty() ? registry.get<Item>(item).type().name : problem, "R to turn, right click to stop"});
+    drawTooltip(renderer.ui, mouse, screen, {problem.empty() ? registry.get<Item>(item).type().name : problem, keyName(keyOf(Action::Turn)) + " to turn, right click to stop"});
 }

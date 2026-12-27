@@ -1,4 +1,5 @@
 #include "skills_screen.h"
+#include "client/settings/settings.h"
 #include <engine/platform/input.h>
 #include <format>
 
@@ -11,7 +12,7 @@ Rect SkillsScreen::row(int number) const {
 }
 
 void SkillsScreen::update(const Input& input, bool covered) {
-    if (input.wasPressed(Key::K)) toggle();
+    if (input.wasPressed(keyOf(Action::Skills))) toggle();
     panel.update(input, {width, Panel::titleHeight + skillCount() * rowHeight + Panel::bottom}, covered);
 }
 

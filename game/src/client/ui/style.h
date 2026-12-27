@@ -18,7 +18,7 @@ void drawSheet(Ui& ui, Rect rect); // a torn page with tape and a shadow: the ba
 void drawTitle(Ui& ui, glm::ivec2 position, const std::string& text); // underlined. 22 pixels high
 void drawLabel(Ui& ui, Rect rect); // a small piece of paper, for a few words
 void drawBar(Ui& ui, Rect rect, float part, glm::vec4 color); // part of it is filled, from 0 to 1
-void drawRing(Ui& ui, glm::ivec2 position, int width); // around a line of Hand at this position, in red pencil
+void drawRing(Ui& ui, glm::ivec2 position, int width, int lineHeight = 20); // around a line of text at this position, by hand in red pencil
 void drawScroll(Ui& ui, Rect list, int first, int shown, int count); // at its right side: which part of a long list you see
 
 std::string fitText(std::string text, int width, Font font = Font::Small); // cuts off the end if it is too long

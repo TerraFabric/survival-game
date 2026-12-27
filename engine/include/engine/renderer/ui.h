@@ -20,7 +20,8 @@ public:
     // A higher number makes everything smaller. It goes in steps, because one UI pixel always covers
     // a whole number of window pixels: 540 makes that 2 on a screen of 1080, and 1080 makes it 1.
     static constexpr float pixelsInHeight = 540;
-    static constexpr int leastWidth = 600; // UI pixels. In a narrow window the scale goes down until this fits
+    static constexpr int leastWidth = 600, leastHeight = 355; // UI pixels. In a small window the scale goes down until this fits
+    inline static int extraScale = 0; // what the player chose: window pixels more or less for each UI pixel
 
     static int scale(glm::ivec2 windowSize); // how many window pixels one UI pixel covers. Ask every frame, a resize changes it
     static glm::ivec2 size(glm::ivec2 windowSize) { return windowSize / scale(windowSize); } // of the window, in UI pixels

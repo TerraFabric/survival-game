@@ -47,7 +47,7 @@ Ui::~Ui() {
 
 int Ui::scale(glm::ivec2 windowSize) {
     int byHeight = int(glm::round(windowSize.y / pixelsInHeight));
-    return std::max(1, std::min(byHeight, windowSize.x / leastWidth));
+    return std::max(1, std::min({byHeight + extraScale, windowSize.x / leastWidth, std::max(byHeight, windowSize.y / leastHeight)}));
 }
 
 // Which letter of the font to use, and which of its columns have pixels, so an i takes less room than an m.

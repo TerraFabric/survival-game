@@ -1,6 +1,7 @@
 #include "client/network/player_id.h"
 #include "client/scenes/menu_scene.h"
 #include "client/scenes/world_scene.h"
+#include "client/settings/settings.h"
 #include "client/ui/art.h"
 #include "shared/items.h"
 #include "shared/skills.h"
@@ -23,7 +24,8 @@
 int main(int count, char** words) {
     try {
         GameOptions options;
-        WindowPlace place = WindowPlace::Fullscreen;
+        loadSettings();
+        WindowPlace place = settings().graphics.fullscreen ? WindowPlace::Fullscreen : WindowPlace::Middle;
         std::vector<std::string> rest(words + 1, words + count);
         int player = 1;
         if (rest.size() >= 2 && rest[rest.size() - 2] == "--player") {
@@ -57,7 +59,7 @@ int main(int count, char** words) {
         loadKnowledge(); // last, because it uses the others
         gameVersion(); // now, because it depends on the data files that were just read
 
-        Application app("Survival game", 1440, 810, place);
+        Application app("Survival game", 1440, 810, place, settings().graphics);
         loadArt(app.ui()); // after the window, because it goes to the graphics card
         if (first.empty()) app.run(std::make_unique<MenuScene>(options));
         else app.run(std::make_unique<WorldScene>(options));

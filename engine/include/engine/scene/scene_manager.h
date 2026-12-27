@@ -1,4 +1,5 @@
 #pragma once
+#include "engine/graphics.h"
 #include "engine/scene/scene.h"
 #include <memory>
 
@@ -10,6 +11,8 @@ public:
     void change(std::unique_ptr<Scene> scene);
 
     void quit() { quitting = true; } // closes the game
+
+    Graphics graphics; // a change is used from the next frame on
 
     // Application calls these.
     bool isQuitting() const { return quitting; }

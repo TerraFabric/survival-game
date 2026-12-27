@@ -22,6 +22,8 @@ add_executable(game
     src/client/player/own_player.cpp
     src/client/scenes/menu_scene.cpp
     src/client/scenes/world_scene.cpp
+    src/client/settings/options_screen.cpp
+    src/client/settings/settings.cpp
     src/client/skills/skills_screen.cpp
     src/client/ui/art.cpp
     src/client/ui/hud.cpp

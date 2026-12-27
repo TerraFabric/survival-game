@@ -225,8 +225,8 @@ void Renderer::present(int windowWidth, int windowHeight) {
     shadowShader->set("camera", fromSun);
     skinnedShadowShader->set("camera", fromSun);
     for (const Shape& shape : shapes)
-        if (shape.castsShadow) drawShape(*shadowShader, shape);
-    drawAnimatedShapes(*skinnedShadowShader, false);
+        if (shadows && shape.castsShadow) drawShape(*shadowShader, shape);
+    if (shadows) drawAnimatedShapes(*skinnedShadowShader, false); // without them, the empty map says that everything is lit
 
     // 2. Look from the camera, and draw the small picture.
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
@@ -303,7 +303,7 @@ void Renderer::present(int windowWidth, int windowHeight) {
 void Renderer::drawShape(const Shader& shader, const Shape& shape) {
     shader.use();
     shader.set("model", shape.model);
-    shader.set("edgeLines", shape.edgeLines ? 1.0f : 0.0f);
+    shader.set("edgeLines", edgeLines && shape.edgeLines ? 1.0f : 0.0f);
     glBindVertexArray(shape.vertexArray);
     glDrawArrays(GL_TRIANGLES, 0, shape.vertexCount);
 }
@@ -381,7 +381,7 @@ void Renderer::drawOutlines() {
 
 void Renderer::drawAnimatedShapes(const Shader& shader, bool onlySilhouettes) {
     shader.use();
-    shader.set("edgeLines", 1.0f);
+    shader.set("edgeLines", edgeLines ? 1.0f : 0.0f);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, boneBuffer);
     for (const AnimatedShape& shape : animatedShapes) {
         if (onlySilhouettes && !shape.silhouette) continue;
