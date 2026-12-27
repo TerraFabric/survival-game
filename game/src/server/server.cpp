@@ -6,6 +6,8 @@
 #include "shared/components.h"
 #include "shared/placing.h"
 #include "shared/plants.h"
+#include "shared/storeys.h"
+#include "shared/movement.h"
 #include "shared/crafting.h"
 #include "shared/items.h"
 #include "shared/knowledge.h"
@@ -97,8 +99,9 @@ bool Server::receive(int number, Message message) {
     if (dead && (kind == MessageKind::Task || kind == MessageKind::Build || kind == MessageKind::Item)) return true; // sent before he knew
     if (kind == MessageKind::Task) {
         Task task = message.get<Task>();
-        if (!message.isAllRead() || task.kind < Task::None || task.kind > Task::Cancel) return false;
+        if (!message.isAllRead() || task.kind < Task::None || task.kind > Task::Door) return false;
         if (task.kind == Task::Craft && (task.recipe < 0 || task.recipe >= int(allRecipes().size()))) return false;
+        if (task.kind == Task::Door && moveDoorNow(client, task)) return true;
         if (task.kind == Task::None) tasksOf(client).stopAll();
         else tasksOf(client).add(task);
         return true;
@@ -107,6 +110,7 @@ bool Server::receive(int number, Message message) {
         BuildAction action = message.get<BuildAction>();
         if (!message.isAllRead()) return false;
         if (action.building < 0 || action.building >= buildingTypeCount() || action.turns < 0 || action.turns > 3) return false;
+        if (action.storey < 0 || action.storey >= mostStoreys) return false;
         if (!std::isfinite(action.position.x) || !std::isfinite(action.position.y)) return false;
         build(client.player, action);
         return true;
@@ -150,11 +154,32 @@ bool Server::receiveCommands(Client& client, Message& message) {
 }
 
 void Server::build(entt::entity player, const BuildAction& action) {
-    Transform place = placeOnGrid(action.position, action.turns);
     BuildingId id = BuildingId(action.building);
+    Transform place = placeOnGrid(id, action.position, action.turns, action.storey);
     if (!knows(registry, player, typeOf(id)) || !placeProblem(registry, id, place).empty()) return;
     addBlueprint(registry, id, place, registry.get<Player>(player).number);
     changed = true;
+}
+
+// A door doesn't have to wait for him to stand still, so he can open one while he runs away.
+bool Server::moveDoorNow(const Client& client, const Task& task) {
+    if (!registry.valid(task.target) || !registry.all_of<Door, Building, Transform>(task.target)) return false;
+    if (!doorProblem(registry, client.player, task.target).empty() || (!task.recipe && isSomeoneInDoor(registry, task.target))) return false;
+    setDoor(registry, task.target, task.recipe != 0);
+    changed = true;
+    return true;
+}
+
+void Server::openDoorAhead(entt::entity player, glm::vec2 way) {
+    const glm::vec3 feet = registry.get<Transform>(player).position;
+    for (auto [entity, door, transform] : registry.view<Door, Transform>().each()) {
+        const glm::vec3 there = transform.position - feet;
+        if (door.open || glm::abs(there.y) > 1 || glm::length(glm::vec2(there.x, there.z)) > 1) continue;
+        if (glm::dot(glm::vec2(there.x, there.z), way) <= 0) continue; // behind him
+        setDoor(registry, entity, true);
+        changed = true;
+        return; // the list has changed
+    }
 }
 
 // --- What a player is told
@@ -199,6 +224,17 @@ Situation Server::situationOf(const Client& client) {
     return situation;
 }
 
+void Server::checkFall(Client& client) {
+    const float harmless = 1.5f; // units
+    const glm::vec3 feet = registry.get<Transform>(client.player).position;
+    if (registry.all_of<Vault>(client.player) || isFalling(registry, client.player)) return;
+    if (client.standing - feet.y > harmless && client.fallsOff >= 0)
+        riskAccident(registry, client.player, typeOf(BuildingId(client.fallsOff)).fallAccidents);
+    const Ground ground = groundUnder(registry, feet);
+    client.standing = feet.y;
+    client.fallsOff = ground.on == entt::null ? -1 : int(registry.get<Building>(ground.on).id);
+}
+
 bool Server::passBody(Client& client, float seconds) {
     const Situation situation = situationOf(client);
     bool isDifferent = passHealth(registry, client.player, seconds);
@@ -217,7 +253,8 @@ bool Server::passBody(Client& client, float seconds) {
         player.dead = true;
         player.speed = 0;
         player.running = player.backwards = false;
-        registry.get<Transform>(client.player).position.y = 0;
+        glm::vec3& place = registry.get<Transform>(client.player).position;
+        place.y = groundUnder(registry, place).height;
         registry.get<Collider>(client.player).solid = false; // nobody bumps into someone who is only waiting
         leaveBody(registry, client.player);
         isDifferent = true;
@@ -244,7 +281,9 @@ void Server::tick() {
             if (command.automatic && !(task && task->walking)) command.walk = {0, 0}; // that Task was stopped or is done
             const Vault* vault = registry.try_get<Vault>(client.player);
             const std::optional<Vault> jump = vault ? std::optional(*vault) : std::nullopt;
+            if (command.automatic && command.walk != glm::vec2(0)) openDoorAhead(client.player, command.walk);
             stepPlayer(registry, client.player, command);
+            checkFall(client);
             if (jump && !registry.all_of<Vault>(client.player)) riskJump(registry, client.player, *jump);
             // Walking with a heavy load makes strong: one point for each unit, up to two with the most he can carry.
             // Walking also trains perception, and looking around does it more. Who runs doesn't notice much.

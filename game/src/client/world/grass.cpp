@@ -40,7 +40,17 @@ Image paintGround(Image ground, float size) {
     return ground;
 }
 
-std::vector<Vertex> makeGrass(const Image& ground, float size) {
+std::vector<Vertex> makeGrass(const Image& ground, float size, const std::vector<glm::vec4>& covered) {
+    // Which pixels of the ground are covered, so we don't have to go through the list for every blade.
+    std::vector<bool> hidden(size_t(ground.width) * ground.height);
+    const glm::vec2 pixels = glm::vec2(ground.width, ground.height) / size;
+    for (glm::vec4 place : covered) {
+        const glm::ivec2 low = glm::max(glm::ivec2((glm::vec2(place.x, place.y) + size / 2) * pixels), 0);
+        const glm::ivec2 high = glm::min(glm::ivec2((glm::vec2(place.z, place.w) + size / 2) * pixels), glm::ivec2(ground.width, ground.height));
+        for (int y = low.y; y < high.y; ++y)
+            for (int x = low.x; x < high.x; ++x) hidden[size_t(y) * ground.width + x] = true;
+    }
+
     std::mt19937 random(3);
     std::uniform_int_distribution<int> oneIn(0, 8), oneInHigh(0, 3), extra(0, 3), lean(-1, 1);
     std::uniform_real_distribution<float> tone(0.92f, 1.08f);
@@ -78,8 +88,10 @@ std::vector<Vertex> makeGrass(const Image& ground, float size) {
             tipColor *= shade;
 
             // The lower part, then a lighter tip that may lean one pixel to a side.
+            const float leaning = float(lean(random)); // also for hidden ones, so the rest stays the same
+            if (hidden[size_t(y) * ground.width + x]) continue;
             addUpright(vertices, root, pixelX, (height - tip) * pixelY, color, 0, sway * 0.4f, windPoint);
-            root += glm::vec3(lean(random) * pixelX, (height - tip) * pixelY, 0);
+            root += glm::vec3(leaning * pixelX, (height - tip) * pixelY, 0);
             addUpright(vertices, root, pixelX, tip * pixelY, tipColor, sway * 0.4f, sway, windPoint);
         }
     return vertices;

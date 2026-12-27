@@ -2,6 +2,8 @@
 #include "client/settings/settings.h"
 #include "client/ui/style.h"
 #include "client/world/looks.h"
+#include "client/world/mouse_ray.h"
+#include "shared/storeys.h"
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 
@@ -15,10 +17,12 @@ std::optional<BuildAction> Placer::update(const entt::registry& registry, entt::
     visible = !overUi;
     if (overUi) return {};
 
-    glm::vec3 ground(0);
-    for (auto [entity, center, camera] : registry.view<const Transform, const Camera>().each())
-        ground = camera.groundAt(input.mouse(), input.windowSize(), center.position);
-    place = placeOnGrid({ground.x, ground.z}, turns);
+    // On the storey where he stands, and a roof one higher.
+    const int storey = std::min(storeyAt(registry.get<Transform>(player).position.y), mostStoreys - 1);
+    const MouseRay ray = mouseRay(registry, input);
+    const float height = placeOnGrid(*id, {0, 0}, turns, storey).position.y;
+    const glm::vec3 ground = ray.at((height - ray.ground.y) / ray.toCamera.y);
+    place = placeOnGrid(*id, {ground.x, ground.z}, turns, storey);
     problem = placeProblem(registry, *id, place); // the server asks the same
     if (!input.wasPressed(Key::MouseLeft) || !problem.empty()) return {};
 
@@ -26,6 +30,7 @@ std::optional<BuildAction> Placer::update(const entt::registry& registry, entt::
     action.building = int(*id);
     action.position = {ground.x, ground.z};
     action.turns = turns;
+    action.storey = storey;
     return action;
 }
 

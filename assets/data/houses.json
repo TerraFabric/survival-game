@@ -1,0 +1,77 @@
+{
+  "cottage": {
+    "at": [14, -17],
+    "storeys": [
+      [
+        "+-+W+-+W+",
+        "|. . .|.|",
+        "+ + + + +",
+        "W. . .D.|",
+        "+ + + +-+",
+        "|. . . .W",
+        "+ + + + +",
+        "|. . . .|",
+        "+W+-+D+-+"
+      ]
+    ],
+    "roof": "pitched",
+    "things": [
+      { "type": "bed", "at": [7, 2], "turns": 0 },
+      { "type": "workbench", "at": [2, 1], "turns": 0 },
+      { "type": "crate", "at": [1, 5], "turns": 1, "inside": { "food": 3, "water_bottle": 2, "rag": 4 } }
+    ]
+  },
+  "farmhouse": {
+    "at": [-26, 7],
+    "storeys": [
+      [
+        "+-+-+-+W+-+",
+        "|. . .|. .|",
+        "+ + + + + +",
+        "W. . .D. .W",
+        "+ + + +-+-+",
+        "|. . . . .|",
+        "+ + + + + +",
+        "W. . . . .W",
+        "+W+-+D+-+W+"
+      ],
+      [
+        "+-+W+-+W+-+",
+        "|.     . .|",
+        "+ + + + + +",
+        "W. . . . .W",
+        "+D+-+-+D+-+",
+        "|. . .|. .|",
+        "+ + + + + +",
+        "W. . .|. .W",
+        "+W+-+W+-+W+"
+      ]
+    ],
+    "roof": "pitched",
+    "things": [
+      { "type": "stairs", "at": [4, 1], "turns": 3 },
+      { "type": "crate", "at": [8, 1], "turns": 0, "inside": { "nails": 60, "plank": 6, "rag": 3 } },
+      { "type": "workbench", "at": [8, 7], "turns": 2 },
+      { "type": "fence", "at": [4, 2], "storey": 1, "turns": 0 },
+      { "type": "bed", "at": [1, 6], "storey": 1, "turns": 2 },
+      { "type": "crate", "at": [4, 5], "storey": 1, "turns": 0, "inside": { "bandage": 2, "painkillers": 2, "comic": 1 } },
+      { "type": "bed", "at": [9, 6], "storey": 1, "turns": 2 }
+    ]
+  },
+  "shed": {
+    "at": [17, 12],
+    "storeys": [
+      [
+        "+-+-+",
+        "|. .|",
+        "+ + +",
+        "W. .|",
+        "+-+D+"
+      ]
+    ],
+    "roof": "flat",
+    "things": [
+      { "type": "crate", "at": [1, 1], "turns": 0, "inside": { "log": 2, "scrap_metal": 12 } }
+    ]
+  }
+}

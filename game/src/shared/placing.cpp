@@ -1,6 +1,7 @@
 #include "placing.h"
 #include "building.h"
 #include "components.h"
+#include "storeys.h"
 #include <engine/scene/components.h>
 
 // Is this place straight above, below or inside a box of a building?
@@ -45,6 +46,7 @@ void placeItem(entt::registry& registry, entt::entity item, int count, glm::vec3
 }
 
 void letItemsFall(entt::registry& registry) {
+    for (auto [entity, transform] : registry.view<Corpse, Transform>().each()) transform.position.y = groundUnder(registry, transform.position).height;
     for (auto [entity, item, transform] : registry.view<const Item, Transform>().each())
         transform.position.y = surfaceUnder(registry, transform.position);
 }

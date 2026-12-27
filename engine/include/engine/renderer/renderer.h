@@ -38,9 +38,10 @@ public:
     void setSight(const Sight& sight, glm::vec3 position); // the same
 
     // A 3D shape. The angles turn it around x, y and z, in radians. "inside" moves it before that, for what is part of something else.
+    // Above the height visibleTo, only its shadow is there.
     void drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles,
                   bool edgeLines = true, bool castsShadow = true, bool hidesCharacters = true,
-                  bool facesCamera = false, const glm::mat4& inside = glm::mat4(1));
+                  bool facesCamera = false, const glm::mat4& inside = glm::mat4(1), float visibleTo = 1000);
 
     // A shape with a skeleton. The matrices say how each bone moves, see AnimatedModel::matrices.
     // Without a list of parts, it draws all of them. With a silhouette, what is behind other things shows as a flat color.
@@ -81,6 +82,7 @@ private:
         bool castsShadow;
         bool hidesCharacters;
         bool facesCamera = false;
+        float visibleTo = 1000;
     };
 
     struct Outline {

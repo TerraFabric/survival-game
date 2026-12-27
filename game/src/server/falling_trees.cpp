@@ -51,6 +51,7 @@ bool moveFallingTrees(entt::registry& registry) {
             for (int i = 0; i < part.count; ++i) {
                 place += direction * (i == 0 ? 1.1f : 1.6f);
                 glm::vec3 inside(glm::clamp(place.x, -edge, edge), 0, glm::clamp(place.z, -edge, edge));
+                inside.y = surfaceUnder(registry, inside + glm::vec3(0, 0.5f, 0)); // such as a floor
                 putOnGround(registry, addItem(registry, part.item, 1), inside, tree.direction - glm::half_pi<float>()); // a log is long in x
             }
         registry.destroy(entity);

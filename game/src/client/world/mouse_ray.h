@@ -18,9 +18,9 @@ MouseRay mouseRay(const entt::registry& registry, const Input& input);
 // Low and high are its corners, before it was moved and turned.
 float hitBox(const MouseRay& ray, const Transform& transform, glm::vec3 low, glm::vec3 high);
 
-// The same for all boxes of a building.
+// The same for all boxes of a building, up to the height where it is cut off. See Model::visibleTo.
 struct BuildingHit {
     float distance;
     bool onTop; // of one of its boxes, and not at a side
 };
-BuildingHit hitBuilding(const MouseRay& ray, const Transform& transform, const BuildingType& type);
+BuildingHit hitBuilding(const MouseRay& ray, const Transform& transform, const BuildingType& type, float visibleTo = 1000);

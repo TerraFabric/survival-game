@@ -8,7 +8,7 @@ The API is in `engine/include/engine`, and its headers explain each function. Th
 | `scene/` | `Scene`, `SceneManager`, the basic components, `Behavior` |
 | `renderer/` | `Renderer`, `Mesh`, `Texture`, `Image`, `Camera`, `Sun`, `Fog`, `Wind`, `Sight`, `Particles`, `Ui` |
 | `animation/` | `AnimatedModel` (a `.glb` with bones and clips), `Animator`, `Attached` (something that follows a bone) |
-| `physics/` | `Collider`: boxes and circles seen from above, without height |
+| `physics/` | `Collider`: boxes and circles seen from above. `Blocks` gives one a height, holes or steps, such as a wall with a door in it |
 | `platform/` | `Input` |
 | `network/` | `Network`: messages over UDP, with ENet |
 

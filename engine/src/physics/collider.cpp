@@ -23,10 +23,30 @@ static glm::vec2 pushOut(glm::vec2 center, float reach, glm::vec2 halfSize) {
 
 // The same for a circle at a position in the world, and another entity's collider.
 static glm::vec3 pushOut(glm::vec3 position, float radius, const Transform& other, const Collider& collider) {
-    // Look at it from the box's side, as if the box was at 0 and not turned.
     glm::vec2 offset(position.x - other.position.x, position.z - other.position.z);
-    glm::vec2 push = pushOut(turn(offset, -other.angles.y), radius + collider.radius, collider.halfSize);
+    const float reach = radius + collider.radius, most = reach + collider.halfSize.x + collider.halfSize.y;
+    if (glm::dot(offset, offset) > most * most) return glm::vec3(0); // most things are far away
+    // Look at it from the box's side, as if the box was at 0 and not turned.
+    glm::vec2 push = pushOut(turn(offset, -other.angles.y), reach, collider.halfSize);
     push = turn(push, other.angles.y);
+    return {push.x, 0, push.y};
+}
+
+// The same for all of an entity. Only what is between these heights above the position is in the way.
+static glm::vec3 pushOut(const entt::registry& registry, glm::vec3 position, float radius, float from, float to,
+                         entt::entity entity, const Transform& other, const Collider& collider) {
+    const glm::vec3 whole = pushOut(position, radius, other, collider);
+    const Blocks* blocks = registry.try_get<Blocks>(entity);
+    if (!blocks || whole == glm::vec3(0)) return whole;
+
+    glm::vec2 start = turn({position.x - other.position.x, position.z - other.position.z}, -other.angles.y), now = start;
+    const float feet = position.y - other.position.y;
+    for (const Block& block : *blocks->list) {
+        if (block.center.y + block.size.y / 2 <= feet + from || block.center.y - block.size.y / 2 >= feet + to) continue;
+        const glm::vec2 middle(block.center.x, block.center.z);
+        now += pushOut(now - middle, radius, glm::vec2(block.size.x, block.size.z) / 2.0f);
+    }
+    const glm::vec2 push = turn(now - start, other.angles.y);
     return {push.x, 0, push.y};
 }
 
@@ -36,14 +56,19 @@ void collide(entt::registry& registry, entt::entity mover) {
     // More than once, because leaving one thing can push us into the next, as in a corner.
     for (int i = 0; i < 3; ++i)
         for (auto [other, transform, collider] : registry.view<Transform, Collider>().each())
-            if (other != mover && collider.solid && !collider.moves) position += pushOut(position, radius, transform, collider);
+            if (other != mover && collider.solid && !collider.moves)
+                position += pushOut(registry, position, radius, stepHeight, bodyHeight, other, transform, collider);
 }
 
-bool isFree(entt::registry& registry, entt::entity entity, glm::vec3 position) {
+bool isFree(entt::registry& registry, entt::entity entity, glm::vec3 position, float from, float to) {
     float radius = registry.get<Collider>(entity).radius;
     for (auto [other, transform, collider] : registry.view<Transform, Collider>().each())
-        if (other != entity && collider.solid && !collider.moves && pushOut(position, radius, transform, collider) != glm::vec3(0)) return false;
+        if (other != entity && collider.solid && !collider.moves && touches(registry, position, radius, other, from, to)) return false;
     return true;
+}
+
+bool touches(const entt::registry& registry, glm::vec3 position, float radius, entt::entity other, float from, float to) {
+    return pushOut(registry, position, radius, from, to, other, registry.get<Transform>(other), registry.get<Collider>(other)) != glm::vec3(0);
 }
 
 // How far a turned box reaches from its middle in a direction.

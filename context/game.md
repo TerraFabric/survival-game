@@ -11,6 +11,7 @@ Functions about the world that the server uses to decide and the client uses to 
 | `items` | item types, and the components `Item`, `Container`, `Wearable`, `Carrier`. What fits where, weight, reach |
 | `work` | what recipes and buildings share: materials, tools, skill, time |
 | `crafting`, `building`, `trees`, `skills`, `knowledge` | one system each, with its data file |
+| `storeys` | houses with several floors: what is below someone's feet (`groundUnder`), and what holds up what |
 | `plants` | what you can pick from, such as a berry bush, and how it grows back |
 | `day` | the hour, darkness, and who sleeps. The server counts the days |
 | `lamps` | everything that gives light: the `light` of an item or building, its `Lamp`, fuel, and how bright it is somewhere (`lightAt`) |
@@ -26,6 +27,7 @@ Patterns you will meet:
 
 - A function called `...Problem` returns why something is not possible, as text for the player, or an empty text. Ask it before you call the action.
 - An item with a `Transform` lies in the world. Without one, it is inside a `Container`. Clothes and bags are items and containers at once.
+- A height is always `position.y`. Floors are 2.4 apart. Never put something at 0 because it "lies on the ground": ask `groundUnder` or `surfaceUnder`.
 - `usable` is the list of items that a player can use from where they are, see `usableItems`.
 - `ItemId`, `BuildingId`, `SkillId`, `WoundId` and the like are places in a list. They change when the file changes, so save the text `id` and not the number.
 
@@ -35,18 +37,18 @@ Patterns you will meet:
 - `player_tasks` is a component on each player: what they do now and what comes next. `actions/` has the rules, with a class for each kind of `Task`.
 - `grabbing` finds out what a player has to take first, and takes it.
 - `accidents` throws the dice when something can go wrong, such as with each hit of an axe. `Server::passBody` lets time pass for a player, and notices when he dies. His body is then an entity with a `Corpse` and a `Container`, and he himself is hidden until he starts again.
-- `map` builds the world at the start. `saved_player` keeps a player who left. `saved_world` turns the whole world into the text of a file and back, and `Host` decides when.
+- `map` builds the world at the start. `houses` reads the plans in `houses.json` and builds them from the same buildings that players use. `saved_player` keeps a player who left. `saved_world` turns the whole world into the text of a file and back, and `Host` decides when.
 - `host` lets players in: version, password, at most 8.
 
 The world is in `%APPDATA%\Survival game\world1.json`. A new component that belongs to the world has to be written and read in `saved_world.cpp`, or it is lost when
-the game closes. What is missing in an older file gets a usual value. A change to `map.cpp` or `firstMorning` only shows in a new world.
+the game closes. What is missing in an older file gets a usual value. A change to `map.cpp`, `houses.json` or `firstMorning` only shows in a new world.
 
 ## `client/`
 
 | Folder | What |
 | --- | --- |
 | `scenes/` | `MenuScene` and `WorldScene`, which puts everything else together |
-| `world/` | `Looks` gives every entity its model. Effects, grass, moving trees, `lamp_glow` (light, flames and smoke), `Windmill`, and `mouse_ray` for what is under the mouse |
+| `world/` | `Looks` gives every entity its model. Effects, grass, moving trees, `lamp_glow` (light, flames and smoke), `Windmill`, `DoorLeaf`, `cutaway` (hides the roof and the floors above our player), and `mouse_ray` for what is under the mouse |
 | `player/` | the components of our own player and the camera: `PlayerMovement`, `PlayerLook`, `PlayerCamera`. `PlayerOutfit` shows what each player wears and holds. Also prediction, automatic walking, other players, animations, the bar above the head |
 | `inventory/`, `crafting/`, `building/`, `skills/`, `health/` | the windows, what you see after you died, and placing things in the world. `WorldPointer` handles clicks in the world |
 | `ui/` | what the windows are made of: `Panel`, `Menu` (right click), `SearchField`, `TextEditor`, `style` (colors and paper), `art` (pictures and fonts) |

@@ -7,13 +7,15 @@ Everyone needs the same version. The menu shows it in the corner.
 
 W A S D      walk
 Shift        run
-Space        jump over a fence
+Space        jump over a fence, or through a window
+E            open or close the closest door. A left click on a door does the same
 Right mouse  hold it to look at the cursor. You walk slower, and can walk backwards.
              Not on something that has its own right click, see below
 Tab          inventory
 K            skills
 C            crafting
-B            building. R turns it, a right click or Escape stops placing
+B            building. R turns it, a right click or Escape stops placing.
+             You build on the floor where you stand
 H            health. Click on a part of the body to bandage it, or to do something else for it
 Left click   walk to and open a crate, a bag, a workbench, a blueprint, or things on the ground
 Left click   on a tree: chop it, with an axe

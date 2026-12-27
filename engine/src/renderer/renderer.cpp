@@ -131,8 +131,8 @@ static glm::mat4 placeInWorld(const Camera& camera, glm::vec3 position, glm::vec
 }
 
 void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, bool edgeLines, bool castsShadow,
-                        bool hidesCharacters, bool facesCamera, const glm::mat4& inside) {
-    shapes.push_back({&mesh, placeInWorld(camera, position, angles) * inside, edgeLines, castsShadow, hidesCharacters, facesCamera});
+                        bool hidesCharacters, bool facesCamera, const glm::mat4& inside, float visibleTo) {
+    shapes.push_back({&mesh, placeInWorld(camera, position, angles) * inside, edgeLines, castsShadow, hidesCharacters, facesCamera, visibleTo});
 }
 
 void Renderer::drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles,
@@ -335,6 +335,7 @@ void Renderer::drawShape(const Shader& shader, const Shape& shape) {
     shader.set("model", shape.model);
     shader.set("edgeLines", edgeLines && shape.edgeLines ? 1.0f : 0.0f);
     shader.set("facesCamera", shape.facesCamera ? 1.0f : 0.0f);
+    shader.set("visibleTo", shape.visibleTo); // only mesh.frag has it
     glBindVertexArray(shape.mesh->vertexArray);
     drawSurfaces(shape.mesh->surfaces);
 }
@@ -420,6 +421,7 @@ void Renderer::drawOutlines() {
 void Renderer::drawAnimatedShapes(const Shader& shader, bool onlySilhouettes) {
     shader.use();
     shader.set("edgeLines", edgeLines ? 1.0f : 0.0f);
+    shader.set("visibleTo", 1000.0f);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, boneBuffer);
     for (const AnimatedShape& shape : animatedShapes) {
         if (onlySilhouettes && !shape.silhouette) continue;

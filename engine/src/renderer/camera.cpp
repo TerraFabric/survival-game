@@ -26,7 +26,7 @@ glm::vec3 Camera::groundAt(glm::vec2 windowPixel, glm::ivec2 windowSize, glm::ve
     float size = scale(windowSize);
     glm::vec3 middle = snap(target);
     glm::vec2 offset = (windowPixel - glm::vec2(windowSize / 2)) / size / pixelsPerUnit;
-    return middle * glm::vec3(1, 0, 1) + right() * offset.x + down() * (offset.y / glm::sin(pitch)); // the tilt again
+    return middle + right() * offset.x + down() * (offset.y / glm::sin(pitch)); // the tilt again
 }
 
 glm::vec2 Camera::windowAt(glm::vec3 position, glm::ivec2 windowSize, glm::vec3 target) const {

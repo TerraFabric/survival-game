@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include "client/ui/work_details.h"
+#include "client/world/cutaway.h"
 #include "client/world/daylight.h"
 #include "client/world/effects.h"
 #include "client/world/lamp_glow.h"
@@ -34,10 +35,35 @@ WorldScene::WorldScene(const GameOptions& options) : options(options), connectio
     registry.emplace<Fog>(registry.create());
     registry.emplace<Wind>(registry.create());
 
-    entt::entity field = registry.create();
+    field = registry.create();
     registry.emplace<Transform>(field);
+}
+
+void WorldScene::growGrass() {
+    std::vector<glm::vec4> now;
+    for (auto [entity, transform, building] : registry.view<const Transform, const Building>().each()) {
+        const BuildingType& type = typeOf(building.id);
+        if (!type.floor || transform.position.y > 0.5f) continue;
+        const float half = glm::max(type.collider.halfSize.x, type.collider.halfSize.y); // floors are squares
+        now.push_back({transform.position.x - half, transform.position.z - half, transform.position.x + half, transform.position.z + half});
+    }
+    std::sort(now.begin(), now.end(), [](glm::vec4 a, glm::vec4 b) { return a.x != b.x ? a.x < b.x : a.y < b.y; });
+    if (grass && now == covered) return;
+    covered = now;
+    grass = std::make_unique<Mesh>(makeGrass(groundImage(), mapSize, covered));
     // No edge lines. Thousands of tiny shadows would only be noise. The feet in it are no silhouette.
-    registry.emplace<Model>(field, &grass, false, false, false, true);
+    Model blades{grass.get(), false, false, false};
+    blades.facesCamera = true;
+    registry.emplace_or_replace<Model>(field, blades);
+}
+
+void WorldScene::openClosestDoor() {
+    entt::entity closest = entt::null;
+    const glm::vec3 feet = registry.get<Transform>(player).position;
+    auto far = [&](entt::entity door) { return glm::distance(registry.get<Transform>(door).position, feet); };
+    for (auto [entity, door, transform] : registry.view<const Door, const Transform>().each())
+        if (isInReach(registry, player, entity) && (closest == entt::null || far(entity) < far(closest))) closest = entity;
+    if (closest != entt::null) send(Task{Task::Door, !registry.get<Door>(closest).open, closest});
 }
 
 void WorldScene::read(Message message) {
@@ -45,6 +71,7 @@ void WorldScene::read(Message message) {
     if (kind == MessageKind::World) {
         entt::entity us = message.get<entt::entity>();
         copy.read(message);
+        growGrass();
         player = copy.find(us);
         if (player != entt::null && !findBehavior<PlayerMovement>(registry, player)) { // the first time
             addBehavior<PlayerLook>(registry, player, mouseUse);
@@ -169,9 +196,10 @@ void WorldScene::update(const Input& input, float seconds) {
         looks.add(registry, player); // first, because the server can have sent something new
         updateBehaviors(registry, particles, forGame, seconds); // our player, the camera, and special things such as a windmill
         showOtherPlayers(registry, seconds);
+        animatePlayers(registry);
+        cutAway(registry, player);
         updateInterface(forGame, seconds); // after the camera has moved, because it asks what is under the mouse
 
-        animatePlayers(registry);
         moveTrees(registry, particles, seconds);
         walkThroughGrass(particles, registry, seconds);
         animate(registry, seconds);
@@ -198,6 +226,7 @@ void WorldScene::updateInterface(const Input& input, float seconds) {
         return;
     }
     deathScreen.reset();
+    if (input.wasPressed(keyOf(Action::OpenDoor))) openClosestDoor();
     Hud::Button clicked = hud.update(input, registry.try_get<Condition>(player), seconds);
     if (clicked == Hud::Inventory) inventory.toggle();
     if (clicked == Hud::SkillList) skillsScreen.toggle();
@@ -317,6 +346,7 @@ void WorldScene::drawNames(Renderer& renderer) const {
     for (auto [cameraEntity, center, camera] : registry.view<const Transform, const Camera>().each())
         for (auto [entity, transform, someone] : registry.view<const Transform, const Player>().each()) {
             if (someone.dead) continue;
+            if (const Animator* animator = registry.try_get<Animator>(entity); animator && animator->hidden) continue; // on a floor above us
             glm::vec3 head = transform.position + glm::vec3(0, 2.2f, 0);
             glm::ivec2 place = Ui::toUi(camera.windowAt(head, windowSize, center.position), windowSize);
             place -= glm::ivec2(Ui::textWidth(someone.name) / 2, 7);

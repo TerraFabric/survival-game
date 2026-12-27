@@ -1,5 +1,6 @@
 #include "looks.h"
 #include "client/player/player_outfit.h"
+#include "door_leaf.h"
 #include "windmill.h"
 #include "shared/components.h"
 #include "shared/plants.h"
@@ -25,6 +26,9 @@ Looks::Looks() {
     for (int i = 0; i < itemTypeCount(); ++i) items.emplace_back(modelOf(typeOf(ItemId(i)).id, noModel, itemModels));
     auto buildingModels = loadShapes(assetPath("buildings/buildings.glb"));
     for (int i = 0; i < buildingTypeCount(); ++i) buildings.emplace_back(modelOf(typeOf(BuildingId(i)).id, typeOf(BuildingId(i)).shape, buildingModels));
+    for (int i = 0; i < buildingTypeCount(); ++i)
+        if (const std::optional<Block>& door = typeOf(BuildingId(i)).door) // its model starts at the hinge
+            leaves.try_emplace(i, modelOf(typeOf(BuildingId(i)).id + "_leaf", {{{door->size.x / 2, door->center.y, 0}, door->size, {0.5f, 0.36f, 0.23f}}}, buildingModels));
 }
 
 const Mesh& Looks::meshOf(const std::string& prop) const {
@@ -54,7 +58,9 @@ void Looks::add(entt::registry& registry, entt::entity ownPlayer) {
     }
     for (auto [entity, building] : registry.view<Building>(entt::exclude<Model>).each()) {
         registry.remove<Preview>(entity); // it was a blueprint until now
-        registry.emplace<Model>(entity, &meshOf(building.id));
+        const BuildingType& type = typeOf(building.id);
+        registry.emplace<Model>(entity, &meshOf(building.id), !type.floor && !type.overhead); // or there would be a line between every two tiles
+        if (type.door) addBehavior<DoorLeaf>(registry, entity, leaves.at(int(building.id)));
     }
     // Blue, and stronger when all materials are there.
     for (auto [entity, blueprint] : registry.view<Blueprint>().each())

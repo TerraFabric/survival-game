@@ -41,6 +41,8 @@ private:
     void send(Task task);
     void send(BuildAction action);
     SearchField* typingIn(); // the one that gets the keys now, or null
+    void growGrass(); // if the floors have changed
+    void openClosestDoor();
     void drawNames(Renderer& renderer) const;
     std::vector<std::string> leaveWarning() const; // what the player loses by leaving
 
@@ -72,5 +74,7 @@ private:
     WorldPointer pointer;
     Looks looks;
     Texture ground{paintGround(groundImage(), mapSize)};
-    Mesh grass{makeGrass(groundImage(), mapSize)};
+    entt::entity field = entt::null; // has the grass
+    std::vector<glm::vec4> covered;  // where floors are, see makeGrass
+    std::unique_ptr<Mesh> grass;     // made again when that changes
 };

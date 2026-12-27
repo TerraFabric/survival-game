@@ -49,6 +49,8 @@ private:
         std::deque<Numbered> waiting; // commands that are not carried out yet
         unsigned lastReceived = 0, lastDone = 0;
         bool newSkills = true; // or what he knows, or his needs, since we last told him
+        float standing = 0; // the height where he last had ground below his feet
+        int fallsOff = -1;  // the number of the building he stood on there
         int hits = 0;      // that we saw in his Health
         int messages = 0;  // since the last tick
         float silence = 0; // seconds since the last one
@@ -59,6 +61,9 @@ private:
     bool receiveCommands(Client& client, Message& message);
     void gain(Client& client, SkillId skill, float experience);
     void build(entt::entity player, const BuildAction& action);
+    bool moveDoorNow(const Client& client, const Task& task); // false if it has to wait, such as when he has to walk there first
+    void openDoorAhead(entt::entity player, glm::vec2 way);   // for who walks to a Task
+    void checkFall(Client& client); // after each step
     PlayerTasks& tasksOf(const Client& client);
     Situation situationOf(const Client& client);
     bool passBody(Client& client, float seconds); // his needs, his wounds, and maybe his death. True if his own game has to know at once

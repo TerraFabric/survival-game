@@ -1,6 +1,9 @@
 #include "building.h"
 #include "components.h"
 #include "placing.h"
+#include "storeys.h"
+#include <algorithm>
+#include <limits>
 #include <glm/gtc/constants.hpp>
 #include <stdexcept>
 
@@ -24,6 +27,47 @@ static Collider readCollider(Entry& entry, const std::vector<Box>& shape) {
     return collider;
 }
 
+static Block readBlock(const Entry& entry, const Json& json) {
+    Block block{};
+    for (auto [name, vector] : {std::pair("at", &block.center), std::pair("size", &block.size)}) {
+        const Json* list = json.find(name);
+        bool good = list && list->kind == Json::List && list->values.size() == 3;
+        for (int i = 0; good && i < 3; ++i) good = list->values[i].kind == Json::Number;
+        if (!good) entry.fail(std::string("a block needs \"") + name + "\" with 3 numbers", json.line);
+        for (int i = 0; i < 3; ++i) (*vector)[i] = float(list->values[i].number);
+    }
+    return block;
+}
+
+// What is in the way at each height. Usually one box, but a wall with a door has a hole.
+static void readBlocks(Entry& entry, BuildingType& type) {
+    float top = 0;
+    for (const Box& box : type.shape) top = glm::max(top, box.center.y + box.size.y / 2);
+    const glm::vec2 half = type.collider.halfSize;
+    type.top = top;
+    if (type.stairs) { // the steps. He walks up a slope, and each step has to be low enough to get on the next one
+        const int steps = 10;
+        for (int i = 0; i < steps; ++i) {
+            const float high = storeyHeight * float(i + 1) / steps, deep = 2 * half.y / steps;
+            type.blocks.push_back({{0, high / 2, half.y - deep * (float(i) + 0.5f)}, {2 * half.x, high, deep}});
+        }
+    } else if (entry.has("blocks")) {
+        for (const Json& json : entry.get("blocks", Json::List).values) type.blocks.push_back(readBlock(entry, json));
+    } else {
+        type.blocks.push_back({{0, top / 2, 0}, {2 * half.x, top, 2 * half.y}});
+    }
+    type.closed = type.blocks;
+    if (entry.has("door")) type.closed.push_back(*(type.door = readBlock(entry, entry.get("door", Json::Object))));
+}
+
+// From where to where it takes up room. Two things can be at the same place if one is above the other.
+// A floor lies below what stands on it, and walls end just below the next floor. Nothing can be above stairs, or he would hit his head.
+static glm::vec2 heightsOf(const BuildingType& type, float at) {
+    if (type.floor) return {at - 0.2f, at};
+    if (type.stairs) return {at, at + 2 * storeyHeight - 0.4f};
+    return {type.overhead ? at - 0.2f : at, at + glm::min(type.top, storeyHeight - 0.2f)};
+}
+
 static BuildingType readType(Entry& entry) {
     BuildingType type;
     readWork(entry, "materials", type);
@@ -32,6 +76,12 @@ static BuildingType readType(Entry& entry) {
     if (entry.has("vaultable")) type.vaultable = entry.get("vaultable", Json::Bool).yes;
     type.jumpAccidents = readAccidents(entry, "jumpAccidents");
     type.bed = entry.yes("bed");
+    type.floor = entry.yes("floor");
+    type.stairs = entry.yes("stairs");
+    type.holdsUp = entry.yes("holdsUp");
+    type.overhead = entry.yes("overhead");
+    type.fallAccidents = readAccidents(entry, "fallAccidents");
+    readBlocks(entry, type);
     if (entry.has("light")) type.light = readLamp(entry.inside("light"));
     if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
     if (entry.has("station")) type.station = entry.text("station");
@@ -68,9 +118,10 @@ bool stationInReach(const entt::registry& registry, entt::entity player, const s
     return false;
 }
 
-Transform placeOnGrid(glm::vec2 position, int turns) {
+Transform placeOnGrid(BuildingId id, glm::vec2 position, int turns, int storey) {
+    if (typeOf(id).overhead) ++storey;
     position = glm::round(position / buildGrid) * buildGrid;
-    return {{position.x, 0, position.y}, {0, glm::half_pi<float>() * float(turns), 0}};
+    return {{position.x, storeyHeight * float(storey), position.y}, {0, glm::half_pi<float>() * float(turns), 0}};
 }
 
 std::string placeProblem(const entt::registry& registry, BuildingId id, const Transform& place) {
@@ -82,9 +133,20 @@ std::string placeProblem(const entt::registry& registry, BuildingId id, const Tr
     if (glm::abs(place.position.x) + reach.x > mapSize / 2 || glm::abs(place.position.z) + reach.y > mapSize / 2) return "Outside of the map";
 
     shape.halfSize = glm::max(shape.halfSize - 0.15f, 0.0f); // a bit smaller, so two fences can share a corner
-    for (auto [entity, transform, collider] : registry.view<const Transform, const Collider>().each())
-        if (!collider.moves && overlap(place, shape, transform, collider)) return "Something is in the way";
-    return "";
+    const glm::vec2 own = heightsOf(typeOf(id), place.position.y);
+    for (auto [entity, transform, collider] : registry.view<const Transform, const Collider>().each()) {
+        if (collider.moves) continue;
+        const Building* building = registry.try_get<Building>(entity);
+        const Blueprint* blueprint = registry.try_get<Blueprint>(entity);
+        if (building || blueprint) { // trees and the like take up all heights
+            const glm::vec2 other = heightsOf(typeOf(building ? building->id : blueprint->id), transform.position.y);
+            if (own.x >= other.y || other.x >= own.y) continue;
+        }
+        Collider otherShape = collider;
+        otherShape.halfSize = glm::max(otherShape.halfSize - 0.05f, 0.0f); // for rounding
+        if (overlap(place, shape, transform, otherShape)) return "Something is in the way";
+    }
+    return supportProblem(registry, id, place);
 }
 
 bool isComplete(const Blueprint& blueprint) {
@@ -96,9 +158,11 @@ bool isComplete(const Blueprint& blueprint) {
 
 bool isSomeoneInside(const entt::registry& registry, entt::entity blueprint) {
     const Transform& place = registry.get<Transform>(blueprint);
+    const BuildingType& type = typeOf(registry.get<Blueprint>(blueprint).id);
+    if (type.floor || type.overhead) return false; // below his feet or above his head
     const Collider& shape = registry.get<Collider>(blueprint);
     for (auto [entity, transform, collider, player] : registry.view<const Transform, const Collider, const Player>().each())
-        if (overlap(transform, collider, place, shape)) return true;
+        if (glm::abs(transform.position.y - place.position.y) < storeyHeight / 2 && overlap(transform, collider, place, shape)) return true;
     return false;
 }
 
@@ -124,6 +188,7 @@ std::string buildProblem(const entt::registry& registry, entt::entity player, co
     const BuildingType& type = typeOf(blueprint.id);
     if (!isInReach(registry, player, entity)) return "Too far away";
     if (!isComplete(blueprint)) return "Materials are missing";
+    if (std::string problem = supportProblem(registry, blueprint.id, registry.get<Transform>(entity)); !problem.empty()) return problem;
     if (!hasTools(registry, usable, type)) return "A tool is missing";
     if (!hasLevel(registry, player, type)) return "Your skill is too low";
     return "";
@@ -133,13 +198,40 @@ std::string takeApartProblem(const entt::registry& registry, entt::entity player
     const Container* container = registry.try_get<Container>(entity);
     if (!isInReach(registry, player, entity)) return "Too far away";
     if (container && !container->items.empty()) return "Empty it first";
+    if (holdsSomethingUp(registry, entity)) return "It holds something up";
+    for (auto [player, component, transform] : registry.view<const Player, const Transform>().each())
+        if (!component.dead && transform.position.y > 1 && groundUnder(registry, transform.position).on == entity) return "Someone stands on it";
     if (!hasTools(registry, usable, typeOf(registry.get<Building>(entity).id))) return "A tool is missing";
     return "";
+}
+
+std::string doorProblem(const entt::registry& registry, entt::entity player, entt::entity door) {
+    return isInReach(registry, player, door) ? "" : "Too far away";
+}
+
+bool isSomeoneInDoor(const entt::registry& registry, entt::entity door) {
+    const Block& leaf = *typeOf(registry.get<Building>(door).id).door;
+    const Transform& place = registry.get<Transform>(door);
+    for (auto [player, component, collider, transform] : registry.view<const Player, const Collider, const Transform>().each())
+        if (!component.dead && glm::abs(transform.position.y - place.position.y) < storeyHeight / 2
+            && overlap(transform, collider, place, Collider{.halfSize = {leaf.size.x / 2, leaf.size.z / 2}})) return true;
+    return false;
 }
 
 float takeApartSeconds(const BuildingType& type) { return type.seconds / 2; }
 
 // --- Actions
+
+void setBlocks(entt::registry& registry, entt::entity entity) {
+    const BuildingType& type = typeOf(registry.get<Building>(entity).id);
+    const Door* door = registry.try_get<Door>(entity);
+    registry.emplace_or_replace<Blocks>(entity, door && !door->open ? &type.closed : &type.blocks);
+}
+
+void setDoor(entt::registry& registry, entt::entity door, bool open) {
+    registry.get<Door>(door).open = open;
+    setBlocks(registry, door);
+}
 
 // Gives it everything that a finished building of its type has.
 static void makeReal(entt::registry& registry, entt::entity entity, BuildingId id) {
@@ -147,6 +239,8 @@ static void makeReal(entt::registry& registry, entt::entity entity, BuildingId i
     registry.emplace<Building>(entity, id);
     registry.emplace_or_replace<Collider>(entity, type.collider);
     if (type.vaultable) registry.emplace<Vaultable>(entity);
+    if (type.door) registry.emplace<Door>(entity);
+    setBlocks(registry, entity);
     if (type.light) registry.emplace<Lamp>(entity, newLamp(*type.light));
     if (type.holds > 0) registry.emplace<Container>(entity, type.name, type.holds, type.largestInside);
 }

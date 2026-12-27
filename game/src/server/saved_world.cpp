@@ -153,6 +153,7 @@ std::string writeWorldFile(const entt::registry& registry, double days, const Pe
             add(json, "inside", itemsJson(inside));
         }
         if (const Lamp* lamp = registry.try_get<Lamp>(entity)) add(json, "lamp", lampJson(*lamp));
+        if (const Door* door = registry.try_get<Door>(entity); door && door->open) add(json, "open", yes(true));
         buildings.values.push_back(json);
     }
     for (auto [entity, blueprint, transform] : registry.view<const Blueprint, const Transform>().each()) {
@@ -222,7 +223,7 @@ static Transform placeIn(const Json& json) {
     for (size_t i = 0; i < 4 && i < list.size(); ++i)
         if (list[i].kind == Json::Number && std::isfinite(list[i].number)) values[i] = float(list[i].number);
     const float edge = mapSize / 2;
-    return {{std::clamp(values[0], -edge, edge), values[1], std::clamp(values[2], -edge, edge)}, {0, values[3], 0}};
+    return {{std::clamp(values[0], -edge, edge), std::clamp(values[1], 0.0f, 50.0f), std::clamp(values[2], -edge, edge)}, {0, values[3], 0}};
 }
 
 // The type of an entry, or nothing if the data files no longer have it. Find is such as findItem, which throws then.
@@ -323,10 +324,11 @@ void readWorldFile(const std::string& text, entt::registry& registry, double& da
         const entt::entity building = id ? addBuilding(registry, *id, place.position, place.angles.y) : entt::entity(entt::null);
         if (id && registry.all_of<Lamp>(building) && typeOf(*id).light->minutes > 0)
             if (const std::optional<Lamp> lamp = lampIn(json)) registry.replace<Lamp>(building, *lamp);
+        if (id && registry.all_of<Door>(building)) setDoor(registry, building, yesIn(json, "open"));
         for (const SavedItem& saved : itemsIn(json, "inside")) {
             const entt::entity item = restoreItem(registry, saved);
             if (id && registry.all_of<Container>(building)) registry.get<Container>(building).items.push_back(item);
-            else putOnGround(registry, item, {place.position.x, 0, place.position.z}); // it can no longer hold things
+            else putOnGround(registry, item, place.position); // it can no longer hold things
         }
     }
     for (const Json& json : listIn(world, "blueprints")) {

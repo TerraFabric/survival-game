@@ -25,6 +25,19 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - Recipes also have `ingredients` and `makes`, such as `{ "plank": 4 }`, and `station`, or none to make it by hand.
 - Buildings also have `materials`, `shape`, and maybe `collider` (width and depth), `vaultable`, `jumpAccidents` (for who jumps over it), `holds`, `station`, `bed` (someone can sleep in it) and `light`.
 
+For houses, buildings can also have:
+- `floor`: players stand on it. `stairs`: up to the next floor, from its front (+z) to its back. `fallAccidents`: for who falls off it.
+- `holdsUp`: floors and roofs can lie on it. `overhead`: it goes on top of the walls, one floor above who builds it.
+- `blocks`: what is in the way, as boxes with `at` and `size`. Without it, it is one box as large as the `collider` and as high as the `shape`.
+- `door`: one more such box, which is only there while the door is closed. Its model is called `<id>_leaf`, and starts at the hinge, on the left.
+
+**houses.json** has the houses of a new world. `at` is the corner with the lowest x and z, in whole units. Each storey is drawn with letters, and a tile is 2 x 2 units:
+- `-` and `|` are walls, `D` a wall with a door, `W` one with a window, `.` a tile of floor, `+` a corner, and a space is nothing, such as above stairs.
+- `roof` is `flat` or `pitched`. A pitched one needs a house that is 4 tiles deep.
+- `things` are other buildings in it, by `type`: `at` from the corner of the house, `storey` (0 is on the ground), `turns` (quarters), and `inside`, such as `{ "nails": 60 }`.
+
+Leave at least 4 units between two houses, or the game takes them for one when it hides the roof.
+
 **`light`**, of an item or a building:
 - `color`, `radius` (units) and `at`: where the light comes from, in the space of the model.
 - `minutes`: how long it burns when it is full, in real minutes. A new one is full. Without `minutes` it always burns, such as the furnace.

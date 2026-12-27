@@ -10,6 +10,7 @@ uniform vec4 lights[16]; // where, and how far each reaches. As many as mostLigh
 uniform vec3 lightColors[16];
 uniform float lightCount;
 uniform float edgeLines; // 1 or 0
+uniform float visibleTo; // the height in the world where it is cut off
 in vec3 worldPosition;
 in vec3 worldNormal;
 in vec3 surfaceColor;
@@ -40,6 +41,8 @@ vec3 lampLight(vec3 position, vec3 normal) {
 }
 
 void main() {
+    if (worldPosition.y > visibleTo) discard;
+
     // 1 when the surface faces the sun, 0 when the light only grazes it, below 0 when it faces away.
     vec3 normal = normalize(worldNormal);
     float facing = dot(normal, toSun);
@@ -54,4 +57,8 @@ void main() {
 
     color = vec4(surfaceColor * texture(image, uv).rgb * light, 1.0);
     normalOut = vec4(normal * 0.5 + 0.5, edgeLines); // -1 to 1 becomes 0 to 1, so it fits in a texture
+    if (visibleTo < 900.0 && !gl_FrontFacing) { // we look into something that is cut off: make it look solid
+        color = vec4(0.09, 0.07, 0.06, 1.0);
+        normalOut = vec4(0.5, 1.0, 0.5, edgeLines); // up, like the side of a cut
+    }
 }

@@ -1,4 +1,6 @@
 #include "items.h"
+#include "building.h"
+#include "storeys.h"
 #include "components.h"
 #include "data_file.h"
 #include <algorithm>
@@ -262,9 +264,19 @@ std::string nameOf(const Item& item) {
     return item.count == 1 ? item.type().name : std::format("{} x{}", item.type().name, item.count);
 }
 
+float standingHeight(const entt::registry& registry, entt::entity thing) {
+    const Building* building = registry.try_get<Building>(thing);
+    const Blueprint* blueprint = registry.try_get<Blueprint>(thing);
+    const bool overhead = (building || blueprint) && typeOf(building ? building->id : blueprint->id).overhead;
+    return registry.get<Transform>(thing).position.y - (overhead ? storeyHeight : 0);
+}
+
 bool isInReach(const entt::registry& registry, entt::entity carrier, entt::entity thing) {
+    const float upAndDown = 1.5f; // units. The next floor is further
     const Collider* shape = registry.try_get<Collider>(thing);
-    return distanceTo(registry.get<Transform>(carrier).position, registry.get<Transform>(thing), shape ? *shape : Collider{}) < reach;
+    const glm::vec3 feet = registry.get<Transform>(carrier).position;
+    if (glm::abs(standingHeight(registry, thing) - feet.y) > upAndDown) return false;
+    return distanceTo(feet, registry.get<Transform>(thing), shape ? *shape : Collider{}) < reach;
 }
 
 bool canOpen(const entt::registry& registry, entt::entity carrier, entt::entity container) {
@@ -294,9 +306,13 @@ void putOnGround(entt::registry& registry, entt::entity item, glm::vec3 position
 void drop(entt::registry& registry, entt::entity carrier, entt::entity item) {
     // Each at another angle, so they don't all lie on one spot.
     float angle = float(entt::to_integral(item) % 100) * 2.4f;
-    glm::vec3 place = registry.get<Transform>(carrier).position + 0.8f * glm::vec3(glm::sin(angle), 0, glm::cos(angle));
+    const glm::vec3 feet = registry.get<Transform>(carrier).position;
+    glm::vec3 place = feet + 0.8f * glm::vec3(glm::sin(angle), 0, glm::cos(angle));
     float edge = mapSize / 2 - 0.5f;
-    putOnGround(registry, item, {std::clamp(place.x, -edge, edge), 0, std::clamp(place.z, -edge, edge)}, angle);
+    place = {std::clamp(place.x, -edge, edge), feet.y, std::clamp(place.z, -edge, edge)};
+    if (groundUnder(registry, place).height < feet.y - 1) place = feet; // not down the stairs
+    place.y = groundUnder(registry, place).height;
+    putOnGround(registry, item, place, angle);
 }
 
 void store(entt::registry& registry, entt::entity carrier, entt::entity item) {

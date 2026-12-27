@@ -2,6 +2,7 @@
 #include "components.h"
 #include "grass.h"
 #include "items.h"
+#include "storeys.h"
 #include <algorithm>
 #include <engine/scene/components.h>
 
@@ -25,6 +26,18 @@ void movePlayer(entt::registry& registry, entt::entity entity, const Command& co
     transform.position += direction * player.speed * command.seconds;
     if (command.look) player.backwards = glm::dot(direction, glm::vec3(glm::sin(command.angle), 0, glm::cos(command.angle))) < -0.1f;
     else transform.angles.y = glm::atan(direction.x, direction.z); // face the way we walk
+}
+
+bool isFalling(const entt::registry& registry, entt::entity player) {
+    const glm::vec3 position = registry.get<Transform>(player).position;
+    return position.y > groundUnder(registry, position).height + stepHeight;
+}
+
+void findFooting(entt::registry& registry, entt::entity player, float seconds) {
+    const float fallSpeed = 7; // units per second. Always the same, so there is no speed to remember
+    glm::vec3& position = registry.get<Transform>(player).position;
+    const float ground = groundUnder(registry, position).height;
+    position.y = position.y > ground + stepHeight ? glm::max(ground, position.y - fallSpeed * seconds) : ground;
 }
 
 glm::vec3 clampToMap(glm::vec3 position) {

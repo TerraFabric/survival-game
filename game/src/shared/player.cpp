@@ -29,7 +29,9 @@ void stepPlayer(entt::registry& registry, entt::entity player, const Command& co
     if (command.vault) startVault(registry, player);
     vault(registry, player, command.seconds);
     if (registry.all_of<Vault>(player)) return; // still in the air, where nothing is in the way
-    movePlayer(registry, player, command);
+    if (isFalling(registry, player)) registry.get<Player>(player).speed = 0; // nothing to walk on
+    else movePlayer(registry, player, command);
     collide(registry, player);
     keepOnMap(registry, player);
+    findFooting(registry, player, command.seconds);
 }

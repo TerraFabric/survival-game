@@ -26,6 +26,7 @@ float highGrass(glm::vec3 position) {
 }
 
 float grassAt(glm::vec3 position) {
+    if (position.y > 0.05f) return 0; // he stands on a floor
     float height = highGrass(position);
     if (height == 0) return 0;
     int green = 0; // of 9 points around his feet, so a single flower doesn't count as a path

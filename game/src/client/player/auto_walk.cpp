@@ -14,7 +14,7 @@ glm::vec2 AutoWalk::update(entt::registry& registry, entt::entity player, bool r
     age += seconds;
     if (!walking || age > 0.5f) {
         bool toThing = registry.valid(task->towards) && registry.all_of<Transform>(task->towards);
-        auto found = toThing ? findPathTo(registry, player, task->towards) : findPath(registry, player, {task->place.x, 0, task->place.y});
+        auto found = toThing ? findPathTo(registry, player, task->towards) : findPath(registry, player, task->place);
         path.clear();
         if (found) path.assign(found->begin(), found->end());
         walking = true;

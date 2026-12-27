@@ -18,6 +18,16 @@ struct BuildingType : Work {
     float holds = 0; // kg. 0 if nothing can go inside
     Size largestInside = Size::Small;
     std::optional<LampType> light; // if it can burn or shine
+    // For houses. See storeys.h
+    bool floor = false;    // flat, and players stand on it
+    bool stairs = false;   // up to the next storey, from its front to its back
+    bool holdsUp = false;  // floors and roofs can lie on it
+    bool overhead = false; // goes on top of the walls, one storey above who builds it
+    std::optional<Block> door; // the part that opens, when it is closed. It turns around its left side
+    std::vector<Accident> fallAccidents; // for who falls off it, one storey deep
+    std::vector<Block> blocks, closed;   // what is in the way, and the same with a closed door
+    float top = 0; // the height of its shape
+
     bool bed = false;    // someone can sleep in it, with his head at its -z end
     std::string station; // recipes ask for this name, so two buildings can be the same station
 };
@@ -37,6 +47,11 @@ struct Building {
     BuildingId id;
 };
 
+// On a building with a door in it.
+struct Door {
+    bool open = false;
+};
+
 // The plan of a building. It has a Collider that blocks nobody, until it is built and becomes the real thing.
 struct Blueprint {
     BuildingId id;
@@ -50,8 +65,10 @@ std::string stationName(const std::string& station); // for the interface. Empty
 bool stationInReach(const entt::registry& registry, entt::entity player, const std::string& station);
 
 const float buildGrid = 1; // units. Buildings are placed on whole steps of it, and turned by quarters
-Transform placeOnGrid(glm::vec2 position, int turns);
+Transform placeOnGrid(BuildingId id, glm::vec2 position, int turns, int storey);
 std::string placeProblem(const entt::registry& registry, BuildingId id, const Transform& place);
+std::string doorProblem(const entt::registry& registry, entt::entity player, entt::entity door);
+bool isSomeoneInDoor(const entt::registry& registry, entt::entity door); // then it can't close
 bool isComplete(const Blueprint& blueprint); // has all materials
 // Which material he can add next: its place in the type's list. Nothing if all are there, or none is in reach.
 // Only: one of its materials, by its place in the list. -1 is all of them.
@@ -66,6 +83,8 @@ float takeApartSeconds(const BuildingType& type);
 
 entt::entity addBuilding(entt::registry& registry, BuildingId id, glm::vec3 position, float angle = 0); // finished
 entt::entity addBlueprint(entt::registry& registry, BuildingId id, const Transform& place, int builder);
+void setBlocks(entt::registry& registry, entt::entity building); // after its Building or Door has changed
+void setDoor(entt::registry& registry, entt::entity door, bool open);
 void deliver(entt::registry& registry, entt::entity player, entt::entity blueprint, int only); // the next material, as far as he carries it
 void finish(entt::registry& registry, entt::entity blueprint);
 void cancel(entt::registry& registry, entt::entity player, entt::entity blueprint);      // drops what was delivered

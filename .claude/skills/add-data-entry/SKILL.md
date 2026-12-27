@@ -13,7 +13,7 @@ Read `context/data-and-assets.md` first: it lists every field. Then copy the ent
    - A recipe or building: with `learn`. For `"reading": true`, add its id to the `teaches` of an item.
    - A skill needs something that gives experience in it, and that a beginner can do.
 3. If it is a tool, use a word in `uses` that already exists, if it fits. Search the data files for `"tools"`.
-4. Give it a model with the same id, see the skill `make-blender-model`. Until then an item is a pink cube, and a building the boxes of its `shape`.
+4. Give it a model with the same id, see the skill `make-blender-model`. Until then an item is a pink cube, and a building the boxes of its `shape`. A door also needs a model `<id>_leaf`.
    Something to wear needs two: lying on the ground, and on the body in `person.py`.
 5. For an item, `sprite` names its picture in `assets/ui/notebook.json`. Without one there, a question mark shows, so tell the person that it still has to be painted.
 6. Start the game. It checks all files, and says what is wrong and where.

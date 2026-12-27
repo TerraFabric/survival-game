@@ -9,7 +9,7 @@ union SDL_Event; // private to the engine
 // Only the ones that our code calls by name are in this list.
 enum class Key {
     None = 0,
-    A = 4, B = 5, C = 6, D = 7, H = 11, K = 14, R = 21, S = 22, W = 26,
+    A = 4, B = 5, C = 6, D = 7, E = 8, H = 11, K = 14, R = 21, S = 22, W = 26,
     Enter = 40, Escape = 41, Tab = 43, Space = 44, Shift = 225,
     MouseLeft = 513, MouseMiddle = 514, MouseRight = 515, // and two more buttons that some mice have
     Count = 518

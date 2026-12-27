@@ -23,9 +23,9 @@ const int mostUnanswered = 60; // commands that a client sends without an answer
 // Then he does the work. Approach is only the walking, and then his own game opens what is there. Cancel removes a blueprint.
 // A client only fills in the first four, and the server puts it on the player as a component.
 struct Task {
-    enum Kind { None, Craft, Build, TakeApart, Read, Eat, Chop, Pick, Sleep, Light, Fuel, Treat, TakeOff, Deliver, Approach, Cancel, Move, Place } kind = None; // the last two come from an ItemAction
+    enum Kind { None, Craft, Build, TakeApart, Read, Eat, Chop, Pick, Sleep, Light, Fuel, Treat, TakeOff, Deliver, Approach, Cancel, Door, Move, Place } kind = None; // the last two come from an ItemAction
     int recipe = 0;                   // its number, for Craft. For Deliver, the place of a material in the list of the building, or allMaterials.
-                                      // For Light, 1 to light it and 0 to put it out. For Fuel, the place in the list of what it burns.
+                                      // For Light, 1 to light it and 0 to put it out. For Door, 1 to open it and 0 to close it. For Fuel, the place in the list of what it burns.
                                       // For Treat and TakeOff (a bandage), the part of the body
     static constexpr int allMaterials = -1;
     entt::entity target = entt::null; // the blueprint, building, item, lamp, tree or plant. For Treat, what helps, such as a bandage. For Craft, the station or item to walk to, or null
@@ -35,7 +35,7 @@ struct Task {
     float time = 0, seconds = 0;        // how far this step is, and how long it takes. For Chop, one hit
     int amount = 1;                     // how many of the target he needs, for Place
     int walking = 0;                    // 1 while he walks to the place. No bool, because this goes over a network
-    glm::vec2 place{0};                 // where he walks: x and z
+    glm::vec3 place{0};                 // where he walks
     entt::entity towards = entt::null;  // the thing he walks to, or null if it is only a place
     int waiting = 0;                    // how many tasks come after this one
 };
@@ -45,6 +45,7 @@ struct BuildAction {
     int building = 0; // the number of its type
     glm::vec2 position{0};
     int turns = 0; // quarters
+    int storey = 0; // 0 is on the ground
 };
 
 // Moves an item, once. It takes time too, so the server makes a Task of it.

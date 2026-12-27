@@ -10,7 +10,9 @@
 #include "shared/plants.h"
 #include "shared/trees.h"
 #include "client/ui/style.h"
+#include "client/world/cutaway.h"
 #include "client/world/mouse_ray.h"
+#include <engine/animation/animator.h>
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/components.h>
@@ -34,14 +36,14 @@ static entt::entity findUnderMouse(const entt::registry& registry, const Input& 
     };
     glm::vec3 extra(2 * ray.pixel); // around it, or nails would be hard to hit
     for (auto [entity, transform, item, model] : registry.view<const Transform, const Item, const Model>().each())
-        compare(entity, hitBox(ray, transform, model.mesh->low - extra, model.mesh->high + extra));
+        if (model.visibleTo > transform.position.y) compare(entity, hitBox(ray, transform, model.mesh->low - extra, model.mesh->high + extra));
     // Each box of these on its own, so we can point at what is in a shelf or behind a fence.
     for (auto [entity, transform, building] : registry.view<const Transform, const Building>().each())
-        compare(entity, hitBuilding(ray, transform, typeOf(building.id)).distance);
+        compare(entity, hitBuilding(ray, transform, typeOf(building.id), visibleTo(registry, entity)).distance);
     for (auto [entity, transform, blueprint] : registry.view<const Transform, const Blueprint>().each())
         compare(entity, hitBuilding(ray, transform, typeOf(blueprint.id)).distance);
-    for (auto [entity, transform] : registry.view<const Transform, const Corpse>().each())
-        compare(entity, hitBox(ray, transform, {-0.35f, 0, -0.95f}, {0.35f, 0.35f, 0.95f})); // about as large as someone who lies there
+    for (auto [entity, transform, animator] : registry.view<const Transform, const Corpse, const Animator>().each())
+        if (!animator.hidden) compare(entity, hitBox(ray, transform, {-0.35f, 0, -0.95f}, {0.35f, 0.35f, 0.95f})); // about as large as someone who lies there
     // The trunk of a tree first, and the leaves only when there is nothing else, because they cover a lot.
     for (bool trunk : {true, false}) {
         if (!trunk && found != entt::null) break;
@@ -92,6 +94,7 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
         inventory.say(problem);
         return {};
     }
+    if (left && registry.all_of<Door>(pointed)) return Task{Task::Door, !registry.get<Door>(pointed).open, pointed}; // he walks there first
     if (right && isItem) inventory.showMenu(registry, player, pointed);
     else if (right && !registry.all_of<Corpse>(pointed)) buildingMenu.show(pointed, mouse);
     else if (!opensSomething(registry, pointed)) return {}; // a fence only has its right click menu
@@ -133,6 +136,7 @@ void WorldPointer::render(Renderer& renderer, const entt::registry& registry) co
                                    : blueprint ? typeOf(blueprint->id).name + " (blueprint)"
                                                : typeOf(registry.get<Building>(pointed).id).name};
     if (std::string text = lampText(registry, pointed); !text.empty()) lines.push_back(text);
+    if (const Door* door = registry.try_get<Door>(pointed)) lines.push_back(door->open ? "Click to close the door" : "Click to open the door");
     if (item) lines.push_back("Right click to take or place it");
     else lines.push_back("Right click for what you can do");
     drawTooltip(renderer.ui, mouse, screen, lines);

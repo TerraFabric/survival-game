@@ -16,7 +16,7 @@ struct Camera {
     // How many window pixels one picture pixel covers. A whole number when the zoom rests,
     // so every pixel is a square of the same size, and something in between while it moves.
     float scale(glm::ivec2 windowSize) const;
-    // The point on the ground that is drawn at this pixel of the window.
+    // The point that is drawn at this pixel of the window, on a flat ground at the height of the target.
     glm::vec3 groundAt(glm::vec2 windowPixel, glm::ivec2 windowSize, glm::vec3 target) const;
     // The other way around: the pixel of the window where this point of the world is drawn.
     glm::vec2 windowAt(glm::vec3 position, glm::ivec2 windowSize, glm::vec3 target) const;

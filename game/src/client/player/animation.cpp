@@ -14,7 +14,7 @@ void animatePlayers(entt::registry& registry) {
         animator.hidden = player.dead; // his body is something of its own then
         if (const entt::entity bed = isAsleep(registry, entity) ? registry.get<Task>(entity).target : entt::entity(entt::null); registry.valid(bed) && registry.all_of<Transform>(bed)) {
             Transform place = registry.get<Transform>(bed);
-            place.position.y = surfaceUnder(registry, place.position + glm::vec3(0, 5, 0)); // on top of it
+            place.position.y = surfaceUnder(registry, place.position + glm::vec3(0, 1.5f, 0)); // on top of it
             animator.drawnAt = place;
             animator.play("Sleep");
             continue;

@@ -3,7 +3,7 @@
 #include "shared/building.h"
 #include "shared/items.h"
 
-// What the four actions here do to a blueprint or a building.
+// What the actions here do to a blueprint or a building.
 
 static const BuildingType& plannedIn(const entt::registry& registry, const Task& task) {
     return typeOf(registry.get<Blueprint>(task.target).id);
@@ -87,6 +87,23 @@ class TakeApart : public PlayerAction {
     }
 };
 
+class MoveDoor : public PlayerAction {
+    bool isThere(const entt::registry& registry, const Doing& doing) const override { return stillHas<Door, Building>(registry, doing.task.target); }
+    std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>&) const override {
+        return doorProblem(registry, doing.player, doing.task.target);
+    }
+    bool isBlocked(const entt::registry& registry, const Doing& doing) const override { return !doing.task.recipe && isSomeoneInDoor(registry, doing.task.target); }
+    float seconds(const entt::registry&, const Doing&) const override { return 0; }
+    Outcome finish(entt::registry& registry, const Doing& doing) const override {
+        setDoor(registry, doing.task.target, doing.task.recipe != 0);
+        return {};
+    }
+};
+
+const PlayerAction& doorAction() {
+    static const MoveDoor action;
+    return action;
+}
 const PlayerAction& buildAction() {
     static const FinishBuilding action;
     return action;

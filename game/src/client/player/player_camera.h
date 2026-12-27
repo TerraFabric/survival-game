@@ -12,11 +12,12 @@ private:
     void lateUpdate(float seconds) override; // when the player has moved, or the camera would be a frame behind
     void zoom(float seconds);
     void turn(float seconds);
-    void follow();
+    void follow(float seconds);
 
     entt::entity player;
     const MouseUse& mouse;
     bool holding = false; // the key that turns it
+    float height = -1000; // of what it looks at, which follows his feet. This low until the first time
     float moved = 0;      // window pixels, since the key went down
     glm::vec2 lastMouse{0};
 };

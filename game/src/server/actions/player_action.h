@@ -78,6 +78,7 @@ const PlayerAction& pickAction();
 const PlayerAction& sleepAction();
 const PlayerAction& lightAction();
 const PlayerAction& fuelAction();
+const PlayerAction& doorAction();
 const PlayerAction& treatAction();
 const PlayerAction& takeOffAction();
 const PlayerAction& readAction();

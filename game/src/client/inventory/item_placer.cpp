@@ -1,6 +1,7 @@
 #include "item_placer.h"
 #include "client/settings/settings.h"
 #include "client/ui/style.h"
+#include "client/world/cutaway.h"
 #include "client/world/mouse_ray.h"
 #include "shared/placing.h"
 #include <engine/platform/input.h>
@@ -59,8 +60,8 @@ void ItemPlacer::findPlace(const entt::registry& registry, const Input& input) {
     MouseRay ray = mouseRay(registry, input);
     BuildingHit closest{-std::numeric_limits<float>::infinity(), true};
     for (auto [entity, transform, building] : registry.view<const Transform, const Building>().each())
-        if (BuildingHit hit = hitBuilding(ray, transform, typeOf(building.id)); hit.distance > closest.distance) closest = hit;
-    place.position = closest.distance > 0 ? ray.at(closest.distance) : ray.ground;
+        if (BuildingHit hit = hitBuilding(ray, transform, typeOf(building.id), visibleTo(registry, entity)); hit.distance > closest.distance) closest = hit;
+    place.position = closest.distance > 0 ? ray.at(closest.distance) : ray.ground + glm::vec3(0, 0.1f, 0); // a bit higher, for the floor he stands on
     place.angles.y = glm::two_pi<float>() / 16 * float(turns);
     if (closest.distance > 0 && !closest.onTop) {
         problem = "Nothing to stand on, point at a top";

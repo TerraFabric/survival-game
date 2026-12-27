@@ -32,13 +32,19 @@ float hitBox(const MouseRay& ray, const Transform& transform, glm::vec3 low, glm
     return enter <= leave ? leave : -infinity;
 }
 
-BuildingHit hitBuilding(const MouseRay& ray, const Transform& transform, const BuildingType& type) {
+BuildingHit hitBuilding(const MouseRay& ray, const Transform& transform, const BuildingType& type, float visibleTo) {
     BuildingHit closest{-infinity, false};
-    for (const Box& box : type.shape) {
-        float distance = hitBox(ray, transform, box.center - box.size / 2.0f, box.center + box.size / 2.0f);
-        if (distance <= closest.distance) continue;
-        float top = transform.position.y + box.center.y + box.size.y / 2;
-        closest = {distance, glm::abs(ray.at(distance).y - top) < 0.001f};
-    }
+    auto compare = [&](glm::vec3 center, glm::vec3 size) {
+        glm::vec3 low = center - size / 2.0f, high = center + size / 2.0f;
+        const float cut = visibleTo - transform.position.y;
+        if (low.y >= cut) return;
+        const bool whole = high.y <= cut;
+        high.y = glm::min(high.y, cut);
+        float distance = hitBox(ray, transform, low, high);
+        if (distance <= closest.distance) return;
+        closest = {distance, whole && glm::abs(ray.at(distance).y - transform.position.y - high.y) < 0.001f};
+    };
+    for (const Box& box : type.shape) compare(box.center, box.size);
+    if (type.door) compare(type.door->center, type.door->size); // where it is when it is closed
     return closest;
 }

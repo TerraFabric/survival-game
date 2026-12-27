@@ -44,6 +44,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - A right click on an item in the world opens the same menu as in the inventory: take it, put it somewhere, wear, read, split or place it.
 - A stack can be split: one, half, or any number with the mouse wheel. The new stack stays apart until it is joined, or moved to where there already is one.
 - Taking apart is only in the right click menu. A left click opens things, and does nothing on a building that has nothing to open.
+  On a door it opens and closes it.
 - Above a first weight limit you are slow and can't run. Above a second one you can't take more.
 - Strength raises the limits.
 
@@ -172,6 +173,16 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - A finished building can be taken apart, which gives back half of the materials. A container has to be empty first.
 - What a building can do comes from its entry in the data file: be jumped over, hold things, or be a crafting station.
   Buildings can be added later without changing the code.
+
+**Houses**
+- Some houses already stand in a new world, one of them with two floors. They are made of the same parts that players can build, so they can also be taken apart.
+- A house is built from walls, doors, windows, floors, stairs and roofs, up to 4 floors. You build on the floor where you stand.
+- Everything upstairs needs something that holds it up: a floor needs a wall or stairs below, close to it, so a room can be about 8 units wide.
+  What holds something up can't be taken apart.
+- Doors open and close with a click or a key, for everyone. Who walks somewhere automatically opens the doors on the way. There are no locks yet.
+- You can jump through a window. Falling down one floor hurts, and can break a leg.
+- Inside a house, its roof and the floors above you are hidden, and the walls between you and the camera are cut off low. You don't see what is upstairs.
+- There is no grass below a floor.
 
 **How the code is split**
 - One special thing with its own logic is a `Behavior`: a class on one entity, such as `Windmill`, or `PlayerMovement` on our own player.

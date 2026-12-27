@@ -83,6 +83,8 @@ void BuildingMenu::makeLines(const entt::registry& registry, entt::entity player
     const BuildingType& type = typeOf(registry.get<Building>(target).id);
     if (!type.station.empty()) menu.lines.push_back(recipeLines(registry, player, usable, type.station, isFar));
     if (registry.all_of<Container>(target) || !type.station.empty()) menu.lines.push_back(line("Open", {Task::Approach, 0, target}, ""));
+    if (const Door* door = registry.try_get<Door>(target))
+        menu.lines.push_back(line(door->open ? "Close the door" : "Open the door", {Task::Door, !door->open, target}, isFar ? "" : doorProblem(registry, player, target)));
     addLampLines(registry, player, usable, isFar);
     if (type.bed) menu.lines.push_back(line("Sleep", {Task::Sleep, 0, target}, isFar ? "" : sleepProblem(registry, player, target), {"Until you are no longer tired", "Time goes by quickly when everyone sleeps"}));
     std::vector<Work::Part> back;

@@ -1,4 +1,5 @@
 #include "map.h"
+#include "houses.h"
 #include "shared/components.h"
 #include "shared/items.h"
 #include "shared/building.h"
@@ -41,7 +42,7 @@ static void addForestBushes(entt::registry& registry) {
     int left = 10;
     for (int tries = 0; tries < 300 && left > 0; ++tries) {
         glm::vec3 place(anywhere(random), 0, anywhere(random));
-        bool good = glm::length(place) > 15;
+        bool good = glm::length(place) > 15 && !isCloseToHouse(registry, place, 3);
         for (glm::vec3 other : taken) good &= glm::distance(place, other) > 2.0f;
         if (!good) continue;
         taken.push_back(place);
@@ -57,7 +58,7 @@ static void addForest(entt::registry& registry) {
     std::vector<glm::vec3> places;
     for (int tries = 0; tries < 300 && places.size() < 40; ++tries) {
         glm::vec3 place(anywhere(random), 0, anywhere(random));
-        bool good = glm::length(place) > 17 && place.z > -mapSize / 2 + 5; // players can't get closer to the back edge
+        bool good = glm::length(place) > 17 && place.z > -mapSize / 2 + 5 && !isCloseToHouse(registry, place, 4.5f); // players can't get closer to the back edge
         for (glm::vec3 other : places) good &= glm::distance(place, other) > 3.5f;
         if (!good) continue;
         places.push_back(place);
@@ -76,6 +77,7 @@ void buildMap(entt::registry& registry) {
     addTree(registry, findTree("tree"), {-11.5f, 0, -4.5f});
     addTree(registry, findTree("tree"), {9.0f, 0, -7.5f}, 2.0f);
     addTree(registry, findTree("tree"), {12.5f, 0, -3.5f}, 4.0f);
+    addHouses(registry); // before the forest, which stays away from them
     addForest(registry);
     addForestBushes(registry);
 

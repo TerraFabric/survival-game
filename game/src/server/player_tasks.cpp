@@ -130,7 +130,7 @@ void PlayerTasks::nextStep(Task task) {
         if (goal == entt::null) path = findPath(registry, player, move.position);
         if (!path) return stop("There is no way to get there");
         glm::vec3 place = goal != entt::null ? registry.get<Transform>(goal).position : move.position;
-        task.place = {place.x, place.z};
+        task.place = place;
         task.towards = goal;
         // His own game does the walking. This is only how long we wait for it: enough for a slow walk with a heavy load through high grass.
         task.walking = !path->empty();

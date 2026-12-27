@@ -21,6 +21,7 @@ struct Model {
     bool edgeLines = true;      // off for leaves, or every leaf gets an outline
     bool castsShadow = true;
     bool hidesCharacters = true; // off for grass, or the feet in it would show as a silhouette
+    float visibleTo = 1000;      // cut off above this height in the world, such as a wall in front of someone. It still casts its whole shadow
     bool facesCamera = false;    // for flat things such as blades of grass: each turns to the camera, around its windPoint
 };
 
