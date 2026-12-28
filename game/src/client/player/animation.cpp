@@ -14,10 +14,7 @@ struct Gait {
     int direction = 0;  // where he steps, compared to where he faces: in eighths of a turn to the left
     bool stepping = false;
     float workTime = 0; // how far his Task is, in seconds. It goes on smoothly between two messages of the server
-    float lastTime = 0; // what the server said about that in the frame before
-    bool hasTask = false;
-    bool mustBend = false; // to the ground, for a step of his Task that has just begun
-    bool bending = false;  // he does that now, and always finishes it
+    bool bending = false; // to the ground. He always finishes that, also when his Task is done
 };
 
 // The short way around: from half a turn to the right, to half a turn to the left.
@@ -99,19 +96,20 @@ static void work(Animator& animator, Gait& gait, const WorkClip& clip, const Tas
     if (clip.hitsAt > 0) animator.time = glm::fract(gait.workTime / glm::max(task.seconds, 0.01f) + clip.hitsAt) * animator.clip->length;
 }
 
-// Bends to the ground and comes up again, always at the same speed. A small thing takes less time than that, and then he still finishes
-// the movement. For a heavy one that takes longer, he does it again. Returns false when he doesn't have to bend now.
-static bool bend(Animator& animator, Gait& gait, const Task* task, bool toGround, float seconds) {
-    if (gait.bending && animator.time + seconds < animator.clip->length) return true;
-    gait.bending = false;
-    if (!toGround) return false;
-    const float again = 0.5f; // seconds that have to be left, or it is not worth it
-    if (!gait.mustBend && task->seconds - task->time < again) return false;
+// Goes down to the ground, waits there as long as his Task takes, and comes up again. Down and up always have the same speed.
+// Returns false when he doesn't do any of that now.
+static bool bend(Animator& animator, Gait& gait, bool toGround, float seconds) {
+    if (!gait.bending && !toGround) return false;
     animator.play("Reach_Down", 1, 0.15f);
-    animator.time = 0; // also when it was already playing
+    if (!gait.bending) animator.time = 0;
     gait.bending = true;
-    gait.mustBend = false;
-    return true;
+    // The parts of the clip, see reach_down in make_survivor.py: he is down from the first to the second.
+    const float isDown = 0.42f, comesUp = 0.54f, length = animator.clip->length;
+    const float part = animator.time / length;
+    if (toGround && part > comesUp) animator.time = (1 - part) / (1 - comesUp) * isDown * length; // the next thing, so from here down again
+    else if (toGround) animator.time = glm::min(animator.time, isDown * length);
+    else if (animator.time + seconds >= length) gait.bending = false;
+    return gait.bending;
 }
 
 void animatePlayers(entt::registry& registry, float seconds) {
@@ -127,9 +125,6 @@ void animatePlayers(entt::registry& registry, float seconds) {
         const Vault* vault = registry.try_get<Vault>(entity);
         const bool walks = !vault && player.speed > 0;
         const WorkClip clip = task && !task->walking ? clipFor(registry, entity, *task) : WorkClip{"Idle"};
-        if (task && (!gait.hasTask || task->time < gait.lastTime)) gait.mustBend = true; // each step starts at 0 again
-        gait.hasTask = task != nullptr;
-        gait.lastTime = task ? task->time : 0;
         if (const entt::entity bed = isAsleep(registry, entity) ? task->target : entt::entity(entt::null); registry.valid(bed) && registry.all_of<Transform>(bed)) {
             Transform place = registry.get<Transform>(bed);
             place.position.y = surfaceUnder(registry, place.position + glm::vec3(0, 1.5f, 0)); // on top of it
@@ -140,9 +135,9 @@ void animatePlayers(entt::registry& registry, float seconds) {
             animator.time = glm::min(vault->time, animator.clip->length * 0.999f); // the rules move him, so the clip follows their time
         } else if (walks) {
             walk(animator, gait, player, transform, holdsSomething(registry, entity, animator.model->bone("Hand.R")));
-        } else if (bend(animator, gait, task, clip.toGround, seconds)) {
+        } else if (bend(animator, gait, clip.toGround, seconds)) {
             // it goes on by itself
-        } else if (task && !task->walking && !clip.toGround) {
+        } else if (task && !task->walking) {
             work(animator, gait, clip, *task, seconds);
         } else {
             animator.play("Idle");
