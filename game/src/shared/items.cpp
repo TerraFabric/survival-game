@@ -124,9 +124,9 @@ static void limit(Room& room, float free, float each, const std::string& problem
     if (fits < room.count) room = {fits, problem};
 }
 
-static void limitByStrength(const entt::registry& registry, entt::entity carrier, entt::entity item, float each, Room& room) {
+static void limitByStrength(const entt::registry& registry, entt::entity carrier, entt::entity item, float each, Room& room, float takenOff = 0) {
     if (isCarried(registry, carrier, item)) return; // the total doesn't change
-    limit(room, registry.get<Carrier>(carrier).most() - carriedWeight(registry, carrier), each, "Too heavy, you would strain yourself");
+    limit(room, registry.get<Carrier>(carrier).most() - carriedWeight(registry, carrier) + takenOff, each, "Too heavy, you would strain yourself");
 }
 
 Room roomInside(const entt::registry& registry, entt::entity carrier, entt::entity entity, entt::entity to) {
@@ -163,17 +163,21 @@ std::vector<entt::entity> sameBeside(const entt::registry& registry, entt::entit
     return same;
 }
 
+entt::entity wornOn(const entt::registry& registry, entt::entity carrier, Slot slot) {
+    for (entt::entity worn : registry.get<Carrier>(carrier).containers) {
+        const Wearable* wearable = registry.try_get<Wearable>(worn);
+        if (wearable && wearable->slot == slot) return worn;
+    }
+    return entt::null;
+}
+
 Room roomToWear(const entt::registry& registry, entt::entity carrier, entt::entity entity) {
-    const std::vector<entt::entity>& containers = registry.get<Carrier>(carrier).containers;
-    if (contains(containers, entity)) return {1};
+    if (contains(registry.get<Carrier>(carrier).containers, entity)) return {1};
     const Wearable* wearable = registry.try_get<Wearable>(entity);
     if (!wearable) return {0, "You can't wear that. Drop it on a container"};
-    for (entt::entity worn : containers) {
-        const Wearable* other = registry.try_get<Wearable>(worn);
-        if (other && other->slot == wearable->slot) return {0, "You already wear " + registry.get<Container>(worn).name};
-    }
+    const entt::entity old = wornOn(registry, carrier, wearable->slot); // comes off, so its weight doesn't count
     Room room{1};
-    limitByStrength(registry, carrier, entity, weightOf(registry, entity), room);
+    limitByStrength(registry, carrier, entity, weightOf(registry, entity), room, old == entt::null ? 0 : weightOf(registry, old));
     return room;
 }
 
@@ -257,8 +261,11 @@ void joinStacks(entt::registry& registry, entt::entity item) {
 
 void wear(entt::registry& registry, entt::entity carrier, entt::entity item) {
     if (contains(registry.get<Carrier>(carrier).containers, item) || roomToWear(registry, carrier, item).count == 0) return;
+    const entt::entity old = wornOn(registry, carrier, registry.get<Wearable>(item).slot);
     takeAway(registry, item);
+    if (old != entt::null) takeAway(registry, old);
     registry.get<Carrier>(carrier).containers.push_back(item);
+    if (old != entt::null) store(registry, carrier, old);
 }
 
 std::string nameOf(const Item& item) {

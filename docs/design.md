@@ -50,6 +50,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Inventory**
 - You carry things in your hands and in what you wear: one thing each on the head, torso, legs, feet and back.
+  Wearing something where you already wear a piece swaps them. The old one keeps what is in it, and goes into what you carry, or on the ground if it doesn't fit.
 - What you wear shows on the character, and so does what you hold: a tool in the right hand, something bulky on the shoulder.
 - Items have a weight and a size. A log doesn't fit in a backpack.
 - Every item can be placed at an exact spot in the world, turned as you like, on the ground or on top of something built.

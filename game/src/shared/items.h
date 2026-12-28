@@ -117,6 +117,7 @@ struct Room {
 };
 Room roomInside(const entt::registry& registry, entt::entity carrier, entt::entity item, entt::entity container);
 std::vector<entt::entity> sameBeside(const entt::registry& registry, entt::entity item); // the other stacks of it in the same container
+entt::entity wornOn(const entt::registry& registry, entt::entity carrier, Slot slot); // null if there is nothing
 Room roomToWear(const entt::registry& registry, entt::entity carrier, entt::entity item);
 
 // --- Actions
@@ -125,9 +126,8 @@ Room roomToWear(const entt::registry& registry, entt::entity carrier, entt::enti
 entt::entity addItem(entt::registry& registry, ItemId id, int count);
 // The same, but some things don't stack, so each of those is an item of its own.
 std::vector<entt::entity> addItems(entt::registry& registry, ItemId id, int count);
-// These two move as many as there is room for.
-void putInside(entt::registry& registry, entt::entity carrier, entt::entity item, entt::entity container);
-void wear(entt::registry& registry, entt::entity carrier, entt::entity item);
+void putInside(entt::registry& registry, entt::entity carrier, entt::entity item, entt::entity container); // as many as there is room for
+void wear(entt::registry& registry, entt::entity carrier, entt::entity item); // what he wore there comes off, with everything in it, and is stored
 void putOnGround(entt::registry& registry, entt::entity item, glm::vec3 position, float angle = 0);
 void drop(entt::registry& registry, entt::entity carrier, entt::entity item); // on the ground, next to him
 void store(entt::registry& registry, entt::entity carrier, entt::entity item); // in what he carries, and drops what doesn't fit

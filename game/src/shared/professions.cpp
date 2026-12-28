@@ -49,7 +49,8 @@ void startAs(entt::registry& registry, entt::entity player, ProfessionId id) {
     applyStrength(registry, player);
     for (ItemId clothes : typeOf(id).wears) {
         const entt::entity item = addItem(registry, clothes, 1);
-        if (roomToWear(registry, player, item).count > 0) wear(registry, player, item);
+        const bool isFree = wornOn(registry, player, *typeOf(clothes).wear) == entt::null;
+        if (isFree && roomToWear(registry, player, item).count > 0) wear(registry, player, item);
         else registry.destroy(item);
     }
     learnFromSkills(registry, player);
