@@ -24,7 +24,7 @@ glm::vec2 AutoWalk::update(entt::registry& registry, entt::entity player, bool r
     const Player& speeds = registry.get<Player>(player);
     const glm::vec3 position = registry.get<Transform>(player).position;
     // How far next to a point is good enough. With slow frames he takes larger steps, and would walk back and forth.
-    float margin = glm::max(0.08f, 0.6f * seconds * (run ? speeds.runSpeed : speeds.walkSpeed));
+    float margin = glm::max(0.08f, 0.75f * seconds * (run ? speeds.runSpeed : speeds.walkSpeed));
     while (!path.empty()) {
         glm::vec2 way(path.front().x - position.x, path.front().z - position.z);
         glm::vec2 keys(glm::abs(way.x) > margin ? glm::sign(way.x) : 0, glm::abs(way.y) > margin ? glm::sign(way.y) : 0);

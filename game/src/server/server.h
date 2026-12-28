@@ -59,7 +59,8 @@ private:
     };
 
     bool receiveCommands(Client& client, Message& message);
-    void gain(Client& client, SkillId skill, float experience);
+    bool gain(Client& client, SkillId skill, float experience); // true if he reached a new level
+    bool trainByWalking(Client& client, const Command& command, float walked); // the same
     void build(entt::entity player, const BuildAction& action);
     bool moveDoorNow(const Client& client, const Task& task); // false if it has to wait, such as when he has to walk there first
     void openDoorAhead(entt::entity player, glm::vec2 way);   // for who walks to a Task

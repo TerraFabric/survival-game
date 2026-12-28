@@ -15,6 +15,7 @@ struct Known {
 
 void loadKnowledge(); // after all other files. Throws if something can never be learned, or doesn't exist
 
+bool canBeLearned(const std::string& id); // false too if there is no such recipe or building
 bool knows(const entt::registry& registry, entt::entity player, const Work& work);
 bool teachesSomethingNew(const entt::registry& registry, entt::entity player, ItemId item);
 float readingSeconds(ItemId item);

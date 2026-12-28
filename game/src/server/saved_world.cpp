@@ -291,7 +291,7 @@ static SavedPlayer readPlayer(const Json& json) {
             if (const Json* skill = skills->find(typeOf(SkillId(i)).id))
                 player.skills.list[i] = {int(between(*skill, "level", 0, float(maxLevel))), between(*skill, "experience", 0, 1e9f)};
     for (const Json& work : listIn(json, "known"))
-        if (work.kind == Json::Text) player.known.ids.insert(work.text);
+        if (work.kind == Json::Text && canBeLearned(work.text)) player.known.ids.insert(work.text);
     if (const Json* needs = json.find("needs"))
         for (int i = 0; i < needCount(); ++i) player.condition.needs[i] = between(*needs, typeOf(NeedId(i)).id, 0, mostNeed);
     if (const Json* health = json.find("health")) player.health = readHealth(*health);

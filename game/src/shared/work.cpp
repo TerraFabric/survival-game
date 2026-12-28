@@ -60,7 +60,7 @@ void readWork(Entry& entry, const std::string& materialsName, Work& work) {
     work.id = entry.id;
     work.name = entry.text("name");
     work.category = entry.text("category");
-    work.learn = readLearn(entry);
+    if (entry.has("learn")) work.learn = readLearn(entry);
     if (work.learn.level && !entry.has("skill")) entry.fail("it is learned at a level, so it also needs a \"skill\"");
     work.materials = readParts(entry, materialsName);
     work.tools = readTools(entry);

@@ -51,9 +51,12 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Skills**
 - There are 28, in three groups: the body, combat and work. Each goes from level 0 to 7, and progress is very slow.
-- Only strength, perception, woodcutting, carpentry, metallurgy, blacksmithing and first aid do something now. The others wait for their system, such as farming or fighting.
+- These do something now: strength, perception, fitness, running, nimble, woodcutting and first aid. Carpentry, metallurgy and blacksmithing wait for
+  recipes and buildings, and the others for their system, such as farming or fighting.
 - You get better at something by doing it, as in Zomboid. There are no points to spend. Strength grows by walking with a heavy load,
   and up to level 3 also by chopping trees. Perception grows by walking, and faster while looking around, but not by running.
+- Fitness and running grow by running. With fitness you get out of breath later and catch it sooner, and with running you are faster.
+- Nimble grows by walking while you look around with the right mouse button, and makes you faster at that.
 
 **Professions**
 - A new survivor first chooses what he did before the virus. There are 15, from lumberjack to unemployed.
@@ -124,6 +127,8 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - The new survivor has the same name, but starts with no skills and only knows the basic recipes. He chooses a profession again.
 
 **Crafting**
+- The lists of recipes and of what players can build are empty since 2026-12-28, to fill them again from the new items. The rest here still works like this.
+  Buildings are still there in new worlds and houses. The old lists are in git, before that day.
 - Some things are made by hand, and others need a station, such as an anvil.
 - What you can make depends on your level in the skill for it. Making it gives experience in that skill.
 - A right click on a station lists what you can make there, and the player walks to it. The Craft window does the same with more details.

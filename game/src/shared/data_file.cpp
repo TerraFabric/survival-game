@@ -8,7 +8,6 @@ Json parseDataFile(const std::string& file) {
     try {
         Json all = parseJson(text);
         if (all.kind != Json::Object) throw std::runtime_error("line 1: the file should start with {");
-        if (all.values.empty()) throw std::runtime_error("line 1: the file is empty");
         return all;
     } catch (const std::exception& error) {
         throw std::runtime_error(file + ", " + error.what());

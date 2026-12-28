@@ -2,6 +2,7 @@
 #include "components.h"
 #include "grass.h"
 #include "items.h"
+#include "skills.h"
 #include "storeys.h"
 #include <algorithm>
 #include <engine/scene/components.h>
@@ -20,7 +21,9 @@ void movePlayer(entt::registry& registry, entt::entity entity, const Command& co
     float load = burden(registry, entity); // 0 to 1
     const float runningLeft = partLeft(registry, entity, Effect::Running); // 0 when he is exhausted
     player.running = command.run && !command.look && load == 0 && runningLeft > 0;
-    player.speed = player.running ? glm::mix(player.walkSpeed, player.runSpeed, runningLeft) : (command.look ? player.lookSpeed : player.walkSpeed) * glm::mix(1.0f, 0.5f, load);
+    const float runSpeed = player.runSpeed * withSkill(registry, entity, runningSkill(), 1.25f);
+    const float lookSpeed = player.lookSpeed * withSkill(registry, entity, nimbleSkill(), 1.5f);
+    player.speed = player.running ? glm::mix(player.walkSpeed, runSpeed, runningLeft) : (command.look ? lookSpeed : player.walkSpeed) * glm::mix(1.0f, 0.5f, load);
     const float slowest = 0.55f; // part of his speed that is left in the highest grass
     player.speed *= glm::mix(1.0f, slowest, grassAt(transform.position)) * partLeft(registry, entity, Effect::Walking);
     transform.position += direction * player.speed * command.seconds;

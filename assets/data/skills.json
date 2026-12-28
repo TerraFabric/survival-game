@@ -12,12 +12,12 @@
   "fitness": {
     "name": "Fitness",
     "group": "Body",
-    "about": ["Running for longer, and catching your breath.", "Does nothing yet."]
+    "about": ["You get out of breath later, and catch it sooner.", "Grows when you run."]
   },
   "running": {
     "name": "Running",
     "group": "Body",
-    "about": ["Running faster.", "Does nothing yet."]
+    "about": ["You run faster.", "Grows when you run."]
   },
   "lightfooted": {
     "name": "Lightfooted",
@@ -27,7 +27,7 @@
   "nimble": {
     "name": "Nimble",
     "group": "Body",
-    "about": ["Moving faster while you are ready to fight.", "Does nothing yet."]
+    "about": ["You walk faster while you look around", "with the right mouse button. Grows when you do that."]
   },
   "sneaking": {
     "name": "Sneaking",
@@ -87,17 +87,17 @@
   "carpentry": {
     "name": "Carpentry",
     "group": "Work",
-    "about": ["Making things from wood."]
+    "about": ["Making things from wood.", "There is nothing to make with it yet."]
   },
   "metallurgy": {
     "name": "Metallurgy",
     "group": "Work",
-    "about": ["Making metal, such as a plate from scrap."]
+    "about": ["Making metal, such as a plate from scrap.", "There is nothing to make with it yet."]
   },
   "blacksmithing": {
     "name": "Blacksmithing",
     "group": "Work",
-    "about": ["Making things from metal."]
+    "about": ["Making things from metal.", "There is nothing to make with it yet."]
   },
   "first_aid": {
     "name": "First aid",

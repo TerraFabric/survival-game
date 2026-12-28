@@ -151,7 +151,6 @@
     "category": "Magazine",
     "weight": 0.2,
     "size": "small",
-    "teaches": ["workbench", "crate", "axe"],
     "sprite": "item_wood_magazine"
   },
   "metal_magazine": {
@@ -159,7 +158,6 @@
     "category": "Magazine",
     "weight": 0.2,
     "size": "small",
-    "teaches": ["metal_plate", "furnace"],
     "sprite": "item_metal_magazine"
   },
   "smith_magazine": {
@@ -167,7 +165,6 @@
     "category": "Magazine",
     "weight": 0.2,
     "size": "small",
-    "teaches": ["nails", "axe_head", "anvil", "lantern"],
     "sprite": "item_smith_magazine"
   },
   "water_bottle": {

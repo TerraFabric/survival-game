@@ -22,8 +22,11 @@ void loadSkills(); // before anything else here. Throws if there is a mistake in
 int skillCount();
 const SkillType& typeOf(SkillId id);
 SkillId findSkill(const std::string& id); // throws if there is no such skill
-SkillId strengthSkill();                  // these two are the only ones that our code itself knows
+SkillId strengthSkill();                  // these five are the only ones that our code itself knows
 SkillId perceptionSkill();
+SkillId fitnessSkill();
+SkillId runningSkill();
+SkillId nimbleSkill();
 
 // On every player.
 struct Skills {
@@ -34,6 +37,9 @@ struct Skills {
     std::vector<Skill> list = std::vector<Skill>(skillCount()); // in the order of SkillId
     const Skill& operator[](SkillId id) const { return list[int(id)]; }
 };
+
+// Goes from 1 at level 0 to this number at the highest level, such as 1.25 for a quarter faster.
+float withSkill(const entt::registry& registry, entt::entity player, SkillId id, float highest);
 
 void applyStrength(entt::registry& registry, entt::entity player); // the level of strength decides what he can carry
 

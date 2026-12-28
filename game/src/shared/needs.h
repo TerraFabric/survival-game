@@ -1,4 +1,5 @@
 #pragma once
+#include "skills.h"
 #include <entt/entt.hpp>
 #include <optional>
 #include <string>
@@ -48,11 +49,14 @@ struct NeedType {
     std::optional<NeedId> easedBy; // then this other need is taken away from it, such as painkillers
     float perMinute = 0; // how much it grows by itself. Less than 0 if it gets better by itself
     float when[Situation::count] = {}; // and in these situations as well, per minute
+    // A skill can help against it, such as fitness against exertion. At its highest level, it grows and shrinks this many times as fast.
+    std::optional<SkillId> skill;
+    float growing = 1, shrinking = 1;
     std::string sprite;    // of its sign on the screen: the name of a picture in assets/ui/notebook.json
     std::vector<Level> levels;     // the worst one last. Without any, he never notices it
 };
 
-void loadNeeds(); // before the items. Throws if there is a mistake in the file
+void loadNeeds(); // after the skills, and before the items. Throws if there is a mistake in the file
 int needCount();
 const NeedType& typeOf(NeedId id);
 NeedId tirednessNeed(); // sleeping needs it, so this one has to be in the file

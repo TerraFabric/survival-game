@@ -59,8 +59,8 @@ int main(int count, char** words) {
         const std::vector<std::string> worlds = worldsIn(options.worlds);
         options.world = worlds.empty() ? newWorldName(options.worlds) : worlds[0]; // for who skips the menu
 
-        loadNeeds();
         loadSkills();
+        loadNeeds();
         loadProfessions();
         loadHealth();
         loadItems();

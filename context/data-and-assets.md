@@ -20,6 +20,7 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 
 **recipes.json** and **buildings.json** share: `name`, `category`, `learn`, `tools`, `skill`, `level`, `experience`, `seconds`, and maybe `accidents`.
 - `learn` is `"start"`, or an object with `"level"`, `"reading": true`, or both. A level needs a `skill`. For reading, some item has to have it in its `teaches`.
+- Without `learn`, nobody can make it. All buildings are like that now, and there are no recipes, until the lists are filled again.
 - `level` and `experience` only make sense with a `skill`.
 - An id can't be both a recipe and a building.
 - Recipes also have `ingredients` and `makes`, such as `{ "plank": 4 }`, and `station`, or none to make it by hand.
@@ -50,6 +51,7 @@ Leave at least 4 units between two houses, or the game takes them for one when i
 - `perMinute`: how fast it grows by itself. Below 0, it gets better by itself.
 - `when`: what comes on top of that while he is `running`, `heavy` (walks with too much), `working` (hard, such as chopping), `busy`, `idle`, `sleeping`,
   or while it is `dark`. A new situation is code: `Situation` in `shared/needs.h`, and `Server::situationOf`.
+- `skill`: a skill that helps against it. At its highest level, the need grows `growing` and shrinks `shrinking` times as fast.
 - `levels`: from the mildest to the worst. `from` is where it starts, and below `until` it ends. `walking`, `running`, `carrying`, `working` and `seeing` are the part that is left, so 0.8 is a fifth less.
   `adds` is what it adds to other needs per minute.
 
@@ -73,7 +75,7 @@ Only `tiredness` is known to the code by name. How long a day is, and how fast a
 
 **trees.json**: copy the entry that is there.
 
-**skills.json**: `group` is its column in the skills window. `strength` and `perception` are the only skills that the code knows by name.
+**skills.json**: `group` is its column in the skills window. The code only knows `strength`, `perception`, `fitness`, `running` and `nimble` by name.
 The experience for each level is the same for all of them: `levelExperience` in `shared/skills.h`.
 
 **professions.json**: `about` is one line, and `skills` has the levels to start with, such as `{ "carpentry": 3 }`. Without it, there is no head start.

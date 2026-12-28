@@ -55,6 +55,17 @@ static void readType(Entry& entry, NeedType& type) {
             if (when.has(names[i])) type.when[i] = float(when.get(names[i], Json::Number).number);
         when.checkNames();
     }
+    if (entry.has("skill")) {
+        Entry skill = entry.inside("skill");
+        try {
+            type.skill = findSkill(skill.text("name"));
+        } catch (const std::exception& error) {
+            skill.fail(error.what());
+        }
+        type.growing = skill.number("growing");
+        type.shrinking = skill.number("shrinking");
+        skill.checkNames();
+    }
     const bool isShown = !entry.get("levels", Json::List).values.empty();
     if (isShown) type.sprite = entry.text("sprite");
     for (const Json& level : entry.get("levels", Json::List).values) {
@@ -123,6 +134,7 @@ bool passTime(entt::registry& registry, entt::entity player, const Situation& si
     for (int i = 0; i < needCount(); ++i) {
         const NeedType& type = types[i];
         if (type.measures == NeedType::Nothing) {
+            if (type.skill) added[i] *= withSkill(registry, player, *type.skill, added[i] > 0 ? type.growing : type.shrinking);
             change(condition, NeedId(i), added[i] * minutes);
             continue;
         }

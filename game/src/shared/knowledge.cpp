@@ -44,10 +44,15 @@ void loadKnowledge() {
         auto isFirst = [&](const Work* other) {
             return other->skill == work->skill && other->level == 0 && (other->learn.fromStart || other->learn.reading);
         };
-        if (work->skill && std::none_of(works.begin(), works.end(), isFirst))
+        if (work->skill && work->learn.isPossible() && std::none_of(works.begin(), works.end(), isFirst))
             throw std::runtime_error(typeOf(*work->skill).name + " needs a recipe or building at level 0 that is known from the start or"
                                      " learned by reading, or nobody could begin with it");
     }
+}
+
+bool canBeLearned(const std::string& id) {
+    const Work* work = findWork(id);
+    return work && work->learn.isPossible();
 }
 
 bool knows(const entt::registry& registry, entt::entity player, const Work& work) {

@@ -104,6 +104,7 @@
     "name": "Exertion",
     "perMinute": -50,
     "when": { "running": 130, "heavy": 80, "working": 85, "sleeping": -50 },
+    "skill": { "name": "fitness", "growing": 0.5, "shrinking": 2 },
     "sprite": "icon_exertion",
     "levels": [
       { "from": 40, "name": "Breathing hard", "about": ["Running, hard work and heavy loads cost breath.", "Stand still or walk to get it back."] },
