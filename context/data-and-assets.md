@@ -15,6 +15,8 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - `durability`: how many times it can be used as a tool before it breaks and is gone. Each hit on a tree, thing made, building built or taken apart is one.
   Such items don't stack. Without it, it never breaks.
 - `sharpness`: for a blade with `durability`, how many uses make it completely blunt. Then the work takes twice as long, until someone sharpens it.
+  Its condition limits how sharp it can get.
+- `repair`: for something with `durability`, what repairing it once uses up, such as `{ "scrap_metal": 2 }`. Without it, it can't be repaired.
 - `teaches`: ids of recipes and buildings that you learn by reading it.
 - `wear`: `head`, `torso`, `legs`, `feet` or `back`. `holds`: `{ "weight": kg, "largest": size }`.
 - `grip`: where the hand holds it, along x.

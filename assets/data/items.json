@@ -397,6 +397,7 @@
     "uses": ["cutting wood"],
     "durability": 60,
     "sharpness": 30,
+    "repair": { "rag": 2 },
     "slow": 2,
     "sprite": "item_stone_axe"
   },
@@ -409,6 +410,7 @@
     "uses": ["cutting wood"],
     "durability": 400,
     "sharpness": 100,
+    "repair": { "scrap_metal": 2 },
     "sprite": "item_axe"
   },
   "hammer": {
@@ -419,6 +421,7 @@
     "grip": -0.12,
     "uses": ["hammering"],
     "durability": 250,
+    "repair": { "scrap_metal": 1 },
     "sprite": "item_hammer"
   },
   "log": {
@@ -551,6 +554,7 @@
     "uses": ["cutting cloth"],
     "durability": 150,
     "sharpness": 75,
+    "repair": { "scrap_metal": 1 },
     "sprite": "item_knife"
   },
   "club": {
@@ -599,6 +603,7 @@
     "grip": -0.17,
     "uses": ["hammering"],
     "durability": 40,
+    "repair": { "rag": 2 },
     "slow": 2,
     "sprite": "item_stone_hammer"
   },
@@ -611,6 +616,7 @@
     "uses": ["sawing wood"],
     "durability": 200,
     "sharpness": 100,
+    "repair": { "scrap_metal": 1 },
     "sprite": "item_saw"
   }
 }

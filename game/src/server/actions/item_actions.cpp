@@ -6,7 +6,7 @@
 #include "shared/knowledge.h"
 #include "shared/needs.h"
 #include "shared/placing.h"
-#include "shared/work.h"
+#include "shared/tool_care.h"
 #include <algorithm>
 #include <engine/scene/components.h>
 
@@ -93,6 +93,24 @@ class SharpenAction : public AboutItem {
     Needs needs(const entt::registry&, const std::vector<entt::entity>&, const Task& task) const override { return {{sharpeningBlades}, {}, task.target}; }
     Outcome finish(entt::registry& registry, const Doing& doing) const override {
         sharpen(registry, doing.task.target);
+        return {};
+    }
+};
+
+// Gives a worn tool some of its condition back.
+class RepairAction : public AboutItem {
+    bool isThere(const entt::registry& registry, const Doing& doing) const override {
+        return AboutItem::isThere(registry, doing) && registry.all_of<Durability>(doing.task.target) && !registry.get<Item>(doing.task.target).type().repair.empty();
+    }
+    std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>& usable) const override {
+        return repairProblem(registry, doing.player, usable, doing.task.target);
+    }
+    float seconds(const entt::registry&, const Doing&) const override { return 8; }
+    Needs needs(const entt::registry& registry, const std::vector<entt::entity>&, const Task& task) const override {
+        return {{}, repairMaterials(registry.get<Item>(task.target).type()), task.target};
+    }
+    Outcome finish(entt::registry& registry, const Doing& doing) const override {
+        repair(registry, doing.player, doing.task.target);
         return {};
     }
 };
@@ -194,6 +212,10 @@ const PlayerAction& treatAction() {
 }
 const PlayerAction& sharpenAction() {
     static const SharpenAction action;
+    return action;
+}
+const PlayerAction& repairAction() {
+    static const RepairAction action;
     return action;
 }
 const PlayerAction& takeOffAction() {

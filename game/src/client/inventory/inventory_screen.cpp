@@ -2,6 +2,7 @@
 #include "client/crafting/recipe_text.h"
 #include "client/settings/settings.h"
 #include "shared/knowledge.h"
+#include "shared/tool_care.h"
 #include <algorithm>
 #include <engine/platform/input.h>
 #include <engine/scene/components.h>
@@ -158,6 +159,20 @@ void InventoryScreen::addLampOptions(const entt::registry& registry, entt::entit
     }
 }
 
+// Sharpening and repairing.
+void InventoryScreen::addToolCare(const entt::registry& registry, entt::entity player, bool isFar) {
+    const ItemType& type = registry.get<Item>(menuItem).type();
+    if (!registry.all_of<Durability>(menuItem)) return;
+    const std::vector<entt::entity> usable = usableItems(registry, player);
+    auto add = [&](const std::string& label, Task::Kind kind, const std::string& problem, const std::vector<std::string>& tip) {
+        options.push_back({label, ItemAction::Put, entt::null, {problem.empty() ? 1 : 0, problem}, 0, "", "", tip, Task{kind, 0, menuItem}});
+    };
+    if (type.sharpness > 0) add("Sharpen", Task::Sharpen, isFar ? "" : sharpenProblem(registry, player, usable, menuItem), conditionTexts(registry, menuItem));
+    if (!type.repair.empty())
+        add("Repair", Task::Repair, isFar ? "" : repairProblem(registry, player, usable, menuItem),
+            {"Uses " + partsText(repairMaterials(type)), std::format("Condition: up to {}% more", 100 * repairGain(registry, menuItem) / type.durability)});
+}
+
 void InventoryScreen::addSplits(const entt::registry& registry) {
     const int count = registry.get<Item>(menuItem).count;
     auto add = [&](int part, const std::string& label, const std::vector<std::string>& tip) {
@@ -209,10 +224,7 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
     }
     addTreatments(registry, player);
     addLampOptions(registry, player, isFar);
-    if (typeOf(id).sharpness > 0) {
-        const std::string problem = isFar ? "" : sharpenProblem(registry, player, usableItems(registry, player), menuItem);
-        options.push_back({"Sharpen", ItemAction::Put, entt::null, {problem.empty() ? 1 : 0, problem}, 0, "", "", conditionTexts(registry, menuItem), Task{Task::Sharpen, 0, menuItem}});
-    }
+    addToolCare(registry, player, isFar);
     addRecipes(registry, player, isFar);
     int count = registry.get<Item>(menuItem).count;
     options.push_back({"Place", ItemAction::Place, entt::null, {1}, 0, "Place", "All"});

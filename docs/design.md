@@ -146,14 +146,17 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Tools that wear out**
 - Each use of an axe, hammer, saw or knife wears it out a bit: one hit on a tree, one thing made, or one thing built or taken apart.
-  In the end it breaks and is gone. It can't be repaired for now, so you make or find another one.
+  In the end it breaks and is gone. Repairing it in time makes it last longer.
 - Stone tools break early: a stone axe lasts for about 6 trees, and an axe for about 40. The numbers are the `durability` in items.json.
 - How worn it is changes nothing until it breaks. The tooltip shows its condition, and a message tells you when it breaks. If another one is in reach, the work goes on with that.
 - The can opener never breaks, because it can't be made yet. Weapons don't wear out until there is fighting.
 - The blades (both axes, the saw and the knife) also get blunt, little by little. A completely blunt one takes twice as long, and a blunt knife no longer helps with cloth.
   An axe is blunt after about 10 trees, and a stone axe after 3.
-- Sharpening is in the right click menu of the blade. It takes a stone, which is not used up, and a few seconds, and makes the blade as sharp as new.
-  In Project Zomboid a worn blade can't get fully sharp again. Here it can, because tools can't be repaired.
+- Sharpening is in the right click menu of the blade. It takes a stone, which is not used up, and a few seconds.
+- As in Project Zomboid, a worn blade can't get as sharp as a new one: with a condition of 60%, it gets 60% sharp. Repair it first to get it sharper.
+- Every tool that wears out can be repaired, also from its right click menu. Stone tools take 2 rags, an axe 2 scrap metal, and the others 1.
+  The first repair gives back 50% of the condition, and each one after it a fifth less than the one before. So in the end you need a new one.
+  Repairing doesn't sharpen. What is broken is gone, and can't be repaired.
 
 **Crafting**
 - The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there are filling a bottle, opening cans, the stone axe, planks, rags, rope, bandages, splints, torches, lamp oil, clubs, and everything from metal below. The rest here still works like this.

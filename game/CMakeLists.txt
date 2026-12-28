@@ -87,6 +87,7 @@ add_executable(game
     src/shared/shape.cpp
     src/shared/skills.cpp
     src/shared/storeys.cpp
+    src/shared/tool_care.cpp
     src/shared/trees.cpp
     src/shared/vault.cpp
     src/shared/version.cpp

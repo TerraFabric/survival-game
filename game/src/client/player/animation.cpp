@@ -71,6 +71,7 @@ static WorkClip clipFor(const entt::registry& registry, entt::entity player, con
     switch (task.kind) {
     case Task::Chop: return {"Slash", 0.45f};
     case Task::Sharpen:
+    case Task::Repair:
     case Task::Craft: return {"Craft"};
     case Task::Build:
     case Task::TakeApart: return {"Hammer"};

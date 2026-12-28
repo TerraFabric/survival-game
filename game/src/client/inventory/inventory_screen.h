@@ -80,6 +80,7 @@ private:
     void makeOptions(const entt::registry& registry, entt::entity player);
     void addTreatments(const entt::registry& registry, entt::entity player);
     void addLampOptions(const entt::registry& registry, entt::entity player, bool isFar);
+    void addToolCare(const entt::registry& registry, entt::entity player, bool isFar);
     void addSplits(const entt::registry& registry);
     void addRecipes(const entt::registry& registry, entt::entity player, bool isFar);
     void findTarget(const entt::registry& registry, entt::entity player);

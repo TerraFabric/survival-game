@@ -111,14 +111,6 @@ float slownessOf(const entt::registry& registry, entt::entity player, const std:
     return slowest;
 }
 
-const std::string sharpeningBlades = "sharpening blades";
-
-std::string sharpenProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity item) {
-    if (!canReach(registry, player, item)) return "Too far away";
-    if (sharpnessOf(registry, item) >= 1) return "It is already sharp";
-    return hasTool(registry, usable, sharpeningBlades) ? "" : "You need something for " + sharpeningBlades + ", such as a stone";
-}
-
 bool hasLevel(const entt::registry& registry, entt::entity player, const Work& work) {
     const Skills* skills = registry.try_get<Skills>(player); // a client gets these a moment after the player
     return !work.skill || (skills && (*skills)[*work.skill].level >= work.level);
@@ -129,8 +121,6 @@ bool hasTools(const entt::registry& registry, const std::vector<entt::entity>& u
 }
 
 // --- Actions
-
-void sharpen(entt::registry& registry, entt::entity blade) { registry.get<Durability>(blade).sharp = registry.get<Item>(blade).type().sharpness; }
 
 int useUp(entt::registry& registry, const std::vector<entt::entity>& usable, ItemId id, int count) {
     int left = count;

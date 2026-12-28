@@ -46,6 +46,12 @@ static ItemType readType(Entry& entry) {
     if (entry.has("durability")) type.durability = entry.count("durability");
     if (entry.has("sharpness")) type.sharpness = entry.count("sharpness");
     if (type.sharpness && !type.durability) entry.fail("something with \"sharpness\" also needs \"durability\"");
+    if (type.sharpness > type.durability) entry.fail("\"sharpness\" can't be more than \"durability\"");
+    if (entry.has("repair")) {
+        if (!type.durability) entry.fail("something with \"repair\" also needs \"durability\"");
+        const Json& materials = entry.get("repair", Json::Object);
+        for (size_t i = 0; i < materials.names.size(); ++i) type.repair.push_back({materials.names[i], entry.count(materials.names[i], materials.values[i])});
+    }
     type.teaches = entry.texts("teaches");
     if (entry.has("eat")) type.meal = readMeal(entry.inside("eat"), Meal::Eat);
     if (entry.has("drink")) type.meal = readMeal(entry.inside("drink"), Meal::Drink);
@@ -69,6 +75,8 @@ void loadItems() {
         if (type.treatment && !type.treatment->leaves.empty()) findItem(type.treatment->leaves);
     for (const ItemType& type : types)
         if (type.light) checkLamp(*type.light);
+    for (const ItemType& type : types)
+        for (const ItemType::Material& material : type.repair) findItem(material.item);
 }
 
 int itemTypeCount() { return int(types.size()); }
@@ -298,6 +306,7 @@ std::vector<std::string> conditionTexts(const entt::registry& registry, entt::en
     auto percent = [](float part) { return int(std::ceil(100 * part)); }; // rounded up, so a tool that still works never shows 0
     std::vector<std::string> texts{std::format("Condition: {}%", percent(float(durability->left) / float(type.durability)))};
     if (type.sharpness > 0) texts.push_back(std::format("Sharpness: {}%", percent(sharpnessOf(registry, item))));
+    if (durability->repaired > 0) texts.push_back(std::format("Repaired {} {}", durability->repaired, durability->repaired == 1 ? "time" : "times"));
     return texts;
 }
 

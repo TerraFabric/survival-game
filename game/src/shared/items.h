@@ -36,6 +36,11 @@ struct ItemType {
     float slow = 1;                // how many times as long the work takes with it
     int durability = 0;            // how many times you can use it as a tool before it breaks. 0 if it never does
     int sharpness = 0;             // for a blade: how many uses make it blunt. 0 for everything else
+    struct Material {
+        std::string item; // its id
+        int count;
+    };
+    std::vector<Material> repair; // what repairing it once uses up. None if it can't be repaired
 
     std::vector<std::string> teaches; // the ids of recipes and buildings, for something to read
 
@@ -86,6 +91,7 @@ struct Container {
 struct Durability {
     int left;  // how many times it can still be used
     int sharp; // for a blade: how many uses until it is completely blunt
+    int repaired = 0; // how many times
 };
 
 struct Wearable {

@@ -83,6 +83,7 @@ const PlayerAction& doorAction();
 const PlayerAction& treatAction();
 const PlayerAction& takeOffAction();
 const PlayerAction& sharpenAction();
+const PlayerAction& repairAction();
 const PlayerAction& readAction();
 const PlayerAction& eatAction();
 const PlayerAction& moveAction();
