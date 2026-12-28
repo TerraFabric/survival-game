@@ -6,7 +6,8 @@
 #include "engine/scene/scene_manager.h"
 #include <memory>
 
-class Window; // private to the engine
+class DebugUi; // these two are private to the engine
+class Window;
 
 // Owns the window and runs the main loop.
 class Application {
@@ -25,6 +26,7 @@ private:
     // The order matters: the renderer needs the window's OpenGL context, and the
     // scenes must be deleted before both, because their textures live in OpenGL.
     std::unique_ptr<Window> window;
+    std::unique_ptr<DebugUi> debugUi;
     Renderer renderer;
     Input input;
     SceneManager scenes;

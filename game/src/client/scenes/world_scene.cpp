@@ -207,7 +207,11 @@ void WorldScene::update(const Input& input, float seconds) {
         }
         SearchField* field = choosingKey ? nullptr : typingIn();
         if (field) field->type(input);
-        const Input forGame = choosingKey ? input.withoutKeys() : field ? input.withoutKeyboard() : input;
+#ifndef NDEBUG // so it is not in the Release build that friends get
+        if (options.mode != GameOptions::JoinGame) // the server only listens to who runs the world
+            if (std::optional<DebugAction> action = debugWindow.update(registry, player, input, hourOf(days))) send(*action);
+#endif
+        const Input forGame = choosingKey || debugWindow.usedClick() ? input.withoutKeys() : field ? input.withoutKeyboard() : input;
 
         looks.add(registry, player); // first, because the server can have sent something new
         const Input forWorld = isChoosing() ? forGame.withoutKeys() : forGame;
@@ -342,6 +346,12 @@ void WorldScene::send(Task task) {
 
 void WorldScene::send(BuildAction action) {
     Message message(MessageKind::Build);
+    message.put(action);
+    connection.send(message, true);
+}
+
+void WorldScene::send(const DebugAction& action) {
+    Message message(MessageKind::Debug);
     message.put(action);
     connection.send(message, true);
 }

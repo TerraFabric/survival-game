@@ -44,6 +44,14 @@ Input Input::withoutKeyboard() const {
     return calm;
 }
 
+Input Input::withoutMouse() const {
+    Input calm = *this;
+    std::fill(calm.down + mouseStart, std::end(calm.down), false);
+    std::fill(calm.pressed + mouseStart, std::end(calm.pressed), false);
+    calm.wheelSteps = 0;
+    return calm;
+}
+
 void Input::newFrame(glm::ivec2 windowSize) {
     window = windowSize;
     std::fill(std::begin(pressed), std::end(pressed), false);

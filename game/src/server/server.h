@@ -23,8 +23,9 @@ public:
 
     // A client is a number that the caller picks.
     // The ID says who it is, see client/network/player_id.h. Nobody but the server may learn it.
+    // Only who runs the world can use the debug window.
     // Returns why he can't join, or nothing if he is in.
-    std::optional<Goodbye> join(int client, const std::string& id);
+    std::optional<Goodbye> join(int client, const std::string& id, bool runsWorld = false);
     void leave(int client);
     std::optional<int> clientOf(const std::string& id) const; // if he is playing now
     float silence(int client) const; // seconds since we heard from him. A running game sends something all the time
@@ -46,6 +47,7 @@ private:
     struct Client {
         entt::entity player;
         std::string id;
+        bool runsWorld = false;
         std::deque<Numbered> waiting; // commands that are not carried out yet
         unsigned lastReceived = 0, lastDone = 0;
         bool newSkills = true; // or what he knows, or his needs, since we last told him
@@ -58,6 +60,7 @@ private:
         float allowed = 0; // seconds that he may still move, so nobody gets faster by sending more commands
     };
 
+    void debug(Client& client, const DebugAction& action);
     bool receiveCommands(Client& client, Message& message);
     bool gain(Client& client, SkillId skill, float experience); // true if he reached a new level
     bool trainByWalking(Client& client, const Command& command, float walked); // the same

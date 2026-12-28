@@ -15,7 +15,7 @@ set(CMAKE_INSTALL_UCRT_LIBRARIES FALSE) # these come with Windows
 include(InstallRequiredSystemLibraries)
 
 # The licenses ask us to include them.
-foreach(library sdl3 glad entt glm cgltf enet)
+foreach(library sdl3 glad entt glm cgltf enet imgui)
     install(FILES "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/${library}/copyright" DESTINATION licenses RENAME "${library}.txt")
 endforeach()
 

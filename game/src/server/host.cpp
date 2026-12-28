@@ -18,7 +18,7 @@ static Server open(const std::string& file) {
 }
 
 Host::Host(const std::string& file, const std::string& id) : file(file), server(open(file)) {
-    server.join(0, id);
+    server.join(0, id, true);
     server.tick(); // so the first frame already has a world
     deliver();
     if (!fileExists(file)) save(); // a new world is in the list from the beginning

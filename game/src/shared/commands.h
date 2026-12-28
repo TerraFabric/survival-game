@@ -59,3 +59,17 @@ struct ItemAction {
     glm::vec3 position{0};
     float angle = 0;
 };
+
+// Changes something at once, for testing. The server only takes it from the player who runs the world. See server/debug_actions.h.
+struct DebugAction {
+    enum Kind {
+        GiveItem, ChangeProfession, SetSkill, LearnAll, ForgetAll, SetNeed, Heal, Damage, Hurt, SetSickness, SetUnhurt, SetUnseen,
+        GoTo, AddZombie, KillZombies, FinishBlueprints, SetHour, count
+    } kind;
+    static constexpr int all = -1;         // as what, for SetSkill and SetNeed
+    static constexpr int mostItems = 1000; // at once
+    int what = 0;          // the place in its list: of the item, profession, skill, need, wound, sickness or zombie
+    int part = 0;          // of the body, for Hurt
+    float amount = 0;      // how many, the level, or how bad. For SetUnhurt and SetUnseen, 1 is on and 0 is off
+    glm::vec3 position{0}; // for GoTo and AddZombie. The server finds the height
+};

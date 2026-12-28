@@ -9,7 +9,7 @@ The API is in `engine/include/engine`, and its headers explain each function. Th
 | `renderer/` | `Renderer`, `Mesh`, `Texture`, `Image`, `Camera`, `Sun`, `Fog`, `Wind`, `Sight`, `Particles`, `Ui` |
 | `animation/` | `AnimatedModel` (a `.glb` with bones and clips), `Animator`, `Attached` (something that follows a bone) |
 | `physics/` | `Collider`: boxes and circles seen from above. `Blocks` gives one a height, holes or steps, such as a wall with a door in it |
-| `platform/` | `Input` |
+| `platform/` | `Input`. Inside the engine also the window, and `DebugUi`, which connects Dear ImGui to it |
 | `network/` | `Network`: messages over UDP, with ENet |
 
 ## Directions and sizes
@@ -44,6 +44,9 @@ The draw functions only make a list. `Renderer::present` draws it:
 
 `Ui` draws boxes, pictures and text in **UI pixels**. One is always a whole number of window pixels, and depends on the window's size.
 Use `Ui::toUi` for the mouse and `Ui::size` for the screen. Never use window pixels for the interface. The looks are part of the game: see `client/ui` in [game.md](game.md).
+
+Windows for ourselves, such as the debug window, use Dear ImGui instead: `#include <imgui.h>`, and call `ImGui::Begin` and so on in `Scene::update`. `Application` starts and
+draws its frame. The scene gets the `Input` without the mouse while that is over such a window, and without the keyboard while someone types in one.
 
 ## Behaviors
 

@@ -5,6 +5,7 @@
 #include "client/building/placer.h"
 #include "client/building/site_screen.h"
 #include "client/crafting/craft_screen.h"
+#include "client/debug/debug_window.h"
 #include "client/health/death_screen.h"
 #include "client/health/health_screen.h"
 #include "client/inventory/inventory_screen.h"
@@ -41,6 +42,7 @@ private:
     void send(ItemAction action);
     void send(Task task);
     void send(BuildAction action);
+    void send(const DebugAction& action);
     bool isChoosing() const; // a profession, before he can play
     SearchField* typingIn(); // the one that gets the keys now, or null
     void growGrass(); // if the floors have changed
@@ -61,6 +63,7 @@ private:
 
     float frameSeconds = 1.0f / 60; // about how long a frame takes, for the frame rate
 
+    DebugWindow debugWindow;
     OptionsScreen optionsScreen{leaveWarning()};
     Hud hud;
     InventoryScreen inventory;

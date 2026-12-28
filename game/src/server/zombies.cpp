@@ -1,6 +1,7 @@
 #include "zombies.h"
 #include "accidents.h"
 #include "combat.h"
+#include "debug_actions.h"
 #include "shared/clothes.h"
 #include "shared/components.h"
 #include "shared/items.h"
@@ -96,9 +97,9 @@ ZombieState stateOf(const Zombie& zombie, const Transform& transform) {
 
 // --- What it notices
 
-// Not who is dead, or still chooses his profession.
+// Not who is dead, still chooses his profession, or hides with the debug window.
 static bool isPrey(const entt::registry& registry, entt::entity player) {
-    return registry.valid(player) && registry.all_of<Player, Transform>(player) && !registry.get<Player>(player).dead && registry.get<Profession>(player).id;
+    return registry.valid(player) && registry.all_of<Player, Transform>(player) && !registry.get<Player>(player).dead && registry.get<Profession>(player).id && !registry.all_of<Unseen>(player);
 }
 
 static bool canSee(const entt::registry& registry, entt::entity entity, entt::entity player, bool isAfterHim) {

@@ -12,6 +12,9 @@ cmake --build build
 .\build\game\Debug\game.exe --join 127.0.0.1 --player 2   # the same as another player, for a second window on one computer
 ```
 
+In a Debug build, F1 opens a window for testing while you play alone or host: get any item, change the profession, skills, needs and health,
+make wounds and zombies, go anywhere, and set the time.
+
 To play with friends, make a folder that runs without this project, and a zip of it to send:
 
 ```powershell
@@ -51,7 +54,7 @@ To build only the engine: `cmake --build build --target engine`
 
 Libraries are listed in `vcpkg.json`: SDL3 opens the window and reads PNG files, glad loads the
 OpenGL functions, EnTT stores the entities, GLM does the vector and matrix math, cgltf reads models,
-ENet sends messages between computers. The game can include EnTT and GLM, but none of the others.
+ENet sends messages between computers, Dear ImGui makes the debug window. The game can include EnTT, GLM and ImGui, but none of the others.
 
 If an AI helps you: `AGENTS.md` is where it should start. It explains the code together with `context/`, and `.claude/skills/` has steps for
 common jobs. Claude Code, Cursor, Codex and Copilot find it by themselves. For a chat that can't open this folder, give it `AGENTS.md` and

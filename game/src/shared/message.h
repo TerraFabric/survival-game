@@ -19,6 +19,7 @@ enum class MessageKind : unsigned char {
     Arrived,  // to a client: he is at the thing he wanted to walk to
     Again,    // to the server: he died, and wants to start as someone new
     Profession, // to the server: a NewSurvivor, with the profession, looks and clothes he chose, and then his name
+    Debug,    // to the server: a DebugAction, only from the player who runs the world
 };
 
 // Why the server ended the connection. Add new ones at the end, so older games still understand the rest.

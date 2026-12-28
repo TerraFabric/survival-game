@@ -15,6 +15,8 @@ public:
     void setVsync(bool on);
     int width() const;  // in pixels
     int height() const;
+    SDL_Window* handle() const { return window; } // these two are for ImGui
+    SDL_GLContext openGl() const { return context; }
 
 private:
     SDL_Window* window = nullptr;

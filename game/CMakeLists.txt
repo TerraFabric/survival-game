@@ -8,6 +8,7 @@ add_executable(game
     src/client/building/site_screen.cpp
     src/client/crafting/craft_screen.cpp
     src/client/crafting/recipe_text.cpp
+    src/client/debug/debug_window.cpp
     src/client/health/death_screen.cpp
     src/client/health/health_screen.cpp
     src/client/inventory/inventory_screen.cpp
@@ -61,6 +62,7 @@ add_executable(game
     src/server/actions/pick_action.cpp
     src/server/actions/player_action.cpp
     src/server/actions/sleep_action.cpp
+    src/server/debug_actions.cpp
     src/server/falling_trees.cpp
     src/server/grabbing.cpp
     src/server/host.cpp

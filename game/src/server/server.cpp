@@ -1,6 +1,7 @@
 #include "server.h"
 #include "accidents.h"
 #include "combat.h"
+#include "debug_actions.h"
 #include "falling_trees.h"
 #include "map.h"
 #include "zombies.h"
@@ -48,14 +49,14 @@ static std::string cleanName(const std::string& wanted, int number) {
     return name.empty() ? newPlayer(number).name : name;
 }
 
-std::optional<Goodbye> Server::join(int client, const std::string& id) {
+std::optional<Goodbye> Server::join(int client, const std::string& id, bool runsWorld) {
     if (clientOf(id)) return AlreadyPlaying;
     if (int(clients.size()) >= maxPlayers) return GameFull;
     if (!people.contains(id)) {
         int number = int(people.size()) + 1;
         people[id] = newPlayer(number);
     }
-    clients[client] = {.player = restorePlayer(registry, people[id]), .id = id};
+    clients[client] = {.player = restorePlayer(registry, people[id]), .id = id, .runsWorld = runsWorld};
     registry.emplace<PlayerTasks>(clients[client].player, registry, clients[client].player);
     changed = true;
     return {};
@@ -114,7 +115,7 @@ bool Server::receive(int number, Message message) {
         sendSkills();
         return true;
     }
-    if ((dead || choosing) && (kind == MessageKind::Task || kind == MessageKind::Build || kind == MessageKind::Item)) return true; // sent before he knew that he has to wait
+    if ((dead || choosing) && (kind == MessageKind::Task || kind == MessageKind::Build || kind == MessageKind::Item || kind == MessageKind::Debug)) return true; // sent before he knew that he has to wait
     if (kind == MessageKind::Task) {
         Task task = message.get<Task>();
         if (!message.isAllRead() || task.kind < Task::None || task.kind > Task::Door) return false;
@@ -133,6 +134,12 @@ bool Server::receive(int number, Message message) {
         build(client.player, action);
         return true;
     }
+    if (kind == MessageKind::Debug) {
+        const DebugAction action = message.get<DebugAction>();
+        if (!client.runsWorld || !message.isAllRead() || !isValid(action)) return false;
+        debug(client, action);
+        return true;
+    }
     if (kind != MessageKind::Item) return false;
     ItemAction action = message.get<ItemAction>();
     if (!message.isAllRead() || action.kind < ItemAction::Put || action.kind > ItemAction::Eat) return false;
@@ -141,6 +148,18 @@ bool Server::receive(int number, Message message) {
     if (!finite || action.count < 0) return false;
     tasksOf(client).add(action);
     return true;
+}
+
+void Server::debug(Client& client, const DebugAction& action) {
+    if (action.kind == DebugAction::SetHour) days = std::floor(days) + action.amount / 24;
+    else carryOut(registry, client.player, action);
+    if (action.kind == DebugAction::GoTo) {
+        tasksOf(client).stopAll();
+        client.standing = registry.get<Transform>(client.player).position.y; // or it would count as a fall
+        client.fallsOff = -1;
+    }
+    client.newSkills = changed = true;
+    sendSkills(); // at once, so the window shows what it did
 }
 
 bool Server::receiveCommands(Client& client, Message& message) {
@@ -270,6 +289,7 @@ bool Server::hit(Client& client) {
 }
 
 bool Server::passBody(Client& client, float seconds) {
+    if (registry.all_of<Unhurt>(client.player)) heal(registry, client.player);
     const Situation situation = situationOf(client);
     bool isDifferent = passHealth(registry, client.player, situation, seconds);
     changed |= wearClothes(registry, client.player, situation, seconds);

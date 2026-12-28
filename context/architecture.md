@@ -36,7 +36,7 @@ There are always two registries, also when you play alone:
 client registry (WorldScene)                     server registry (Server)
   a copy, plus what is only for the screen         the real world
         |                                                ^
-        |  Commands, Item, Task, Build, Profession  --->  |   checked first
+        |  Commands, Item, Task, Build, Profession, Debug --->  | checked first
         |  <--------------  World, Moves, Skills, Say, Arrived
 ```
 
