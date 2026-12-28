@@ -1,5 +1,6 @@
 #pragma once
 #include "shared/health.h"
+#include "shared/items.h"
 #include "shared/knowledge.h"
 #include "shared/lamps.h"
 #include "shared/needs.h"
@@ -20,7 +21,7 @@ struct SavedItem {
     int count = 1;
     std::vector<SavedItem> inside{}; // for a bag
     std::optional<Lamp> lamp{};      // for a torch and the like
-    std::optional<int> durability{}; // how many times a tool can still be used
+    std::optional<Durability> durability{}; // for a tool
 };
 
 struct SavedPlayer {

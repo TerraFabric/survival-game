@@ -34,6 +34,8 @@ struct Work {
     std::vector<Accident> accidents; // each time it is done
 };
 
+extern const std::string sharpeningBlades; // the use of an item, such as a stone
+
 // These read a part of an entry in a data file.
 void readWork(Entry& entry, const std::string& materialsName, Work& work);
 SkillId readSkill(Entry& entry);                  // its "skill"
@@ -47,13 +49,18 @@ std::vector<entt::entity> usableItems(const entt::registry& registry, entt::enti
 int countOf(const entt::registry& registry, const std::vector<entt::entity>& usable, ItemId id);
 bool hasTool(const entt::registry& registry, const std::vector<entt::entity>& usable, const std::string& use);
 bool hasTools(const entt::registry& registry, const std::vector<entt::entity>& usable, const Work& work); // all of them
+// How many times as long the work takes with this tool. A blunt blade takes twice as long as a sharp one.
+float slownessWith(const entt::registry& registry, entt::entity tool);
 // The one that works fastest, or null.
 entt::entity bestTool(const entt::registry& registry, const std::vector<entt::entity>& usable, const std::string& use);
 // How many times as long it takes with the tools in his hands.
 float slownessOf(const entt::registry& registry, entt::entity player, const std::vector<std::string>& tools);
+// Why he can't sharpen this item, or an empty text if he can.
+std::string sharpenProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity item);
 bool hasLevel(const entt::registry& registry, entt::entity player, const Work& work);
 
 // --- Actions
 
+void sharpen(entt::registry& registry, entt::entity blade); // completely
 // Takes up to this many, and returns how many there were.
 int useUp(entt::registry& registry, const std::vector<entt::entity>& usable, ItemId id, int count);

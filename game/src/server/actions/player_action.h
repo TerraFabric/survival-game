@@ -82,6 +82,7 @@ const PlayerAction& fuelAction();
 const PlayerAction& doorAction();
 const PlayerAction& treatAction();
 const PlayerAction& takeOffAction();
+const PlayerAction& sharpenAction();
 const PlayerAction& readAction();
 const PlayerAction& eatAction();
 const PlayerAction& moveAction();

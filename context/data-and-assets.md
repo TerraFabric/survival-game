@@ -10,10 +10,11 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - `sprite`: its 16 x 16 picture in the interface, by the name in `assets/ui/notebook.json`, such as `item_axe`. Until there is one, a question mark shows.
 - `inHands`: for bulky ones, how many fill both hands. `seconds`: to take it, or else it depends on the size.
 - `uses`: what it can do as a tool, such as `"cutting wood"`. Recipes, buildings and trees ask for these words, and not for an item.
-  `"lighting fires"` is known to the code: lighting a lamp uses up one of such an item.
+  `"lighting fires"` is known to the code: lighting a lamp uses up one of such an item. So is `"sharpening blades"`, which uses up nothing.
 - `slow`: chopping, crafting and building take this many times as long with it, such as 2 for a stone axe.
 - `durability`: how many times it can be used as a tool before it breaks and is gone. Each hit on a tree, thing made, building built or taken apart is one.
   Such items don't stack. Without it, it never breaks.
+- `sharpness`: for a blade with `durability`, how many uses make it completely blunt. Then the work takes twice as long, until someone sharpens it.
 - `teaches`: ids of recipes and buildings that you learn by reading it.
 - `wear`: `head`, `torso`, `legs`, `feet` or `back`. `holds`: `{ "weight": kg, "largest": size }`.
 - `grip`: where the hand holds it, along x.
@@ -29,7 +30,7 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - `level` and `experience` only make sense with a `skill`.
 - An id can't be both a recipe and a building.
 - Recipes also have `ingredients` and `makes`, such as `{ "plank": 4 }`, and `station`, or none to make it by hand.
-  `fasterWith` is a use, such as `"cutting cloth"`: carrying something with it halves the time, but it also works without.
+  `fasterWith` is a use, such as `"cutting cloth"`: carrying something with it halves the time, unless it is blunt, but it also works without.
 - Buildings also have `shape`, and maybe `materials`. They can also have `collider` (width and depth), `vaultable`, `jumpAccidents` (for who jumps over it), `holds`, `station`, `bed` (someone can sleep in it) and `light`.
 
 For houses, buildings can also have:

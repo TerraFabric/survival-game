@@ -6,6 +6,7 @@
 #include "shared/knowledge.h"
 #include "shared/needs.h"
 #include "shared/placing.h"
+#include "shared/work.h"
 #include <algorithm>
 #include <engine/scene/components.h>
 
@@ -77,6 +78,22 @@ class TreatAction : public AboutItem {
         const Treatment& treatment = treatmentOf(registry, doing);
         treat(registry, doing.player, doing.task.target, PartId(doing.task.recipe));
         return {.learned = {{treatment.skill, treatment.experience}}, .tellHim = true};
+    }
+};
+
+// Makes a blade sharp again, with something such as a stone.
+class SharpenAction : public AboutItem {
+    bool isThere(const entt::registry& registry, const Doing& doing) const override {
+        return AboutItem::isThere(registry, doing) && registry.all_of<Durability>(doing.task.target) && registry.get<Item>(doing.task.target).type().sharpness > 0;
+    }
+    std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>& usable) const override {
+        return sharpenProblem(registry, doing.player, usable, doing.task.target);
+    }
+    float seconds(const entt::registry&, const Doing&) const override { return 6; }
+    Needs needs(const entt::registry&, const std::vector<entt::entity>&, const Task& task) const override { return {{sharpeningBlades}, {}, task.target}; }
+    Outcome finish(entt::registry& registry, const Doing& doing) const override {
+        sharpen(registry, doing.task.target);
+        return {};
     }
 };
 
@@ -173,6 +190,10 @@ class PlaceAction : public AboutItem {
 
 const PlayerAction& treatAction() {
     static const TreatAction action;
+    return action;
+}
+const PlayerAction& sharpenAction() {
+    static const SharpenAction action;
     return action;
 }
 const PlayerAction& takeOffAction() {

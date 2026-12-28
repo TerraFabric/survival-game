@@ -6,7 +6,7 @@
 struct Recipe : Work {
     std::string station; // a building with this station has to be in reach. Empty: it is made by hand
     std::vector<Part> makes;
-    std::string fasterWith; // one of the "uses" of an item: carrying one halves the time. Empty: nothing helps
+    std::string fasterWith; // one of the "uses" of an item: carrying a sharp one halves the time. Empty: nothing helps
 };
 
 void loadRecipes(); // after the items, skills and buildings. Throws if there is a mistake in the file

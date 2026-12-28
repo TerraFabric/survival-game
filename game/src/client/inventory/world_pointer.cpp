@@ -144,7 +144,7 @@ void WorldPointer::render(Renderer& renderer, const entt::registry& registry) co
                                                : typeOf(registry.get<Building>(pointed).id).name};
     if (std::string text = lampText(registry, pointed); !text.empty()) lines.push_back(text);
     if (item)
-        if (std::string text = conditionText(registry, pointed); !text.empty()) lines.push_back(text);
+        for (const std::string& text : conditionTexts(registry, pointed)) lines.push_back(text);
     if (const Door* door = registry.try_get<Door>(pointed)) lines.push_back(door->open ? "Click to close the door" : "Click to open the door");
     if (item) lines.push_back("Right click to take or place it");
     else lines.push_back("Right click for what you can do");

@@ -19,6 +19,7 @@ const PlayerAction& actionOf(const Task& task) {
     case Task::Door: return doorAction();
     case Task::Treat: return treatAction();
     case Task::TakeOff: return takeOffAction();
+    case Task::Sharpen: return sharpenAction();
     case Task::Read: return readAction();
     case Task::Eat: return eatAction();
     case Task::Move: return moveAction();

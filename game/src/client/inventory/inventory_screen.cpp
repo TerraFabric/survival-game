@@ -209,6 +209,10 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
     }
     addTreatments(registry, player);
     addLampOptions(registry, player, isFar);
+    if (typeOf(id).sharpness > 0) {
+        const std::string problem = isFar ? "" : sharpenProblem(registry, player, usableItems(registry, player), menuItem);
+        options.push_back({"Sharpen", ItemAction::Put, entt::null, {problem.empty() ? 1 : 0, problem}, 0, "", "", conditionTexts(registry, menuItem), Task{Task::Sharpen, 0, menuItem}});
+    }
     addRecipes(registry, player, isFar);
     int count = registry.get<Item>(menuItem).count;
     options.push_back({"Place", ItemAction::Place, entt::null, {1}, 0, "Place", "All"});
@@ -405,7 +409,7 @@ std::vector<std::string> InventoryScreen::describe(const entt::registry& registr
         lines.push_back("Holds: " + weightText(registry, entity));
         lines.push_back(std::format("Takes items up to {}", sizeNames[int(container->largest)]));
     }
-    if (std::string text = conditionText(registry, entity); !text.empty()) lines.push_back(text);
+    for (const std::string& text : conditionTexts(registry, entity)) lines.push_back(text);
     if (!item.type().teaches.empty()) lines.push_back("Right click to read it");
     return lines;
 }

@@ -72,7 +72,10 @@ static Json itemJson(const SavedItem& item) {
     if (item.count != 1) add(json, "count", number(item.count));
     if (!item.inside.empty()) add(json, "inside", itemsJson(item.inside));
     if (item.lamp) add(json, "lamp", lampJson(*item.lamp));
-    if (item.durability) add(json, "durability", number(*item.durability));
+    if (item.durability) {
+        add(json, "durability", number(item.durability->left));
+        if (item.durability->sharp > 0) add(json, "sharpness", number(item.durability->sharp));
+    }
     return json;
 }
 
@@ -251,7 +254,7 @@ static std::vector<SavedItem> itemsIn(const Json& json, const std::string& name)
 static std::optional<SavedItem> readItem(const Json& json) {
     if (!typeIn(json, findItem)) return {};
     SavedItem item{wordIn(json, "type"), int(std::clamp(numberIn(json, "count", 1), 1.0, 1e6)), itemsIn(json, "inside"), lampIn(json)};
-    if (json.find("durability")) item.durability = int(between(json, "durability", 1, 1e6f));
+    if (json.find("durability")) item.durability = Durability{int(between(json, "durability", 1, 1e6f)), int(between(json, "sharpness", 0, 1e6f))};
     return item;
 }
 static std::vector<SavedItem> itemsIn(const Json& json, const std::string& name) {

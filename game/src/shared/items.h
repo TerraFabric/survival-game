@@ -35,6 +35,7 @@ struct ItemType {
     std::vector<std::string> uses; // what it can do as a tool, such as "cut wood"
     float slow = 1;                // how many times as long the work takes with it
     int durability = 0;            // how many times you can use it as a tool before it breaks. 0 if it never does
+    int sharpness = 0;             // for a blade: how many uses make it blunt. 0 for everything else
 
     std::vector<std::string> teaches; // the ids of recipes and buildings, for something to read
 
@@ -83,7 +84,8 @@ struct Container {
 
 // On every item that breaks after some time, such as an axe.
 struct Durability {
-    int left; // how many times it can still be used
+    int left;  // how many times it can still be used
+    int sharp; // for a blade: how many uses until it is completely blunt
 };
 
 struct Wearable {
@@ -106,7 +108,8 @@ const float reach = 1.8f; // units, of the hands
 float standingHeight(const entt::registry& registry, entt::entity thing); // where someone has to stand to reach it. For a roof, that is a storey below it
 
 std::string nameOf(const Item& item); // with the count
-std::string conditionText(const entt::registry& registry, entt::entity item); // such as "Condition: 80%". Empty for what never breaks
+float sharpnessOf(const entt::registry& registry, entt::entity item); // from 0, blunt, to 1. Also 1 for what is no blade
+std::vector<std::string> conditionTexts(const entt::registry& registry, entt::entity item); // such as "Condition: 80%". None for what never breaks
 bool isInReach(const entt::registry& registry, entt::entity carrier, entt::entity thing); // of the hands. Measured to its closest side, if it has a Collider
 bool canOpen(const entt::registry& registry, entt::entity carrier, entt::entity container); // worn, or on the ground in reach
 bool canReach(const entt::registry& registry, entt::entity carrier, entt::entity item); // the same, or inside one of those
@@ -140,5 +143,5 @@ void drop(entt::registry& registry, entt::entity carrier, entt::entity item); //
 void store(entt::registry& registry, entt::entity carrier, entt::entity item); // in what he carries, and drops what doesn't fit
 void splitStack(entt::registry& registry, entt::entity carrier, entt::entity item, int count); // this many become a stack of their own, right below it
 void joinStacks(entt::registry& registry, entt::entity item); // with the stacks beside it
-bool wearOut(entt::registry& registry, entt::entity item); // by using it once. True if it broke, and then it is gone. Does nothing to what never breaks
+bool wearOut(entt::registry& registry, entt::entity item); // and blunt, by using it once. True if it broke, and then it is gone. Does nothing to what never breaks
 void removeSome(entt::registry& registry, entt::entity item, int count); // they are gone, and with the last one the item too

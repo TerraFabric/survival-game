@@ -378,6 +378,7 @@
     "category": "Material",
     "weight": 0.6,
     "size": "medium",
+    "uses": ["sharpening blades"],
     "sprite": "item_stone"
   },
   "rope": {
@@ -395,6 +396,7 @@
     "grip": -0.22,
     "uses": ["cutting wood"],
     "durability": 60,
+    "sharpness": 30,
     "slow": 2,
     "sprite": "item_stone_axe"
   },
@@ -406,6 +408,7 @@
     "grip": -0.25,
     "uses": ["cutting wood"],
     "durability": 400,
+    "sharpness": 100,
     "sprite": "item_axe"
   },
   "hammer": {
@@ -547,6 +550,7 @@
     "grip": -0.14,
     "uses": ["cutting cloth"],
     "durability": 150,
+    "sharpness": 75,
     "sprite": "item_knife"
   },
   "club": {
@@ -606,6 +610,7 @@
     "grip": -0.27,
     "uses": ["sawing wood"],
     "durability": 200,
+    "sharpness": 100,
     "sprite": "item_saw"
   }
 }

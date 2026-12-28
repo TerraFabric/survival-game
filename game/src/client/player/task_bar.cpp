@@ -28,6 +28,7 @@ static std::string stepName(const entt::registry& registry, const Task& task) {
     if (task.kind == Task::Fuel) return "Adding fuel";
     if (task.kind == Task::Treat) return "Treating a wound";
     if (task.kind == Task::TakeOff) return "Taking the bandage off";
+    if (task.kind == Task::Sharpen) return "Sharpening";
     if (task.kind == Task::Chop) return "Chopping";
     if (task.kind == Task::Deliver) return "Adding materials";
     if (task.kind == Task::TakeApart) return "Taking it apart";

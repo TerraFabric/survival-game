@@ -87,12 +87,14 @@ int countOf(const entt::registry& registry, const std::vector<entt::entity>& usa
     return count;
 }
 
+float slownessWith(const entt::registry& registry, entt::entity tool) { return registry.get<Item>(tool).type().slow * (2 - sharpnessOf(registry, tool)); }
+
 entt::entity bestTool(const entt::registry& registry, const std::vector<entt::entity>& usable, const std::string& use) {
     entt::entity best = entt::null;
     for (entt::entity entity : usable) {
         const ItemType& type = registry.get<Item>(entity).type();
         if (std::find(type.uses.begin(), type.uses.end(), use) == type.uses.end()) continue;
-        if (best == entt::null || type.slow < registry.get<Item>(best).type().slow) best = entity;
+        if (best == entt::null || slownessWith(registry, entity) < slownessWith(registry, best)) best = entity;
     }
     return best;
 }
@@ -105,8 +107,16 @@ float slownessOf(const entt::registry& registry, entt::entity player, const std:
     const std::vector<entt::entity>& held = registry.get<Container>(registry.get<Carrier>(player).containers.front()).items;
     float slowest = 1;
     for (const std::string& use : tools)
-        if (const entt::entity tool = bestTool(registry, held, use); tool != entt::null) slowest = std::max(slowest, registry.get<Item>(tool).type().slow);
+        if (const entt::entity tool = bestTool(registry, held, use); tool != entt::null) slowest = std::max(slowest, slownessWith(registry, tool));
     return slowest;
+}
+
+const std::string sharpeningBlades = "sharpening blades";
+
+std::string sharpenProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity item) {
+    if (!canReach(registry, player, item)) return "Too far away";
+    if (sharpnessOf(registry, item) >= 1) return "It is already sharp";
+    return hasTool(registry, usable, sharpeningBlades) ? "" : "You need something for " + sharpeningBlades + ", such as a stone";
 }
 
 bool hasLevel(const entt::registry& registry, entt::entity player, const Work& work) {
@@ -119,6 +129,8 @@ bool hasTools(const entt::registry& registry, const std::vector<entt::entity>& u
 }
 
 // --- Actions
+
+void sharpen(entt::registry& registry, entt::entity blade) { registry.get<Durability>(blade).sharp = registry.get<Item>(blade).type().sharpness; }
 
 int useUp(entt::registry& registry, const std::vector<entt::entity>& usable, ItemId id, int count) {
     int left = count;
