@@ -14,6 +14,7 @@
 #include "shared/lamps.h"
 #include "shared/needs.h"
 #include "shared/player.h"
+#include "shared/professions.h"
 #include "shared/trees.h"
 #include "shared/world_message.h"
 #include <algorithm>
@@ -94,9 +95,20 @@ bool Server::receive(int number, Message message) {
         if (!dead) return true; // a second click
         startAgain(registry, client.player);
         client.newSkills = changed = true;
+        sendSkills(); // at once, so he can choose a profession before he sees the world
         return true;
     }
-    if (dead && (kind == MessageKind::Task || kind == MessageKind::Build || kind == MessageKind::Item)) return true; // sent before he knew
+    const bool choosing = !registry.get<Profession>(client.player).id;
+    if (kind == MessageKind::Profession) {
+        const int profession = message.get<int>();
+        if (!message.isAllRead() || profession < 0 || profession >= professionCount()) return false;
+        if (dead || !choosing) return true; // a second click
+        startAs(registry, client.player, ProfessionId(profession));
+        client.newSkills = changed = true;
+        sendSkills();
+        return true;
+    }
+    if ((dead || choosing) && (kind == MessageKind::Task || kind == MessageKind::Build || kind == MessageKind::Item)) return true; // sent before he knew that he has to wait
     if (kind == MessageKind::Task) {
         Task task = message.get<Task>();
         if (!message.isAllRead() || task.kind < Task::None || task.kind > Task::Door) return false;
@@ -300,7 +312,8 @@ void Server::tick() {
             client.lastDone = next.number;
             client.waiting.pop_front();
         }
-        if (registry.get<Player>(client.player).dead) continue;
+        // Time stands still for who is dead or still chooses his profession.
+        if (registry.get<Player>(client.player).dead || !registry.get<Profession>(client.player).id) continue;
         tasksOf(client).update();
         tellNews(client);
         if (passBody(client, seconds)) client.newSkills = newLevels = changed = true; // it also changes how much he can carry
@@ -325,6 +338,8 @@ void Server::sendSkills() {
         if (!client.newSkills) continue;
         client.newSkills = false;
         Message message(MessageKind::Skills);
+        const std::optional<ProfessionId> profession = registry.get<Profession>(client.player).id;
+        message.put(profession ? int(*profession) : -1);
         for (const Skills::Skill& skill : registry.get<Skills>(client.player).list) {
             message.put(skill.level);
             message.put(skill.experience);

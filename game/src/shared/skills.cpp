@@ -10,10 +10,8 @@ static SkillType readType(Entry& entry) {
     SkillType type;
     type.id = entry.id;
     type.name = entry.text("name");
+    type.group = entry.text("group");
     type.about = entry.texts("about");
-    const Json& levels = entry.get("levels", Json::List);
-    for (const Json& value : levels.values) type.levels.push_back(float(entry.count("levels", value)));
-    if (int(type.levels.size()) != maxLevel) entry.fail("\"levels\" should have " + std::to_string(maxLevel) + " numbers", levels.line);
     return type;
 }
 
@@ -35,17 +33,16 @@ SkillId findSkill(const std::string& id) {
     throw std::runtime_error("There is no skill \"" + id + "\" in skills.json");
 }
 
-// Every level of strength adds a fifth: hands for a second log at level 5, and for a third one at level 10.
+// Three times as much at the highest level: hands for a second log at level 4, and for a third one at level 7.
 void applyStrength(entt::registry& registry, entt::entity player) {
-    registry.get<Carrier>(player).strength = 1 + 0.2f * float(registry.get<Skills>(player)[strength].level);
+    registry.get<Carrier>(player).strength = 1 + 2.0f * float(registry.get<Skills>(player)[strength].level) / maxLevel;
 }
 
 bool addExperience(entt::registry& registry, entt::entity player, SkillId id, float amount) {
     Skills::Skill& skill = registry.get<Skills>(player).list[int(id)];
-    const std::vector<float>& levels = typeOf(id).levels;
     int before = skill.level;
     skill.experience += amount;
-    while (skill.level < maxLevel && skill.experience >= levels[skill.level]) skill.experience -= levels[skill.level++];
+    while (skill.level < maxLevel && skill.experience >= levelExperience[skill.level]) skill.experience -= levelExperience[skill.level++];
     if (skill.level == maxLevel) skill.experience = 0;
     if (id == strength) applyStrength(registry, player);
     return skill.level > before;

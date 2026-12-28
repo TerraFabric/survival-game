@@ -3,6 +3,7 @@
 #include "shared/knowledge.h"
 #include "shared/lamps.h"
 #include "shared/needs.h"
+#include "shared/professions.h"
 #include "shared/skills.h"
 #include <engine/scene/components.h>
 #include <entt/entt.hpp>
@@ -26,6 +27,7 @@ struct SavedPlayer {
     glm::vec3 position{0};
     float angle = 0;
     std::vector<SavedItem> hands, worn;
+    Profession profession; // none until he has chosen
     Skills skills;
     Known known;
     Condition condition; // these two stay the same while he is away

@@ -4,6 +4,7 @@ To join a friend: click "Join a game", and type your name, the friend's address,
 To host: click "Host a game", type your name, and a password if you want one. Friends need your address, and Windows has to let the game through its firewall.
 "Play alone" and "Host a game" show your worlds. Choose one to go on, or start a new one with a name.
 A world saves by itself, also when you close the game.
+Your survivor starts with a profession, which gives a head start in some skills. After dying you choose again.
 Everyone needs the same version. The menu shows it in the corner.
 
 W A S D      walk

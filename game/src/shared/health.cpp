@@ -236,8 +236,8 @@ std::string treatProblem(const entt::registry& registry, entt::entity player, co
 }
 
 float treatSeconds(const entt::registry& registry, entt::entity player, const Treatment& treatment) {
-    const float fasterPerLevel = 0.1f; // twice as fast at level 10
-    return treatment.seconds / (1 + fasterPerLevel * float(registry.get<Skills>(player)[treatment.skill].level));
+    const float faster = 1; // at the highest level, so twice as fast
+    return treatment.seconds / (1 + faster * float(registry.get<Skills>(player)[treatment.skill].level) / maxLevel);
 }
 
 static void leave(entt::registry& registry, entt::entity player, const Treatment& treatment) {

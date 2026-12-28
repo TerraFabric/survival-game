@@ -45,7 +45,7 @@ To build only the engine: `cmake --build build --target engine`
     and `network/` is its way to the server.
 
   `shared/` and `server/` never include anything from `client/`.
-- `assets/data/` holds the items, skills, buildings, recipes and trees, as text. To add one, copy an entry, change it and start the game again.
+- `assets/data/` holds the items, skills, professions, buildings, recipes and trees, as text. To add one, copy an entry, change it and start the game again.
   The game tells you the file and line of a mistake. Everyone in a network game needs the same files.
 - `assets/` holds the images and models. `assets/matt/license.txt` says where the character is from.
 

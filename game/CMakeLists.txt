@@ -28,6 +28,7 @@ add_executable(game
     src/client/scenes/world_scene.cpp
     src/client/settings/options_screen.cpp
     src/client/settings/settings.cpp
+    src/client/skills/profession_screen.cpp
     src/client/skills/skills_screen.cpp
     src/client/ui/art.cpp
     src/client/ui/hud.cpp
@@ -82,6 +83,7 @@ add_executable(game
     src/shared/plants.cpp
     src/shared/placing.cpp
     src/shared/player.cpp
+    src/shared/professions.cpp
     src/shared/shape.cpp
     src/shared/skills.cpp
     src/shared/storeys.cpp

@@ -50,9 +50,16 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Strength raises the limits.
 
 **Skills**
-- Strength, perception, first aid, woodcutting (chopping trees), carpentry, metallurgy (making metal) and blacksmithing (making things from metal). Each goes from level 0 to 10.
+- There are 28, in three groups: the body, combat and work. Each goes from level 0 to 7, and progress is very slow.
+- Only strength, perception, woodcutting, carpentry, metallurgy, blacksmithing and first aid do something now. The others wait for their system, such as farming or fighting.
 - You get better at something by doing it, as in Zomboid. There are no points to spend. Strength grows by walking with a heavy load,
   and up to level 3 also by chopping trees. Perception grows by walking, and faster while looking around, but not by running.
+
+**Professions**
+- A new survivor first chooses what he did before the virus. There are 15, from lumberjack to unemployed.
+- A profession is only a head start: it gives the first levels of some skills, and locks nothing.
+- You choose when you join a world for the first time, and again after you died. Time stands still for you until then.
+- Who already played in a world from before there were professions also chooses once, and keeps the levels that are higher.
 
 **Doing things**
 - Every action first grabs what it needs, one thing after the other, and then does the work. How long grabbing, moving and placing take depends on the size and weight of the item, and an item can have its own time.
@@ -114,7 +121,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Your body stays where you died, with everything you carried and wore. It is a container that anyone can open, also right away, and it stays in the world.
   It wears its clothes until someone takes them. A backpack has to be taken off the body before you can look inside.
 - You start again as someone new when you want to. What you built stays.
-- The new survivor has the same name, but starts with no skills and only knows the basic recipes.
+- The new survivor has the same name, but starts with no skills and only knows the basic recipes. He chooses a profession again.
 
 **Crafting**
 - Some things are made by hand, and others need a station, such as an anvil.

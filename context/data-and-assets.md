@@ -71,7 +71,12 @@ Only `tiredness` is known to the code by name. How long a day is, and how fast a
 **plants.json**: what you can pick from again and again. `gives` is what you get, `minutes` how long until it is ripe again, and `ripeModel` and
 `pickedModel` are names in `props.glb`.
 
-**trees.json** and **skills.json**: copy the entries that are there. `strength` and `perception` are the only skills that the code knows by name.
+**trees.json**: copy the entry that is there.
+
+**skills.json**: `group` is its column in the skills window. `strength` and `perception` are the only skills that the code knows by name.
+The experience for each level is the same for all of them: `levelExperience` in `shared/skills.h`.
+
+**professions.json**: `about` is one line, and `skills` has the levels to start with, such as `{ "carpentry": 3 }`. Without it, there is no head start.
 
 The `shape` of a building is a list of boxes: `at` is the middle, `size`, and `color` from 0 to 1. It is not only a picture:
 - For a building, it says how high things lie on top of it, and what ground it takes up if there is no `collider`.

@@ -36,7 +36,7 @@ There are always two registries, also when you play alone:
 client registry (WorldScene)                     server registry (Server)
   a copy, plus what is only for the screen         the real world
         |                                                ^
-        |  Commands, Item, Task, Build  -------------->  |   checked first
+        |  Commands, Item, Task, Build, Profession  --->  |   checked first
         |  <--------------  World, Moves, Skills, Say, Arrived
 ```
 
@@ -47,7 +47,7 @@ client registry (WorldScene)                     server registry (Server)
   translates before sending, and `WorldCopy::find` translates back.
 - **World** has every entity, and goes to everyone when `Server::changed` is true. So set `changed` when you change something other than where players are.
 - **Moves** has the position and current `Task` of each player, every tick. It may get lost.
-- **Skills** has a player's own skills and known recipes, only for that player.
+- **Skills** has a player's own profession, skills and known recipes, only for that player.
 
 ### Walking
 

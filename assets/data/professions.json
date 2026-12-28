@@ -1,0 +1,76 @@
+{
+  "lumberjack": {
+    "name": "Lumberjack",
+    "about": "You know how a tree falls.",
+    "skills": { "woodcutting": 3, "strength": 2 }
+  },
+  "carpenter": {
+    "name": "Carpenter",
+    "about": "You built houses for a living.",
+    "skills": { "carpentry": 3, "strength": 1 }
+  },
+  "blacksmith": {
+    "name": "Blacksmith",
+    "about": "Hammer, anvil and patience.",
+    "skills": { "blacksmithing": 3, "strength": 2 }
+  },
+  "metalworker": {
+    "name": "Metalworker",
+    "about": "Scrap was never just scrap to you.",
+    "skills": { "metallurgy": 3, "blacksmithing": 1 }
+  },
+  "nurse": {
+    "name": "Nurse",
+    "about": "Blood doesn't scare you.",
+    "skills": { "first_aid": 4 }
+  },
+  "farmer": {
+    "name": "Farmer",
+    "about": "You fed the whole village.",
+    "skills": { "farming": 3, "strength": 1 }
+  },
+  "rancher": {
+    "name": "Rancher",
+    "about": "Up before the cows, every day.",
+    "skills": { "animal_care": 3, "farming": 1, "strength": 1 }
+  },
+  "chef": {
+    "name": "Chef",
+    "about": "You can make a meal of anything.",
+    "skills": { "cooking": 4 }
+  },
+  "hunter": {
+    "name": "Hunter",
+    "about": "You notice what others walk past.",
+    "skills": { "hunting": 3, "perception": 2 }
+  },
+  "mechanic": {
+    "name": "Mechanic",
+    "about": "Every engine starts, in the end.",
+    "skills": { "mechanics": 3, "metallurgy": 1 }
+  },
+  "police_officer": {
+    "name": "Police officer",
+    "about": "You always watch the door.",
+    "skills": { "aiming": 3, "perception": 2 }
+  },
+  "military": {
+    "name": "Military",
+    "about": "Trained for almost everything.",
+    "skills": { "aiming": 3, "fitness": 2, "strength": 1 }
+  },
+  "firefighter": {
+    "name": "Firefighter",
+    "about": "You run towards the trouble.",
+    "skills": { "strength": 3, "fitness": 2, "first_aid": 1 }
+  },
+  "developer": {
+    "name": "Developer",
+    "about": "It worked on your computer.",
+    "skills": { "electronics": 4 }
+  },
+  "unemployed": {
+    "name": "Unemployed",
+    "about": "No head start. A harder beginning."
+  }
+}

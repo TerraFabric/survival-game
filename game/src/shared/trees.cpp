@@ -58,6 +58,6 @@ std::string chopProblem(const entt::registry& registry, entt::entity player, con
 }
 
 float chopSeconds(const entt::registry& registry, entt::entity player, const TreeType& type) {
-    const float fasterPerLevel = 0.15f; // two and a half times as fast at level 10
-    return type.seconds / (1 + fasterPerLevel * float(registry.get<Skills>(player)[type.skill].level));
+    const float faster = 1.5f; // at the highest level, so two and a half times as fast
+    return type.seconds / (1 + faster * float(registry.get<Skills>(player)[type.skill].level) / maxLevel);
 }

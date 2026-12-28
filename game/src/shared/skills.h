@@ -5,12 +5,14 @@
 
 // What a player gets better at by doing it. The list comes from assets/data/skills.json.
 
-const int maxLevel = 10; // everyone starts at 0
+const int maxLevel = 7;
+// To get from each level to the next, the same for every skill. A tree gives about 35, and planks from one log 25.
+const float levelExperience[maxLevel] = {300, 900, 2100, 4500, 9000, 16500, 30000};
 
 struct SkillType {
     std::string id, name;
+    std::string group; // such as "Combat": its column in the skills window
     std::vector<std::string> about; // lines for the interface
-    std::vector<float> levels;      // the experience to get from each level to the next
 };
 
 // The place of a skill in the list.

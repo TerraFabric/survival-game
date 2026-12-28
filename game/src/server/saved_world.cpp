@@ -115,6 +115,7 @@ static Json playerJson(const std::string& id, const SavedPlayer& player) {
     add(health, "wounds", wounds);
     add(health, "bandages", covers);
     add(json, "health", health);
+    if (player.profession.id) add(json, "profession", word(typeOf(*player.profession.id).id));
     add(json, "skills", skills);
     add(json, "known", known);
     add(json, "needs", needs);
@@ -282,6 +283,9 @@ static SavedPlayer readPlayer(const Json& json) {
     player.angle = place.angles.y;
     player.hands = itemsIn(json, "hands");
     player.worn = itemsIn(json, "worn");
+    // Without one, such as from an older game, he chooses when he joins.
+    for (int i = 0; i < professionCount(); ++i)
+        if (typeOf(ProfessionId(i)).id == wordIn(json, "profession")) player.profession.id = ProfessionId(i);
     if (const Json* skills = json.find("skills"))
         for (int i = 0; i < skillCount(); ++i)
             if (const Json* skill = skills->find(typeOf(SkillId(i)).id))

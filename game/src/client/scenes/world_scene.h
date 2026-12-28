@@ -12,6 +12,7 @@
 #include "client/inventory/world_pointer.h"
 #include "client/network/connection.h"
 #include "client/player/mouse_use.h"
+#include "client/skills/profession_screen.h"
 #include "client/skills/skills_screen.h"
 #include "client/ui/hud.h"
 #include "client/world/grass.h"
@@ -40,6 +41,7 @@ private:
     void send(ItemAction action);
     void send(Task task);
     void send(BuildAction action);
+    bool isChoosing() const; // a profession, before he can play
     SearchField* typingIn(); // the one that gets the keys now, or null
     void growGrass(); // if the floors have changed
     void openClosestDoor();
@@ -65,6 +67,7 @@ private:
     SkillsScreen skillsScreen;
     HealthScreen healthScreen;
     DeathScreen deathScreen;
+    ProfessionScreen professionScreen;
     CraftScreen craftScreen;
     BuildingMenu buildingMenu;
     BuildScreen buildScreen;

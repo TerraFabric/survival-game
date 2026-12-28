@@ -37,6 +37,7 @@ SavedPlayer savePlayer(const entt::registry& registry, entt::entity player) {
         if (!registry.get<Container>(container).hands) saved.worn.push_back(saveItem(registry, container));
         else for (entt::entity held : registry.get<Container>(container).items) saved.hands.push_back(saveItem(registry, held));
     }
+    saved.profession = registry.get<Profession>(player);
     saved.skills = registry.get<Skills>(player);
     saved.known = registry.get<Known>(player);
     saved.condition = registry.get<Condition>(player);
@@ -97,6 +98,7 @@ static void fill(entt::registry& registry, entt::entity player, const SavedPlaye
     registry.emplace<Container>(hands, "Hands", noLimit, Size::Bulky, true, held);
     registry.emplace_or_replace<Carrier>(player).containers = containers;
 
+    registry.emplace_or_replace<Profession>(player, saved.profession);
     registry.emplace_or_replace<Skills>(player, saved.skills);
     registry.emplace_or_replace<Known>(player, saved.known);
     registry.emplace_or_replace<Condition>(player, saved.condition);

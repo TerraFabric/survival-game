@@ -18,6 +18,7 @@
 #include "shared/trees.h"
 #include "shared/knowledge.h"
 #include "shared/lamps.h"
+#include "shared/professions.h"
 #include <engine/animation/animator.h>
 #include <engine/physics/collider.h>
 #include <engine/platform/input.h>
@@ -108,6 +109,8 @@ void WorldScene::read(Message message) {
 }
 
 void WorldScene::readSkills(Message& message) {
+    Profession profession;
+    if (const int id = message.get<int>(); id >= 0 && id < professionCount()) profession.id = ProfessionId(id);
     Skills skills;
     for (Skills::Skill& skill : skills.list) {
         skill.level = std::clamp(message.get<int>(), 0, maxLevel);
@@ -143,11 +146,13 @@ void WorldScene::readSkills(Message& message) {
     if (!message.isAllRead() || player == entt::null) return;
 
     std::string news;
-    if (const Skills* old = registry.try_get<Skills>(player)) // not the first time, or everything would be news
+    const Profession* before = registry.try_get<Profession>(player);
+    const bool isSame = before && before->id == profession.id; // the first time, and with a new profession, everything would be news
+    if (const Skills* old = registry.try_get<Skills>(player); old && isSame)
         for (int i = 0; i < skillCount(); ++i)
             if (skills.list[i].level > old->list[i].level)
                 news += typeOf(SkillId(i)).name + " is now level " + std::to_string(skills.list[i].level) + ". ";
-    if (const Known* old = registry.try_get<Known>(player)) {
+    if (const Known* old = registry.try_get<Known>(player); old && isSame) {
         std::string learned;
         for (const std::string& id : known.ids)
             if (!old->ids.contains(id)) learned += (learned.empty() ? "" : ", ") + workName(id);
@@ -159,6 +164,7 @@ void WorldScene::readSkills(Message& message) {
         inventory.say(typeOf(newest.part).name + ": " + woundText(health, newest));
     }
     registry.emplace_or_replace<Health>(player, health);
+    registry.emplace_or_replace<Profession>(player, profession);
     registry.emplace_or_replace<Skills>(player, skills);
     registry.emplace_or_replace<Known>(player, known);
     registry.emplace_or_replace<Condition>(player, condition);
@@ -194,7 +200,8 @@ void WorldScene::update(const Input& input, float seconds) {
         const Input forGame = choosingKey ? input.withoutKeys() : field ? input.withoutKeyboard() : input;
 
         looks.add(registry, player); // first, because the server can have sent something new
-        updateBehaviors(registry, particles, forGame, seconds); // our player, the camera, and special things such as a windmill
+        const Input forWorld = isChoosing() ? forGame.withoutKeys() : forGame;
+        updateBehaviors(registry, particles, forWorld, seconds); // our player, the camera, and special things such as a windmill
         showOtherPlayers(registry, seconds);
         animatePlayers(registry);
         cutAway(registry, player);
@@ -216,6 +223,11 @@ SearchField* WorldScene::typingIn() {
     return nullptr;
 }
 
+bool WorldScene::isChoosing() const {
+    const Profession* profession = registry.try_get<Profession>(player); // the server sends it a moment after the world
+    return profession && !profession->id;
+}
+
 void WorldScene::updateInterface(const Input& input, float seconds) {
     if (registry.get<Player>(player).dead) { // only the options still work
         placer.stop();
@@ -226,6 +238,16 @@ void WorldScene::updateInterface(const Input& input, float seconds) {
         return;
     }
     deathScreen.reset();
+    if (isChoosing()) { // the same here
+        if (input.wasPressed(Key::Escape)) optionsScreen.toggle();
+        if (const std::optional<ProfessionId> chosen = professionScreen.update(input, optionsScreen.hasMouse())) {
+            Message message(MessageKind::Profession);
+            message.put(int(*chosen));
+            connection.send(message, true);
+        }
+        mouseUse = {true, true, true};
+        return;
+    }
     if (input.wasPressed(keyOf(Action::OpenDoor))) openClosestDoor();
     Hud::Button clicked = hud.update(input, registry.try_get<Condition>(player), seconds);
     if (clicked == Hud::Inventory) inventory.toggle();
@@ -312,6 +334,8 @@ void WorldScene::render(Renderer& renderer) {
     if (player != entt::null && registry.get<Player>(player).dead) {
         const Health* health = registry.try_get<Health>(player);
         deathScreen.render(renderer.ui, health ? health->lived : 0);
+    } else if (player != entt::null && isChoosing()) {
+        professionScreen.render(renderer.ui);
     } else if (player != entt::null) {
         drawBlueprintSigns(renderer.ui, registry, player, windowSize, time); // first, so the windows are in front
         drawNames(renderer);

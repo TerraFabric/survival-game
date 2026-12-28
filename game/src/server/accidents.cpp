@@ -10,7 +10,7 @@ static float dice(float most) {
 
 void riskAccident(entt::registry& registry, entt::entity player, const std::vector<Accident>& accidents, std::optional<SkillId> skill) {
     float risk = 1 / partLeft(registry, player, Effect::Working);
-    if (skill) risk *= 1 - 0.08f * float(registry.get<Skills>(player)[*skill].level);
+    if (skill) risk *= 1 - 0.8f * float(registry.get<Skills>(player)[*skill].level) / maxLevel; // a fifth is left at the highest level
     for (const Accident& accident : accidents)
         if (dice(1) < accident.chance * risk)
             addWound(registry, player, accident.wound, accident.parts[size_t(dice(float(accident.parts.size()))) % accident.parts.size()]);

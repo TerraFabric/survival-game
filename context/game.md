@@ -11,6 +11,7 @@ Functions about the world that the server uses to decide and the client uses to 
 | `items` | item types, and the components `Item`, `Container`, `Wearable`, `Carrier`. What fits where, weight, reach |
 | `work` | what recipes and buildings share: materials, tools, skill, time |
 | `crafting`, `building`, `trees`, `skills`, `knowledge` | one system each, with its data file |
+| `professions` | what a survivor did before: the skills he starts with. Without a `Profession`, a player only waits, like someone who is dead |
 | `storeys` | houses with several floors: what is below someone's feet (`groundUnder`), and what holds up what |
 | `plants` | what you can pick from, such as a berry bush, and how it grows back |
 | `day` | the hour, darkness, and who sleeps. The server counts the days |
