@@ -67,5 +67,45 @@
     "size": "small",
     "eat": { "seconds": 3, "lowers": { "hunger": 25 } },
     "sprite": "item_open_tuna"
+  },
+  "chocolate": {
+    "name": "Chocolate bar",
+    "category": "Food",
+    "weight": 0.1,
+    "size": "small",
+    "eat": { "seconds": 2, "lowers": { "hunger": 10, "sadness": 30, "thirst": -5 } },
+    "sprite": "item_chocolate"
+  },
+  "cereal": {
+    "name": "Box of cereal",
+    "category": "Food",
+    "weight": 0.4,
+    "size": "medium",
+    "eat": { "seconds": 6, "lowers": { "hunger": 35, "sadness": 5, "thirst": -8 } },
+    "sprite": "item_cereal"
+  },
+  "chips": {
+    "name": "Bag of chips",
+    "category": "Food",
+    "weight": 0.15,
+    "size": "small",
+    "eat": { "seconds": 4, "lowers": { "hunger": 15, "sadness": 12, "thirst": -10 } },
+    "sprite": "item_chips"
+  },
+  "beef_jerky": {
+    "name": "Beef jerky",
+    "category": "Food",
+    "weight": 0.1,
+    "size": "small",
+    "eat": { "seconds": 3, "lowers": { "hunger": 22, "thirst": -8 } },
+    "sprite": "item_beef_jerky"
+  },
+  "crackers": {
+    "name": "Crackers",
+    "category": "Food",
+    "weight": 0.2,
+    "size": "small",
+    "eat": { "seconds": 4, "lowers": { "hunger": 18, "thirst": -6 } },
+    "sprite": "item_crackers"
   }
 }

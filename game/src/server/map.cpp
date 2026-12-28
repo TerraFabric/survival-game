@@ -97,7 +97,9 @@ void buildMap(entt::registry& registry) {
     registry.get<Container>(crate).items = {
         addItem(registry, findItem("water_bottle"), 2), addItem(registry, findItem("empty_bottle"), 1),
         addItem(registry, findItem("can_opener"), 1), addItem(registry, findItem("canned_beans"), 1),
-        addItem(registry, findItem("canned_peaches"), 1), addItem(registry, findItem("canned_tuna"), 1)};
+        addItem(registry, findItem("canned_peaches"), 1), addItem(registry, findItem("canned_tuna"), 1),
+        addItem(registry, findItem("chocolate"), 1), addItem(registry, findItem("cereal"), 1), addItem(registry, findItem("chips"), 1),
+        addItem(registry, findItem("beef_jerky"), 1), addItem(registry, findItem("crackers"), 1)};
     putOnGround(registry, addItem(registry, findItem("water_bottle"), 1), {-0.6f, 0, 1.8f});
     putOnGround(registry, addItem(registry, findItem("empty_bottle"), 1), {0.2f, 0, 1.8f});
 

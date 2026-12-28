@@ -37,7 +37,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Items**
 - The list of items was emptied on 2026-12-28, and is filled again one by one. So far there are the bottle of water, the empty bottle, which is filled at a well,
-  three kinds of canned food and the can opener.
+  three kinds of canned food, the can opener, chocolate, cereal, chips, beef jerky and crackers.
   Until the others are back, a survivor starts with nothing, most crates are empty, berry bushes give nothing, and nobody can chop trees or take something apart. The rest of this file describes how it works with items.
 - Worlds from before that don't matter: they lose their items when they are opened.
 
@@ -111,6 +111,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Starving or dying of thirst costs health. Without any food and water, you are dead after a bit more than a day.
 - A sign at the right edge of the screen shows each one that you should do something about. The worse it is, the redder the paper and the more marks. It shakes for a moment when it gets worse, like in Zomboid. There are no numbers.
 - Canned food has to be opened before it can be eaten, and that needs a can opener. It is not used up.
+- Dry food, such as chips and crackers, can be eaten right away, but makes you thirsty.
 - Eating and drinking are actions: you take it in your hands first. An empty bottle stays, and you fill it at a well.
 - Time stands still for someone who left the game.
 - Berry bushes always give something to eat, but little. A picked bush has no berries, and they grow back after a while.
