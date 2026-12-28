@@ -4,7 +4,9 @@ file(GLOB_RECURSE files RELATIVE "${SOURCE}" "${SOURCE}/game/src/shared/*" "${SO
 list(SORT files)
 set(all "")
 foreach(name IN LISTS files)
-    file(SHA256 "${SOURCE}/${name}" hash)
+    # Reading as text makes Windows and Linux line endings count the same.
+    file(READ "${SOURCE}/${name}" code)
+    string(SHA256 hash "${code}")
     string(APPEND all "${name} ${hash}\n")
 endforeach()
 string(SHA256 version "${all}")

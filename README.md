@@ -2,6 +2,45 @@
 
 C++20, SDL3 and OpenGL 4.5. The engine is a static library, and the game is a program that uses it.
 
+## Linux
+
+Use CMake 3.25 or newer, a C++20 compiler with `<format>` support and an OpenGL 4.5 driver.
+On Ubuntu 24.04, install the build tools and headers once. The second line adds X11 support.
+The last line adds native Wayland support and is optional on X11.
+
+```bash
+sudo apt install build-essential cmake git curl zip unzip tar pkg-config python3 \
+    libgl-dev libx11-dev libxext-dev libxft-dev
+sudo apt install libegl-dev libwayland-dev libxkbcommon-dev
+```
+
+From the project folder, set up vcpkg once. If you already have it, skip the first two commands and use its path below.
+
+```bash
+git clone https://github.com/microsoft/vcpkg.git build/vcpkg
+./build/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$PWD/build/vcpkg/scripts/buildsystems/vcpkg.cmake"
+```
+
+Build and run in Debug. The same options as on Windows work here, including `--alone`, `--host` and `--join 127.0.0.1 --player 2`.
+
+```bash
+cmake --build build -j2
+./build/game/game
+```
+
+To share a Release build with friends on a compatible Linux system, use a separate build folder.
+
+```bash
+cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$PWD/build/vcpkg/scripts/buildsystems/vcpkg.cmake"
+cmake --build build/release -j2 --target share
+./share/survival-game/game
+```
+
+## Windows
+
+Use Git and Visual Studio with "Desktop development with C++".
+
 ```powershell
 cmake -S . -B build
 cmake --build build
@@ -18,13 +57,18 @@ To play with friends, make a folder that runs without this project, and a zip of
 cmake --build build --config Release --target share
 ```
 
-They end up in `share/`. Everyone needs a folder with the same version, which the menu shows. It changes when
+## Playing together
+
+On both platforms, `share/` contains the folder and zip for that platform. Everyone needs the same version, which the menu shows. It changes when
 the rules, the server or the engine's API change, see `cmake/version.cmake`.
 The host's computer and router have to let UDP port 7777 through. Messages, and the password, are not encrypted.
 
-The game makes a random player ID the first time, and keeps it in `%APPDATA%\Survival game`. With it, a host gives you
+The game makes a random player ID the first time. It stays in `%APPDATA%\Survival game` on Windows or
+`~/.local/share/Survival game` on Linux (under `$XDG_DATA_HOME` if set). With it, a host gives you
 your things back when you join again. Don't share the file: with it, anyone can join as you.
 The same folder has your worlds, in `worlds`. Don't share those either, because they have the IDs of everyone who played in them.
+
+## Project files
 
 The models in `assets/survivor`, `assets/items`, `assets/buildings` and `assets/props` are made by the Python scripts in
 `tools/blender`, which Blender runs without opening its window. Change a script and run it again to change a model, its

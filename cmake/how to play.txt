@@ -1,7 +1,7 @@
-Unpack the whole folder first, then start game.exe.
+Unpack the whole folder first, then start game.exe on Windows or ./game on Linux.
 
 To join a friend: click "Join a game", and type your name, the friend's address, and the password if there is one.
-To host: click "Host a game", type your name, and a password if you want one. Friends need your address, and Windows has to let the game through its firewall.
+To host: click "Host a game", type your name, and a password if you want one. Friends need your address, and your firewall has to let the game through.
 "Play alone" and "Host a game" show your worlds. Choose one to go on, or start a new one with a name.
 A world saves by itself, also when you close the game.
 Everyone needs the same version. The menu shows it in the corner.

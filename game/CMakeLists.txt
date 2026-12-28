@@ -1,4 +1,4 @@
-# The game, built as a program: game.exe
+# The game, built as a program
 add_executable(game
     src/main.cpp
     src/client/building/blueprint_signs.cpp
@@ -100,4 +100,6 @@ target_include_directories(game PRIVATE src) # so includes start at src, such as
 target_link_libraries(game PRIVATE engine)
 target_precompile_headers(game PRIVATE ${COMMON_HEADERS})
 # No black console window next to the game in a Release build.
-target_link_options(game PRIVATE $<$<CONFIG:Release>:/SUBSYSTEM:WINDOWS> $<$<CONFIG:Release>:/ENTRY:mainCRTStartup>)
+if(MSVC)
+    target_link_options(game PRIVATE $<$<CONFIG:Release>:/SUBSYSTEM:WINDOWS> $<$<CONFIG:Release>:/ENTRY:mainCRTStartup>)
+endif()

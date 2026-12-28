@@ -1,7 +1,7 @@
 # Survival game: start here
 
 A multiplayer survival game in the style of Project Zomboid, on its own engine: C++20, SDL3, OpenGL 4.5, EnTT, GLM.
-It runs on Windows. This file is for every AI tool that works in this repo, and the details are in `context/`.
+It runs on Windows and Linux. This file is for every AI tool that works in this repo, and the details are in `context/`.
 
 ## Read this first
 
@@ -30,6 +30,10 @@ Some tools load these by themselves. If yours doesn't, open the file before you 
 | Add a window to the interface | [add-ui-window](.claude/skills/add-ui-window/SKILL.md) |
 
 ## Build
+
+For Linux setup, see [README.md](README.md). After setup, run `cmake --build build -j2` and `./build/game/game`.
+
+On Windows with Visual Studio
 
 ```powershell
 cmake -S . -B build

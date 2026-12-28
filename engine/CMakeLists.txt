@@ -1,4 +1,4 @@
-# The engine, built as a static library: engine.lib
+# The engine, built as a static library
 find_package(SDL3 CONFIG REQUIRED)
 find_package(glad CONFIG REQUIRED)
 find_package(unofficial-enet CONFIG REQUIRED)
@@ -39,6 +39,9 @@ target_include_directories(engine SYSTEM PUBLIC "${CMAKE_BINARY_DIR}/api")
 
 target_precompile_headers(engine PRIVATE ${COMMON_HEADERS})
 
-target_link_libraries(engine PRIVATE SDL3::SDL3 glad::glad unofficial::enet::enet ws2_32 winmm) # only the engine can include these
+target_link_libraries(engine PRIVATE SDL3::SDL3 glad::glad unofficial::enet::enet) # only the engine can include these
+if(WIN32)
+    target_link_libraries(engine PRIVATE ws2_32 winmm)
+endif()
 target_include_directories(engine SYSTEM PRIVATE "${CGLTF_FOLDER}")
 target_compile_definitions(engine PRIVATE $<$<CONFIG:Debug>:PROJECT_FOLDER="${CMAKE_SOURCE_DIR}">) # see files.h

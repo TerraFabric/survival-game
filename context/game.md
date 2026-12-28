@@ -40,7 +40,8 @@ Patterns you will meet:
 - `map` builds the world at the start. `houses` reads the plans in `houses.json` and builds them from the same buildings that players use. `saved_player` keeps a player who left. `saved_world` turns the whole world into the text of a file and back, and `Host` decides when.
 - `host` lets players in: version, password, at most 8.
 
-Each world is a file in `%APPDATA%\Survival game\worlds`, and its name is the name of the world: see `world_files`. A new component that belongs to the world has to be written and read in `saved_world.cpp`, or it is lost when
+Each world has a file named after it in the player's `worlds` folder. See `world_files` and [README.md](../README.md) for the paths.
+A new component that belongs to the world has to be written and read in `saved_world.cpp`, or it is lost when
 the game closes. What is missing in an older file gets a usual value. A change to `map.cpp`, `houses.json` or `firstMorning` only shows in a new world.
 
 ## `client/`
@@ -62,5 +63,5 @@ the game closes. What is missing in an older file gets a usual value. A change t
 
 ## The player ID
 
-`%APPDATA%\Survival game` has a random ID that lets a player get their things back from a host. Anyone who has it can join as that player.
+The game keeps a random ID in the user folder. It lets a player get their things back from a host. Anyone who has it can join as that player.
 Never log it, show it, send it to other clients or commit it. The file of a world has the IDs of everyone who played in it, so the same goes for that file.
