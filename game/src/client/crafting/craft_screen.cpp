@@ -158,7 +158,7 @@ void CraftScreen::drawDetails(Ui& ui, const entt::registry& registry, entt::enti
         details.line(part.item, typeOf(part.item).name, std::format("{} / {}", have, part.count), have >= part.count ? greenInk : redInk);
     }
     details.tools(registry, usable, recipe);
-    if (!recipe.fasterWith.empty()) details.fasterWith(recipe.fasterWith, hasFasterTool(registry, player, usable, recipe));
+    if (!recipe.fasterWith.empty()) details.fasterWith(recipe.fasterWith, fasterTool(registry, player, usable, recipe.fasterWith) != entt::null);
     details.head("Needs");
     if (recipe.station.empty()) details.line({}, "Only your hands", "", greenInk);
     else details.line({}, stationName(recipe.station), "", stationInReach(registry, player, recipe.station) ? greenInk : redInk);

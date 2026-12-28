@@ -3,12 +3,12 @@
 #include "actions/player_action.h"
 #include "grabbing.h"
 #include "shared/components.h"
+#include "shared/crafting.h"
 #include "shared/items.h"
 #include "shared/knowledge.h"
 #include "shared/needs.h"
 #include "shared/path.h"
 #include "shared/player.h"
-#include "shared/work.h"
 #include <algorithm>
 #include <engine/scene/components.h>
 #include <optional>
@@ -220,8 +220,7 @@ void PlayerTasks::wearTools(const Task& task) {
         if (tool != entt::null && std::find(used.begin(), used.end(), tool) == used.end()) used.push_back(tool);
     };
     for (const std::string& use : needs.tools) add(bestTool(registry, held, use));
-    if (!needs.fasterWith.empty())
-        if (const entt::entity tool = bestTool(registry, usable, needs.fasterWith); tool != entt::null && isCarried(registry, player, tool)) add(tool);
+    add(fasterTool(registry, player, usable, needs.fasterWith));
     for (entt::entity tool : used) {
         const std::string name = registry.get<Item>(tool).type().name;
         if (wearOut(registry, tool)) say("Your tool broke: " + name);

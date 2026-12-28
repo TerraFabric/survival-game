@@ -14,7 +14,7 @@ const std::vector<Recipe>& allRecipes(); // in the order of the file. A recipe's
 
 // Why he can't make it now, or an empty text if he can.
 std::string craftProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Recipe& recipe);
-// Does he carry something that makes it faster? One on the ground doesn't count, because he doesn't pick it up for this.
-bool hasFasterTool(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Recipe& recipe);
+// The best thing he carries that makes it faster, or null. One on the ground doesn't count, because he doesn't pick it up for this.
+entt::entity fasterTool(const entt::registry& registry, entt::entity player, std::vector<entt::entity> usable, const std::string& use);
 float craftSeconds(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Recipe& recipe);
 void craft(entt::registry& registry, entt::entity player, const Recipe& recipe); // all at once. Ask craftProblem first

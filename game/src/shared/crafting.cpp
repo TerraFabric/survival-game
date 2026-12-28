@@ -33,15 +33,15 @@ std::string craftProblem(const entt::registry& registry, entt::entity player, co
     return "";
 }
 
-bool hasFasterTool(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Recipe& recipe) {
-    if (recipe.fasterWith.empty()) return false;
-    const entt::entity tool = bestTool(registry, usable, recipe.fasterWith);
-    return tool != entt::null && isCarried(registry, player, tool);
+entt::entity fasterTool(const entt::registry& registry, entt::entity player, std::vector<entt::entity> usable, const std::string& use) {
+    std::erase_if(usable, [&](entt::entity item) { return !isCarried(registry, player, item); });
+    return bestTool(registry, usable, use); // nothing has an empty use
 }
 
 float craftSeconds(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Recipe& recipe) {
     float seconds = recipe.seconds * slownessOf(registry, player, recipe.tools);
-    if (hasFasterTool(registry, player, usable, recipe)) seconds *= std::min(0.5f * slownessWith(registry, bestTool(registry, usable, recipe.fasterWith)), 1.0f); // a blunt one doesn't help
+    if (const entt::entity tool = fasterTool(registry, player, usable, recipe.fasterWith); tool != entt::null)
+        seconds *= std::min(0.5f * slownessWith(registry, tool), 1.0f); // a blunt one doesn't help
     return seconds;
 }
 
