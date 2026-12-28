@@ -38,7 +38,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 **Items**
 - The list of items is empty since 2026-12-28, to fill it again with new ones. Until then a survivor has no clothes, food or tools, houses and crates are empty,
   berry bushes give nothing, and nobody can chop trees or take something apart. The rest of this file describes how it works with items.
-- A world from before that loses its items. The first time it is opened, a copy with all of them stays next to it.
+- Worlds from before that don't matter: they lose their items when they are opened.
 
 **Inventory**
 - You carry things in your hands and in what you wear: one thing each on the head, torso, legs, feet and back.

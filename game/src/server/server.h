@@ -20,7 +20,6 @@ class Server {
 public:
     explicit Server(const std::string& file = ""); // the text of a saved world. Without it, a new one. Throws if it is broken
     std::string save() const; // the text for a file, also with who is playing now
-    bool isComplete() const { return complete; } // false if the saved world had things that no longer exist, so save() loses them
 
     // A client is a number that the caller picks.
     // The ID says who it is, see client/network/player_id.h. Nobody but the server may learn it.
@@ -80,7 +79,6 @@ private:
     People people; // as they were when they last left
     std::vector<Letter> letters;
     int ticks = 0;
-    bool complete = true; // see isComplete
     double days = firstMorning; // since midnight before the first day
     bool changed = false; // something other than where the players are
 };

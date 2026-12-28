@@ -42,7 +42,7 @@ Patterns you will meet:
 - `host` lets players in: version, password, at most 8.
 
 Each world is a file in `%APPDATA%\Survival game\worlds`, and its name is the name of the world: see `world_files`. A new component that belongs to the world has to be written and read in `saved_world.cpp`, or it is lost when
-the game closes. What is missing in an older file gets a usual value. A file with things that no longer exist, such as an old item, is kept as `<name>.json.old` before the first save. A change to `map.cpp`, `houses.json` or `firstMorning` only shows in a new world.
+the game closes. What is missing in an older file gets a usual value. A change to `map.cpp`, `houses.json` or `firstMorning` only shows in a new world.
 
 ## `client/`
 
