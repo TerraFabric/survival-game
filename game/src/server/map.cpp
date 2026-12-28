@@ -102,6 +102,8 @@ void buildMap(entt::registry& registry) {
         addItem(registry, findItem("beef_jerky"), 1), addItem(registry, findItem("crackers"), 1)};
     putOnGround(registry, addItem(registry, findItem("water_bottle"), 1), {-0.6f, 0, 1.8f});
     putOnGround(registry, addItem(registry, findItem("empty_bottle"), 1), {0.2f, 0, 1.8f});
+    putOnGround(registry, addItem(registry, findItem("medium_backpack"), 1), {-3.2f, 0, 2.2f}, 0.4f);
+    putOnGround(registry, addItem(registry, findItem("large_backpack"), 1), {-2.4f, 0, 2.6f}, -0.3f);
 
     // To try crafting: a workbench, a furnace and an anvil.
     addBuilding(registry, findBuilding("workbench"), {4.4f, 0, -1.4f});

@@ -109,6 +109,8 @@
     "item_chips": {"at": [136, 678], "size": [16, 16]},
     "item_beef_jerky": {"at": [153, 678], "size": [16, 16]},
     "item_crackers": {"at": [170, 678], "size": [16, 16]},
+    "item_medium_backpack": {"at": [187, 678], "size": [16, 16]},
+    "item_large_backpack": {"at": [204, 678], "size": [16, 16]},
     "body_head": {"at": [560, 601], "size": [18, 20]},
     "body_neck": {"at": [1009, 661], "size": [10, 6]},
     "body_chest": {"at": [837, 573], "size": [28, 24]},

@@ -37,7 +37,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Items**
 - The list of items was emptied on 2026-12-28, and is filled again one by one. So far there are the bottle of water, the empty bottle, which is filled at a well,
-  three kinds of canned food, the can opener, chocolate, cereal, chips, beef jerky, crackers and the small backpack.
+  three kinds of canned food, the can opener, chocolate, cereal, chips, beef jerky, crackers, and a small, a medium and a large backpack.
   Until the others are back, a survivor starts with only a backpack, water and crackers, most crates are empty, berry bushes give nothing, and nobody can chop trees or take something apart. The rest of this file describes how it works with items.
 - Worlds from before that don't matter: they lose their items when they are opened.
 

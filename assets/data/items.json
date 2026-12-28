@@ -116,5 +116,23 @@
     "wear": "back",
     "holds": { "weight": 8, "largest": "medium" },
     "sprite": "item_backpack"
+  },
+  "medium_backpack": {
+    "name": "Medium backpack",
+    "category": "Bag",
+    "weight": 1.2,
+    "size": "large",
+    "wear": "back",
+    "holds": { "weight": 14, "largest": "medium" },
+    "sprite": "item_medium_backpack"
+  },
+  "large_backpack": {
+    "name": "Large backpack",
+    "category": "Bag",
+    "weight": 2,
+    "size": "large",
+    "wear": "back",
+    "holds": { "weight": 20, "largest": "large" },
+    "sprite": "item_large_backpack"
   }
 }

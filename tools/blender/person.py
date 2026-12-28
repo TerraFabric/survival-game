@@ -262,16 +262,44 @@ def make_cap():
     return shape
 
 
-def make_backpack(worn=True):
-    shape = Shape()
+# The parts of each backpack: how far to the side, the colors, the corners around it, and its outline from the bottom to the top.
+# The outline has the height, half the width, half the depth, and how far to the back.
+def side_pockets(x, color, outline):
+    return [(side * x, [color, color, f"{color} dark"], 10, outline) for side in (-1, 1)]
 
-    def add_bag(outline, colors, sides=16):  # height, half the width, half the depth, how far to the back
-        shape.add_tube([((0, y, z), (rx, 0, 0), (0, ry, 0), blend(z, [(1.05, "Spine"), (1.30, "Chest")])) for z, rx, ry, y in outline], colors, sides, 0.55)
-    add_bag([(1.03, .105, .050, .175), (1.05, .130, .070, .182), (1.20, .138, .078, .190), (1.36, .132, .070, .185), (1.42, .118, .058, .178)], ["pack"])
-    add_bag([(1.36, .140, .078, .186), (1.42, .134, .072, .184), (1.465, .100, .050, .176), (1.475, .05, .025, .172)], ["pack dark"])
-    add_bag([(1.07, .085, .030, .262), (1.09, .098, .040, .264), (1.20, .096, .038, .264), (1.23, .080, .026, .256)], ["pack", "pack", "pack dark"], 12)
+
+BACKPACKS = {
+    "backpack": [
+        (0, ["pack"], 16, [(1.03, .105, .050, .175), (1.05, .130, .070, .182), (1.20, .138, .078, .190), (1.36, .132, .070, .185), (1.42, .118, .058, .178)]),
+        (0, ["pack dark"], 16, [(1.36, .140, .078, .186), (1.42, .134, .072, .184), (1.465, .100, .050, .176), (1.475, .05, .025, .172)]),
+        (0, ["pack", "pack", "pack dark"], 12, [(1.07, .085, .030, .262), (1.09, .098, .040, .264), (1.20, .096, .038, .264), (1.23, .080, .026, .256)]),
+    ],
+    "medium_backpack": [
+        (0, ["cargo"], 16, [(1.00, .115, .055, .178), (1.02, .142, .078, .190), (1.20, .150, .088, .200), (1.40, .146, .082, .196), (1.47, .130, .066, .186)]),
+        (0, ["cargo dark"], 16, [(1.41, .154, .090, .198), (1.47, .148, .084, .196), (1.515, .112, .060, .186), (1.526, .06, .03, .180)]),
+        (0, ["cargo", "cargo", "cargo dark"], 12, [(1.04, .092, .032, .290), (1.06, .106, .046, .292), (1.22, .104, .044, .292), (1.255, .086, .030, .282)]),
+        *side_pockets(.160, "cargo", [(1.04, .026, .040, .195), (1.06, .036, .050, .197), (1.18, .036, .050, .197), (1.21, .026, .038, .195)]),
+    ],
+    "large_backpack": [
+        (0, ["case"], 16, [(.96, .125, .065, .190), (.985, .152, .092, .208), (1.20, .162, .102, .218), (1.44, .158, .096, .212), (1.52, .142, .078, .202)]),
+        (0, ["case dark"], 16, [(1.45, .166, .104, .214), (1.52, .160, .098, .212), (1.565, .122, .070, .200), (1.577, .07, .035, .194)]),
+        (0, ["case", "case", "case dark"], 12, [(1.00, .100, .034, .326), (1.02, .116, .048, .328), (1.24, .114, .046, .328), (1.28, .094, .032, .318)]),
+        *side_pockets(.176, "case", [(1.00, .030, .044, .210), (1.02, .040, .056, .212), (1.26, .040, .056, .212), (1.30, .028, .042, .210)]),
+    ],
+}
+
+
+def make_backpack(kind="backpack", worn=True):
+    shape = Shape()
+    for x, colors, sides, outline in BACKPACKS[kind]:
+        shape.add_tube([((x, y, z), (rx, 0, 0), (0, ry, 0), blend(z, [(1.05, "Spine"), (1.30, "Chest")])) for z, rx, ry, y in outline], colors, sides, 0.55)
+    if kind == "large_backpack":  # a rolled up blanket on top
+        shape.add_tube([((x, .205, 1.622), (0, .050 * r, 0), (0, 0, .050 * r), {"Chest": 1}) for x, r in
+                        [(-.190, .8), (-.180, 1), (-.10, 1), (-.085, 1.06), (-.065, 1), (.065, 1), (.085, 1.06), (.10, 1), (.180, 1), (.190, .8)]],
+                       ["blanket", "blanket", "strap", "strap", "blanket", "strap", "strap", "blanket", "blanket"], 10)
     if not worn:
         return shape
+
     for x in (-1, 1):  # the straps go over the shoulders and back under the arms
         path = [Vector((x * a, b, c)) for a, b, c in
                 [(.085, .125, 1.45), (.098, .06, 1.518), (.105, .0, 1.526), (.110, -.07, 1.493), (.112, -.124, 1.42), (.114, -.137, 1.33), (.127, -.124, 1.22),
@@ -287,4 +315,4 @@ def make_backpack(worn=True):
 
 def make_parts():
     return {"body": make_body(), "shirt": make_shirt(), "jacket": make_jacket(), "jeans": make_trousers("jeans"), "cargo_trousers": make_cargo(),
-            "boots": make_boots(), "cap": make_cap(), "backpack": make_backpack()}
+            "boots": make_boots(), "cap": make_cap(), **{kind: make_backpack(kind) for kind in BACKPACKS}}

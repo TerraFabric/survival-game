@@ -167,6 +167,40 @@ CRACKERS = """
 ...###..........
 ................
 ................"""
+MEDIUM_PACK = """
+................
+.....######.....
+....#aaaaaa#....
+...#AAAAAAAa#...
+...#AaAAAaAa#...
+...#aSaaaSaa#...
+..##aWaaaWaa##..
+.#AaAAAAAAAaAa#.
+.#AaAaaaaaAaAa#.
+.#AaAAAAAAAaAa#.
+.#AaAABBBAAaAa#.
+.#AaAAAAAAAaAa#.
+.#aaAAAAAAaaaa#.
+..##aaaaaaaa##..
+....########....
+................"""
+LARGE_PACK = """
+..############..
+.#WWSWWWWWWSWw#.
+.#wwSwwwwwwSww#.
+..############..
+..#AAAAAAAAAa#..
+..#AaAAAAAaAa#..
+..#aSaaaaaSaa#..
+.##aWaaaaaWaa##.
+#AaAAAAAAAAAaAa#
+#AaAaaaaaaaAaAa#
+#AaAAAAAAAAAaAa#
+#AaAABBBBBAAaAa#
+#AaAAAAAAAAAaAa#
+#aaAAAAAAAAaaaa#
+.##aaaaaaaaaa##.
+...##########...""" 
 
 # The drawing, and its own colors: A and a for the label, B and b for what is in it.
 ICONS = {
@@ -181,6 +215,8 @@ ICONS = {
     "item_chips": (CHIPS, {"A": "7f9f5c", "a": "5c7844", "B": "ecc463", "b": "cf9a45"}),
     "item_beef_jerky": (JERKY, {"A": "8a5a3e", "a": "643f30", "B": "ecc463", "C": "a84a3c", "c": "c97060"}),
     "item_crackers": (CRACKERS, {"A": "6a8fb8", "a": "4c6a92", "B": "e8c281", "b": "bf8f52"}),
+    "item_medium_backpack": (MEDIUM_PACK, {"A": "c4a878", "a": "94794f", "B": "7d6442", "S": "6b4a35"}),
+    "item_large_backpack": (LARGE_PACK, {"A": "6f968f", "a": "4d6f6c", "B": "3f5a59", "S": "6b4a35"}),
 }
 
 
