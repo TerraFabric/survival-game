@@ -248,7 +248,7 @@ def run(at, tool=False):
         front -= 0.09  # he lands with the foot almost under him, and pushes off far behind him
         if phase > stance:  # the heel comes up behind him, then the knee goes to the front
             t = (phase - stance) / (1 - stance)
-            height += 0.13 * math.sin(math.pi * min(t / 0.75, 1)) ** 2
+            height += 0.07 * math.sin(math.pi * min(t / 0.75, 1)) ** 2
             pitch += 48 * math.sin(math.pi * min(t / 0.75, 1))
         pose.leg(side, Vector((x * 0.06, -front, height)), pitch, max(pitch, 0) * 0.5 if phase < 0.37 else 0, out=3)
     for side, x in (("L", 1), ("R", -1)):
@@ -290,7 +290,7 @@ def slash(at):
     power = curve([(0, 0), (0.28, -1), (0.45, 1), (0.58, 0.9), (1, 0)], at)  # -1 is raised, 1 is the hit
     pose.torso(lean=10 + 13 * power, twist=4 + 34 * power, hip_twist=14 * power, look=4)
     pose.hips += Vector((0.03 * power, -0.05 * power, 0))
-    stand(pose, 0.07 + 0.03 * max(power, 0), 0.17)
+    stand(pose, 0.035 + 0.03 * max(power, 0), 0.17)
     # The way of the hands: in front of him, over the right shoulder, the hit.
     ready, raised, hit = Vector((-0.02, -0.40, 1.12)), Vector((-0.27, -0.03, 1.74)), Vector((0.06, -0.56, 1.10))
     if at < 0.28: hands = ready.lerp(raised, smooth(at / 0.28)) + Vector((0, -0.10, 0)) * math.sin(math.pi * at / 0.28)
@@ -386,7 +386,7 @@ def over_fence(at):
     lean = curve([(0, 6), (0.27, 40), (0.40, 38), (0.68, 10), (0.75, 5)], t)
     over = curve([(0.05, 0), (0.28, 1), (0.40, 1), (0.60, 0)], t)
     pose.torso(lean=lean, twist=4 - 14 * over, side=20 * over, hip_twist=-16 * over, hip_side=24 * over, look=2 - 14 * over, gaze=6 * over)
-    pose.hips = Vector((-0.05 * over, here.y, path([(0, (0, 0, 0.94)), (0.09, (0, 0, 0.89)), (0.33, (0, 0, 1.13)), (0.56, (0, 0, 0.88)), (0.75, (0, 0, 0.94))], t).z)) - here
+    pose.hips = Vector((-0.05 * over, here.y, path([(0, (0, 0, 0.94)), (0.09, (0, 0, 0.89)), (0.33, (0, 0, 1.18)), (0.56, (0, 0, 0.88)), (0.75, (0, 0, 0.94))], t).z)) - here
     right = path([(0, (-0.10, 0.56, ANKLE)), (0.05, (-0.10, 0.56, ANKLE)), (0.18, (-0.30, 0.38, 0.62)), (0.28, (-0.42, 0.02, 1.00)), (0.38, (-0.32, -0.36, 0.66)),
                   (0.51, (-0.11, -0.52, ANKLE)), (0.75, (-0.11, -0.52, ANKLE))], t)
     left = path([(0, (0.10, 0.50, ANKLE)), (0.13, (0.10, 0.50, ANKLE)), (0.21, (0.08, 0.52, 0.20)), (0.32, (-0.12, 0.30, 0.74)), (0.40, (-0.22, 0.00, 0.99)), (0.49, (-0.02, -0.36, 0.58)),
@@ -405,10 +405,10 @@ def through_window(at):
     """Both hands on the sill and the right foot on it, then through with the head down, and the left foot on the ground first."""
     pose, t = PoseMaker(), at * CLIPS["Vault_Window"][0]
     here = moved(t, 0.12, 0.90)
-    lean = curve([(0, 6), (0.18, 26), (0.45, 62), (0.66, 48), (0.95, 12), (1.10, 5)], t)
+    lean = curve([(0, 6), (0.18, 26), (0.45, 74), (0.66, 54), (0.95, 12), (1.10, 5)], t)
     inside = curve([(0.10, 0), (0.40, 1), (0.62, 1), (0.92, 0)], t)
     pose.torso(lean=lean, twist=-8 * inside, side=5 * inside, hip_twist=-10 * inside, look=-10 * inside)
-    pose.hips = Vector((0.03 * inside, here.y + 0.10 * inside, path([(0, (0, 0, 0.94)), (0.14, (0, 0, 0.90)), (0.46, (0, 0, 1.18)), (0.60, (0, 0, 1.10)), (0.84, (0, 0, 0.84)), (1.10, (0, 0, 0.94))], t).z)) - here
+    pose.hips = Vector((0.03 * inside, here.y + 0.10 * inside, path([(0, (0, 0, 0.94)), (0.14, (0, 0, 0.90)), (0.46, (0, 0, 1.30)), (0.60, (0, 0, 1.20)), (0.84, (0, 0, 0.84)), (1.10, (0, 0, 0.94))], t).z)) - here
     right = path([(0, (-0.10, 0.56, ANKLE)), (0.06, (-0.10, 0.56, ANKLE)), (0.18, (-0.14, 0.40, 0.66)), (0.28, (-0.13, 0.02, 0.89)), (0.64, (-0.13, 0.02, 0.89)),
                   (0.75, (-0.13, -0.26, 0.86)), (0.92, (-0.11, -0.60, ANKLE)), (1.10, (-0.11, -0.60, ANKLE))], t)
     left = path([(0, (0.10, 0.50, ANKLE)), (0.22, (0.10, 0.50, ANKLE)), (0.34, (0.12, 0.46, 0.46)), (0.47, (0.14, 0.12, 0.98)), (0.58, (0.13, -0.30, 0.74)), (0.74, (0.11, -0.46, ANKLE)),
@@ -449,7 +449,7 @@ def hammer(at):
     power = curve([(0, 0), (0.32, -1), (0.50, 1), (0.60, 0.8), (1, 0)], at)  # -1 is raised, 1 is the hit
     pose.torso(lean=24 + 5 * power, twist=-4 + 12 * power, hip_twist=4 * power, look=12)
     pose.hips += Vector((0.01 * power, 0.03, 0))
-    stand(pose, 0.09 + 0.012 * power, 0.17)
+    stand(pose, 0.035 + 0.012 * power, 0.17)
     hand = path([(0, (-0.14, -0.46, 1.06)), (0.32, (-0.24, -0.28, 1.46)), (0.50, (-0.08, -0.56, 0.98)), (0.60, (-0.09, -0.55, 1.00)), (1, (-0.14, -0.46, 1.06))], at)
     hands(pose, (0.20, -0.52, 0.95), hand, 20 + 22 * power)
     return pose
@@ -461,7 +461,7 @@ def gather(at):
     turnabout = math.sin(2 * math.pi * at)
     pose.torso(lean=30 + 3 * math.cos(4 * math.pi * at), twist=9 * turnabout, look=10, gaze=4 * turnabout)
     pose.hips += Vector((0, 0.05, 0))
-    stand(pose, 0.09, 0.15)
+    stand(pose, 0.035, 0.15)
     near, far = Vector((0.12, -0.34, 1.00)), Vector((0.17, -0.62, 0.86))
     left, right = near.lerp(far, 0.5 - 0.5 * turnabout), near.lerp(far, 0.5 + 0.5 * turnabout)
     hands(pose, left, (-right.x, right.y, right.z), 30)
@@ -471,15 +471,15 @@ def gather(at):
 def reach_down(at):
     """Takes something from the ground or puts it there, and comes up again."""
     pose, down = PoseMaker(), curve([(0, 0), (0.42, 1), (0.54, 1), (1, 0)], at)
-    pose.torso(lean=3 + 57 * down, twist=8 * down, side=-4 * down, look=3 - 12 * down)
-    pose.hips += Vector((0, 0.12 * down, -0.007 - 0.40 * down))
-    for side, x, y, heel in (("L", 1, -0.03 - 0.10 * down, 0), ("R", -1, 0.05 + 0.10 * down, 38 * down)):
-        pose.leg(side, Vector((x * (0.115 + 0.03 * down), y + 0.015, ANKLE + 0.055 * heel / 38)), heel, heel, out=10)
+    pose.torso(lean=3 + 82 * down, twist=20 * down, side=-14 * down, look=3 - 24 * down)
+    pose.hips += Vector((0, 0.17 * down, -0.007 - 0.21 * down))
+    for side, x, y, heel in (("L", 1, -0.03 - 0.10 * down, 0), ("R", -1, 0.05 + 0.08 * down, 22 * down)):
+        pose.leg(side, Vector((x * (0.115 + 0.03 * down), y + 0.015, ANKLE + 0.034 * heel / 22)), heel, heel, out=10)
     pose.arm("L", 3, 17, 8, inward=8)
-    pose.point("UpperArm.L", "LowerArm.L", pose.place("Hand.L").lerp(Vector((0.17, -0.27, 0.62)), down), Vector((0.8, 0.5, 0)))  # on his knee
+    pose.point("UpperArm.L", "LowerArm.L", pose.place("Hand.L").lerp(Vector((0.16, -0.25, 0.66)), down), Vector((0.8, 0.5, 0)))  # on his knee
     pose.arm("R", 3, 17, 8, inward=8)
     pose.shoulder("R", 14 * down)
-    pose.point("UpperArm.R", "LowerArm.R", pose.place("Hand.R").lerp(Vector((-0.10, -0.46, 0.22)), down), Vector((-0.7, 0.6, -0.2)))
+    pose.point("UpperArm.R", "LowerArm.R", pose.place("Hand.R").lerp(Vector((-0.08, -0.46, 0.26)), down), Vector((-0.7, 0.6, -0.2)))
     return pose
 
 
