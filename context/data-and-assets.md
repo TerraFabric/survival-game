@@ -10,6 +10,7 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - `sprite`: its 16 x 16 picture in the interface, by the name in `assets/ui/notebook.json`, such as `item_axe`. Until there is one, a question mark shows.
 - `inHands`: for bulky ones, how many fill both hands. `seconds`: to take it, or else it depends on the size.
 - `uses`: what it can do as a tool, such as `"cutting wood"`. Recipes, buildings and trees ask for these words, and not for an item.
+  `"lighting fires"` is known to the code: lighting a lamp uses up one of such an item.
 - `slow`: chopping and crafting take this many times as long with it, such as 2 for a stone axe.
 - `teaches`: ids of recipes and buildings that you learn by reading it.
 - `wear`: `head`, `torso`, `legs`, `feet` or `back`. `holds`: `{ "weight": kg, "largest": size }`.

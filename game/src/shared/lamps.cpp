@@ -64,12 +64,22 @@ std::string lampText(const entt::registry& registry, entt::entity thing) {
     return std::format("{}, {} {} left", lamp->on ? "Burns" : "Not lit", minutes, minutes == 1 ? "minute" : "minutes");
 }
 
-std::string lightProblem(const entt::registry& registry, entt::entity player, entt::entity entity, bool on) {
+static const std::string lightingFires = "lighting fires"; // the use of an item, such as matches
+
+// An open fire that already burns, such as a campfire, or the torch in his hand.
+static bool hasFlame(const entt::registry& registry, entt::entity player) {
+    const std::vector<Burning> burning = burningLamps(registry);
+    return std::any_of(burning.begin(), burning.end(), [&](const Burning& one) { return lampTypeOf(registry, one.lamp)->fire > 0 && canReach(registry, player, one.lamp); });
+}
+
+std::string lightProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity entity, bool on) {
     const Lamp& lamp = registry.get<Lamp>(entity);
     if (!canReach(registry, player, entity)) return "Too far away";
     if (lampTypeOf(registry, entity)->minutes == 0) return "It always burns";
     if (lamp.on == on) return on ? "It already burns" : "It doesn't burn";
-    return on && lamp.left <= 0 ? "It needs fuel" : "";
+    if (!on) return "";
+    if (lamp.left <= 0) return "It needs fuel";
+    return hasTool(registry, usable, lightingFires) || hasFlame(registry, player) ? "" : "You need a flame, or something for " + lightingFires;
 }
 
 std::string fuelProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity entity, int fuel) {
@@ -111,6 +121,12 @@ float lightAt(const entt::registry& registry, glm::vec3 position) {
 }
 
 // --- Actions
+
+void setLight(entt::registry& registry, entt::entity player, entt::entity lamp, bool on) {
+    if (on && !hasFlame(registry, player))
+        if (const entt::entity match = bestTool(registry, usableItems(registry, player), lightingFires); match != entt::null) removeSome(registry, match, 1);
+    registry.get<Lamp>(lamp).on = on;
+}
 
 void addFuel(entt::registry& registry, entt::entity player, entt::entity entity, int number) {
     const LampType& type = *lampTypeOf(registry, entity);

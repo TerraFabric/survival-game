@@ -40,9 +40,10 @@ C++ and OpenGL engine, in 3D with a pixelated look.
   three kinds of canned food, the can opener, chocolate, cereal, chips, beef jerky, crackers, a small, a medium and a large backpack, and clothes: three kinds for the legs, four for the torso, four for the feet and three hats.
   For wood there are the stick, stone, rope, stone axe, axe, hammer, log, plank and nails. Nails, hammers and axes can only be found for now, and sticks and stones lie in the forest.
   For wounds there are the rag, dirty rag, bandage, disinfectant, suture kit, splint and painkillers. Rags come from T-shirts, work shirts and jeans, and also make ropes.
+  For light there are matches, the torch, the lantern and lamp oil. Matches and lanterns can only be found for now.
   There are also uniforms for the police officer, firefighter, military, nurse and chef. For now they only lie in a crate at the start, until there are places such as a police station.
   Clothes differ in their pockets, weight and look. They don't protect against cold, rain or wounds yet.
-  Until the others are back, a survivor starts with only the clothes of his profession, a backpack, water and crackers, and berry bushes give nothing. The rest of this file describes how it works with items.
+  Until the others are back, a survivor starts with only the clothes of his profession, a backpack, water and crackers. The rest of this file describes how it works with items.
 - Worlds from before that don't matter: they lose their items when they are opened.
 
 **Inventory**
@@ -97,10 +98,11 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - You light them and put them out in the right click menu. You hold a torch or a lantern in the left hand. With a log on the shoulder, it goes in the right hand and the tool doesn't show.
 - They burn on the ground and in the hands. In a bag or a crate they go out.
 - A torch burns for 10 minutes, and is gone then. A lantern burns for 40 minutes on one bottle of oil, and leaves the empty bottle. The oil is made from berries.
-- A campfire is built from 3 logs, which last 30 minutes. A log, plank or rag keeps it going. When it is out, it stays and can be lit again with new fuel.
+- A campfire is built from 4 stones and 2 logs, and first burns for 30 minutes. A log, plank, stick or rag keeps it going. When it is out, it stays and can be lit again with new fuel.
 - A furnace always glows.
 - Close to a light, the dark causes no stress.
-- These lights make no shadows for now, and nothing is needed to light them.
+- Lighting one uses up a match. With an open fire in reach, such as a campfire or a burning torch, it needs none.
+- These lights make no shadows for now.
 
 **Breath, tiredness and the mind**
 - Running, hard work and walking with too much cost breath. When you are exhausted, you can't run until you have rested.
@@ -139,7 +141,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - The new survivor has the same name, but starts with no skills and only knows the basic recipes. He chooses a profession again.
 
 **Crafting**
-- The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there are filling a bottle, opening cans, the stone axe, planks, rags, rope, bandages and splints. The rest here still works like this.
+- The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there are filling a bottle, opening cans, the stone axe, planks, rags, rope, bandages, splints, torches and lamp oil. The rest here still works like this.
   Players can build everything that only needs wood, nails, stones and rags. The furnace and anvil wait for metal. No magazines teach anything yet, so the crate and workbench come with level 1 of carpentry. The old lists are in git, before that day.
 - Some things are made by hand, and others need a station, such as an anvil.
 - What you can make depends on your level in the skill for it. Making it gives experience in that skill.

@@ -144,6 +144,12 @@ void buildMap(entt::registry& registry) {
     putOnGround(registry, addItem(registry, findItem("splint"), 2), {0.0f, 0, 3.7f}, 0.4f);
     putOnGround(registry, addItem(registry, findItem("painkillers"), 4), {0.6f, 0, 3.7f});
 
+    // For light.
+    putOnGround(registry, addItem(registry, findItem("matches"), 20), {1.5f, 0, 3.3f}, 0.3f);
+    putOnGround(registry, addItem(registry, findItem("torch"), 1), {2.2f, 0, 3.3f}, 0.4f);
+    putOnGround(registry, addItem(registry, findItem("lantern"), 1), {2.9f, 0, 3.4f});
+    putOnGround(registry, addItem(registry, findItem("lamp_oil"), 1), {3.4f, 0, 3.4f});
+
     entt::entity uniforms = addBuilding(registry, findBuilding("crate"), {-4.8f, 0, 2.2f}, 0.2f);
     for (const char* id : {"police_shirt", "police_trousers", "police_cap", "firefighter_jacket", "firefighter_trousers", "firefighter_helmet", "military_jacket",
                            "military_trousers", "military_helmet", "scrubs", "scrubs_trousers", "chef_jacket", "chef_hat"})

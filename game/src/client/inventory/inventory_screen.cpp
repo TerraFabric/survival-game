@@ -149,8 +149,8 @@ void InventoryScreen::addLampOptions(const entt::registry& registry, entt::entit
         options.push_back({label, ItemAction::Put, entt::null, {problem.empty() ? 1 : 0, problem}, 0, group, inGroup, {tip}, what});
     };
     const bool light = !registry.get<Lamp>(menuItem).on;
-    add(light ? "Light" : "Put out", "", "", {Task::Light, light, menuItem}, isFar ? "" : lightProblem(registry, player, menuItem, light), lampText(registry, menuItem));
     const std::vector<entt::entity> usable = usableItems(registry, player);
+    add(light ? "Light" : "Put out", "", "", {Task::Light, light, menuItem}, isFar ? "" : lightProblem(registry, player, usable, menuItem, light), lampText(registry, menuItem));
     for (int i = 0; i < int(type->fuels.size()); ++i) {
         const std::string& name = typeOf(findItem(type->fuels[i].item)).name;
         add("Add " + name, "Add fuel", name, {Task::Fuel, i, menuItem}, isFar ? "" : fuelProblem(registry, player, usable, menuItem, i),

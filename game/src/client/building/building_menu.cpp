@@ -57,7 +57,7 @@ void BuildingMenu::addLampLines(const entt::registry& registry, entt::entity pla
     const LampType* type = lampTypeOf(registry, target);
     if (!type || type->minutes == 0 || !registry.all_of<Lamp>(target)) return;
     const bool light = !registry.get<Lamp>(target).on;
-    menu.lines.push_back(line(light ? "Light" : "Put out", {Task::Light, light, target}, isFar ? "" : lightProblem(registry, player, target, light), {lampText(registry, target)}));
+    menu.lines.push_back(line(light ? "Light" : "Put out", {Task::Light, light, target}, isFar ? "" : lightProblem(registry, player, usable, target, light), {lampText(registry, target)}));
     Menu::Line fuels{"Add fuel"};
     for (int i = 0; i < int(type->fuels.size()); ++i)
         fuels.more.push_back(line(typeOf(findItem(type->fuels[i].item)).name, {Task::Fuel, i, target}, isFar ? "" : fuelProblem(registry, player, usable, target, i),

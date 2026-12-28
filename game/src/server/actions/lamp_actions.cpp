@@ -17,8 +17,8 @@ protected:
 
 // Lights it, or puts it out.
 class LightAction : public AboutLamp {
-    std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>&) const override {
-        return lightProblem(registry, doing.player, doing.task.target, doing.task.recipe != 0);
+    std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>& usable) const override {
+        return lightProblem(registry, doing.player, usable, doing.task.target, doing.task.recipe != 0);
     }
     float seconds(const entt::registry&, const Doing& doing) const override { return doing.task.recipe ? 1.2f : 0.5f; }
     // One that stands in the world stays there. Another one has to come out of the bag, because it doesn't burn in there.
@@ -27,7 +27,7 @@ class LightAction : public AboutLamp {
         return {{}, {}, task.target};
     }
     Outcome finish(entt::registry& registry, const Doing& doing) const override {
-        registry.get<Lamp>(doing.task.target).on = doing.task.recipe != 0;
+        setLight(registry, doing.player, doing.task.target, doing.task.recipe != 0);
         return {};
     }
     bool isAboutItem() const override { return true; }

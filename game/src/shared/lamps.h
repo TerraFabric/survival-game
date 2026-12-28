@@ -42,7 +42,7 @@ const LampType* lampTypeOf(const entt::registry& registry, entt::entity thing); 
 std::string lampText(const entt::registry& registry, entt::entity thing); // such as "Burns, 12 minutes left". Empty for what always burns
 
 // Why he can't light it or put it out, or add this fuel: its place in the list of the type. Empty if he can.
-std::string lightProblem(const entt::registry& registry, entt::entity player, entt::entity lamp, bool on);
+std::string lightProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity lamp, bool on);
 std::string fuelProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity lamp, int fuel);
 
 // A lamp that burns and stands or lies in the world, or is in someone's hands.
@@ -56,5 +56,6 @@ float lightAt(const entt::registry& registry, glm::vec3 position); // from all o
 
 // --- Actions
 
+void setLight(entt::registry& registry, entt::entity player, entt::entity lamp, bool on); // lighting uses up a match, unless there is a flame in reach
 void addFuel(entt::registry& registry, entt::entity player, entt::entity lamp, int fuel); // from what he carries
 bool burnLamps(entt::registry& registry, float seconds); // the server does it every tick. True if one went out

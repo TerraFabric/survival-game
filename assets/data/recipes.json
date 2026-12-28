@@ -119,5 +119,21 @@
     "experience": 10,
     "seconds": 5,
     "makes": { "splint": 1 }
+  },
+  "make_torch": {
+    "name": "Torch",
+    "category": "Light",
+    "learn": "start",
+    "ingredients": { "stick": 1, "rag": 1 },
+    "seconds": 3,
+    "makes": { "torch": 1 }
+  },
+  "make_lamp_oil": {
+    "name": "Lamp oil",
+    "category": "Light",
+    "learn": "start",
+    "ingredients": { "berries": 8, "empty_bottle": 1 },
+    "seconds": 6,
+    "makes": { "lamp_oil": 1 }
   }
 }

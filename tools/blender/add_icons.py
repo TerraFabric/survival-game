@@ -613,6 +613,24 @@ DISINFECTANT = """
 ...#aaaaaaaa#...
 ....########...."""
 
+MATCHES = """
+................
+...##...##......
+..#RR#.#RR#.....
+..#Rr#.#Rr#.....
+...#W#.#W#......
+...#W#.#W###....
+..##W###W#ww##..
+.#wwWwwwWwwwww#.
+.##############.
+.#AAAAAAAAAAAa#.
+.#AAWWWWWWWAAa#.
+.#AAWWRRRWWAAa#.
+.#AAWWWWWWWAAa#.
+.#aaaaaaaaaaaa#.
+.#DDDDDDDDDDDD#.
+..############.."""
+
 # The drawing, and its own colors: A and a for the label, B and b for what is in it.
 CAMO = {"A": "868c60", "a": "656c48", "B": "545b3f", "C": "b0a477"}
 ICONS = {
@@ -650,6 +668,7 @@ ICONS = {
     "item_scrubs_trousers": (TROUSERS, {"A": "94ccc0", "a": "74aba2", "B": "639790", "T": "ece2c8", "S": "94ccc0", "s": "74aba2"}),
     "item_chef_jacket": (CHEF_JACKET, {"A": "f1ecdf", "a": "cfc8ba", "B": "b5ad9f", "T": "55535e"}),
     "item_chef_hat": (CHEF_HAT, {"A": "f1ecdf", "a": "cfc8ba"}),
+    "item_matches": (MATCHES, {"A": "c0503c", "a": "8e3a30", "W": "ecd9ae", "w": "cdb37f", "R": "d8583f", "r": "9c3a2e", "D": "5a4a44"}),
     "item_disinfectant": (DISINFECTANT, {"A": "4f86a8", "a": "38647f", "L": "8fbcd3", "W": "f1ecdf", "w": "cfc8ba", "R": "5a9a5e"}),
     "item_stick": (STICK, {"A": "a57f5c", "B": "8f6a4c", "a": "6e503c", "W": "dcb987"}),
     "item_stone": (STONE, {"L": "bfc0bd", "M": "999b9c", "D": "77797e"}),
