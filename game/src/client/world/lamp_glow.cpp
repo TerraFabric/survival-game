@@ -85,7 +85,7 @@ void burn(entt::registry& registry, Particles& particles, float seconds) {
     }
 }
 
-// Jumps to another value a few times per second, like the poses of the animations.
+// Jumps to another value a few times per second, which looks like hand-drawn pixel art.
 static float flicker(entt::entity lamp, float time) {
     const float step = glm::floor(time * 9) + 37 * float(entt::to_integral(lamp) % 100);
     return glm::fract(glm::sin(step * 12.9898f) * 43758.5f); // 0 to 1, and no two of them seem related

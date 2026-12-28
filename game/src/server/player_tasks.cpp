@@ -136,10 +136,12 @@ void PlayerTasks::nextStep(Task task) {
         task.walking = !path->empty();
         if (task.walking) task.seconds = (3 + 1.5f * float(path->size())) / partLeft(registry, player, Effect::Walking);
     }
-    const Transform* thing = registry.valid(task.target) ? registry.try_get<Transform>(task.target) : nullptr;
-    if (grabs.empty() && !task.walking && (thing || task.kind == Task::Place)) { // look at it
+    const entt::entity about = grabs.empty() ? task.target : task.grabbing;
+    const Transform* thing = registry.valid(about) ? registry.try_get<Transform>(about) : nullptr;
+    const bool places = grabs.empty() && task.kind == Task::Place;
+    if (!task.walking && (thing || places)) { // look at it
         Transform& transform = registry.get<Transform>(player);
-        glm::vec3 way = (task.kind == Task::Place ? move.position : thing->position) - transform.position;
+        glm::vec3 way = (places ? move.position : thing->position) - transform.position;
         if (glm::length(glm::vec2(way.x, way.z)) > 0.1f) transform.angles.y = glm::atan(way.x, way.z);
     }
     registry.emplace_or_replace<Task>(player, task);

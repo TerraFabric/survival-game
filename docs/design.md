@@ -179,7 +179,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
   Perception makes the view wider and the fog thinner.
 - Holding the right mouse button turns you towards the cursor. You walk slower then, in any direction, and can't run.
   It starts at once. Only where a right click does something else, such as on an item, a building or a blueprint, it does that instead.
-- While you do something that takes time, you look at your work.
+- While you do something that takes time, you look at your work, also while you grab something from the ground. Each kind of work has its own movement.
 
 **Trees**
 - You chop a tree in hits, with a tool that cuts wood. The tree remembers the hits, and several players can chop the same one.
@@ -209,7 +209,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Everything upstairs needs something that holds it up: a floor needs a wall or stairs below, close to it, so a room can be about 8 units wide.
   What holds something up can't be taken apart.
 - Doors open and close with a click or a key, for everyone. Who walks somewhere automatically opens the doors on the way. There are no locks yet.
-- You can jump through a window. Falling down one floor hurts, and can break a leg.
+- You can jump through a window. He climbs over the sill with his head down, which takes a bit longer than jumping over a fence. Falling down one floor hurts, and can break a leg.
 - Inside a house, its roof and the floors above you are hidden, and the walls between you and the camera are cut off low. You don't see what is upstairs.
 - There is no grass below a floor.
 

@@ -22,7 +22,6 @@ struct Player {
     // What he is doing, filled in by movePlayer.
     float speed = 0;
     bool running = false;
-    bool backwards = false; // walks away from where he looks
     bool dead = false; // waits until he starts again. His body is a Corpse
 };
 
@@ -36,4 +35,5 @@ struct Vaultable {};
 struct Vault {
     glm::vec3 from, to;
     float time = 0; // seconds since the start
+    bool low = false; // something is above it, as in a window, so he climbs through instead of jumping over
 };

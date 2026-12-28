@@ -11,7 +11,6 @@ void movePlayer(entt::registry& registry, entt::entity entity, const Command& co
     Player& player = registry.get<Player>(entity);
     player.speed = 0;
     player.running = false;
-    player.backwards = false;
     Transform& transform = registry.get<Transform>(entity);
     if (command.look) transform.angles.y = command.angle;
     glm::vec3 direction(command.walk.x, 0, command.walk.y);
@@ -27,8 +26,7 @@ void movePlayer(entt::registry& registry, entt::entity entity, const Command& co
     const float slowest = 0.55f; // part of his speed that is left in the highest grass
     player.speed *= glm::mix(1.0f, slowest, grassAt(transform.position)) * partLeft(registry, entity, Effect::Walking);
     transform.position += direction * player.speed * command.seconds;
-    if (command.look) player.backwards = glm::dot(direction, glm::vec3(glm::sin(command.angle), 0, glm::cos(command.angle))) < -0.1f;
-    else transform.angles.y = glm::atan(direction.x, direction.z); // face the way we walk
+    if (!command.look) transform.angles.y = glm::atan(direction.x, direction.z); // face the way we walk
 }
 
 bool isFalling(const entt::registry& registry, entt::entity player) {

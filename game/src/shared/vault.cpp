@@ -39,23 +39,24 @@ void startVault(entt::registry& registry, entt::entity player) {
         glm::vec3 to = transform.position + slide + across * (distance + glm::max(distance, touching + 0.1f));
         if (!isFree(registry, player, to) || clampToMap(to) != to) continue;
 
-        registry.emplace<Vault>(player, transform.position, to);
+        const bool low = !isFree(registry, player, transform.position + slide + across * distance, over, 2.6f);
+        registry.emplace<Vault>(player, transform.position, to, 0.0f, low);
         transform.angles.y = glm::atan(across.x, across.z);
         break;
     }
 }
 
 void vault(entt::registry& registry, entt::entity player, float seconds) {
-    // As long as the two clips that the client plays. He is only off the ground in the middle, so that is when he moves.
-    const float end = 0.66f;
-    const float leaves = 0.16f, lands = 0.50f;
-
     Vault* vault = registry.try_get<Vault>(player);
     if (!vault) return;
+    // In seconds: when he starts to move, when he is on the other side, and when he can walk again. The clips Vault and Vault_Window in
+    // make_survivor.py are made for exactly this, or his hands and feet would slide.
+    const float leaves = vault->low ? 0.12f : 0.04f, lands = vault->low ? 0.90f : 0.62f, end = vault->low ? 1.10f : 0.73f;
     vault->time += seconds;
 
     glm::vec3& position = registry.get<Transform>(player).position;
     float amount = glm::clamp((vault->time - leaves) / (lands - leaves), 0.0f, 1.0f);
+    amount = glm::mix(amount, glm::smoothstep(0.0f, 1.0f, amount), 0.5f); // a bit slower at the start and the end
     position = glm::mix(vault->from, vault->to, amount);
     position.y += 0.25f * 4 * amount * (1 - amount); // the clip lifts him too, this is a bit extra
     if (vault->time >= end) registry.remove<Vault>(player);

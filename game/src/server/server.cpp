@@ -264,7 +264,7 @@ bool Server::passBody(Client& client, float seconds) {
         Player& player = registry.get<Player>(client.player);
         player.dead = true;
         player.speed = 0;
-        player.running = player.backwards = false;
+        player.running = false;
         glm::vec3& place = registry.get<Transform>(client.player).position;
         place.y = groundUnder(registry, place).height;
         registry.get<Collider>(client.player).solid = false; // nobody bumps into someone who is only waiting

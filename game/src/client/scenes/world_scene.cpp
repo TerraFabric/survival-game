@@ -203,7 +203,7 @@ void WorldScene::update(const Input& input, float seconds) {
         const Input forWorld = isChoosing() ? forGame.withoutKeys() : forGame;
         updateBehaviors(registry, particles, forWorld, seconds); // our player, the camera, and special things such as a windmill
         showOtherPlayers(registry, seconds);
-        animatePlayers(registry);
+        animatePlayers(registry, seconds);
         cutAway(registry, player);
         updateInterface(forGame, seconds); // after the camera has moved, because it asks what is under the mouse
 

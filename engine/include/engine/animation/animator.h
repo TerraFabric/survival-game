@@ -7,7 +7,7 @@
 // A component that draws an AnimatedModel and plays its clips.
 struct Animator {
     const AnimatedModel* model; // owned by the scene
-    float posesPerSecond = 10;  // low looks like hand-drawn pixel art, 60 looks smooth
+    float posesPerSecond = 0;   // 0 is a new pose in every frame. 10 looks like hand-drawn pixel art, but then the feet slide over the ground
     bool hidden = false;        // not drawn at all, also what is attached to it
     bool silhouette = false;    // shows the parts behind other things as a flat color
     std::vector<const ModelPart*> parts{}; // what to draw, such as the body and a jacket. Empty is the whole model

@@ -53,14 +53,15 @@ void animate(entt::registry& registry, float seconds) {
         if (animator.topClip) animator.topTime = glm::mod(animator.topTime + seconds, glm::max(animator.topClip->length, 0.01f));
         animator.sincePose += seconds;
 
-        // Time always moves on, but the pose only changes a few times per second.
-        float poseSeconds = 1 / animator.posesPerSecond;
-        if (animator.sincePose < poseSeconds && !animator.pose.empty()) continue;
-        animator.sincePose = glm::mod(animator.sincePose, poseSeconds);
+        if (animator.posesPerSecond > 0) { // time always moves on, but the pose only changes a few times per second
+            const float poseSeconds = 1 / animator.posesPerSecond;
+            if (animator.sincePose < poseSeconds && !animator.pose.empty()) continue;
+            animator.sincePose = glm::mod(animator.sincePose, poseSeconds);
+        }
 
         animator.pose = animator.model->sample(*animator.clip, animator.time);
         if (!animator.fadeFrom.empty() && animator.sincePlay < animator.fadeSeconds)
-            animator.pose = blend(animator.fadeFrom, animator.pose, animator.sincePlay / animator.fadeSeconds);
+            animator.pose = blend(animator.fadeFrom, animator.pose, glm::smoothstep(0.0f, animator.fadeSeconds, animator.sincePlay));
         // The first clip goes on below, so a fade between two clips never sees the second one.
         Pose shown = animator.pose;
         if (animator.topClip && animator.topAmount > 0) {

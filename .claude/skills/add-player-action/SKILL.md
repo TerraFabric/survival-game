@@ -19,7 +19,7 @@ Read "Things that take time" in `context/architecture.md`, and `game/src/server/
 4. Add a function for it to `player_action.h`, a line to `actionOf`, and a new .cpp to `game/CMakeLists.txt`.
 5. **Client**: start it with a line in a right click menu (`client/building/building_menu.cpp`, or `inventory_screen.cpp` for items), or from
    `client/inventory/world_pointer.cpp`. Return the `Task`, and `WorldScene` sends it.
-6. Maybe an animation in `client/player/animation.cpp`, and particles in `client/world/effects.cpp`.
+6. Choose its movement in `clipFor` in `client/player/animation.cpp`, or he just stands there, and particles in `client/world/effects.cpp`.
 
 Don't put rules in the client, and don't change the world there. Don't add an `if` for your kind to `player_tasks.cpp`, unless no function of `PlayerAction` fits.
 Add what was decided about it to `docs/design.md`.
