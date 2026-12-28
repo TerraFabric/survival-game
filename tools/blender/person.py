@@ -270,10 +270,6 @@ def make_backpack(worn=True):
     add_bag([(1.03, .105, .050, .175), (1.05, .130, .070, .182), (1.20, .138, .078, .190), (1.36, .132, .070, .185), (1.42, .118, .058, .178)], ["pack"])
     add_bag([(1.36, .140, .078, .186), (1.42, .134, .072, .184), (1.465, .100, .050, .176), (1.475, .05, .025, .172)], ["pack dark"])
     add_bag([(1.07, .085, .030, .262), (1.09, .098, .040, .264), (1.20, .096, .038, .264), (1.23, .080, .026, .256)], ["pack", "pack", "pack dark"], 12)
-    # A rolled up blanket on top.
-    shape.add_tube([((x, .185, 1.505), (0, .046 * r, 0), (0, 0, .046 * r), {"Chest": 1}) for x, r in
-                    [(-.170, .8), (-.160, 1), (-.09, 1), (-.075, 1.06), (-.055, 1), (.055, 1), (.075, 1.06), (.09, 1), (.160, 1), (.170, .8)]],
-                   ["blanket", "blanket", "strap", "strap", "blanket", "blanket", "strap", "strap", "blanket"], 10)
     if not worn:
         return shape
     for x in (-1, 1):  # the straps go over the shoulders and back under the arms

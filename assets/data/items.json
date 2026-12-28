@@ -107,5 +107,14 @@
     "size": "small",
     "eat": { "seconds": 4, "lowers": { "hunger": 18, "thirst": -6 } },
     "sprite": "item_crackers"
+  },
+  "backpack": {
+    "name": "Small backpack",
+    "category": "Bag",
+    "weight": 0.8,
+    "size": "large",
+    "wear": "back",
+    "holds": { "weight": 8, "largest": "medium" },
+    "sprite": "item_backpack"
   }
 }

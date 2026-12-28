@@ -12,6 +12,7 @@ Never edit a `.glb`: change its source and make it again.
 1. Open or make `tools/blender/items/<id>.blend`, with the id from `items.json`. Copy one that is there to start. With Blender MCP, an AI can do this in the open Blender.
 2. Everything visible in the file belongs to the item, and the names of the objects don't matter. Give each color its own material, and only set its Base Color.
    No glass that you can see through.
+   Something to wear also needs how it looks on the body, in `make_parts` in `person.py`. The two should look alike.
 3. Save it and run `tools/blender/export_item.py`, in the Scripting tab or as its first lines say. It makes `assets/items/<id>.glb`.
 4. Start the game again to see it. Commit the `.blend` and the `.glb` together.
 
