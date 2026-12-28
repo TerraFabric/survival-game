@@ -3,7 +3,10 @@
   "version-string": "0.1.0",
   "builtin-baseline": "9eec002df1cd109f8f104cd966a763daf9751489",
   "dependencies": [
-    "sdl3",
+    { "name": "sdl3", "default-features": false, "features": [
+      { "name": "x11", "platform": "linux" },
+      { "name": "wayland", "platform": "linux" }
+    ] },
     { "name": "glad", "features": ["gl-api-45"] },
     "entt",
     "glm",
