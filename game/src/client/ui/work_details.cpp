@@ -33,7 +33,7 @@ static std::string namesWith(const std::string& use) {
         const ItemType& type = typeOf(ItemId(i));
         if (std::find(type.uses.begin(), type.uses.end(), use) != type.uses.end()) names += (names.empty() ? "" : " or ") + type.name;
     }
-    return names;
+    return names.empty() ? use : names; // there may be no such item yet
 }
 
 void WorkDetails::tools(const entt::registry& registry, const std::vector<entt::entity>& usable, const Work& work) {

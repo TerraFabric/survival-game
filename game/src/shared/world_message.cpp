@@ -108,6 +108,7 @@ void WorldCopy::read(Message& message) {
         if (Item* item = registry.try_get<Item>(entity)) { // a strange host must not make us read outside of a list
             if (int(item->id) < 0 || int(item->id) >= itemTypeCount()) item->id = ItemId(0);
             item->count = std::max(item->count, 1);
+            if (itemTypeCount() == 0) registry.remove<Item>(entity); // not even the first one exists
         }
         getPart<Wearable>(message, registry, entity);
         getPart<Lamp>(message, registry, entity);

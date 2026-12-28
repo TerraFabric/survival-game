@@ -5,6 +5,7 @@
 // --- Reading the files
 
 std::vector<Work::Part> readParts(Entry& entry, const std::string& name) {
+    if (!entry.has(name)) return {};
     const Json& json = entry.get(name, Json::Object);
     std::vector<Work::Part> parts;
     for (size_t i = 0; i < json.names.size(); ++i) {
@@ -17,21 +18,6 @@ std::vector<Work::Part> readParts(Entry& entry, const std::string& name) {
     }
     if (parts.empty()) entry.fail("\"" + name + "\" needs at least one item", json.line);
     return parts;
-}
-
-static bool someItemHas(const std::string& use) {
-    for (int i = 0; i < itemTypeCount(); ++i) {
-        const std::vector<std::string>& uses = typeOf(ItemId(i)).uses;
-        if (std::find(uses.begin(), uses.end(), use) != uses.end()) return true;
-    }
-    return false;
-}
-
-std::vector<std::string> readTools(Entry& entry) {
-    std::vector<std::string> tools = entry.texts("tools");
-    for (const std::string& use : tools)
-        if (!someItemHas(use)) entry.fail("no item has \"" + use + "\" in its \"uses\"");
-    return tools;
 }
 
 SkillId readSkill(Entry& entry) {
@@ -63,7 +49,7 @@ void readWork(Entry& entry, const std::string& materialsName, Work& work) {
     if (entry.has("learn")) work.learn = readLearn(entry);
     if (work.learn.level && !entry.has("skill")) entry.fail("it is learned at a level, so it also needs a \"skill\"");
     work.materials = readParts(entry, materialsName);
-    work.tools = readTools(entry);
+    work.tools = entry.texts("tools");
     if (entry.has("skill")) {
         work.skill = readSkill(entry);
         work.level = entry.level("level"); // these two make no sense without a skill

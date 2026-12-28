@@ -2,7 +2,6 @@
   "berry_bush": {
     "name": "Berry bush",
     "seconds": 3,
-    "gives": { "berries": 3 },
     "minutes": 30,
     "accidents": [{ "wound": "scratch", "chance": 0.12, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] }],
     "ripeModel": "berry_bush",

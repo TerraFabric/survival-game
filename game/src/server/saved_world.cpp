@@ -231,11 +231,13 @@ static Transform placeIn(const Json& json) {
 }
 
 // The type of an entry, or nothing if the data files no longer have it. Find is such as findItem, which throws then.
+static bool leftOut = false; // since readWorldFile began
 template <typename Id>
 static std::optional<Id> typeIn(const Json& json, Id (*find)(const std::string&)) {
     try {
         return find(wordIn(json, "type"));
     } catch (const std::exception&) {
+        leftOut = true;
         return {};
     }
 }
@@ -317,7 +319,8 @@ static void moveStoreys(entt::registry& registry, People& people, float oldHeigh
     letItemsFall(registry);
 }
 
-void readWorldFile(const std::string& text, entt::registry& registry, double& days, People& people) {
+bool readWorldFile(const std::string& text, entt::registry& registry, double& days, People& people) {
+    leftOut = false;
     const Json world = parseJson(text);
     const double version = numberIn(world, "version");
     if (version < 1) throw std::runtime_error("it is not a saved world");
@@ -381,4 +384,5 @@ void readWorldFile(const std::string& text, entt::registry& registry, double& da
 
     const float oldHeight = float(std::clamp(numberIn(world, "storeyHeight", 2.4), 1.0, 10.0)); // 2.4 is from before it was saved
     if (oldHeight != storeyHeight) moveStoreys(registry, people, oldHeight);
+    return !leftOut;
 }

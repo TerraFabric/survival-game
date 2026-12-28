@@ -24,7 +24,7 @@
 
 Server::Server(const std::string& file) {
     if (file.empty()) buildMap(registry);
-    else readWorldFile(file, registry, days, people);
+    else complete = readWorldFile(file, registry, days, people);
 }
 
 std::string Server::save() const {

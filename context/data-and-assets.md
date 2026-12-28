@@ -5,7 +5,7 @@
 One object for each entry, and its name is the id: small letters and `_`. The game checks everything at the start, and names the file, line and entry
 of a mistake. A name that it doesn't know is also a mistake. Every player in a network game needs the same files.
 
-**items.json**
+**items.json** is empty since 2026-12-28, to fill it again. The old items are in git, before that day. Their models and pictures are still there.
 - Needed: `name`, `category`, `weight` (kg), `size` (`small`, `medium`, `large`, `bulky`), `sprite`. It also needs a model with its id, see below. Without one, it is a pink cube.
 - `sprite`: its 16 x 16 picture in the interface, by the name in `assets/ui/notebook.json`, such as `item_axe`. Until there is one, a question mark shows.
 - `inHands`: for bulky ones, how many fill both hands. `seconds`: to take it, or else it depends on the size.
@@ -20,11 +20,12 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 
 **recipes.json** and **buildings.json** share: `name`, `category`, `learn`, `tools`, `skill`, `level`, `experience`, `seconds`, and maybe `accidents`.
 - `learn` is `"start"`, or an object with `"level"`, `"reading": true`, or both. A level needs a `skill`. For reading, some item has to have it in its `teaches`.
+- `tools` can ask for a use that no item has yet. Then nobody can do it.
 - Without `learn`, nobody can make it. All buildings are like that now, and there are no recipes, until the lists are filled again.
 - `level` and `experience` only make sense with a `skill`.
 - An id can't be both a recipe and a building.
 - Recipes also have `ingredients` and `makes`, such as `{ "plank": 4 }`, and `station`, or none to make it by hand.
-- Buildings also have `materials`, `shape`, and maybe `collider` (width and depth), `vaultable`, `jumpAccidents` (for who jumps over it), `holds`, `station`, `bed` (someone can sleep in it) and `light`.
+- Buildings also have `shape`, and maybe `materials` (none of them has any until there are items again). They can also have `collider` (width and depth), `vaultable`, `jumpAccidents` (for who jumps over it), `holds`, `station`, `bed` (someone can sleep in it) and `light`.
 
 For houses, buildings can also have:
 - `floor`: players stand on it. `stairs`: up to the next floor, from its front (+z) to its back. `fallAccidents`: for who falls off it.
@@ -42,7 +43,7 @@ Leave at least 4 units between two houses, or the game takes them for one when i
 **`light`**, of an item or a building:
 - `color`, `radius` (units) and `at`: where the light comes from, in the space of the model.
 - `minutes`: how long it burns when it is full, in real minutes. A new one is full. Without `minutes` it always burns, such as the furnace.
-- `fuel`: `{ "log": 10 }`, items and the minutes that each adds. Without fuel, an item is gone when it has burned up. `leaves` is the item that stays of a fuel, such as an empty bottle.
+- `fuel`: `{ "log": 10 }`, items (the campfire has none until there are items again) and the minutes that each adds. Without fuel, an item is gone when it has burned up. `leaves` is the item that stays of a fuel, such as an empty bottle.
 - `fire`: how wide its open flames are. They also make sparks and smoke. Leave it out for something behind glass.
 - `hangs`: a hand holds it by its top, and not at its `grip`.
 

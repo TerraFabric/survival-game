@@ -7,7 +7,7 @@ static TreeType readType(Entry& entry) {
     TreeType type;
     type.id = entry.id;
     type.name = entry.text("name");
-    type.tools = readTools(entry);
+    type.tools = entry.texts("tools");
     type.hits = entry.count("hits");
     type.seconds = entry.number("seconds");
     type.drops = readParts(entry, "drops");

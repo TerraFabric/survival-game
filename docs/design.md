@@ -3,7 +3,7 @@
 What has been decided about the game, what is wanted later, and what is still open.
 This is about the game itself. How the code is organized is in the [README](../README.md).
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 ## Decided
 
@@ -35,6 +35,11 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Finding it doesn't end the game.
 - Whoever owns it can trade it.
 
+**Items**
+- The list of items is empty since 2026-12-28, to fill it again with new ones. Until then a survivor has no clothes, food or tools, houses and crates are empty,
+  berry bushes give nothing, and nobody can chop trees or take something apart. The rest of this file describes how it works with items.
+- A world from before that loses its items. The first time it is opened, a copy with all of them stays next to it.
+
 **Inventory**
 - You carry things in your hands and in what you wear: one thing each on the head, torso, legs, feet and back.
 - What you wear shows on the character, and so does what you hold: a tool in the right hand, something bulky on the shoulder.
@@ -51,8 +56,8 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Skills**
 - There are 28, in three groups: the body, combat and work. Each goes from level 0 to 7, and progress is very slow.
-- These do something now: strength, perception, fitness, running, nimble, woodcutting and first aid. Carpentry, metallurgy and blacksmithing wait for
-  recipes and buildings, and the others for their system, such as farming or fighting.
+- These grow and do something now: perception, fitness, running and nimble. Strength, woodcutting, first aid, carpentry, metallurgy and
+  blacksmithing have nothing to grow with until there are items and recipes again, and the others for their system, such as farming or fighting.
 - You get better at something by doing it, as in Zomboid. There are no points to spend. Strength grows by walking with a heavy load,
   and up to level 3 also by chopping trees. Perception grows by walking, and faster while looking around, but not by running.
 - Fitness and running grow by running. With fitness you get out of breath later and catch it sooner, and with running you are faster.

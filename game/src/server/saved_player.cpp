@@ -12,7 +12,7 @@ SavedPlayer newPlayer(int number) {
     player.number = number;
     int place = (number - 1) % maxPlayers; // next to each other, in two rows
     player.position = glm::vec3(0.9f * (place % 4), 0, -0.9f * (place / 4));
-    player.worn = {{"jeans"}, {"shirt"}, {"boots"}, {"backpack", 1, {{"food", 2}, {"water_bottle", 1}}}};
+    // He starts with nothing until there are items. Then it can be player.worn = {{"jeans"}, {"backpack", 1, {{"food", 2}}}};
     return player;
 }
 

@@ -17,7 +17,15 @@ static Server open(const std::string& file) {
     }
 }
 
+// As it was. The list of worlds doesn't show it, because of how its name ends.
+static void keepCopy(const std::string& file) {
+    std::string copy = file + ".old";
+    for (int i = 2; fileExists(copy); ++i) copy = file + ".old" + std::to_string(i);
+    writeFile(copy, readFile(file));
+}
+
 Host::Host(const std::string& file, const std::string& id, const std::string& name) : file(file), server(open(file)) {
+    if (!server.isComplete()) keepCopy(file); // before we save it without what was left out
     server.join(0, id, name);
     server.tick(); // so the first frame already has a world
     deliver();

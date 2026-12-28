@@ -2,7 +2,6 @@
   "fence": {
     "name": "Fence",
     "category": "Walls",
-    "materials": { "plank": 4, "nails": 8 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -29,7 +28,6 @@
   "wall": {
     "name": "Wooden wall",
     "category": "Walls",
-    "materials": { "plank": 6, "nails": 12 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -48,7 +46,6 @@
   "door": {
     "name": "Wall with a door",
     "category": "Walls",
-    "materials": { "plank": 8, "nails": 16 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -75,7 +72,6 @@
   "window": {
     "name": "Wall with a window",
     "category": "Walls",
-    "materials": { "plank": 6, "nails": 12 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -108,7 +104,6 @@
   "floor": {
     "name": "Wooden floor",
     "category": "Floors and roofs",
-    "materials": { "plank": 3, "nails": 6 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -131,7 +126,6 @@
   "stairs": {
     "name": "Stairs",
     "category": "Floors and roofs",
-    "materials": { "plank": 10, "nails": 20 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -163,7 +157,6 @@
   "flat_roof": {
     "name": "Flat roof",
     "category": "Floors and roofs",
-    "materials": { "plank": 4, "nails": 8 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -182,7 +175,6 @@
   "roof": {
     "name": "Sloped roof",
     "category": "Floors and roofs",
-    "materials": { "plank": 8, "nails": 16 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -208,7 +200,6 @@
   "gable": {
     "name": "Gable",
     "category": "Floors and roofs",
-    "materials": { "plank": 4, "nails": 8 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -234,7 +225,6 @@
   "crate": {
     "name": "Crate",
     "category": "Storage",
-    "materials": { "plank": 5, "nails": 10 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -255,7 +245,6 @@
   "workbench": {
     "name": "Workbench",
     "category": "Stations",
-    "materials": { "plank": 6, "nails": 10 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -276,7 +265,6 @@
   "furnace": {
     "name": "Furnace",
     "category": "Stations",
-    "materials": { "scrap_metal": 10, "metal_plate": 4 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -299,7 +287,6 @@
   "anvil": {
     "name": "Anvil",
     "category": "Stations",
-    "materials": { "log": 1, "metal_plate": 6 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -320,7 +307,6 @@
   "well": {
     "name": "Well",
     "category": "Stations",
-    "materials": { "log": 4, "plank": 8, "nails": 20 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -346,7 +332,6 @@
   "bed": {
     "name": "Bed",
     "category": "Furniture",
-    "materials": { "plank": 6, "nails": 12, "rag": 6 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -366,11 +351,10 @@
   "campfire": {
     "name": "Campfire",
     "category": "Light",
-    "materials": { "log": 3 },
     "seconds": 4,
     "light": {
       "color": [1.0, 0.58, 0.26], "radius": 9, "at": [0, 0.25, 0],
-      "minutes": 30, "fuel": { "log": 10, "plank": 3, "rag": 1 }, "fire": 0.3
+      "minutes": 30, "fire": 0.3
     },
     "shape": [
       { "at": [0, 0.075, 0], "size": [0.96, 0.15, 0.96], "color": [0.48, 0.47, 0.46] },

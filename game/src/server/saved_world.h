@@ -11,5 +11,5 @@ using People = std::map<std::string, SavedPlayer>; // everyone who ever joined, 
 
 // The players in the registry are not in the text, only the ones in people.
 std::string writeWorldFile(const entt::registry& registry, double days, const People& people);
-// Into an empty registry. Throws if the text is broken, with the line.
-void readWorldFile(const std::string& text, entt::registry& registry, double& days, People& people);
+// Into an empty registry. Throws if the text is broken, with the line. False if something was left out, which the next save would lose.
+bool readWorldFile(const std::string& text, entt::registry& registry, double& days, People& people);

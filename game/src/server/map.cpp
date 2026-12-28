@@ -92,41 +92,14 @@ void buildMap(entt::registry& registry) {
     addProp(registry, Prop::DarkBush, {-3.0f, 0, 12.5f}, 1.0f);
     addProp(registry, Prop::DarkBush, {-6.5f, 0, -3.6f}, 2.5f);
 
-    // Something of everything to try the inventory, close to where the players start.
-    entt::entity crate = addBuilding(registry, findBuilding("crate"), {-2.0f, 0, 1.0f}, 0.2f);
-    registry.get<Container>(crate).items = {
-        addItem(registry, findItem("hammer"), 1), addItem(registry, findItem("nails"), 150), addItem(registry, findItem("food"), 4),
-        addItem(registry, findItem("empty_bottle"), 2), addItem(registry, findItem("chocolate"), 2),
-        addItem(registry, findItem("comic"), 1), addItem(registry, findItem("whiskey"), 1),
-        addItem(registry, findItem("torch"), 1), addItem(registry, findItem("torch"), 1), addItem(registry, findItem("lantern"), 1),
-        addItem(registry, findItem("lamp_oil"), 2), addItem(registry, findItem("bandage"), 3),
-        addItem(registry, findItem("suture_kit"), 1), addItem(registry, findItem("painkillers"), 4)};
+    // There are no items yet. One can lie here like this: putOnGround(registry, addItem(registry, findItem("axe"), 1), {-0.6f, 0, 1.8f});
+    addBuilding(registry, findBuilding("crate"), {-2.0f, 0, 1.0f}, 0.2f);
 
-    // Other clothes, to try them on.
-    putOnGround(registry, addItem(registry, findItem("jacket"), 1), {-3.2f, 0, 2.2f}, 0.4f);
-    putOnGround(registry, addItem(registry, findItem("cargo_trousers"), 1), {-2.4f, 0, 2.6f}, -0.3f);
-    putOnGround(registry, addItem(registry, findItem("cap"), 1), {-3.1f, 0, 3.0f}, 0.8f);
-
-    // To try crafting: a workbench, a furnace with metal to melt, and an anvil.
+    // To try crafting: a workbench, a furnace and an anvil.
     addBuilding(registry, findBuilding("workbench"), {4.4f, 0, -1.4f});
     addBuilding(registry, findBuilding("furnace"), {6.6f, 0, -1.6f});
     addBuilding(registry, findBuilding("anvil"), {5.8f, 0, 0.8f}, 0.3f);
     addBuilding(registry, findBuilding("well"), {1.0f, 0, -4.4f}); // to fill bottles
     addBuilding(registry, findBuilding("bed"), {-5.4f, 0, 0.6f}, 0.2f);
     addBuilding(registry, findBuilding("campfire"), {-1.5f, 0, -2.6f});
-    // Something to read: on the workbench, next to the furnace, and close to where the players start.
-    glm::vec3 onWorkbench(4.2f, 5, -1.4f);
-    onWorkbench.y = surfaceUnder(registry, onWorkbench);
-    putOnGround(registry, addItem(registry, findItem("smith_magazine"), 1), onWorkbench, 0.3f);
-    putOnGround(registry, addItem(registry, findItem("metal_magazine"), 1), {8.2f, 0, -0.6f}, -0.4f);
-    putOnGround(registry, addItem(registry, findItem("wood_magazine"), 1), {-1.2f, 0, 2.4f}, 0.6f);
-    putOnGround(registry, addItem(registry, findItem("scrap_metal"), 100), {7.4f, 0, 0.2f}, 0.5f);
-    putOnGround(registry, addItem(registry, findItem("log"), 1), {3.0f, 0, 2.6f}, 1.2f);
-    putOnGround(registry, addItem(registry, findItem("log"), 1), {3.4f, 0, 2.4f}, 1.3f);
-
-    putOnGround(registry, addItem(registry, findItem("log"), 1), {1.6f, 0, 1.6f}, 0.3f);
-    putOnGround(registry, addItem(registry, findItem("log"), 1), {1.9f, 0, 2.1f}, 0.2f);
-    putOnGround(registry, addItem(registry, findItem("plank"), 6), {2.2f, 0, 0.6f}, -0.2f);
-    putOnGround(registry, addItem(registry, findItem("nails"), 50), {0.6f, 0, 1.3f});
-    putOnGround(registry, addItem(registry, findItem("axe"), 1), {-0.6f, 0, 1.8f}, 0.5f);
 }
