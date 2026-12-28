@@ -158,6 +158,7 @@ void CraftScreen::drawDetails(Ui& ui, const entt::registry& registry, entt::enti
         details.line(part.item, typeOf(part.item).name, std::format("{} / {}", have, part.count), have >= part.count ? greenInk : redInk);
     }
     details.tools(registry, usable, recipe);
+    if (!recipe.fasterWith.empty()) details.fasterWith(recipe.fasterWith, hasFasterTool(registry, player, usable, recipe));
     details.head("Needs");
     if (recipe.station.empty()) details.line({}, "Only your hands", "", greenInk);
     else details.line({}, stationName(recipe.station), "", stationInReach(registry, player, recipe.station) ? greenInk : redInk);
@@ -165,7 +166,7 @@ void CraftScreen::drawDetails(Ui& ui, const entt::registry& registry, entt::enti
 
     // At the bottom: how long it takes, and the buttons
     glm::ivec2 foot(place.x, button().position.y - 11);
-    ui.text(foot, std::format("{:g} seconds", recipe.seconds), softInk);
+    ui.text(foot, std::format("{:g} seconds", craftSeconds(registry, player, usable, recipe)), softInk);
     drawTextRight(ui, foot + glm::ivec2(width, 0), experienceText(recipe), softInk);
     const bool possible = craftProblem(registry, player, usable, recipe).empty();
     drawButton(ui, panel, button(), "Craft", possible);

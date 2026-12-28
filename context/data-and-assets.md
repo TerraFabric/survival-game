@@ -27,6 +27,7 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - `level` and `experience` only make sense with a `skill`.
 - An id can't be both a recipe and a building.
 - Recipes also have `ingredients` and `makes`, such as `{ "plank": 4 }`, and `station`, or none to make it by hand.
+  `fasterWith` is a use, such as `"cutting cloth"`: carrying something with it halves the time, but it also works without.
 - Buildings also have `shape`, and maybe `materials`. They can also have `collider` (width and depth), `vaultable`, `jumpAccidents` (for who jumps over it), `holds`, `station`, `bed` (someone can sleep in it) and `light`.
 
 For houses, buildings can also have:

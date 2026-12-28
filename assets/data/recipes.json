@@ -63,6 +63,7 @@
     "category": "Cloth",
     "learn": "start",
     "ingredients": { "t_shirt": 1 },
+    "fasterWith": "cutting cloth",
     "seconds": 3,
     "makes": { "rag": 2 }
   },
@@ -71,6 +72,7 @@
     "category": "Cloth",
     "learn": "start",
     "ingredients": { "shirt": 1 },
+    "fasterWith": "cutting cloth",
     "seconds": 3,
     "makes": { "rag": 2 }
   },
@@ -79,6 +81,7 @@
     "category": "Cloth",
     "learn": "start",
     "ingredients": { "jeans": 1 },
+    "fasterWith": "cutting cloth",
     "seconds": 3,
     "makes": { "rag": 3 }
   },
@@ -135,5 +138,27 @@
     "ingredients": { "berries": 8, "empty_bottle": 1 },
     "seconds": 6,
     "makes": { "lamp_oil": 1 }
+  },
+  "make_club": {
+    "name": "Club",
+    "category": "Weapons",
+    "learn": "start",
+    "ingredients": { "log": 1 },
+    "tools": ["cutting wood"],
+    "skill": "carpentry",
+    "experience": 10,
+    "seconds": 5,
+    "makes": { "club": 1 }
+  },
+  "make_nailed_club": {
+    "name": "Nailed club",
+    "category": "Weapons",
+    "learn": "start",
+    "ingredients": { "club": 1, "nails": 10 },
+    "tools": ["hammering"],
+    "skill": "carpentry",
+    "experience": 10,
+    "seconds": 5,
+    "makes": { "nailed_club": 1 }
   }
 }

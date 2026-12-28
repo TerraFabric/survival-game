@@ -117,7 +117,7 @@ void InventoryScreen::addRecipes(const entt::registry& registry, entt::entity pl
         const Recipe& recipe = allRecipes()[i];
         auto isIt = [&](const Work::Part& part) { return part.item == id; };
         auto isUse = [&](const std::string& use) { return std::find(type.uses.begin(), type.uses.end(), use) != type.uses.end(); };
-        bool usesIt = std::any_of(recipe.materials.begin(), recipe.materials.end(), isIt) || std::any_of(recipe.tools.begin(), recipe.tools.end(), isUse);
+        bool usesIt = std::any_of(recipe.materials.begin(), recipe.materials.end(), isIt) || std::any_of(recipe.tools.begin(), recipe.tools.end(), isUse) || isUse(recipe.fasterWith);
         if (!usesIt || !knows(registry, player, recipe)) continue;
         std::string problem = recipeProblem(registry, player, usable, recipe, isFar);
         options.push_back({"Make " + recipe.name, ItemAction::Put, entt::null, {problem.empty() ? 1 : 0, problem}, 0, "Make", recipe.name, recipeTip(recipe),

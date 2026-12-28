@@ -11,6 +11,7 @@ std::string partsText(const std::vector<Work::Part>& parts) {
 std::vector<std::string> recipeTip(const Recipe& recipe) {
     std::vector<std::string> tip{"Uses " + partsText(recipe.materials)};
     for (const std::string& use : recipe.tools) tip.push_back("Needs a tool for " + use);
+    if (!recipe.fasterWith.empty()) tip.push_back("Faster with a tool for " + recipe.fasterWith);
     return tip;
 }
 

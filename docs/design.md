@@ -41,6 +41,8 @@ C++ and OpenGL engine, in 3D with a pixelated look.
   For wood there are the stick, stone, rope, stone axe, axe, hammer, log, plank and nails. Nails, hammers and axes can only be found for now, and sticks and stones lie in the forest.
   For wounds there are the rag, dirty rag, bandage, disinfectant, suture kit, splint and painkillers. Rags come from T-shirts, work shirts and jeans, and also make ropes.
   For light there are matches, the torch, the lantern and lamp oil. Matches and lanterns can only be found for now.
+  As weapons there are the knife, club, nailed club and baseball bat. There is no fighting yet, so they can only be carried. A club is made from a log, and with 10 nails it becomes a nailed club.
+  Knives and bats can only be found for now. With a knife on you, tearing clothes into rags takes half the time.
   There are also uniforms for the police officer, firefighter, military, nurse and chef. For now they only lie in a crate at the start, until there are places such as a police station.
   Clothes differ in their pockets, weight and look. They don't protect against cold, rain or wounds yet.
   Until the others are back, a survivor starts with only the clothes of his profession, a backpack, water and crackers. The rest of this file describes how it works with items.
@@ -141,7 +143,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - The new survivor has the same name, but starts with no skills and only knows the basic recipes. He chooses a profession again.
 
 **Crafting**
-- The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there are filling a bottle, opening cans, the stone axe, planks, rags, rope, bandages, splints, torches and lamp oil. The rest here still works like this.
+- The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there are filling a bottle, opening cans, the stone axe, planks, rags, rope, bandages, splints, torches, lamp oil and clubs. The rest here still works like this.
   Players can build everything that only needs wood, nails, stones and rags. The furnace and anvil wait for metal. No magazines teach anything yet, so the crate and workbench come with level 1 of carpentry. The old lists are in git, before that day.
 - Some things are made by hand, and others need a station, such as an anvil.
 - What you can make depends on your level in the skill for it. Making it gives experience in that skill.

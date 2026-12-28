@@ -11,6 +11,7 @@ static Recipe readRecipe(Entry& entry) {
     if (!recipe.station.empty() && stationName(recipe.station).empty())
         entry.fail("no building has \"" + recipe.station + "\" as its \"station\"");
     recipe.makes = readParts(entry, "makes");
+    if (entry.has("fasterWith")) recipe.fasterWith = entry.text("fasterWith");
     return recipe;
 }
 
@@ -29,6 +30,16 @@ std::string craftProblem(const entt::registry& registry, entt::entity player, co
     for (const Work::Part& part : recipe.materials)
         if (countOf(registry, usable, part.item) < part.count) return "Not enough of this: " + typeOf(part.item).name;
     return "";
+}
+
+bool hasFasterTool(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Recipe& recipe) {
+    if (recipe.fasterWith.empty()) return false;
+    const entt::entity tool = bestTool(registry, usable, recipe.fasterWith);
+    return tool != entt::null && isCarried(registry, player, tool);
+}
+
+float craftSeconds(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, const Recipe& recipe) {
+    return recipe.seconds * slownessOf(registry, player, recipe.tools) * (hasFasterTool(registry, player, usable, recipe) ? 0.5f : 1.0f);
 }
 
 void craft(entt::registry& registry, entt::entity player, const Recipe& recipe) {

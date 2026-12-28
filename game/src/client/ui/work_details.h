@@ -14,6 +14,7 @@ public:
     void line(std::optional<ItemId> icon, const std::string& text, const std::string& right, glm::vec4 color);
 
     void tools(const entt::registry& registry, const std::vector<entt::entity>& usable, const Work& work);
+    void fasterWith(const std::string& use, bool hasOne);
     void skill(const entt::registry& registry, entt::entity player, const Work& work);
 
 private:

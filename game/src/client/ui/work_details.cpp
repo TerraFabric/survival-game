@@ -42,6 +42,11 @@ void WorkDetails::tools(const entt::registry& registry, const std::vector<entt::
     for (const std::string& use : work.tools) line({}, namesWith(use), "", hasTool(registry, usable, use) ? greenInk : redInk);
 }
 
+void WorkDetails::fasterWith(const std::string& use, bool hasOne) {
+    head("Faster with");
+    line({}, namesWith(use), "", hasOne ? greenInk : softInk); // not red, because it works without one too
+}
+
 void WorkDetails::skill(const entt::registry& registry, entt::entity player, const Work& work) {
     if (!work.skill) return;
     const Skills* skills = registry.try_get<Skills>(player);
