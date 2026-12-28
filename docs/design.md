@@ -36,7 +36,8 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Whoever owns it can trade it.
 
 **Items**
-- The list of items was emptied on 2026-12-28, and is filled again one by one. So far there are the bottle of water and the empty bottle, which is filled at a well.
+- The list of items was emptied on 2026-12-28, and is filled again one by one. So far there are the bottle of water, the empty bottle, which is filled at a well,
+  three kinds of canned food and the can opener.
   Until the others are back, a survivor starts with nothing, most crates are empty, berry bushes give nothing, and nobody can chop trees or take something apart. The rest of this file describes how it works with items.
 - Worlds from before that don't matter: they lose their items when they are opened.
 
@@ -109,6 +110,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Being hungry or thirsty makes you sad. Sadness goes away by itself when you are fine, and sweets help. Being sad makes you work slower.
 - Starving or dying of thirst costs health. Without any food and water, you are dead after a bit more than a day.
 - A sign at the right edge of the screen shows each one that you should do something about. The worse it is, the redder the paper and the more marks. It shakes for a moment when it gets worse, like in Zomboid. There are no numbers.
+- Canned food has to be opened before it can be eaten, and that needs a can opener. It is not used up.
 - Eating and drinking are actions: you take it in your hands first. An empty bottle stays, and you fill it at a well.
 - Time stands still for someone who left the game.
 - Berry bushes always give something to eat, but little. A picked bush has no berries, and they grow back after a while.
@@ -132,7 +134,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - The new survivor has the same name, but starts with no skills and only knows the basic recipes. He chooses a profession again.
 
 **Crafting**
-- The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there is only filling a bottle. The rest here still works like this.
+- The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there are filling a bottle and opening cans. The rest here still works like this.
   Buildings are still there in new worlds and houses. The old lists are in git, before that day.
 - Some things are made by hand, and others need a station, such as an anvil.
 - What you can make depends on your level in the skill for it. Making it gives experience in that skill.

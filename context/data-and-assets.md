@@ -108,7 +108,7 @@ Everything else is made by Python scripts that Blender runs without a window. Th
 
 `notebook.png` has all pictures and handwriting, and `notebook.json` says where each one is. See `assets/ui/README.md`.
 The `sprite` of an item is the name of a 16 x 16 picture there.
-The two files were made outside this repo, so there is no script here to make them again.
+The older pictures were made outside this repo. New pictures of items are drawn in `tools/blender/add_icons.py`, which adds them at the bottom.
 
 ## Other files
 

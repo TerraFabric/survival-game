@@ -94,7 +94,10 @@ void buildMap(entt::registry& registry) {
 
     // Items to try, close to where the players start.
     entt::entity crate = addBuilding(registry, findBuilding("crate"), {-2.0f, 0, 1.0f}, 0.2f);
-    registry.get<Container>(crate).items = {addItem(registry, findItem("water_bottle"), 2), addItem(registry, findItem("empty_bottle"), 1)};
+    registry.get<Container>(crate).items = {
+        addItem(registry, findItem("water_bottle"), 2), addItem(registry, findItem("empty_bottle"), 1),
+        addItem(registry, findItem("can_opener"), 1), addItem(registry, findItem("canned_beans"), 1),
+        addItem(registry, findItem("canned_peaches"), 1), addItem(registry, findItem("canned_tuna"), 1)};
     putOnGround(registry, addItem(registry, findItem("water_bottle"), 1), {-0.6f, 0, 1.8f});
     putOnGround(registry, addItem(registry, findItem("empty_bottle"), 1), {0.2f, 0, 1.8f});
 

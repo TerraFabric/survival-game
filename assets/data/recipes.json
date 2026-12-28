@@ -7,5 +7,32 @@
     "station": "water",
     "seconds": 3,
     "makes": { "water_bottle": 1 }
+  },
+  "open_beans": {
+    "name": "Open a can of beans",
+    "category": "Food",
+    "learn": "start",
+    "ingredients": { "canned_beans": 1 },
+    "tools": ["opening cans"],
+    "seconds": 3,
+    "makes": { "open_beans": 1 }
+  },
+  "open_peaches": {
+    "name": "Open a can of peaches",
+    "category": "Food",
+    "learn": "start",
+    "ingredients": { "canned_peaches": 1 },
+    "tools": ["opening cans"],
+    "seconds": 3,
+    "makes": { "open_peaches": 1 }
+  },
+  "open_tuna": {
+    "name": "Open a can of tuna",
+    "category": "Food",
+    "learn": "start",
+    "ingredients": { "canned_tuna": 1 },
+    "tools": ["opening cans"],
+    "seconds": 3,
+    "makes": { "open_tuna": 1 }
   }
 }

@@ -13,5 +13,59 @@
     "weight": 0.1,
     "size": "small",
     "sprite": "item_empty_bottle"
+  },
+  "can_opener": {
+    "name": "Can opener",
+    "category": "Tool",
+    "weight": 0.2,
+    "size": "small",
+    "uses": ["opening cans"],
+    "grip": -0.07,
+    "sprite": "item_can_opener"
+  },
+  "canned_beans": {
+    "name": "Canned beans",
+    "category": "Food",
+    "weight": 0.5,
+    "size": "small",
+    "sprite": "item_canned_beans"
+  },
+  "open_beans": {
+    "name": "Open can of beans",
+    "category": "Food",
+    "weight": 0.5,
+    "size": "small",
+    "eat": { "seconds": 5, "lowers": { "hunger": 40, "sadness": 5 } },
+    "sprite": "item_open_beans"
+  },
+  "canned_peaches": {
+    "name": "Canned peaches",
+    "category": "Food",
+    "weight": 0.5,
+    "size": "small",
+    "sprite": "item_canned_peaches"
+  },
+  "open_peaches": {
+    "name": "Open can of peaches",
+    "category": "Food",
+    "weight": 0.5,
+    "size": "small",
+    "eat": { "seconds": 4, "lowers": { "hunger": 20, "thirst": 12, "sadness": 15 } },
+    "sprite": "item_open_peaches"
+  },
+  "canned_tuna": {
+    "name": "Canned tuna",
+    "category": "Food",
+    "weight": 0.2,
+    "size": "small",
+    "sprite": "item_canned_tuna"
+  },
+  "open_tuna": {
+    "name": "Open can of tuna",
+    "category": "Food",
+    "weight": 0.2,
+    "size": "small",
+    "eat": { "seconds": 3, "lowers": { "hunger": 25 } },
+    "sprite": "item_open_tuna"
   }
 }
