@@ -1,0 +1,50 @@
+{
+  "skin": {
+    "choices": [
+      { "id": "tan", "name": "Tan", "color": [0.80, 0.57, 0.44] },
+      { "id": "pale", "name": "Pale", "color": [0.90, 0.71, 0.60] },
+      { "id": "light", "name": "Light", "color": [0.86, 0.64, 0.50] },
+      { "id": "olive", "name": "Olive", "color": [0.70, 0.52, 0.36] },
+      { "id": "brown", "name": "Brown", "color": [0.56, 0.37, 0.26] },
+      { "id": "dark_brown", "name": "Dark brown", "color": [0.41, 0.26, 0.19] },
+      { "id": "black", "name": "Black", "color": [0.29, 0.19, 0.15] }
+    ]
+  },
+  "hair": {
+    "choices": [
+      { "id": "short", "name": "Short" },
+      { "id": "shaved", "name": "Shaved", "faint": true },
+      { "id": "bald", "name": "Bald" },
+      { "id": "curly", "name": "Curly" },
+      { "id": "long", "name": "Long" },
+      { "id": "ponytail", "name": "Ponytail" },
+      { "id": "bun", "name": "Bun" },
+      { "id": "mohawk", "name": "Mohawk" }
+    ]
+  },
+  "hair_color": {
+    "choices": [
+      { "id": "dark_brown", "name": "Dark brown", "color": [0.27, 0.17, 0.13] },
+      { "id": "black", "name": "Black", "color": [0.12, 0.10, 0.12] },
+      { "id": "brown", "name": "Brown", "color": [0.43, 0.27, 0.17] },
+      { "id": "blond", "name": "Blond", "color": [0.83, 0.66, 0.36] },
+      { "id": "red", "name": "Red", "color": [0.66, 0.29, 0.14] },
+      { "id": "gray", "name": "Gray", "color": [0.58, 0.57, 0.57] },
+      { "id": "white", "name": "White", "color": [0.90, 0.88, 0.84] },
+      { "id": "green", "name": "Dyed green", "color": [0.30, 0.55, 0.30] },
+      { "id": "purple", "name": "Dyed purple", "color": [0.47, 0.27, 0.58] }
+    ]
+  },
+  "beard": {
+    "choices": [
+      { "id": "stubble", "name": "Stubble", "faint": true },
+      { "id": "none", "name": "None" },
+      { "id": "moustache", "name": "Moustache" },
+      { "id": "full", "name": "Full" },
+      { "id": "long", "name": "Long" }
+    ]
+  },
+  "clothes": {
+    "choices": ["cap", "beanie", "straw_hat", "t_shirt", "shirt", "jeans", "shorts", "cargo_trousers", "sneakers", "shoes", "boots", "slippers"]
+  }
+}

@@ -45,7 +45,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
   As weapons there are the knife, club, nailed club and baseball bat, and axes and hammers also work. A club is made from a log, and with 10 nails it becomes a nailed club.
   Bats can only be found for now. With a knife on you, tearing clothes into rags takes half the time.
   There are also uniforms for the police officer, firefighter, military, nurse and chef. For now they only lie in a crate at the start, until there are places such as a police station.
-  Clothes differ in their pockets, weight and look. They don't protect against cold, rain or wounds yet.
+  Clothes differ in their pockets, weight and look. They protect against wounds, see Health, but not against cold or rain yet.
   Until the others are back, a survivor starts with only the clothes of his profession, a backpack, water and crackers. The rest of this file describes how it works with items.
 - Worlds from before that don't matter: they lose their items when they are opened.
 
@@ -76,6 +76,9 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 **Professions**
 - A new survivor first chooses what he did before the virus. There are 15, from lumberjack to unemployed.
 - A profession is only a head start: it gives the first levels of some skills and its clothes, and locks nothing. Anyone can wear any uniform.
+- On the same page he types his name, which shows above his head for everyone, also when he plays alone. Without one, he is "Player 1" and so on.
+  The name belongs to this survivor, so it is saved with him in that world.
+- There he also chooses his skin, hair, hair color, beard and first clothes, and sees himself next to it. A uniform is only there for who had that job.
 - You choose when you join a world for the first time, and again after you died. Time stands still for you until then.
 - Who already played in a world from before there were professions also chooses once, and keeps the levels that are higher.
 
@@ -129,14 +132,21 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Health**
 - As in Zomboid, the body has 17 parts, each with its own health and its own wounds: bruises, scratches, cuts, deep wounds and broken bones.
-- A wound also costs health of the whole body, on the head much more than on a hand. At 0 you die. Health comes back by itself while you eat and drink.
+- A wound also costs health of the whole body, on the head much more than on a hand. At 0 you die. Health comes back by itself while you eat and drink: faster when you rest, fastest in your sleep, and slowly while you run.
 - What you can do depends on where it is: a bad leg makes you slow, a bad arm makes you work slower and carry less.
-- Open wounds bleed until they have a bandage. Bandages get dirty, and dirt gets a wound infected. Then it costs health and doesn't heal, until it is clean again.
+- Open wounds bleed until they have a bandage. Bandages get dirty when the wound doesn't heal soon enough, and a dirty one gets the wound infected twice as fast as no bandage. So change it in time. Once infected, it costs health and doesn't heal. A clean bandage doesn't cure that: only disinfectant does, twice for a bad one.
+- The game never says that a wound is infected or what makes you sick. You only notice pain, fever and nausea, and have to find out why.
+- There are several sicknesses, and they feel alike, which Zomboid doesn't have: from the blood on your clothes (dangerous, and slow to go), from their dirt (a rash), from too little sleep, and from a bite.
+  The first three go away when you wash or sleep. The numbers are only a start, and are in sicknesses.json.
 - A rag is a simple bandage. Disinfectant cleans a wound, deep wounds need stitches, and broken bones a splint. Painkillers only help against the pain.
+- The same wound on the same part again opens the old one, which keeps its dirt and infection. Running on a hurt leg opens its wounds again too.
+- Clothes can stop a wound on the parts they cover: thick ones often, a T-shirt almost never.
+- Clothes get dirty from wearing them, sooner while you sweat, and bloody from your own wounds and from hitting zombies. Filthy ones get an open wound infected up to three times as fast. A clean bandage keeps that out.
+  You wash them at a well. The clothes of a zombie are always filthy. The stains show on the character, more of them the worse it is.
 - Taking care of wounds gives experience in first aid, which makes you faster. For now, everyone can only do it for themselves.
 - For now, you get hurt by zombies, falling trees, thorns, accidents while working or jumping over a fence, hunger and thirst. Accidents happen more often when you are tired or hurt,
   and less with a high skill. Getting hurt stops what you are doing.
-- The health window shows the body, each part in the color of its health. A click on a part shows what you can do for it. Pain, bleeding, infection and weakness are signs at the right edge.
+- The health window shows the body, each part in the color of its health. A click on a part shows what you can do for it. Pain, bleeding, fever, nausea and weakness are signs at the right edge.
 
 **Fighting**
 
@@ -152,14 +162,16 @@ This is a first version, to try how it feels. The numbers are only a start, and 
 **Zombies**
 - There is one kind so far, slow, and one of it in a new world. Later they come in hordes.
 - It sees who is in front of it, and notices who is very close. It walks around what is in the way, but can't open or break doors yet. It forgets who is gone for a while.
-- Its attack can scratch, bruise or cut, or miss. For now there is no bite, and nobody turns into a zombie.
+- Its attack can scratch, bruise, cut or bite, or miss. A bite makes you sick for good, as in Zomboid: nothing helps, and you die after about two days. Only bites do that.
+  You only notice it when you start to feel queasy.
+- Who dies while he has that sickness, of whatever cause, gets up again half a minute later as a zombie, with his own looks, clothes and everything he carried. To get it back, someone has to kill him again.
 - A dead one is a body with its clothes, which you can take.
 
 **Dying**
 - Your body stays where you died, with everything you carried and wore. It is a container that anyone can open, also right away, and it stays in the world.
   It wears its clothes until someone takes them. A backpack has to be taken off the body before you can look inside.
 - You start again as someone new when you want to. What you built stays.
-- The new survivor has the same name, but starts with no skills and only knows the basic recipes. He chooses a profession again.
+- The new survivor starts with no skills and only knows the basic recipes. He chooses a name, a profession and his looks again.
 
 **Tools that wear out**
 - It works like in Project Zomboid. The numbers are in items.json and buildings.json.

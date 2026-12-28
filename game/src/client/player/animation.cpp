@@ -1,4 +1,5 @@
 #include "animation.h"
+#include "client/world/person_look.h"
 #include "shared/combat.h"
 #include "shared/commands.h"
 #include "shared/components.h"
@@ -73,6 +74,7 @@ static WorkClip clipFor(const entt::registry& registry, entt::entity player, con
     case Task::Chop: return {"Slash", 0.45f};
     case Task::Sharpen:
     case Task::Repair:
+    case Task::Wash:
     case Task::Craft: return {"Craft"};
     case Task::Build:
     case Task::TakeApart: return {"Hammer"};
@@ -129,6 +131,7 @@ void animatePlayers(entt::registry& registry, float seconds) {
         const float turning = 14; // higher turns him faster. This is most of a half turn in a sixth of a second
         gait.angle += shortWay(transform.angles.y - gait.angle) * (1 - glm::exp(-turning * seconds));
         animator.drawnAt = Transform{transform.position, {0, gait.angle, 0}};
+        if (const TryOn* tried = registry.try_get<TryOn>(entity)) animator.drawnAt->angles.y = tried->angle;
         animator.hidden = player.dead; // his body is something of its own then
 
         const Task* task = registry.try_get<Task>(entity);

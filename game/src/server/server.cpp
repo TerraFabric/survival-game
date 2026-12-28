@@ -5,6 +5,7 @@
 #include "map.h"
 #include "zombies.h"
 #include "shared/building.h"
+#include "shared/clothes.h"
 #include "shared/combat.h"
 #include "shared/components.h"
 #include "shared/placing.h"
@@ -40,22 +41,21 @@ std::string Server::save() const {
 
 // Only letters that everyone can draw, and not too many. Without any, he gets a number.
 static std::string cleanName(const std::string& wanted, int number) {
-    const size_t longest = 16;
     std::string name;
     for (char letter : wanted)
-        if (letter >= ' ' && letter <= '~' && name.size() < longest && !(name.empty() && letter == ' ')) name += letter;
-    return name.empty() ? "Player " + std::to_string(number) : name;
+        if (letter >= ' ' && letter <= '~' && name.size() < longestPlayerName && !(name.empty() && letter == ' ')) name += letter;
+    while (!name.empty() && name.back() == ' ') name.pop_back();
+    return name.empty() ? newPlayer(number).name : name;
 }
 
-std::optional<Goodbye> Server::join(int client, const std::string& id, const std::string& name) {
+std::optional<Goodbye> Server::join(int client, const std::string& id) {
     if (clientOf(id)) return AlreadyPlaying;
     if (int(clients.size()) >= maxPlayers) return GameFull;
     if (!people.contains(id)) {
         int number = int(people.size()) + 1;
         people[id] = newPlayer(number);
     }
-    const SavedPlayer& saved = people[id];
-    clients[client] = {.player = restorePlayer(registry, saved, cleanName(name, saved.number)), .id = id};
+    clients[client] = {.player = restorePlayer(registry, people[id]), .id = id};
     registry.emplace<PlayerTasks>(clients[client].player, registry, clients[client].player);
     changed = true;
     return {};
@@ -103,10 +103,13 @@ bool Server::receive(int number, Message message) {
     }
     const bool choosing = !registry.get<Profession>(client.player).id;
     if (kind == MessageKind::Profession) {
-        const int profession = message.get<int>();
-        if (!message.isAllRead() || profession < 0 || profession >= professionCount()) return false;
+        const NewSurvivor survivor = message.get<NewSurvivor>();
+        const std::string name = message.getText();
+        if (!message.isAllRead() || !isValid(survivor)) return false;
         if (dead || !choosing) return true; // a second click
-        startAs(registry, client.player, ProfessionId(profession));
+        startAs(registry, client.player, survivor);
+        Player& player = registry.get<Player>(client.player);
+        player.name = cleanName(name, player.number);
         client.newSkills = changed = true;
         sendSkills();
         return true;
@@ -268,7 +271,8 @@ bool Server::hit(Client& client) {
 
 bool Server::passBody(Client& client, float seconds) {
     const Situation situation = situationOf(client);
-    bool isDifferent = passHealth(registry, client.player, seconds);
+    bool isDifferent = passHealth(registry, client.player, situation, seconds);
+    changed |= wearClothes(registry, client.player, situation, seconds);
     isDifferent |= passTime(registry, client.player, situation, seconds);
     const Health& health = registry.get<Health>(client.player);
     if (!health.wounds.empty() || health.whole < mostHealth) client.newSkills = true; // it changes all the time
@@ -287,7 +291,8 @@ bool Server::passBody(Client& client, float seconds) {
         glm::vec3& place = registry.get<Transform>(client.player).position;
         place.y = groundUnder(registry, place).height;
         registry.get<Collider>(client.player).solid = false; // nobody bumps into someone who is only waiting
-        leaveBody(registry, client.player);
+        const entt::entity body = leaveBody(registry, client.player);
+        if (const std::string zombie = turnsInto(health); !zombie.empty()) registry.emplace<Rising>(body, findZombie(zombie));
         isDifferent = true;
     }
     if (isDifferent) applyCondition(registry, client.player);
@@ -334,6 +339,7 @@ void Server::tick() {
     }
     changed |= moveFallingTrees(registry); // it can hurt someone. The next tick notices that
     moveZombies(registry); // the same
+    changed |= riseBodies(registry, tickSeconds);
     changed |= growPlants(registry, seconds);
     changed |= burnLamps(registry, seconds);
     if (changed) sendWorld();

@@ -9,9 +9,9 @@
 class Host {
 public:
     // File: the path of the saved world. If there is none yet, a new world begins. Throws if it is broken, and leaves it as it is.
-    // The ID and name are of the player at this computer.
-    Host(const std::string& file, const std::string& id, const std::string& name); // alone, so no port is opened
-    Host(const std::string& file, const std::string& id, const std::string& name, int port, const std::string& password); // others can join. An empty password lets everyone in
+    // The ID is of the player at this computer.
+    Host(const std::string& file, const std::string& id); // alone, so no port is opened
+    Host(const std::string& file, const std::string& id, int port, const std::string& password); // others can join. An empty password lets everyone in
     ~Host(); // saves the world
     Host(const Host&) = delete;
     Host& operator=(const Host&) = delete;

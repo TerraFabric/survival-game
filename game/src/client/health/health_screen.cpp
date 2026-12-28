@@ -99,6 +99,7 @@ void HealthScreen::render(Ui& ui, const Health& health) const {
         std::string text;
         for (const Wound& wound : health.wounds)
             if (wound.part == hurt[i]) text += (text.empty() ? "" : ". ") + woundText(health, wound);
+        if (const Health::Cover& cover = health.covers[int(hurt[i])]; !text.empty() && cover.item >= 0 && cover.clean <= 0) text = "Dirty bandage! " + text;
         ui.text(place.position + glm::ivec2(2, 20), fitText(text.empty() ? "Healed. The bandage can come off" : text, listWidth - 4), softInk);
     }
 

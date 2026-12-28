@@ -85,6 +85,7 @@ static BuildingType readType(Entry& entry) {
     if (entry.has("light")) type.light = readLamp(entry.inside("light"));
     if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
     if (entry.has("station")) type.station = entry.text("station");
+    if (entry.has("washes")) type.washes = entry.number("washes");
     if (entry.has("sharpens")) type.sharpens = readSharpening(entry.inside("sharpens"));
     return type;
 }

@@ -31,6 +31,7 @@ struct BuildingType : Work {
     bool bed = false;    // someone can sleep in it, with his head at its -z end
     std::string station; // recipes ask for this name, so two buildings can be the same station
     std::optional<Sharpening> sharpens; // if you can sharpen blades at it
+    float washes = 0;    // seconds to wash a piece of clothing at it. 0 if you can't
 };
 
 // The place of a type in the list.

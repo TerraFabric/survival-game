@@ -1,5 +1,6 @@
 #include "accidents.h"
 #include "shared/building.h"
+#include "shared/clothes.h"
 #include <engine/scene/components.h>
 #include <random>
 
@@ -14,9 +15,13 @@ float randomBetween(float least, float most) { return least + dice(most - least)
 void riskAccident(entt::registry& registry, entt::entity player, const std::vector<Accident>& accidents, std::optional<SkillId> skill) {
     float risk = 1 / partLeft(registry, player, Effect::Working);
     if (skill) risk *= withSkill(registry, player, *skill, 0.2f);
-    for (const Accident& accident : accidents)
-        if (happens(accident.chance * risk))
-            addWound(registry, player, accident.wound, accident.parts[size_t(dice(float(accident.parts.size()))) % accident.parts.size()]);
+    for (const Accident& accident : accidents) {
+        if (!happens(accident.chance * risk)) continue;
+        const PartId part = accident.parts[size_t(dice(float(accident.parts.size()))) % accident.parts.size()];
+        if (happens(protection(registry, player, accident.wound, part))) continue; // his clothes stopped it
+        addWound(registry, player, accident.wound, part);
+        if (const std::optional<SicknessId> sickness = typeOf(accident.wound).sickens) catchSickness(registry, player, *sickness);
+    }
 }
 
 void riskJump(entt::registry& registry, entt::entity player, const Vault& jump) {

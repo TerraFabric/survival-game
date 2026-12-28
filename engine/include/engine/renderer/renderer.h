@@ -1,4 +1,5 @@
 #pragma once
+#include "engine/animation/animated_model.h"
 #include "engine/renderer/camera.h"
 #include "engine/renderer/fog.h"
 #include "engine/renderer/mesh.h"
@@ -11,8 +12,6 @@
 #include <memory>
 #include <vector>
 
-class AnimatedModel;
-struct ModelPart;
 class Particles;
 class Shader; // private to the engine
 
@@ -46,7 +45,7 @@ public:
     // A shape with a skeleton. The matrices say how each bone moves, see AnimatedModel::matrices.
     // Without a list of parts, it draws all of them. With a silhouette, what is behind other things shows as a flat color.
     void drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles,
-                      const std::vector<const ModelPart*>& parts = {}, bool silhouette = false);
+                      const std::vector<ShownPart>& parts = {}, bool silhouette = false);
 
     // A bright line around a shape, also where something is in front of it. Strength 1 is the brightest.
     void drawOutline(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, float strength);
@@ -97,7 +96,7 @@ private:
 
     struct AnimatedShape {
         unsigned int vertexArray;
-        std::vector<const ModelPart*> parts;
+        std::vector<ShownPart> parts;
         glm::mat4 model;
         std::vector<glm::mat4> matrices;
         bool silhouette;

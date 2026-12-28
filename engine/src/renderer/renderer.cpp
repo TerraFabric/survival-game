@@ -136,10 +136,10 @@ void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, 
 }
 
 void Renderer::drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles,
-                            const std::vector<const ModelPart*>& parts, bool silhouette) {
+                            const std::vector<ShownPart>& parts, bool silhouette) {
     animatedShapes.push_back({model.vertexArray, parts, placeInWorld(camera, position, angles), matrices, silhouette});
     if (parts.empty())
-        for (const ModelPart& part : model.parts) animatedShapes.back().parts.push_back(&part);
+        for (const ModelPart& part : model.parts) animatedShapes.back().parts.push_back({&part});
 }
 
 void Renderer::drawOutline(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, float strength) {
@@ -428,7 +428,12 @@ void Renderer::drawAnimatedShapes(const Shader& shader, bool onlySilhouettes) {
         glNamedBufferData(boneBuffer, shape.matrices.size() * sizeof(glm::mat4), shape.matrices.data(), GL_STREAM_DRAW);
         shader.set("model", shape.model);
         glBindVertexArray(shape.vertexArray);
-        for (const ModelPart* part : shape.parts) drawSurfaces(part->surfaces);
+        for (const ShownPart& shown : shape.parts) {
+            shader.set("tint", shown.tint); // only mesh.frag has these
+            shader.set("dirt", shown.dirt);
+            shader.set("blood", shown.blood);
+            drawSurfaces(shown.part->surfaces);
+        }
     }
 }
 

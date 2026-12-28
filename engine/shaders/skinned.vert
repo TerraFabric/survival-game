@@ -13,6 +13,7 @@ out vec3 worldPosition;
 out vec3 worldNormal;
 out vec3 surfaceColor;
 out vec2 uv;
+out vec3 ownPlace;
 
 void main() {
     // An elbow follows the upper and the lower arm a bit, so it bends instead of breaking.
@@ -22,5 +23,6 @@ void main() {
     worldNormal = mat3(model) * mat3(move) * normal;
     surfaceColor = color;
     uv = texturePlace;
+    ownPlace = position; // before it moves, so stains stay where they are
     gl_Position = camera * vec4(worldPosition, 1.0);
 }

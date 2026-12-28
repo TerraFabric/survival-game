@@ -11,6 +11,7 @@
 SavedPlayer newPlayer(int number) {
     SavedPlayer player;
     player.number = number;
+    player.name = "Player " + std::to_string(number); // until he chooses one
     int place = (number - 1) % maxPlayers; // next to each other, in two rows
     player.position = glm::vec3(0.9f * (place % 4), 0, -0.9f * (place / 4));
     player.worn = {{"backpack", 1, {{"water_bottle"}, {"crackers"}}}}; // his clothes come with his profession
@@ -26,12 +27,14 @@ SavedItem saveItem(const entt::registry& registry, entt::entity entity) {
         for (entt::entity inside : container->items) saved.inside.push_back(saveItem(registry, inside));
     if (const Lamp* lamp = registry.try_get<Lamp>(entity)) saved.lamp = *lamp;
     if (const Durability* durability = registry.try_get<Durability>(entity)) saved.durability = *durability;
+    if (const Clothing* clothing = registry.try_get<Clothing>(entity)) saved.clothing = *clothing;
     return saved;
 }
 
 SavedPlayer savePlayer(const entt::registry& registry, entt::entity player) {
     SavedPlayer saved;
     saved.number = registry.get<Player>(player).number;
+    saved.name = registry.get<Player>(player).name;
     const Vault* vault = registry.try_get<Vault>(player);
     saved.position = vault ? vault->to : registry.get<Transform>(player).position; // not in the middle of a jump
     saved.angle = registry.get<Transform>(player).angles.y;
@@ -40,6 +43,7 @@ SavedPlayer savePlayer(const entt::registry& registry, entt::entity player) {
         else for (entt::entity held : registry.get<Container>(container).items) saved.hands.push_back(saveItem(registry, held));
     }
     saved.profession = registry.get<Profession>(player);
+    saved.look = registry.get<Appearance>(player);
     saved.skills = registry.get<Skills>(player);
     saved.known = registry.get<Known>(player);
     saved.condition = registry.get<Condition>(player);
@@ -63,6 +67,7 @@ void removePlayer(entt::registry& registry, entt::entity player) {
 entt::entity restoreItem(entt::registry& registry, const SavedItem& saved) {
     entt::entity item = addItem(registry, findItem(saved.id), saved.count);
     if (saved.lamp && registry.all_of<Lamp>(item)) registry.emplace_or_replace<Lamp>(item, *saved.lamp);
+    if (saved.clothing && registry.all_of<Clothing>(item)) registry.replace<Clothing>(item, *saved.clothing);
     if (Durability* durability = registry.try_get<Durability>(item); durability && saved.durability) // a new one has the most
         *durability = {std::clamp(saved.durability->left, 1, durability->left), std::clamp(saved.durability->sharp, 0, durability->sharp), saved.durability->repaired,
                        durability->head > 0 ? std::clamp(saved.durability->head, 1, durability->head) : 0};
@@ -104,6 +109,7 @@ static void fill(entt::registry& registry, entt::entity player, const SavedPlaye
     registry.emplace_or_replace<Carrier>(player).containers = containers;
 
     registry.emplace_or_replace<Profession>(player, saved.profession);
+    registry.emplace_or_replace<Appearance>(player, saved.look);
     registry.emplace_or_replace<Skills>(player, saved.skills);
     registry.emplace_or_replace<Known>(player, saved.known);
     registry.emplace_or_replace<Condition>(player, saved.condition);
@@ -115,24 +121,25 @@ static void fill(entt::registry& registry, entt::entity player, const SavedPlaye
     learnFromSkills(registry, player);
 }
 
-entt::entity restorePlayer(entt::registry& registry, const SavedPlayer& saved, const std::string& name) {
+entt::entity restorePlayer(entt::registry& registry, const SavedPlayer& saved) {
     entt::entity player = registry.create();
-    registry.emplace<Player>(player, name, saved.number);
+    registry.emplace<Player>(player, saved.name, saved.number);
     registry.emplace<Collider>(player, Collider{.radius = 0.3f, .moves = true});
     fill(registry, player, saved);
     return player;
 }
 
-entt::entity addCorpse(entt::registry& registry, const Transform& place, const std::string& name, const std::vector<entt::entity>& items) {
+entt::entity addCorpse(entt::registry& registry, const Transform& place, const std::string& name, const Appearance& look, const std::vector<entt::entity>& items) {
     const float mostWeight = 50; // kg, for who wants to hide something in there. What he had always fits
     const entt::entity corpse = registry.create();
     registry.emplace<Corpse>(corpse);
+    registry.emplace<Appearance>(corpse, look);
     registry.emplace<Transform>(corpse, place);
     registry.emplace<Container>(corpse, name, mostWeight, Size::Bulky, false, items);
     return corpse;
 }
 
-void leaveBody(entt::registry& registry, entt::entity player) {
+entt::entity leaveBody(entt::registry& registry, entt::entity player) {
     std::vector<entt::entity> items;
     std::vector<entt::entity>& containers = registry.get<Carrier>(player).containers;
     for (entt::entity container : containers) {
@@ -141,7 +148,9 @@ void leaveBody(entt::registry& registry, entt::entity player) {
         else items.insert(items.end(), inside.items.begin(), inside.items.end()), inside.items.clear();
     }
     std::erase_if(containers, [&](entt::entity container) { return !registry.get<Container>(container).hands; });
-    addCorpse(registry, registry.get<Transform>(player), "Body of " + registry.get<Player>(player).name, items);
+    const Appearance look = registry.get<Appearance>(player); // a copy, because the body gets one too
+    const Transform place = registry.get<Transform>(player);
+    return addCorpse(registry, place, "Body of " + registry.get<Player>(player).name, look, items);
 }
 
 void startAgain(entt::registry& registry, entt::entity player) {

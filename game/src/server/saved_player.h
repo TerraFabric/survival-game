@@ -1,4 +1,6 @@
 #pragma once
+#include "shared/appearance.h"
+#include "shared/clothes.h"
 #include "shared/health.h"
 #include "shared/items.h"
 #include "shared/knowledge.h"
@@ -22,14 +24,17 @@ struct SavedItem {
     std::vector<SavedItem> inside{}; // for a bag
     std::optional<Lamp> lamp{};      // for a torch and the like
     std::optional<Durability> durability{}; // for a tool
+    std::optional<Clothing> clothing{};     // for clothes
 };
 
 struct SavedPlayer {
     int number = 0; // always the same for him, and unlike his ID, everyone may know it
+    std::string name;
     glm::vec3 position{0};
     float angle = 0;
     std::vector<SavedItem> hands, worn;
     Profession profession; // none until he has chosen
+    Appearance look;
     Skills skills;
     Known known;
     Condition condition; // these two stay the same while he is away
@@ -44,11 +49,11 @@ SavedPlayer savePlayer(const entt::registry& registry, entt::entity player);
 void removePlayer(entt::registry& registry, entt::entity player); // with all he carries
 
 // Back at his place, or at the nearest free one if something was built there.
-entt::entity restorePlayer(entt::registry& registry, const SavedPlayer& saved, const std::string& name);
+entt::entity restorePlayer(entt::registry& registry, const SavedPlayer& saved);
 
 // Everything he has goes into a body that lies where he is. He has nothing left, not even clothes.
-void leaveBody(entt::registry& registry, entt::entity player);
-entt::entity addCorpse(entt::registry& registry, const Transform& place, const std::string& name, const std::vector<entt::entity>& items);
+entt::entity leaveBody(entt::registry& registry, entt::entity player);
+entt::entity addCorpse(entt::registry& registry, const Transform& place, const std::string& name, const Appearance& look, const std::vector<entt::entity>& items);
 
-// After he died, he is someone new with the same name and number.
+// After he died, he is someone new with the same number. He can choose another name.
 void startAgain(entt::registry& registry, entt::entity player);

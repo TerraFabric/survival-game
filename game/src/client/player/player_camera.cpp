@@ -1,5 +1,6 @@
 #include "player_camera.h"
 #include "client/settings/settings.h"
+#include "client/world/person_look.h"
 #include "shared/components.h"
 #include <algorithm>
 #include <engine/scene/components.h>
@@ -14,6 +15,19 @@ void PlayerCamera::lateUpdate(float seconds) {
     zoom(seconds);
     turn(seconds);
     follow(seconds); // last, because it depends on the tilt
+    showChoice();
+}
+
+void PlayerCamera::showChoice() {
+    const TryOn* tried = registry().try_get<TryOn>(player);
+    if (!tried && !choosing) return;
+    choosing = tried;
+    Camera& camera = get<Camera>();
+    camera.pixelsPerUnit = tried ? 40 : Camera().pixelsPerUnit;
+    camera.pitchTarget = tried ? glm::radians(20.0f) : Camera().pitch;
+    if (!tried) return;
+    const float wide = float(input().windowSize().x) / camera.scale(input().windowSize()) / camera.pixelsPerUnit; // units on the screen
+    get<Transform>().position += camera.right() * (0.5f - tried->at) * wide;
 }
 
 void PlayerCamera::follow(float seconds) {

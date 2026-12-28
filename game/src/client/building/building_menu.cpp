@@ -1,6 +1,7 @@
 #include "building_menu.h"
 #include "client/crafting/recipe_text.h"
 #include "shared/building.h"
+#include "shared/clothes.h"
 #include "shared/day.h"
 #include "shared/knowledge.h"
 #include "shared/lamps.h"
@@ -70,6 +71,18 @@ Menu::Line BuildingMenu::sharpenLines(const entt::registry& registry, entt::enti
     return first;
 }
 
+// The dirty clothes that he wears or carries, to wash here.
+Menu::Line BuildingMenu::washLines(const entt::registry& registry, entt::entity player, bool isFar) {
+    Menu::Line first{"Wash"};
+    for (auto [item, clothing] : registry.view<const Clothing>().each()) {
+        if ((clothing.dirt <= 0 && clothing.blood <= 0) || !isCarried(registry, player, item)) continue;
+        first.more.push_back(line(registry.get<Item>(item).type().name, {Task::Wash, 0, item}, isFar ? "" : washProblem(registry, player, item), clothingTexts(registry, item)));
+    }
+    if (first.more.empty()) return line("Wash", {Task::Approach, 0, target}, "You don't carry dirty clothes");
+    first.possible = anyPossible(first.more);
+    return first;
+}
+
 void BuildingMenu::addLampLines(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, bool isFar) {
     const LampType* type = lampTypeOf(registry, target);
     if (!type || type->minutes == 0 || !registry.all_of<Lamp>(target)) return;
@@ -99,6 +112,7 @@ void BuildingMenu::makeLines(const entt::registry& registry, entt::entity player
     }
     const BuildingType& type = typeOf(registry.get<Building>(target).id);
     if (!type.station.empty()) menu.lines.push_back(recipeLines(registry, player, usable, type.station, isFar));
+    if (type.washes > 0) menu.lines.push_back(washLines(registry, player, isFar));
     if (type.sharpens) menu.lines.push_back(sharpenLines(registry, player, usable, isFar));
     if (registry.all_of<Container>(target) || !type.station.empty()) menu.lines.push_back(line("Open", {Task::Approach, 0, target}, ""));
     if (const Door* door = registry.try_get<Door>(target))

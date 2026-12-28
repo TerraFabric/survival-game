@@ -47,6 +47,13 @@ struct ModelPart {
     std::vector<Surface> surfaces;
 };
 
+// A part as someone shows it now: in another color, or with stains on it.
+struct ShownPart {
+    const ModelPart* part;
+    glm::vec3 tint{1};         // its own colors are multiplied with it
+    float dirt = 0, blood = 0; // how much is covered, from 0 to 1. The spots stay at the same places
+};
+
 // A shape with a skeleton and its animations, from a glTF file (.glb).
 class AnimatedModel {
 public:

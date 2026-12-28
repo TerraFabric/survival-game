@@ -13,6 +13,7 @@
 #include "client/world/daylight.h"
 #include "client/world/effects.h"
 #include "client/world/lamp_glow.h"
+#include "client/world/person_look.h"
 #include "client/world/tree_motion.h"
 #include "client/world/zombie_motion.h"
 #include "shared/crafting.h"
@@ -250,14 +251,24 @@ void WorldScene::updateInterface(const Input& input, float seconds) {
     deathScreen.reset();
     if (isChoosing()) { // the same here
         if (input.wasPressed(Key::Escape)) optionsScreen.toggle();
-        if (const std::optional<ProfessionId> chosen = professionScreen.update(input, optionsScreen.hasMouse())) {
+        if (professionScreen.update(input, optionsScreen.hasMouse())) {
             Message message(MessageKind::Profession);
-            message.put(int(*chosen));
+            message.put(professionScreen.chosen());
+            message.putText(professionScreen.chosenName());
             connection.send(message, true);
         }
+        const NewSurvivor& survivor = professionScreen.chosen();
+        TryOn& tried = registry.get_or_emplace<TryOn>(player);
+        tried.look = survivor.look;
+        tried.clothes.clear();
+        for (int item : survivor.clothes)
+            if (item >= 0) tried.clothes.push_back({ItemId(item), {}});
+        tried.angle += 0.7f * seconds; // turns around slowly
+        tried.at = professionScreen.middleOfRest();
         mouseUse = {true, true, true};
         return;
     }
+    registry.remove<TryOn>(player);
     if (input.wasPressed(keyOf(Action::OpenDoor))) openClosestDoor();
     Hud::Button clicked = hud.update(input, registry.try_get<Condition>(player), seconds);
     if (clicked == Hud::Inventory) inventory.toggle();
@@ -375,16 +386,15 @@ void WorldScene::render(Renderer& renderer) {
     renderer.ui.setLight(glm::vec3(1)); // the menu has its own
 }
 
-// Above everyone's head, when there is more than one player.
+// Above everyone's head.
 void WorldScene::drawNames(Renderer& renderer) const {
-    if (registry.view<const Player>().size() < 2) return;
     for (auto [cameraEntity, center, camera] : registry.view<const Transform, const Camera>().each())
         for (auto [entity, transform, someone] : registry.view<const Transform, const Player>().each()) {
-            if (someone.dead) continue;
+            if (someone.dead || registry.all_of<TryOn>(entity)) continue; // he is still choosing one
             if (const Animator* animator = registry.try_get<Animator>(entity); animator && animator->hidden) continue; // on a floor above us
             glm::vec3 head = transform.position + glm::vec3(0, 2.2f, 0);
             glm::ivec2 place = Ui::toUi(camera.windowAt(head, windowSize, center.position), windowSize);
-            place -= glm::ivec2(Ui::textWidth(someone.name) / 2, 7);
+            place -= glm::ivec2(Ui::textWidth(someone.name) / 2, 12); // just below the bar, see task_bar.cpp
             renderer.ui.text(place + 1, someone.name, {0, 0, 0, 0.7f}); // a shadow, to read it on any color
             renderer.ui.text(place, someone.name, entity == player ? dim : bright);
         }

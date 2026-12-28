@@ -47,6 +47,7 @@ add_executable(game
     src/client/world/lamp_glow.cpp
     src/client/world/looks.cpp
     src/client/world/mouse_ray.cpp
+    src/client/world/person_look.cpp
     src/client/world/tree_motion.cpp
     src/client/world/windmill.cpp
     src/client/world/zombie_motion.cpp
@@ -71,7 +72,9 @@ add_executable(game
     src/server/server.cpp
     src/server/world_files.cpp
     src/server/zombies.cpp
+    src/shared/appearance.cpp
     src/shared/building.cpp
+    src/shared/clothes.cpp
     src/shared/combat.cpp
     src/shared/crafting.cpp
     src/shared/day.cpp

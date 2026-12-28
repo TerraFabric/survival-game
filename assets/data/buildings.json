@@ -362,6 +362,7 @@
     "experience": 60,
     "seconds": 30,
     "station": "water",
+    "washes": 6,
     "collider": [1.3, 1.3],
     "shape": [
       { "at": [0, 0.4, 0.55], "size": [1.3, 0.8, 0.2], "color": [0.52, 0.51, 0.50] },

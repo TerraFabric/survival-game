@@ -15,7 +15,7 @@ public:
     void render(Renderer& renderer) override;
 
 private:
-    enum { World, Name, Address, Password };
+    enum { World, Address, Password };
     enum { PlayAlone, HostIt, JoinIt, ShowOptions, Quit, buttonCount };
 
     std::vector<int> fields() const; // the ones on the second page
@@ -48,7 +48,7 @@ private:
     std::vector<std::string> worlds; // the names of our own
     int world = -1;                  // the chosen one, or -1 for a new one
     int firstWorld = 0;              // the first one that shows, in a long list
-    int active = Name; // the field that gets what you type
+    int active = World; // the field that gets what you type
     TextEditor editor; // for that one
     bool second = false; // is the second page the one to show?
     float turned = 0;    // how far the page is on its way there, from 0 to 1

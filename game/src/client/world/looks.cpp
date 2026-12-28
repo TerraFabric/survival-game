@@ -1,6 +1,7 @@
 #include "looks.h"
 #include "client/player/player_outfit.h"
 #include "door_leaf.h"
+#include "person_look.h"
 #include "windmill.h"
 #include "shared/components.h"
 #include "shared/plants.h"
@@ -88,23 +89,23 @@ void Looks::add(entt::registry& registry, entt::entity ownPlayer) {
     // Carried items get a shape too, but without a Transform they are not drawn.
     for (auto [entity, item] : registry.view<Item>(entt::exclude<Model>).each())
         registry.emplace<Model>(entity, &items[int(item.id)]);
-    for (auto [entity, zombie] : registry.view<Zombie>(entt::exclude<Animator>).each()) { // animateZombies does the rest
-        Animator& animator = registry.emplace<Animator>(entity, &survivor);
-        animator.parts = {survivor.part("zombie")};
-        for (const std::string& id : typeOf(zombie.id).wears)
-            if (const ModelPart* part = survivor.part(id)) animator.parts.push_back(part);
-    }
-    for (auto [entity, container] : registry.view<Corpse, Container>().each()) {
-        if (!registry.all_of<Animator>(entity)) registry.emplace<Animator>(entity, &survivor).play("Sleep"); // on his back
-        std::vector<const ModelPart*> parts{survivor.part(registry.all_of<Zombie>(entity) ? "zombie" : "body")};
-        std::vector<Slot> shown{Slot::Back}; // a backpack would go through the ground
-        for (entt::entity item : container.items) { // the clothes that nobody took yet, one for each place
+    // The clothes among some things, one for each place.
+    auto clothesIn = [&](const std::vector<entt::entity>& things, std::vector<Slot> shown) {
+        std::vector<WornPiece> clothes;
+        for (entt::entity item : things) {
             const Wearable* wearable = registry.try_get<Wearable>(item);
-            if (!wearable || std::find(shown.begin(), shown.end(), wearable->slot) != shown.end()) continue;
+            if (!wearable || !registry.all_of<Item>(item) || std::find(shown.begin(), shown.end(), wearable->slot) != shown.end()) continue;
             shown.push_back(wearable->slot);
-            if (const ModelPart* part = survivor.part(registry.get<Item>(item).type().id)) parts.push_back(part);
+            clothes.push_back(wornPiece(registry, item));
         }
-        registry.get<Animator>(entity).parts = parts;
+        return clothes;
+    };
+    for (auto [entity, zombie, look, belongings] : registry.view<Zombie, Appearance, Belongings>().each()) // animateZombies does the rest
+        registry.get_or_emplace<Animator>(entity, &survivor).parts = personParts(survivor, look, clothesIn(belongings.items, {}), true);
+    for (auto [entity, look, container] : registry.view<Corpse, Appearance, Container>().each()) {
+        if (!registry.all_of<Animator>(entity)) registry.emplace<Animator>(entity, &survivor).play("Sleep"); // on his back
+        // Without a backpack, which would go through the ground.
+        registry.get<Animator>(entity).parts = personParts(survivor, look, clothesIn(container.items, {Slot::Back}), registry.all_of<Zombie>(entity));
     }
     for (auto [entity, player] : registry.view<Player>(entt::exclude<Animator>).each()) {
         Animator& animator = registry.emplace<Animator>(entity, &survivor);

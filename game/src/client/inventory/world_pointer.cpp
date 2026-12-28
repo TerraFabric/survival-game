@@ -3,6 +3,7 @@
 #include "client/building/building_menu.h"
 #include "client/building/site_screen.h"
 #include "client/crafting/craft_screen.h"
+#include "shared/clothes.h"
 #include "shared/items.h"
 #include "shared/lamps.h"
 #include "shared/building.h"
@@ -147,8 +148,10 @@ void WorldPointer::render(Renderer& renderer, const entt::registry& registry) co
                                    : blueprint ? typeOf(blueprint->id).name + " (blueprint)"
                                                : typeOf(registry.get<Building>(pointed).id).name};
     if (std::string text = lampText(registry, pointed); !text.empty()) lines.push_back(text);
-    if (item)
+    if (item) {
         for (const std::string& text : conditionTexts(registry, pointed)) lines.push_back(text);
+        for (const std::string& text : clothingTexts(registry, pointed)) lines.push_back(text);
+    }
     if (const Door* door = registry.try_get<Door>(pointed)) lines.push_back(door->open ? "Click to close the door" : "Click to open the door");
     if (item) lines.push_back("Right click to take or place it");
     else lines.push_back("Right click for what you can do");

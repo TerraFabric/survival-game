@@ -10,7 +10,6 @@ struct GameOptions {
     std::string worlds;   // the folder with our own worlds, see world_files.h
     std::string world;    // the name of the one to play, for the first two. If there is none with this name, a new one begins
     std::string id;       // who the player is, see player_id.h
-    std::string name;     // of the player. Empty gets him a number
     std::string address;  // of the host, only to join
     std::string password; // empty if the host doesn't want one
     int port = 7777;

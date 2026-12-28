@@ -73,6 +73,10 @@ static Json itemJson(const SavedItem& item) {
     if (item.count != 1) add(json, "count", number(item.count));
     if (!item.inside.empty()) add(json, "inside", itemsJson(item.inside));
     if (item.lamp) add(json, "lamp", lampJson(*item.lamp));
+    if (item.clothing) {
+        if (item.clothing->dirt > 0) add(json, "dirt", number(item.clothing->dirt));
+        if (item.clothing->blood > 0) add(json, "blood", number(item.clothing->blood));
+    }
     if (item.durability) {
         add(json, "durability", number(item.durability->left));
         if (item.durability->sharp > 0) add(json, "sharpness", number(item.durability->sharp));
@@ -82,10 +86,17 @@ static Json itemJson(const SavedItem& item) {
     return json;
 }
 
+static Json lookJson(const Appearance& look) {
+    Json json{Json::Object};
+    for (int i = 0; i < Appearance::count; ++i) add(json, traitNames[i], word(chosen(look, Appearance::Trait(i)).id));
+    return json;
+}
+
 static Json playerJson(const std::string& id, const SavedPlayer& player) {
     Json json{Json::Object};
     add(json, "id", word(id));
     add(json, "number", number(player.number));
+    add(json, "name", word(player.name));
     add(json, "place", placeJson(player.position, player.angle));
     add(json, "hands", itemsJson(player.hands));
     add(json, "worn", itemsJson(player.worn));
@@ -118,10 +129,15 @@ static Json playerJson(const std::string& id, const SavedPlayer& player) {
         add(covers, typeOf(PartId(i)).id, one);
     }
     add(health, "whole", number(player.health.whole));
+    Json sicknesses{Json::Object};
+    for (int i = 0; i < sicknessCount(); ++i)
+        if (player.health.sicknesses[i] > 0) add(sicknesses, typeOf(SicknessId(i)).id, number(player.health.sicknesses[i]));
+    add(health, "sicknesses", sicknesses);
     add(health, "lived", number(player.health.lived));
     add(health, "wounds", wounds);
     add(health, "bandages", covers);
     add(json, "health", health);
+    add(json, "look", lookJson(player.look));
     if (player.profession.id) add(json, "profession", word(typeOf(*player.profession.id).id));
     add(json, "skills", skills);
     add(json, "known", known);
@@ -181,6 +197,10 @@ std::string writeWorldFile(const entt::registry& registry, double days, const Pe
         add(json, "type", word(typeOf(zombie.id).id));
         add(json, "place", placeJson(transform));
         add(json, "health", number(zombie.health));
+        std::vector<SavedItem> has;
+        for (entt::entity item : registry.get<Belongings>(entity).items) has.push_back(saveItem(registry, item));
+        add(json, "inside", itemsJson(has));
+        add(json, "look", lookJson(registry.get<Appearance>(entity)));
         zombies.values.push_back(json);
     }
     for (auto [entity, container, transform] : registry.view<const Corpse, const Container, const Transform>().each()) {
@@ -190,7 +210,12 @@ std::string writeWorldFile(const entt::registry& registry, double days, const Pe
         add(json, "name", word(container.name));
         add(json, "place", placeJson(transform));
         add(json, "inside", itemsJson(inside));
+        add(json, "look", lookJson(registry.get<Appearance>(entity)));
         if (const Zombie* zombie = registry.try_get<Zombie>(entity)) add(json, "type", word(typeOf(zombie->id).id));
+        if (const Rising* rising = registry.try_get<Rising>(entity)) {
+            add(json, "turnsInto", word(typeOf(rising->id).id));
+            add(json, "left", number(std::max(rising->left, 0.0f)));
+        }
         bodies.values.push_back(json);
     }
     for (auto [entity, item, transform] : registry.view<const Item, const Transform>().each()) {
@@ -256,6 +281,17 @@ static std::optional<Id> typeIn(const Json& json, Id (*find)(const std::string&)
     }
 }
 
+static Appearance lookIn(const Json& json) {
+    Appearance look;
+    if (const Json* found = json.find("look"))
+        for (int trait = 0; trait < Appearance::count; ++trait) {
+            const std::vector<AppearanceChoice>& choices = choicesOf(Appearance::Trait(trait));
+            for (int i = 0; i < int(choices.size()); ++i)
+                if (choices[i].id == wordIn(*found, traitNames[trait])) look.choice[trait] = i;
+        }
+    return look;
+}
+
 static std::optional<Lamp> lampIn(const Json& json) {
     const Json* lamp = json.find("lamp");
     if (!lamp) return {};
@@ -267,6 +303,7 @@ static std::optional<SavedItem> readItem(const Json& json) {
     if (!typeIn(json, findItem)) return {};
     SavedItem item{wordIn(json, "type"), int(std::clamp(numberIn(json, "count", 1), 1.0, 1e6)), itemsIn(json, "inside"), lampIn(json)};
     if (json.find("durability")) item.durability = Durability{int(between(json, "durability", 1, 1e6f)), int(between(json, "sharpness", 0, 1e6f)), int(between(json, "repaired", 0, 1000)), int(between(json, "head", 0, 1e6f))};
+    if (json.find("dirt") || json.find("blood")) item.clothing = Clothing{between(json, "dirt", 0, 1), between(json, "blood", 0, 1)};
     return item;
 }
 static std::vector<SavedItem> itemsIn(const Json& json, const std::string& name) {
@@ -279,6 +316,8 @@ static std::vector<SavedItem> itemsIn(const Json& json, const std::string& name)
 static Health readHealth(const Json& json) {
     Health health;
     health.whole = between(json, "whole", 0, mostHealth);
+    if (const Json* sicknesses = json.find("sicknesses"))
+        for (int i = 0; i < sicknessCount(); ++i) health.sicknesses[i] = between(*sicknesses, typeOf(SicknessId(i)).id, 0, 1);
     health.lived = between(json, "lived", 0, 1e9f);
     for (const Json& one : listIn(json, "wounds")) {
         const std::optional<WoundId> id = typeIn(one, findWound);
@@ -296,11 +335,14 @@ static Health readHealth(const Json& json) {
 static SavedPlayer readPlayer(const Json& json) {
     SavedPlayer player;
     player.number = int(between(json, "number", 0, 1e6f));
+    player.name = wordIn(json, "name");
+    if (player.name.empty()) player.name = newPlayer(player.number).name;
     const Transform place = placeIn(json);
     player.position = place.position;
     player.angle = place.angles.y;
     player.hands = itemsIn(json, "hands");
     player.worn = itemsIn(json, "worn");
+    player.look = lookIn(json);
     // Without one, such as from an older game, he chooses when he joins.
     for (int i = 0; i < professionCount(); ++i)
         if (typeOf(ProfessionId(i)).id == wordIn(json, "profession")) player.profession.id = ProfessionId(i);
@@ -386,14 +428,22 @@ void readWorldFile(const std::string& text, entt::registry& registry, double& da
     }
     for (const Json& json : listIn(world, "zombies"))
         if (const std::optional<ZombieId> id = typeIn(json, findZombie)) {
-            const entt::entity zombie = addZombie(registry, *id, placeIn(json));
+            std::vector<entt::entity> has;
+            for (const SavedItem& saved : itemsIn(json, "inside")) has.push_back(restoreItem(registry, saved));
+            const bool isOld = !json.find("inside"); // from when zombies got their clothes only when they died
+            const entt::entity zombie = isOld ? addZombie(registry, *id, placeIn(json)) : addZombie(registry, *id, placeIn(json), lookIn(json), has);
             if (json.find("health")) registry.get<Zombie>(zombie).health = between(json, "health", 1, typeOf(*id).health);
         }
     for (const Json& json : listIn(world, "bodies")) {
         std::vector<entt::entity> inside;
         for (const SavedItem& saved : itemsIn(json, "inside")) inside.push_back(restoreItem(registry, saved));
-        if (const std::optional<ZombieId> id = typeIn(json, findZombie)) addDeadZombie(registry, *id, placeIn(json), inside);
-        else addCorpse(registry, placeIn(json), wordIn(json, "name"), inside);
+        if (const std::optional<ZombieId> id = typeIn(json, findZombie)) {
+            addDeadZombie(registry, *id, placeIn(json), lookIn(json), inside);
+            continue;
+        }
+        const entt::entity body = addCorpse(registry, placeIn(json), wordIn(json, "name"), lookIn(json), inside);
+        for (int i = 0; i < zombieTypeCount(); ++i)
+            if (typeOf(ZombieId(i)).id == wordIn(json, "turnsInto")) registry.emplace<Rising>(body, ZombieId(i), between(json, "left", 0, 1000));
     }
     for (const Json& json : listIn(world, "items"))
         if (const std::optional<SavedItem> saved = readItem(json)) {

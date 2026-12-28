@@ -10,7 +10,7 @@ struct Animator {
     float posesPerSecond = 0;   // 0 is a new pose in every frame. 10 looks like hand-drawn pixel art, but then the feet slide over the ground
     bool hidden = false;        // not drawn at all, also what is attached to it
     bool silhouette = false;    // shows the parts behind other things as a flat color
-    std::vector<const ModelPart*> parts{}; // what to draw, such as the body and a jacket. Empty is the whole model
+    std::vector<ShownPart> parts{}; // what to draw, such as the body and a jacket. Empty is the whole model
 
     std::optional<Transform> drawnAt{}; // somewhere else than at its own Transform, such as on a bed that he stands next to
 

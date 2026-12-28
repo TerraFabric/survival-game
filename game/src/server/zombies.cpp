@@ -1,6 +1,7 @@
 #include "zombies.h"
 #include "accidents.h"
 #include "combat.h"
+#include "shared/clothes.h"
 #include "shared/components.h"
 #include "shared/items.h"
 #include "shared/movement.h"
@@ -35,7 +36,23 @@ static float farOnGround(glm::vec3 a, glm::vec3 b) { return glm::length(glm::vec
 static glm::vec3 facing(const Transform& transform) { return {glm::sin(transform.angles.y), 0, glm::cos(transform.angles.y)}; }
 
 entt::entity addZombie(entt::registry& registry, ZombieId id, const Transform& place) {
+    std::vector<entt::entity> clothes;
+    for (const std::string& item : typeOf(id).wears) {
+        clothes.push_back(addItem(registry, findItem(item), 1));
+        if (Clothing* clothing = registry.try_get<Clothing>(clothes.back())) *clothing = {randomBetween(0.6f, 1), randomBetween(0.4f, 1)};
+    }
+    Appearance look;
+    for (int trait = 0; trait < Appearance::count; ++trait) {
+        const int most = int(choicesOf(Appearance::Trait(trait)).size());
+        look.choice[trait] = std::min(int(randomBetween(0, float(most))), most - 1);
+    }
+    return addZombie(registry, id, place, look, clothes);
+}
+
+entt::entity addZombie(entt::registry& registry, ZombieId id, const Transform& place, const Appearance& look, const std::vector<entt::entity>& items) {
     const entt::entity zombie = registry.create();
+    registry.emplace<Appearance>(zombie, look);
+    registry.emplace<Belongings>(zombie, items);
     registry.emplace<Zombie>(zombie, Zombie{.id = id, .health = typeOf(id).health});
     registry.emplace<ZombieMind>(zombie);
     registry.emplace<Transform>(zombie, place);
@@ -49,11 +66,28 @@ static void becomeBody(entt::registry& registry, entt::entity zombie, const std:
     registry.emplace<Container>(zombie, typeOf(registry.get<Zombie>(zombie).id).name + " (dead)", mostWeight, Size::Bulky, false, items);
 }
 
-void addDeadZombie(entt::registry& registry, ZombieId id, const Transform& place, const std::vector<entt::entity>& items) {
+void addDeadZombie(entt::registry& registry, ZombieId id, const Transform& place, const Appearance& look, const std::vector<entt::entity>& items) {
     const entt::entity zombie = registry.create();
+    registry.emplace<Appearance>(zombie, look);
     registry.emplace<Zombie>(zombie, Zombie{.id = id});
     registry.emplace<Transform>(zombie, place);
     becomeBody(registry, zombie, items);
+}
+
+bool riseBodies(entt::registry& registry, float seconds) {
+    std::vector<entt::entity> ready;
+    for (auto [entity, rising] : registry.view<Rising>().each())
+        if ((rising.left -= seconds) <= 0) ready.push_back(entity);
+    for (entt::entity body : ready) {
+        // A new thing in the world, with what nobody took in the meantime.
+        const Transform place = registry.get<Transform>(body);
+        const Appearance look = registry.get<Appearance>(body);
+        const std::vector<entt::entity> items = registry.get<Container>(body).items;
+        const entt::entity zombie = addZombie(registry, registry.get<Rising>(body).id, place, look, items);
+        registry.get<Zombie>(zombie).doing = Zombie::Rise;
+        registry.destroy(body);
+    }
+    return !ready.empty();
 }
 
 ZombieState stateOf(const Zombie& zombie, const Transform& transform) {
@@ -188,6 +222,7 @@ void moveZombies(entt::registry& registry) {
             look(registry, entity, mind);
         }
         if (zombie.doing == Zombie::Stagger && zombie.time < staggerSeconds) continue;
+        if (zombie.doing == Zombie::Rise && zombie.time < riseSeconds) continue;
         if (zombie.doing == Zombie::Attack) attack(registry, entity, zombie, mind);
         else if (!isPrey(registry, mind.prey)) stroll(registry, entity, zombie, mind);
         else if (canGrab(registry, entity, mind.prey, typeOf(zombie.id).reach)) setDoing(zombie, Zombie::Attack);
@@ -225,8 +260,8 @@ bool hurtZombie(entt::registry& registry, entt::entity entity, entt::entity play
     }
     findFooting(registry, entity, 10); // all the way down
     registry.remove<ZombieMind, Collider>(entity);
-    std::vector<entt::entity> clothes;
-    for (const std::string& id : typeOf(zombie.id).wears) clothes.push_back(addItem(registry, findItem(id), 1));
-    becomeBody(registry, entity, clothes);
+    const std::vector<entt::entity> items = registry.get<Belongings>(entity).items;
+    registry.remove<Belongings>(entity);
+    becomeBody(registry, entity, items);
     return true;
 }

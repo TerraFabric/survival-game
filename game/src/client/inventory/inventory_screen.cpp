@@ -1,6 +1,7 @@
 #include "inventory_screen.h"
 #include "client/crafting/recipe_text.h"
 #include "client/settings/settings.h"
+#include "shared/clothes.h"
 #include "shared/knowledge.h"
 #include "shared/tool_care.h"
 #include <algorithm>
@@ -233,6 +234,12 @@ void InventoryScreen::makeOptions(const entt::registry& registry, entt::entity p
     addTreatments(registry, player);
     addLampOptions(registry, player, isFar);
     addToolCare(registry, player, isFar);
+    if (registry.all_of<Clothing>(menuItem)) {
+        // He walks to the water by himself, so only being clean is a problem here. The server says it when there is no water anywhere.
+        const Clothing& clothing = registry.get<Clothing>(menuItem);
+        const bool isClean = clothing.dirt <= 0 && clothing.blood <= 0;
+        options.push_back({"Wash", ItemAction::Put, entt::null, isClean ? Room{0, "It is already clean"} : Room{1}, 0, "", "", {"At a well"}, Task{Task::Wash, 0, menuItem}});
+    }
     addRecipes(registry, player, isFar);
     int count = registry.get<Item>(menuItem).count;
     options.push_back({"Place", ItemAction::Place, entt::null, {1}, 0, "Place", "All"});
@@ -432,6 +439,7 @@ std::vector<std::string> InventoryScreen::describe(const entt::registry& registr
     if (const std::optional<Weapon>& weapon = item.type().weapon)
         lines.push_back(std::format("Weapon: {:.0f} damage in {:.1f} s ({})", weapon->damage, weapon->seconds, typeOf(*weapon->skill).name));
     for (const std::string& text : conditionTexts(registry, entity)) lines.push_back(text);
+    for (const std::string& text : clothingTexts(registry, entity)) lines.push_back(text);
     if (!item.type().teaches.empty()) lines.push_back("Right click to read it");
     return lines;
 }

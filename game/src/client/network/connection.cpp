@@ -11,8 +11,8 @@ Connection::Connection(const GameOptions& options) : options(options) {
             text = "Connecting to " + options.address + "... Escape to stop";
         } else {
             const std::string file = worldFile(options.worlds, options.world);
-            host = options.mode == GameOptions::HostGame ? std::make_unique<Host>(file, options.id, options.name, options.port, options.password)
-                                                          : std::make_unique<Host>(file, options.id, options.name);
+            host = options.mode == GameOptions::HostGame ? std::make_unique<Host>(file, options.id, options.port, options.password)
+                                                          : std::make_unique<Host>(file, options.id);
         }
     } catch (const std::exception& error) { // such as when the port is taken. Say it in the window
         ended = true;
@@ -32,7 +32,6 @@ void Connection::update(float seconds) {
             text.clear();
             Message hello(MessageKind::Hello);
             hello.putText(gameVersion());
-            hello.putText(options.name);
             hello.putText(options.password);
             hello.putText(options.id);
             send(hello, true);

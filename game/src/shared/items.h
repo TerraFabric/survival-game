@@ -77,6 +77,7 @@ struct ItemType {
     std::optional<LampType> light; // if it can burn or shine
 
     std::optional<Slot> wear; // where, if you can wear it
+    std::optional<Garment> garment; // for clothes: what they cover, and which wounds they stop
     float holds = 0;          // kg. 0 if nothing can go inside
     bool isContainer() const { return holds > 0 || wear; } // what is worn is always one, even if nothing fits in it
     Size largestInside = Size::Small;

@@ -1,5 +1,6 @@
 #include "items.h"
 #include "building.h"
+#include "clothes.h"
 #include "storeys.h"
 #include "components.h"
 #include "data_file.h"
@@ -97,6 +98,8 @@ static ItemType readType(Entry& entry) {
     if (entry.has("treats")) type.treatment = readTreatment(entry.inside("treats"));
     if (entry.has("light")) type.light = readLamp(entry.inside("light"));
     if (entry.has("wear")) type.wear = Slot(entry.choice("wear", slotNames));
+    if (entry.has("covers")) type.garment = readGarment(entry);
+    if (type.garment && !type.wear) entry.fail("something with \"covers\" also needs \"wear\"");
     if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
 
     type.sprite = entry.text("sprite");
@@ -245,6 +248,7 @@ entt::entity addItem(entt::registry& registry, ItemId id, int count) {
     const ItemType& type = typeOf(id);
     if (type.isContainer()) registry.emplace<Container>(item, type.name, type.holds, type.largestInside);
     if (type.wear) registry.emplace<Wearable>(item, *type.wear);
+    if (type.garment) registry.emplace<Clothing>(item);
     if (type.light) registry.emplace<Lamp>(item, newLamp(*type.light));
     if (type.durability) registry.emplace<Durability>(item, type.durability, type.sharpness, 0, type.head.empty() ? 0 : typeOf(findItem(type.head)).durability);
     return item;

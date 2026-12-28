@@ -1,11 +1,20 @@
 #pragma once
+#include "shared/appearance.h"
 #include "shared/zombies.h"
 #include <engine/scene/components.h>
 
 // What zombies do. There can be many, so they are plain data and not Behaviors.
 
-entt::entity addZombie(entt::registry& registry, ZombieId id, const Transform& place);
-void addDeadZombie(entt::registry& registry, ZombieId id, const Transform& place, const std::vector<entt::entity>& items); // when a world is loaded
+entt::entity addZombie(entt::registry& registry, ZombieId id, const Transform& place); // it looks like anyone, and wears the clothes of its type
+entt::entity addZombie(entt::registry& registry, ZombieId id, const Transform& place, const Appearance& look, const std::vector<entt::entity>& items);
+void addDeadZombie(entt::registry& registry, ZombieId id, const Transform& place, const Appearance& look, const std::vector<entt::entity>& items); // when a world is loaded
+
+// On the body of someone who died with the sickness of the zombies. It gets up as one of them.
+struct Rising {
+    ZombieId id;
+    float left = 30; // seconds
+};
+bool riseBodies(entt::registry& registry, float seconds); // every tick. True if one got up
 
 void moveZombies(entt::registry& registry); // every tick. They can hurt players
 bool isInDanger(const entt::registry& registry, entt::entity player); // a zombie close by is after him

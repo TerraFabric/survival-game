@@ -2,6 +2,8 @@
 #include "player_action.h"
 #include "server/accidents.h"
 #include "server/grabbing.h"
+#include "shared/building.h"
+#include "shared/clothes.h"
 #include "shared/health.h"
 #include "shared/items.h"
 #include "shared/knowledge.h"
@@ -150,6 +152,29 @@ class RepairAction : public AboutItem {
     }
 };
 
+// Makes a piece of clothing clean again, at a well. He can keep it on.
+class WashAction : public AboutItem {
+    bool isThere(const entt::registry& registry, const Doing& doing) const override {
+        return AboutItem::isThere(registry, doing) && registry.all_of<Clothing>(doing.task.target);
+    }
+    std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>&) const override {
+        return washProblem(registry, doing.player, doing.task.target);
+    }
+    // He walks to the water, but only with something that he carries. Else he would go back for it, and never be done.
+    entt::entity tooFarFrom(const entt::registry& registry, const Doing& doing) const override {
+        if (!isCarried(registry, doing.player, doing.task.target)) return AboutItem::tooFarFrom(registry, doing);
+        return ifFar(registry, doing.player, washingPlace(registry, doing.player));
+    }
+    float seconds(const entt::registry& registry, const Doing& doing) const override {
+        const entt::entity place = washingPlace(registry, doing.player);
+        return place == entt::null ? 0 : typeOf(registry.get<Building>(place).id).washes;
+    }
+    Outcome finish(entt::registry& registry, const Doing& doing) const override {
+        wash(registry, doing.task.target);
+        return {};
+    }
+};
+
 class TakeOffAction : public PlayerAction {
     bool isThere(const entt::registry&, const Doing& doing) const override { return isPart(doing.task.recipe); }
     std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>&) const override {
@@ -251,6 +276,10 @@ const PlayerAction& sharpenAction() {
 }
 const PlayerAction& repairAction() {
     static const RepairAction action;
+    return action;
+}
+const PlayerAction& washAction() {
+    static const WashAction action;
     return action;
 }
 const PlayerAction& takeOffAction() {

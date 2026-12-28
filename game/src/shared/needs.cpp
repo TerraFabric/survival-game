@@ -40,7 +40,7 @@ static NeedType::Level readLevel(Entry entry) {
 
 static void readType(Entry& entry, NeedType& type) {
     type.name = entry.text("name");
-    if (entry.has("measures")) type.measures = NeedType::Measure(1 + entry.choice("measures", {"harm", "bleeding", "pain", "infection"}));
+    if (entry.has("measures")) type.measures = NeedType::Measure(1 + entry.choice("measures", {"harm", "bleeding", "pain", "fever", "nausea"}));
     else type.perMinute = float(entry.get("perMinute", Json::Number).number);
     if (entry.has("easedBy")) {
         const std::string other = entry.text("easedBy");

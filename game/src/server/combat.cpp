@@ -2,6 +2,7 @@
 #include "accidents.h"
 #include "saved_player.h"
 #include "zombies.h"
+#include "shared/clothes.h"
 #include "shared/combat.h"
 #include "shared/skills.h"
 #include "shared/tool_care.h"
@@ -22,6 +23,15 @@ bool isSomethingBetween(const entt::registry& registry, glm::vec3 feet, glm::vec
             if (touches(registry, glm::mix(feet, otherFeet, far / glm::max(length, step)), 0.02f, entity, low, high)) return true;
     }
     return false;
+}
+
+// The blood of a zombie ends up on one of the things he wears.
+static bool splash(entt::registry& registry, entt::entity player) {
+    std::vector<entt::entity> clothes;
+    for (entt::entity worn : registry.get<Carrier>(player).containers)
+        if (registry.all_of<Clothing>(worn)) clothes.push_back(worn);
+    if (clothes.empty()) return false;
+    return addBlood(registry, clothes[size_t(randomBetween(0, float(clothes.size()))) % clothes.size()], 0.1f);
 }
 
 static entt::entity zombieInFront(const entt::registry& registry, entt::entity player, float reach) {
@@ -53,6 +63,7 @@ Outcome landAttack(entt::registry& registry, entt::entity player) {
     damage = std::min(damage, registry.get<Zombie>(zombie).health);
     if (weapon.skill) outcome.learned.push_back({*weapon.skill, 0.3f * damage}); // 30 for a whole zombie
     outcome.worldChanged = hurtZombie(registry, zombie, player, damage, weapon.push);
+    if (item != entt::null) outcome.worldChanged |= splash(registry, player); // not by shoving
     if (item != entt::null && registry.all_of<Durability>(item) && happens(wearRisk(registry, player))) {
         outcome.says = wearOut(registry, player, item);
         outcome.worldChanged = true;

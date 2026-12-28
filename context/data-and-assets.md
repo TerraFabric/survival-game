@@ -25,6 +25,7 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
   with a sharp one, `reach` and `push` are in units, and `seconds` is how long one swing takes. With `durability`, hits wear it out.
 - `teaches`: ids of recipes and buildings that you learn by reading it.
 - `wear`: `head`, `torso`, `legs`, `feet` or `back`. `holds`: `{ "weight": kg, "largest": size }`.
+- `covers`: for clothes, the parts of the body below them, from `body.json`. Such clothes get dirty and bloody. `stops`: the chance from 0 to 1 that they stop each kind of wound there, such as `{ "scratch": 0.4 }`.
 - `grip`: where the hand holds it, along x.
 - `eat`, `drink` or `read` (for fun, and it stays): `{ "seconds": 3, "lowers": { "thirst": 50 }, "leaves": "empty_bottle" }`. A number below 0 makes that need worse, and `leaves` can be missing.
 - `treats`: it helps against wounds: `kind` is `bandage`, `disinfect`, `stitch` or `splint`, with `seconds`, `skill` and `experience`. A bandage also has `minutes`, how long it stays clean.
@@ -39,7 +40,7 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - An id can't be both a recipe and a building.
 - Recipes also have `ingredients` and `makes`, such as `{ "plank": 4 }`, and `station`, or none to make it by hand.
   `fasterWith` is a use, such as `"cutting cloth"`: carrying something with it halves the time, unless it is blunt, but it also works without.
-- Buildings also have `shape`, and maybe `materials`. They can also have `collider` (width and depth), `vaultable`, `jumpAccidents` (for who jumps over it), `holds`, `station`, `bed` (someone can sleep in it), `sharpens` (as for an item) and `light`.
+- Buildings also have `shape`, and maybe `materials`. They can also have `collider` (width and depth), `vaultable`, `jumpAccidents` (for who jumps over it), `holds`, `station`, `bed` (someone can sleep in it), `sharpens` (as for an item), `washes` (seconds to wash clothes at it) and `light`.
 
 For houses, buildings can also have:
 - `floor`: players stand on it. `stairs`: up to the next floor, from its front (+z) to its back. `fallAccidents`: for who falls off it.
@@ -70,15 +71,19 @@ Leave at least 4 units between two houses, or the game takes them for one when i
 - `levels`: from the mildest to the worst. `from` is where it starts, and below `until` it ends. `walking`, `running`, `carrying`, `working` and `seeing` are the part that is left, so 0.8 is a fifth less.
   `adds` is what it adds to other needs per minute.
 
-- `health` in a level: what it adds to his health per minute, so -3 costs 3. Everyone gets 2 back by themselves.
-- `measures`, instead of `perMinute`: it doesn't grow, but shows his `harm`, `bleeding`, `pain` or `infection`. `easedBy` is another need that is taken away from it.
+- `health` in a level: what it adds to his health per minute, so -3 costs 3. Everyone gets some back by themselves, see `recovery` in `shared/health.cpp`.
+- `measures`, instead of `perMinute`: it doesn't grow, but shows his `harm`, `bleeding`, `pain`, `fever` or `nausea`. The last three come from his wounds and sicknesses. `easedBy` is another need that is taken away from it.
 - Without any `levels`, the player never sees it, such as `relief` from painkillers.
 
 **body.json**: the parts of the body. `vital` is how much of a wound there also costs his whole health, and `lowers` how much he loses of `walking`, `working` and so on
 when that part is ruined, both from 0 to 1. `sprite`, `at` and `size` are its place in the picture of the health window.
 
 **wounds.json**: `harm` (to the part) and `pain` from 0 to 100, `bleeds` (health per minute), `infects` (minutes until dirt gets an open wound infected),
-`heals` (minutes, with care) and `needs`: `stitches` or `splint`.
+`heals` (minutes, with care), `needs`: `stitches` or `splint`, and `sickens`: the sickness from sicknesses.json that comes with it.
+
+**sicknesses.json**: `from` is what gives it to him: a `bite` (or another wound that `sickens`), the `blood` or `dirt` on his worst piece of clothing, or a need such as `tiredness`.
+It starts when that is above `starts` (from 0 to 1), takes `grows` minutes to be at its worst, and `fades` minutes to go away. Without `fades` it never does.
+At its worst, it costs `harms` health per minute and gives `fever`, `nausea` and `pain` from 0 to 100. `turnsInto` is the zombie he becomes when he dies with it. The player never sees a name.
 
 **zombies.json**: the kinds of zombies. `speed`, `sees` (how far) and `reach` are in units, and `seconds` is how long one attack takes. `attack` is a list of `accidents`, see below, that its hit can cause.
 `wears` has the ids of its clothes. You can take them off its body.
@@ -99,6 +104,9 @@ The experience for each level is the same for all of them: `levelExperience` in 
 **professions.json**: `about` is one line, and `skills` has the levels to start with, such as `{ "carpentry": 3 }`. Without it, there is no head start.
 `wears` has the ids of the clothes to start with.
 
+**appearance.json**: what a new survivor can choose. `skin` and `hair_color` have a `color`. Each `hair` and `beard` needs a part with its id in `person.py`: `hair_<id>` and `beard_<id>`.
+`faint` is for hair so short that the skin shows through. `clothes` are the ones that everyone can start in, besides those of his profession.
+
 The `shape` of a building is a list of boxes: `at` is the middle, `size`, and `color` from 0 to 1. It is not only a picture:
 - For a building, it says how high things lie on top of it, and what ground it takes up if there is no `collider`.
 
@@ -116,7 +124,7 @@ Everything else is made by Python scripts that Blender runs without a window. Th
 | `make_items.py` | `assets/items/items.glb`, the older items | ids in `items.json` |
 | `make_buildings.py` | `assets/buildings/buildings.glb` | ids in `buildings.json` |
 | `make_props.py` | `assets/props/props.glb` | used by name in `client/world/looks.cpp` |
-| `make_survivor.py`, `person.py` | `assets/survivor/survivor.glb` | body and clothes, with the ids of the items. Also the skeleton and clips |
+| `make_survivor.py`, `person.py` | `assets/survivor/survivor.glb` | body, hair and beards, and clothes with the ids of the items. Skin and hair are `plain`, and `person_look.cpp` gives them a color. Also the skeleton and clips |
 
 - `shapes.py` has what they share: the `Shape` class (tubes and boxes), the list of `COLORS`, and saving.
 - In Blender z is up and the front is -y. The export turns that into the engine's y up and front +z.

@@ -24,6 +24,8 @@ static ZombieType readType(Entry& entry) {
 void loadZombies() {
     types.clear();
     readDataFile("zombies.json", [](Entry& entry) { types.push_back(readType(entry)); });
+    for (int i = 0; i < sicknessCount(); ++i)
+        if (const std::string& id = typeOf(SicknessId(i)).turnsInto; !id.empty()) findZombie(id); // throws if there is none
 }
 
 int zombieTypeCount() { return int(types.size()); }

@@ -138,30 +138,15 @@ def make_body():
     return shape
 
 
-def make_zombie():
-    """The same body, but its skin is dead, and there is blood around the mouth and on the hands."""
-    shape = make_body()
-    dead = {"skin": "dead skin", "stubble": "dead stubble", "hair": "dead hair"}
-
-    def color(corners, old):
-        middle = sum((shape.points[c] for c in corners), Vector()) / 3
-        mouth = middle.y < -0.05 and 1.60 < middle.z < 1.665 and abs(middle.x) < 0.05
-        hand = middle.z < 1.0 and abs(middle.x) > 0.53
-        return "blood dark" if mouth or hand else dead.get(old, old)
-    shape.faces = [(corners, color(corners, old), smooth) for corners, old, smooth in shape.faces]
-    return shape
+def only(shape, keep):
+    """The same shape with some of its faces. keep: a function of the middle of a face and its color."""
+    part = Shape()
+    part.points, part.weights = shape.points, shape.weights
+    part.faces = [face for face in shape.faces if keep(sum((shape.points[c] for c in face[0]), Vector()) / 3, face[1])]
+    return part
 
 
-def add_head(shape):
-    def hairline(p):  # the hair starts higher at the front than at the back
-        front = -p.y / max(p.xy.length, 0.001)  # 1 at the front, -1 at the back
-        return 1.795 if front > 0.55 else 1.735 if front > -0.05 else 1.625
-
-    def color(p):
-        if p.z > hairline(p):
-            return "hair"
-        return "stubble" if p.y < -0.02 and 1.59 < p.z < 1.672 else "skin"
-
+def add_skull(shape):
     # height, half the width, the front and the back
     outline = [(1.520, .056, -.050, .062), (1.575, .055, -.050, .060), (1.590, .052, -.088, .056), (1.605, .056, -.104, .060), (1.630, .066, -.110, .074),
                (1.660, .073, -.108, .088), (1.690, .077, -.106, .097), (1.720, .079, -.102, .102), (1.750, .081, -.108, .104),
@@ -171,18 +156,16 @@ def add_head(shape):
         size = 1.07 if z > 1.58 else 1  # slightly larger than life, because it is only a few pixels in the game
         bones = {"Head": 1} if z > 1.58 else {"Neck": 1}
         rings.append(((0, (front + back) / 2 * size, 1.60 + (z - 1.60) * size), (wide * size, 0, 0), (0, (back - front) / 2 * size, 0), bones))
-    first = len(shape.points)
-    shape.add_tube(rings, color, 18)
-    for p in shape.points[first:]:  # hair has a thickness, and is a bit messy
-        if p.z > hairline(p) + 0.005:
-            p += (p - Vector((0, 0, 1.73))).normalized() * random.uniform(0.012, 0.028)
+    shape.add_tube(rings, ["skin"], 18)
 
+
+def add_head(shape):
+    add_skull(shape)
     head = {"Head": 1}
     shape.add_tube([((0, -.104, 1.735), (.008, 0, 0), (0, .010, 0), head), ((0, -.128, 1.690), (.014, 0, 0), (0, .018, 0), head),
                     ((0, -.112, 1.678), (.010, 0, 0), (0, .010, 0), head)], ["skin"], 6)  # the nose
-    for x in (-1, 1):  # the eyes, the eyebrows and the ears
+    for x in (-1, 1):  # the eyes and the ears
         shape.add_tube([((x * .034, -.104, z), (.013, 0, 0), (0, .009, 0), head) for z in (1.722, 1.736)], ["eye"], 6)
-        shape.add_tube([((x * .036, -.108, z), (.019, 0, 0), (0, .010, 0), head) for z in (1.752, 1.762)], ["hair"], 6)
         shape.add_tube([((x * .084, .008, 1.685), (.008, 0, 0), (0, .012, 0), head), ((x * .092, .012, 1.725), (.010, 0, 0), (0, .020, 0), head),
                         ((x * .088, .012, 1.742), (.006, 0, 0), (0, .012, 0), head)], ["skin"], 6)
 
@@ -202,6 +185,84 @@ def add_hand(shape, side):
     start = wrist.lerp(tip, 0.2) + Vector((0, -0.035, 0))
     end = wrist.lerp(tip, 0.65) + Vector((-x * 0.02, -0.055, 0))
     shape.add_tube([limb_ring(start, end, a, r, {hand: 1}) for a, r in [(0, .014), (0.6, .013), (1, .008)]], ["skin"], 6)  # the thumb
+
+
+# --- Hair and beards. The ids are in assets/data/appearance.json, and all of them are plain: the game gives them a color
+
+
+def hairline(p):
+    """Hair starts higher at the front than at the back."""
+    front = -p.y / max(p.xy.length, 0.001)  # 1 at the front, -1 at the back
+    return 1.795 if front > 0.55 else 1.735 if front > -0.05 else 1.625
+
+
+def over_head(keep, low, high, color="plain"):
+    """A layer over a part of the head. keep: a function of the middle of a face. low and high: how thick it is."""
+    skull = Shape()
+    add_skull(skull)
+    layer = only(skull, lambda p, _: keep(p))
+    layer.faces = [(corners, color, smooth) for corners, _, smooth in layer.faces]
+    for p in layer.points:
+        p += (p - Vector((0, 0, 1.73))).normalized() * random.uniform(low, high)
+    return layer
+
+
+def hair_on_top(low, high):
+    return over_head(lambda p: p.z > hairline(p), low, high)
+
+
+def hanging_hair(shape, outline, sides=14):
+    """outline: the height, half the width, half the depth, and how far to the back. Below the chin, it follows the body a bit."""
+    shape.add_tube([((0, y, z), (rx, 0, 0), (0, ry, 0), blend(z, [(1.50, "Chest"), (1.62, "Head")])) for z, rx, ry, y in outline], ["plain"], sides, 0.9)
+
+
+def make_hair():
+    long = hair_on_top(0.012, 0.022)
+    hanging_hair(long, [(1.80, .095, .060, .052), (1.72, .108, .068, .052), (1.62, .112, .062, .062), (1.52, .118, .050, .088), (1.42, .112, .036, .122), (1.38, .080, .020, .128)])
+    ponytail = hair_on_top(0.008, 0.012)
+    hanging_hair(ponytail, [(1.815, .018, .018, .120), (1.80, .032, .030, .150), (1.74, .038, .034, .175), (1.62, .036, .030, .178), (1.52, .028, .022, .172), (1.46, .010, .008, .165)], 8)
+    bun = hair_on_top(0.008, 0.012)
+    bun.add_tube([((0, y, z), (r, 0, 0), (0, r * 0.7, r * 0.7), {"Head": 1}) for y, z, r in
+                  [(.105, 1.785, .020), (.125, 1.800, .046), (.150, 1.818, .050), (.172, 1.834, .034), (.180, 1.840, .010)]], ["plain"], 8)
+    mohawk = hair_on_top(0.003, 0.004)
+    mohawk.add_tube([((0, y, z), (.020, 0, 0), (0, 0, high), {"Head": 1}) for y, z, high in
+                     [(-.108, 1.835, .020), (-.090, 1.865, .050), (-.040, 1.895, .062), (.020, 1.895, .062), (.075, 1.870, .060), (.110, 1.810, .050), (.112, 1.750, .030)]], ["plain"], 8, 0.8)
+    return {"short": hair_on_top(0.012, 0.028), "shaved": hair_on_top(0.003, 0.004), "curly": hair_on_top(0.034, 0.062),
+            "long": long, "ponytail": ponytail, "bun": bun, "mohawk": mohawk}
+
+
+def make_beards():
+    def jaw(p):
+        return p.y < -0.02 and 1.59 < p.z < 1.672
+    head = {"Head": 1}
+    moustache = Shape()
+    moustache.add_tube([((x, -.119 + abs(x) * .35, 1.664 - abs(x) * .25), (0, 0, high), (0, .010, 0), head) for x, high in
+                        [(-.044, .004), (-.030, .009), (0, .010), (.030, .009), (.044, .004)]], ["plain"], 6)
+    long = over_head(jaw, 0.012, 0.018)
+    long.add_tube([((0, y, z), (rx, 0, 0), (0, ry, 0), head) for z, rx, ry, y in
+                   [(1.635, .066, .040, -.080), (1.58, .062, .036, -.092), (1.52, .046, .026, -.110), (1.47, .022, .014, -.118)]], ["plain"], 10)
+    return {"stubble": over_head(jaw, 0.003, 0.004), "moustache": moustache, "full": over_head(jaw, 0.012, 0.020), "long": long}
+
+
+def make_eyebrows():
+    shape = Shape()
+    for x in (-1, 1):
+        shape.add_tube([((x * .036, -.108, z), (.019, 0, 0), (0, .010, 0), {"Head": 1}) for z in (1.752, 1.762)], ["plain"], 6)
+    return shape
+
+
+def make_looks():
+    """The parts of a person without clothes. A hat hides the parts that end with _top."""
+    body = make_body()
+    parts = {"body": only(body, lambda p, color: color != "skin"), "skin": only(body, lambda p, color: color == "skin"), "eyebrows": make_eyebrows(),
+             "bloody_mouth": over_head(lambda p: p.y < -0.05 and 1.60 < p.z < 1.665 and abs(p.x) < 0.05, 0.005, 0.006, "blood dark")}  # of a zombie, over its beard if that is short
+    parts["skin"].faces = [(corners, "plain", smooth) for corners, _, smooth in parts["skin"].faces]
+    for name, hair in make_hair().items():
+        parts[f"hair_{name}"] = only(hair, lambda p, _: p.z <= 1.80)
+        parts[f"hair_{name}_top"] = only(hair, lambda p, _: p.z > 1.80)
+    for name, beard in make_beards().items():
+        parts[f"beard_{name}"] = beard
+    return parts
 
 
 # --- What can be worn
@@ -540,7 +601,7 @@ def make_backpack(kind="backpack", worn=True):
 
 
 def make_parts():
-    return {"body": make_body(), "zombie": make_zombie(), "shirt": make_shirt(), "jacket": make_jacket(), "jeans": make_trousers("jeans"), "cargo_trousers": make_cargo(),
+    return {**make_looks(), "shirt": make_shirt(), "jacket": make_jacket(), "jeans": make_trousers("jeans"), "cargo_trousers": make_cargo(),
             "boots": make_boots(), "cap": make_cap(), "t_shirt": make_t_shirt(), "coat": make_coat(), "shorts": make_trousers("shorts", 0.15),
             "shoes": make_shoes("leather", "sole", .020), "sneakers": make_shoes("sneaker", "sneaker white", .034), "slippers": make_slippers(),
             "beanie": make_beanie(), "straw_hat": make_straw_hat(),

@@ -21,6 +21,15 @@
     "infects": 14,
     "heals": 20
   },
+  "bite": {
+    "name": "Bite",
+    "harm": 40,
+    "pain": 35,
+    "bleeds": 5,
+    "infects": 8,
+    "heals": 30,
+    "sickens": "turning"
+  },
   "deep_wound": {
     "name": "Deep wound",
     "harm": 55,

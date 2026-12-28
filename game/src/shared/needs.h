@@ -45,7 +45,7 @@ struct NeedType {
     };
     std::string id, name;
     // Some don't grow, but show how his body is doing, see health.h.
-    enum Measure { Nothing, Harm, Bleeding, Pain, Infection } measures = Nothing;
+    enum Measure { Nothing, Harm, Bleeding, Pain, Fever, Nausea } measures = Nothing;
     std::optional<NeedId> easedBy; // then this other need is taken away from it, such as painkillers
     float perMinute = 0; // how much it grows by itself. Less than 0 if it gets better by itself
     float when[Situation::count] = {}; // and in these situations as well, per minute

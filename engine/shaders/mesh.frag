@@ -11,10 +11,14 @@ uniform vec3 lightColors[16];
 uniform float lightCount;
 uniform float edgeLines; // 1 or 0
 uniform float visibleTo; // the height in the world where it is cut off
+uniform vec3 tint = vec3(1.0); // these three are only set for shapes with a skeleton, see ShownPart
+uniform float dirt = 0.0;
+uniform float blood = 0.0;
 in vec3 worldPosition;
 in vec3 worldNormal;
 in vec3 surfaceColor;
 in vec2 uv;
+in vec3 ownPlace; // on the shape itself
 layout(location = 0) out vec4 color;
 layout(location = 1) out vec4 normalOut; // for the edge lines
 
@@ -40,6 +44,15 @@ vec3 lampLight(vec3 position, vec3 normal) {
     return sum;
 }
 
+float randomAt(vec3 cell) { return fract(sin(dot(cell, vec3(12.99, 78.23, 37.72))) * 43758.5); }
+
+// Is there a stain here? Large blocks with small ones at their edges. There are more of them with a higher amount, from 0 to 1.
+bool isStained(float amount, float kind) {
+    vec3 place = ownPlace + kind; // other places for each kind
+    float value = 0.7 * randomAt(floor(place / 0.10)) + 0.3 * randomAt(floor(place / 0.04));
+    return value < 0.75 * amount;
+}
+
 void main() {
     if (worldPosition.y > visibleTo) discard;
 
@@ -55,7 +68,10 @@ void main() {
 
     light += lampLight(worldPosition, normal) * (1.0 - 0.65 * min(dot(light, vec3(0.333)), 1.0)); // in the sun we hardly notice it
 
-    color = vec4(surfaceColor * texture(image, uv).rgb * light, 1.0);
+    vec3 own = surfaceColor * texture(image, uv).rgb * tint;
+    if (isStained(dirt, 0.0)) own = mix(own, vec3(0.25, 0.18, 0.11), 0.6);
+    if (isStained(blood, 5.0)) own = mix(own, vec3(0.36, 0.05, 0.05), 0.85);
+    color = vec4(own * light, 1.0);
     normalOut = vec4(normal * 0.5 + 0.5, edgeLines); // -1 to 1 becomes 0 to 1, so it fits in a texture
     if (visibleTo < 900.0 && !gl_FrontFacing) { // we look into something that is cut off: make it look solid
         color = vec4(0.09, 0.07, 0.06, 1.0);

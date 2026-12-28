@@ -8,6 +8,7 @@
 #include "shared/items.h"
 #include "shared/needs.h"
 #include "shared/plants.h"
+#include "shared/appearance.h"
 #include "shared/professions.h"
 #include "shared/skills.h"
 #include "shared/building.h"
@@ -65,6 +66,7 @@ int main(int count, char** words) {
         loadHealth();
         loadItems();
         loadZombies();
+        loadAppearance();
         loadProfessions();
         loadTrees();
         loadPlants();

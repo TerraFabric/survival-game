@@ -53,6 +53,8 @@ void animateZombies(entt::registry& registry, Particles& particles, float second
             follow(animator, "Zombie_Attack", zombie.time / typeOf(zombie.id).seconds);
         } else if (zombie.doing == Zombie::Stagger) {
             follow(animator, "Zombie_Hit", zombie.time / staggerSeconds);
+        } else if (zombie.doing == Zombie::Rise) {
+            follow(animator, "Zombie_Fall", 1 - zombie.time / riseSeconds); // the other way around
         } else if (zombie.doing == Zombie::Walk) {
             animator.play("Zombie_Walk", zombie.speed / walkClipSpeed);
         } else {

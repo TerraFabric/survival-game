@@ -1,4 +1,5 @@
 #include "player_outfit.h"
+#include "client/world/person_look.h"
 #include "shared/combat.h"
 #include "shared/day.h"
 #include "shared/items.h"
@@ -50,15 +51,14 @@ void PlayerOutfit::update(float) {
     letGo(carried);
     held = lamp = carried = entt::null;
 
-    // The parts of the model have the ids of the items.
     Animator& animator = get<Animator>();
     const AnimatedModel& model = *animator.model;
-    animator.parts = {model.part("body")};
+    std::vector<WornPiece> clothes;
     const bool asleep = isAsleep(registry(), entity()); // then he puts everything down that would go through the mattress
     for (entt::entity container : get<Carrier>().containers) {
         if (const Item* worn = registry().try_get<Item>(container)) {
             if (asleep && worn->type().wear == Slot::Back) continue;
-            if (const ModelPart* part = model.part(worn->type().id)) animator.parts.push_back(part);
+            clothes.push_back(wornPiece(registry(), container));
             continue;
         }
         if (asleep) continue;
@@ -69,6 +69,8 @@ void PlayerOutfit::update(float) {
             else if (held == entt::null || (type.grip != 0 && registry().get<Item>(held).type().grip == 0)) held = item; // rather a tool
         }
     }
+    const TryOn* tried = registry().try_get<TryOn>(entity()); // he is still choosing how he looks
+    animator.parts = personParts(model, tried ? tried->look : get<Appearance>(), tried ? tried->clothes : clothes, false);
     if (registry().all_of<Attack>(entity()))
         if (const entt::entity weapon = weaponInHands(registry(), entity()); weapon != entt::null) held = weapon;
     auto putInHand = [&](entt::entity item, const char* bone) {

@@ -1,4 +1,5 @@
 #pragma once
+#include "appearance.h"
 #include "items.h"
 #include "skills.h"
 #include <optional>
@@ -28,5 +29,15 @@ struct Profession {
     std::optional<ProfessionId> id;
 };
 
-// Gives him the skills of it, what he knows with those levels, and its clothes. A level that is already higher stays, and so does what he wears.
-void startAs(entt::registry& registry, entt::entity player, ProfessionId id);
+// Everything that a player chooses before he starts. The client sends it to the server.
+struct NewSurvivor {
+    static const int most = 4; // pieces of clothing
+    ProfessionId profession{};
+    Appearance look;
+    int clothes[most] = {-1, -1, -1, -1}; // their ItemId, or -1 for none
+};
+bool canStartIn(ProfessionId profession, ItemId clothes); // or it has to be found first
+bool isValid(const NewSurvivor& survivor); // what comes from the network can be anything
+
+// His looks and clothes, the skills of his profession, and what he knows with those levels. A level that is already higher stays, and so does what he wears.
+void startAs(entt::registry& registry, entt::entity player, const NewSurvivor& survivor);

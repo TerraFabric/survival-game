@@ -40,16 +40,29 @@
         "working": 0.55, "walking": 0.7, "running": 0, "adds": { "stress": 5, "sadness": 4 } }
     ]
   },
-  "infection": {
-    "name": "Infection",
-    "measures": "infection",
-    "sprite": "icon_infection",
+  "fever": {
+    "name": "Fever",
+    "measures": "fever",
+    "easedBy": "relief",
+    "sprite": "icon_fever",
     "levels": [
-      { "from": 3, "until": 1, "name": "Infected wound", "about": ["It doesn't heal like this.", "Disinfect it, and put a clean bandage on it."] },
-      { "from": 35, "name": "Fever", "about": ["You are thirsty and tired, and lose health.", "Disinfect it, and put a clean bandage on it."],
+      { "from": 10, "name": "Shivering", "about": ["You feel hot and cold."] },
+      { "from": 35, "name": "Fever", "about": ["You are thirsty and tired.", "Something is wrong with you."],
         "working": 0.85, "adds": { "thirst": 1.5, "tiredness": 1 } },
-      { "from": 75, "name": "High fever", "about": ["It is killing you.", "Disinfect it, and put a clean bandage on it."],
-        "working": 0.65, "walking": 0.85, "seeing": 0.8, "adds": { "thirst": 3, "tiredness": 2 } }
+      { "from": 70, "name": "High fever", "about": ["You burn, and can hardly think.", "Something is very wrong with you."],
+        "working": 0.65, "walking": 0.85, "seeing": 0.8, "adds": { "thirst": 3, "tiredness": 2, "stress": 2 } }
+    ]
+  },
+  "nausea": {
+    "name": "Nausea",
+    "measures": "nausea",
+    "sprite": "icon_nausea",
+    "levels": [
+      { "from": 12, "name": "Queasy", "about": ["Your stomach feels strange."] },
+      { "from": 35, "name": "Sick", "about": ["You don't feel well at all."],
+        "working": 0.9, "carrying": 0.9, "adds": { "thirst": 0.5, "sadness": 2 } },
+      { "from": 65, "name": "Very sick", "about": ["Everything turns around you."],
+        "working": 0.75, "walking": 0.85, "running": 0.6, "carrying": 0.75, "adds": { "thirst": 1.5, "stress": 3, "sadness": 3 } }
     ]
   },
   "relief": {

@@ -24,7 +24,7 @@ public:
     // A client is a number that the caller picks.
     // The ID says who it is, see client/network/player_id.h. Nobody but the server may learn it.
     // Returns why he can't join, or nothing if he is in.
-    std::optional<Goodbye> join(int client, const std::string& id, const std::string& name);
+    std::optional<Goodbye> join(int client, const std::string& id);
     void leave(int client);
     std::optional<int> clientOf(const std::string& id) const; // if he is playing now
     float silence(int client) const; // seconds since we heard from him. A running game sends something all the time

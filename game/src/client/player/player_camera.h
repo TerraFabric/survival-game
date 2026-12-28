@@ -13,9 +13,11 @@ private:
     void zoom(float seconds);
     void turn(float seconds);
     void follow(float seconds);
+    void showChoice(); // close by and next to the page, while he chooses how he looks
 
     entt::entity player;
     const MouseUse& mouse;
+    bool choosing = false;
     bool holding = false; // the key that turns it
     float height = -1000; // of what it looks at, which follows his feet. This low until the first time
     float moved = 0;      // window pixels, since the key went down

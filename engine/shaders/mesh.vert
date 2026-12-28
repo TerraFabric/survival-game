@@ -19,6 +19,7 @@ out vec3 worldPosition;
 out vec3 worldNormal;
 out vec3 surfaceColor;
 out vec2 uv;
+out vec3 ownPlace;
 
 // How hard the wind blows at a place right now, from about -0.5 to 1.2. Two waves that travel
 // over the field: a long slow one, and a short fast one so it doesn't look too regular.
@@ -43,5 +44,6 @@ void main() {
     worldNormal = mat3(model) * normal; // turned with the shape, but not moved
     surfaceColor = color;
     uv = texturePlace;
+    ownPlace = position;
     gl_Position = camera * vec4(worldPosition, 1.0);
 }

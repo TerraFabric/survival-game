@@ -1,6 +1,7 @@
 #include "professions.h"
 #include "data_file.h"
 #include "knowledge.h"
+#include <algorithm>
 #include <exception>
 
 static std::vector<ProfessionType> types; // in the order of the file
@@ -40,16 +41,30 @@ void loadProfessions() {
 int professionCount() { return int(types.size()); }
 const ProfessionType& typeOf(ProfessionId id) { return types[int(id)]; }
 
-void startAs(entt::registry& registry, entt::entity player, ProfessionId id) {
-    registry.get<Profession>(player).id = id;
-    for (const ProfessionType::Start& start : typeOf(id).skills) {
+bool canStartIn(ProfessionId profession, ItemId item) {
+    auto has = [&](const std::vector<ItemId>& list) { return std::find(list.begin(), list.end(), item) != list.end(); };
+    return has(clothesToStartWith()) || has(typeOf(profession).wears);
+}
+
+bool isValid(const NewSurvivor& survivor) {
+    if (int(survivor.profession) < 0 || int(survivor.profession) >= professionCount() || !isValid(survivor.look)) return false;
+    for (int item : survivor.clothes)
+        if (item != -1 && (item < 0 || item >= itemTypeCount() || !canStartIn(survivor.profession, ItemId(item)))) return false;
+    return true;
+}
+
+void startAs(entt::registry& registry, entt::entity player, const NewSurvivor& survivor) {
+    registry.get<Profession>(player).id = survivor.profession;
+    registry.emplace_or_replace<Appearance>(player, survivor.look);
+    for (const ProfessionType::Start& start : typeOf(survivor.profession).skills) {
         Skills::Skill& skill = registry.get<Skills>(player).list[int(start.skill)];
         if (skill.level < start.level) skill = {start.level, 0};
     }
     applyStrength(registry, player);
-    for (ItemId clothes : typeOf(id).wears) {
-        const entt::entity item = addItem(registry, clothes, 1);
-        const bool isFree = wornOn(registry, player, *typeOf(clothes).wear) == entt::null;
+    for (int clothes : survivor.clothes) {
+        if (clothes < 0) continue;
+        const entt::entity item = addItem(registry, ItemId(clothes), 1);
+        const bool isFree = wornOn(registry, player, *typeOf(ItemId(clothes)).wear) == entt::null;
         if (isFree && roomToWear(registry, player, item).count > 0) wear(registry, player, item);
         else registry.destroy(item);
     }

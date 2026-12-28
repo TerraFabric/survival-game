@@ -17,14 +17,14 @@ static Server open(const std::string& file) {
     }
 }
 
-Host::Host(const std::string& file, const std::string& id, const std::string& name) : file(file), server(open(file)) {
-    server.join(0, id, name);
+Host::Host(const std::string& file, const std::string& id) : file(file), server(open(file)) {
+    server.join(0, id);
     server.tick(); // so the first frame already has a world
     deliver();
     if (!fileExists(file)) save(); // a new world is in the list from the beginning
 }
 
-Host::Host(const std::string& file, const std::string& id, const std::string& name, int port, const std::string& password) : Host(file, id, name) {
+Host::Host(const std::string& file, const std::string& id, int port, const std::string& password) : Host(file, id) {
     this->password = password;
     // More than can play, so there is room to tell someone that the game is full.
     network = Network::listen(port, 4 * maxPlayers);
@@ -93,14 +93,14 @@ void Host::handle(NetworkEvent& event) {
 void Host::letIn(int peer, Message hello) {
     if (hello.get<MessageKind>() != MessageKind::Hello) return sendAway(peer, BadMessage);
     if (hello.getText() != gameVersion()) return sendAway(peer, OtherVersion);
-    std::string name = hello.getText(), word = hello.getText(), id = hello.getText();
+    std::string word = hello.getText(), id = hello.getText();
     if (!hello.isAllRead() || !isPlayerId(id)) return sendAway(peer, BadMessage);
     if (!password.empty() && word != password) return sendAway(peer, WrongPassword);
 
     // After a lost connection, his old one can seem to be there for up to 30 seconds. Don't let him wait for that.
     std::optional<int> old = server.clientOf(id);
     if (old && *old != 0 && server.silence(*old) > 2) sendAway(*old - 1, AlreadyPlaying);
-    if (std::optional<Goodbye> problem = server.join(peer + 1, id, name)) return sendAway(peer, *problem);
+    if (std::optional<Goodbye> problem = server.join(peer + 1, id)) return sendAway(peer, *problem);
     strangers.erase(peer);
 }
 

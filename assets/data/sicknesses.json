@@ -1,0 +1,37 @@
+{
+  "turning": {
+    "from": "bite",
+    "grows": 120,
+    "harms": 2,
+    "fever": 90,
+    "nausea": 80,
+    "pain": 40,
+    "turnsInto": "zombie"
+  },
+  "blood_fever": {
+    "from": "blood",
+    "starts": 0.6,
+    "grows": 45,
+    "fades": 40,
+    "harms": 3,
+    "fever": 80,
+    "nausea": 45,
+    "pain": 10
+  },
+  "skin_rash": {
+    "from": "dirt",
+    "starts": 0.7,
+    "grows": 30,
+    "fades": 15,
+    "fever": 20,
+    "pain": 40
+  },
+  "burnout": {
+    "from": "tiredness",
+    "starts": 0.8,
+    "grows": 20,
+    "fades": 30,
+    "fever": 25,
+    "nausea": 60
+  }
+}

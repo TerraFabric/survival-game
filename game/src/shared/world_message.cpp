@@ -1,4 +1,6 @@
 #include "world_message.h"
+#include "appearance.h"
+#include "clothes.h"
 #include "components.h"
 #include "items.h"
 #include "building.h"
@@ -45,8 +47,10 @@ void writeWorld(Message& message, entt::registry& registry) {
         putPart<Wearable>(message, registry, entity);
         putPart<Lamp>(message, registry, entity);
         putPart<Durability>(message, registry, entity);
+        putPart<Clothing>(message, registry, entity);
         putPart<Door>(message, registry, entity);
         putPart<Zombie>(message, registry, entity);
+        putPart<Appearance>(message, registry, entity);
         message.put(registry.all_of<Vaultable>(entity));
         message.put(registry.all_of<Corpse>(entity));
 
@@ -67,6 +71,9 @@ void writeWorld(Message& message, entt::registry& registry) {
             message.put(registry.get<Carrier>(entity).fitness);
             putList(message, registry.get<Carrier>(entity).containers);
         }
+        const Belongings* belongings = registry.try_get<Belongings>(entity);
+        message.put(belongings != nullptr);
+        if (belongings) putList(message, belongings->items);
         putPart<Transform>(message, registry, entity);
 
         const Container* container = registry.try_get<Container>(entity);
@@ -117,11 +124,18 @@ void WorldCopy::read(Message& message) {
         getPart<Lamp>(message, registry, entity);
         if (Lamp* lamp = registry.try_get<Lamp>(entity)) lamp->left = lamp->left > 0 ? std::min(lamp->left, 1e6f) : 0; // also when it is not a number
         getPart<Durability>(message, registry, entity);
+        getPart<Clothing>(message, registry, entity);
+        if (Clothing* clothing = registry.try_get<Clothing>(entity)) {
+            for (float* value : {&clothing->dirt, &clothing->blood}) *value = *value > 0 ? std::min(*value, 1.0f) : 0; // also when it is not a number
+            if (!registry.all_of<Item>(entity) || !registry.get<Item>(entity).type().garment) registry.remove<Clothing>(entity);
+        }
         getPart<Door>(message, registry, entity);
         if (registry.all_of<Building>(entity)) setBlocks(registry, entity);
         getPart<Zombie>(message, registry, entity);
         if (Zombie* zombie = registry.try_get<Zombie>(entity))
             if (int(zombie->id) < 0 || int(zombie->id) >= zombieTypeCount()) zombie->id = ZombieId(0);
+        getPart<Appearance>(message, registry, entity);
+        if (Appearance* appearance = registry.try_get<Appearance>(entity); appearance && !isValid(*appearance)) *appearance = {};
         if (message.get<bool>()) registry.emplace_or_replace<Vaultable>(entity);
         if (message.get<bool>()) registry.emplace_or_replace<Corpse>(entity);
 
@@ -144,6 +158,8 @@ void WorldCopy::read(Message& message) {
             carrier.fitness = message.get<float>();
             carrier.containers = getList();
         }
+        if (message.get<bool>()) registry.emplace_or_replace<Belongings>(entity, getList());
+        else registry.remove<Belongings>(entity);
         // Players and zombies that we know already move with the Moves messages, so this would only pull them back.
         const bool isZombie = registry.all_of<Zombie>(entity) && !registry.all_of<Corpse>(entity);
         if ((isPlayer || isZombie) && registry.all_of<Transform>(entity)) {

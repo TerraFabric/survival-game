@@ -18,8 +18,8 @@ static const int buttonsY = 94, fieldsY = 86, secondButtonsY = 220;
 static const int worldsY = 68, shownWorlds = 12; // the list
 static const float turnSeconds = 0.55f;
 
-static const char* const labels[] = {"World", "Your name", "Address", "Password"};
-static const size_t longest[] = {longestWorldName, 16, 60, 30}; // letters in each field. The server checks the name again
+static const char* const labels[] = {"World", "Address", "Password"};
+static const size_t longest[] = {longestWorldName, 60, 30}; // letters in each field
 static const char* const buttons[] = {"Play alone", "Host a game", "Join a game", "Options", "Quit"};
 static const char* const hints[] = {"Go on in one of your worlds, or start a new one.", "The same, and your friends can join you.", "Play in the game of a friend.",
                                     "Graphics and keys.", ""};
@@ -37,9 +37,9 @@ MenuScene::MenuScene(const GameOptions& options, const std::string& problem) : o
 }
 
 std::vector<int> MenuScene::fields() const {
-    if (options.mode == GameOptions::JoinGame) return {Name, Address, Password};
+    if (options.mode == GameOptions::JoinGame) return {Address, Password};
     if (options.mode == GameOptions::Alone) return {World};
-    return {World, Name, Password};
+    return {World, Password};
 }
 
 // Right of the middle, to leave room for the map, but always completely on the screen.
@@ -54,7 +54,7 @@ Rect MenuScene::secondButton(int number) const { return {book() + glm::ivec2(rig
 
 std::string& MenuScene::textOf(int field) {
     if (field == World) return options.world;
-    return field == Name ? options.name : field == Address ? options.address : options.password;
+    return field == Address ? options.address : options.password;
 }
 
 void MenuScene::press(int button) {
@@ -70,14 +70,14 @@ void MenuScene::chooseWorld(int number) {
     options.world = world < 0 ? newWorldName(options.worlds) : worlds[world];
     problem.clear();
     if (world < 0) activate(World);
-    else if (active == World && options.mode == GameOptions::HostGame) activate(options.name.empty() ? Name : Password);
+    else if (active == World && options.mode == GameOptions::HostGame) activate(Password);
 }
 
 void MenuScene::turnTo(GameOptions::Mode mode) {
     options.mode = mode;
     second = true;
     problem.clear();
-    if (mode == GameOptions::JoinGame) return activate(options.name.empty() ? Name : Address); // the first one that he still has to fill in
+    if (mode == GameOptions::JoinGame) return activate(Address);
     worlds = worldsIn(options.worlds);
     firstWorld = 0;
     active = World;
