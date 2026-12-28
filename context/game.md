@@ -8,7 +8,7 @@ Functions about the world that the server uses to decide and the client uses to 
 
 | Files | What |
 | --- | --- |
-| `items` | item types, and the components `Item`, `Container`, `Wearable`, `Carrier`. What fits where, weight, reach |
+| `items` | item types, and the components `Item`, `Container`, `Wearable`, `Durability`, `Carrier`. What fits where, weight, reach |
 | `work` | what recipes and buildings share: materials, tools, skill, time |
 | `crafting`, `building`, `trees`, `skills`, `knowledge` | one system each, with its data file |
 | `professions` | what a survivor did before: the skills he starts with. Without a `Profession`, a player only waits, like someone who is dead |
@@ -35,7 +35,7 @@ Patterns you will meet:
 ## `server/`
 
 - `server` has the players and the messages, and moves the world each tick.
-- `player_tasks` is a component on each player: what they do now and what comes next. `actions/` has the rules, with a class for each kind of `Task`.
+- `player_tasks` is a component on each player: what they do now and what comes next. It also wears out the tools of each action that is done. `actions/` has the rules, with a class for each kind of `Task`.
 - `grabbing` finds out what a player has to take first, and takes it.
 - `accidents` throws the dice when something can go wrong, such as with each hit of an axe. `Server::passBody` lets time pass for a player, and notices when he dies. His body is then an entity with a `Corpse` and a `Container`, and he himself is hidden until he starts again.
 - `map` builds the world at the start. `houses` reads the plans in `houses.json` and builds them from the same buildings that players use. `saved_player` keeps a player who left. `saved_world` turns the whole world into the text of a file and back, and `Host` decides when.

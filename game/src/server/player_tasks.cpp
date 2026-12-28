@@ -8,6 +8,7 @@
 #include "shared/needs.h"
 #include "shared/path.h"
 #include "shared/player.h"
+#include "shared/work.h"
 #include <algorithm>
 #include <engine/scene/components.h>
 #include <optional>
@@ -209,9 +210,29 @@ void PlayerTasks::continueTask() {
     nextStep(task);
 }
 
+// Each tool that he worked with was used once more, and can break.
+void PlayerTasks::wearTools(const Task& task) {
+    const std::vector<entt::entity> usable = usableItems(registry, player);
+    const Needs needs = actionOf(task).needs(registry, usable, task);
+    const std::vector<entt::entity>& held = registry.get<Container>(registry.get<Carrier>(player).containers.front()).items;
+    std::vector<entt::entity> used;
+    auto add = [&](entt::entity tool) { // one tool can have two uses
+        if (tool != entt::null && std::find(used.begin(), used.end(), tool) == used.end()) used.push_back(tool);
+    };
+    for (const std::string& use : needs.tools) add(bestTool(registry, held, use));
+    if (!needs.fasterWith.empty())
+        if (const entt::entity tool = bestTool(registry, usable, needs.fasterWith); tool != entt::null && isCarried(registry, player, tool)) add(tool);
+    for (entt::entity tool : used) {
+        const std::string name = registry.get<Item>(tool).type().name;
+        if (wearOut(registry, tool)) say("Your tool broke: " + name);
+        news.worldChanged = true;
+    }
+}
+
 void PlayerTasks::finishTask(const Task& task) {
     const PlayerAction& action = actionOf(task);
     const Doing doing{player, task, move};
+    wearTools(task); // before the end of the work, which can remove what it is about, or give him a new tool
     const Outcome outcome = action.finish(registry, doing);
     for (const Outcome::Learned& learned : outcome.learned) {
         if (learned.experience <= 0) continue;

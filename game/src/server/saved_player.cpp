@@ -3,6 +3,7 @@
 #include "shared/items.h"
 #include "shared/message.h"
 #include "shared/movement.h"
+#include <algorithm>
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
 #include <glm/gtc/constants.hpp>
@@ -24,6 +25,7 @@ SavedItem saveItem(const entt::registry& registry, entt::entity entity) {
     if (const Container* container = registry.try_get<Container>(entity))
         for (entt::entity inside : container->items) saved.inside.push_back(saveItem(registry, inside));
     if (const Lamp* lamp = registry.try_get<Lamp>(entity)) saved.lamp = *lamp;
+    if (const Durability* durability = registry.try_get<Durability>(entity)) saved.durability = durability->left;
     return saved;
 }
 
@@ -61,6 +63,8 @@ void removePlayer(entt::registry& registry, entt::entity player) {
 entt::entity restoreItem(entt::registry& registry, const SavedItem& saved) {
     entt::entity item = addItem(registry, findItem(saved.id), saved.count);
     if (saved.lamp && registry.all_of<Lamp>(item)) registry.emplace_or_replace<Lamp>(item, *saved.lamp);
+    if (Durability* durability = registry.try_get<Durability>(item); durability && saved.durability)
+        durability->left = std::clamp(*saved.durability, 1, durability->left); // a new one has the most
     if (!registry.all_of<Container>(item)) return item; // the data files can have changed since it was saved
     for (const SavedItem& inside : saved.inside) {
         entt::entity entity = restoreItem(registry, inside);

@@ -16,7 +16,7 @@ class CraftAction : public PlayerAction {
         return craftSeconds(registry, doing.player, usableItems(registry, doing.player), recipeOf(doing.task));
     }
     Needs needs(const entt::registry&, const std::vector<entt::entity>&, const Task& task) const override {
-        return {recipeOf(task).tools, recipeOf(task).materials};
+        return {recipeOf(task).tools, recipeOf(task).materials, entt::null, recipeOf(task).fasterWith};
     }
     Outcome finish(entt::registry& registry, const Doing& doing) const override {
         const Recipe& recipe = recipeOf(doing.task);

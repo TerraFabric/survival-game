@@ -44,6 +44,7 @@ private:
     void nextStep(Task task);
     void continueTask();
     void finishTask(const Task& task);
+    void wearTools(const Task& task);
     void say(const std::string& text);
 
     entt::registry& registry;

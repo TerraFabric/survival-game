@@ -144,6 +144,13 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - You start again as someone new when you want to. What you built stays.
 - The new survivor has the same name, but starts with no skills and only knows the basic recipes. He chooses a profession again.
 
+**Tools that wear out**
+- Each use of an axe, hammer, saw or knife wears it out a bit: one hit on a tree, one thing made, or one thing built or taken apart.
+  In the end it breaks and is gone. It can't be repaired for now, so you make or find another one.
+- Stone tools break early: a stone axe lasts for about 6 trees, and an axe for about 40. The numbers are the `durability` in items.json.
+- It works as well as new until it breaks. The tooltip shows its condition, and a message tells you when it breaks. If another one is in reach, the work goes on with that.
+- The can opener never breaks, because it can't be made yet. Weapons don't wear out until there is fighting.
+
 **Crafting**
 - The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there are filling a bottle, opening cans, the stone axe, planks, rags, rope, bandages, splints, torches, lamp oil, clubs, and everything from metal below. The rest here still works like this.
   Players can build everything again. No magazines teach anything yet, so the crate and workbench come with level 1 of carpentry, and the furnace, anvil, plates and nails are known from the start. The old lists are in git, before that day.

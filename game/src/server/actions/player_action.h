@@ -18,6 +18,7 @@ struct Needs {
     std::vector<std::string> tools;
     std::vector<Work::Part> materials;
     entt::entity item = entt::null; // this very one
+    std::string fasterWith{};       // a use of a tool that he doesn't have to take, but that helps and wears out if he carries it
 };
 
 // What the server still has to do when an action is done.

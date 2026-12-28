@@ -20,6 +20,7 @@ struct SavedItem {
     int count = 1;
     std::vector<SavedItem> inside{}; // for a bag
     std::optional<Lamp> lamp{};      // for a torch and the like
+    std::optional<int> durability{}; // how many times a tool can still be used
 };
 
 struct SavedPlayer {

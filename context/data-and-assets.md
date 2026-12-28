@@ -12,6 +12,8 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - `uses`: what it can do as a tool, such as `"cutting wood"`. Recipes, buildings and trees ask for these words, and not for an item.
   `"lighting fires"` is known to the code: lighting a lamp uses up one of such an item.
 - `slow`: chopping, crafting and building take this many times as long with it, such as 2 for a stone axe.
+- `durability`: how many times it can be used as a tool before it breaks and is gone. Each hit on a tree, thing made, building built or taken apart is one.
+  Such items don't stack. Without it, it never breaks.
 - `teaches`: ids of recipes and buildings that you learn by reading it.
 - `wear`: `head`, `torso`, `legs`, `feet` or `back`. `holds`: `{ "weight": kg, "largest": size }`.
 - `grip`: where the hand holds it, along x.

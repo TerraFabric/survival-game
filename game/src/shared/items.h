@@ -34,6 +34,7 @@ struct ItemType {
     float seconds;   // to take it or put it down, without what its weight adds
     std::vector<std::string> uses; // what it can do as a tool, such as "cut wood"
     float slow = 1;                // how many times as long the work takes with it
+    int durability = 0;            // how many times you can use it as a tool before it breaks. 0 if it never does
 
     std::vector<std::string> teaches; // the ids of recipes and buildings, for something to read
 
@@ -47,7 +48,7 @@ struct ItemType {
     float holds = 0;          // kg. 0 if nothing can go inside
     bool isContainer() const { return holds > 0 || wear; } // what is worn is always one, even if nothing fits in it
     Size largestInside = Size::Small;
-    bool stacks() const { return !isContainer() && !light; } // the others are all different: in what is inside, or how long they still burn
+    bool stacks() const { return !isContainer() && !light && !durability; } // the others are all different: in what is inside, how long they still burn, or how worn they are
 
     // How it looks. Only the client uses this, but a new item should be complete with one entry in the file.
     std::string sprite;            // for the interface: the name of a picture in assets/ui/notebook.json
@@ -80,6 +81,11 @@ struct Container {
     std::vector<entt::entity> items{};
 };
 
+// On every item that breaks after some time, such as an axe.
+struct Durability {
+    int left; // how many times it can still be used
+};
+
 struct Wearable {
     Slot slot; // you can wear one thing in each
 };
@@ -100,6 +106,7 @@ const float reach = 1.8f; // units, of the hands
 float standingHeight(const entt::registry& registry, entt::entity thing); // where someone has to stand to reach it. For a roof, that is a storey below it
 
 std::string nameOf(const Item& item); // with the count
+std::string conditionText(const entt::registry& registry, entt::entity item); // such as "Condition: 80%". Empty for what never breaks
 bool isInReach(const entt::registry& registry, entt::entity carrier, entt::entity thing); // of the hands. Measured to its closest side, if it has a Collider
 bool canOpen(const entt::registry& registry, entt::entity carrier, entt::entity container); // worn, or on the ground in reach
 bool canReach(const entt::registry& registry, entt::entity carrier, entt::entity item); // the same, or inside one of those
@@ -133,4 +140,5 @@ void drop(entt::registry& registry, entt::entity carrier, entt::entity item); //
 void store(entt::registry& registry, entt::entity carrier, entt::entity item); // in what he carries, and drops what doesn't fit
 void splitStack(entt::registry& registry, entt::entity carrier, entt::entity item, int count); // this many become a stack of their own, right below it
 void joinStacks(entt::registry& registry, entt::entity item); // with the stacks beside it
+bool wearOut(entt::registry& registry, entt::entity item); // by using it once. True if it broke, and then it is gone. Does nothing to what never breaks
 void removeSome(entt::registry& registry, entt::entity item, int count); // they are gone, and with the last one the item too

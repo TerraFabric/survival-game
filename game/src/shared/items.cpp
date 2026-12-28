@@ -43,6 +43,7 @@ static ItemType readType(Entry& entry) {
     type.seconds = entry.has("seconds") ? entry.number("seconds") : usual[int(type.size)];
     type.uses = entry.texts("uses");
     if (entry.has("slow")) type.slow = entry.number("slow");
+    if (entry.has("durability")) type.durability = entry.count("durability");
     type.teaches = entry.texts("teaches");
     if (entry.has("eat")) type.meal = readMeal(entry.inside("eat"), Meal::Eat);
     if (entry.has("drink")) type.meal = readMeal(entry.inside("drink"), Meal::Drink);
@@ -190,6 +191,7 @@ entt::entity addItem(entt::registry& registry, ItemId id, int count) {
     if (type.isContainer()) registry.emplace<Container>(item, type.name, type.holds, type.largestInside);
     if (type.wear) registry.emplace<Wearable>(item, *type.wear);
     if (type.light) registry.emplace<Lamp>(item, newLamp(*type.light));
+    if (type.durability) registry.emplace<Durability>(item, type.durability);
     return item;
 }
 
@@ -212,6 +214,13 @@ void removeSome(entt::registry& registry, entt::entity item, int count) {
     if (left > 0) return;
     takeAway(registry, item);
     registry.destroy(item);
+}
+
+bool wearOut(entt::registry& registry, entt::entity item) {
+    Durability* durability = registry.try_get<Durability>(item);
+    if (!durability || --durability->left > 0) return false;
+    removeSome(registry, item, 1);
+    return true;
 }
 
 void putInside(entt::registry& registry, entt::entity carrier, entt::entity entity, entt::entity to) {
@@ -270,6 +279,13 @@ void wear(entt::registry& registry, entt::entity carrier, entt::entity item) {
 
 std::string nameOf(const Item& item) {
     return item.count == 1 ? item.type().name : std::format("{} x{}", item.type().name, item.count);
+}
+
+std::string conditionText(const entt::registry& registry, entt::entity item) {
+    const Durability* durability = registry.try_get<Durability>(item);
+    const int full = registry.get<Item>(item).type().durability;
+    if (!durability || full == 0) return "";
+    return std::format("Condition: {}%", int(std::ceil(100.0f * float(durability->left) / float(full)))); // rounded up, so never 0
 }
 
 float standingHeight(const entt::registry& registry, entt::entity thing) {

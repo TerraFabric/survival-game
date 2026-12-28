@@ -43,6 +43,7 @@ void writeWorld(Message& message, entt::registry& registry) {
         putPart<Item>(message, registry, entity);
         putPart<Wearable>(message, registry, entity);
         putPart<Lamp>(message, registry, entity);
+        putPart<Durability>(message, registry, entity);
         putPart<Door>(message, registry, entity);
         message.put(registry.all_of<Vaultable>(entity));
         message.put(registry.all_of<Corpse>(entity));
@@ -113,6 +114,7 @@ void WorldCopy::read(Message& message) {
         getPart<Wearable>(message, registry, entity);
         getPart<Lamp>(message, registry, entity);
         if (Lamp* lamp = registry.try_get<Lamp>(entity)) lamp->left = lamp->left > 0 ? std::min(lamp->left, 1e6f) : 0; // also when it is not a number
+        getPart<Durability>(message, registry, entity);
         getPart<Door>(message, registry, entity);
         if (registry.all_of<Building>(entity)) setBlocks(registry, entity);
         if (message.get<bool>()) registry.emplace_or_replace<Vaultable>(entity);

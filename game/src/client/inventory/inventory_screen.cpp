@@ -405,6 +405,7 @@ std::vector<std::string> InventoryScreen::describe(const entt::registry& registr
         lines.push_back("Holds: " + weightText(registry, entity));
         lines.push_back(std::format("Takes items up to {}", sizeNames[int(container->largest)]));
     }
+    if (std::string text = conditionText(registry, entity); !text.empty()) lines.push_back(text);
     if (!item.type().teaches.empty()) lines.push_back("Right click to read it");
     return lines;
 }
