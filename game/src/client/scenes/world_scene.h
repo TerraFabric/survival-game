@@ -16,15 +16,13 @@
 #include "client/skills/profession_screen.h"
 #include "client/skills/skills_screen.h"
 #include "client/ui/hud.h"
-#include "client/world/grass.h"
+#include "client/world/grass_field.h"
 #include "client/world/looks.h"
 #include "shared/components.h"
 #include "shared/day.h"
-#include "shared/grass.h"
 #include "client/settings/options_screen.h"
 #include "shared/world_message.h"
 #include <engine/files.h>
-#include <engine/renderer/texture.h>
 #include <engine/scene/scene.h>
 
 // Where you play. It reads what the server sends, updates the windows, and sends what the player asks for in them.
@@ -45,7 +43,6 @@ private:
     void send(const DebugAction& action);
     bool isChoosing() const; // a profession, before he can play
     SearchField* typingIn(); // the one that gets the keys now, or null
-    void growGrass(); // if the floors have changed
     void openClosestDoor();
     void drawNames(Renderer& renderer) const;
     std::vector<std::string> leaveWarning() const; // what the player loses by leaving
@@ -79,8 +76,5 @@ private:
     ItemPlacer itemPlacer;
     WorldPointer pointer;
     Looks looks;
-    Texture ground{paintGround(groundImage(), mapSize)};
-    entt::entity field = entt::null; // has the grass
-    std::vector<glm::vec4> covered;  // where floors are, see makeGrass
-    std::unique_ptr<Mesh> grass;     // made again when that changes
+    GrassField grass;
 };

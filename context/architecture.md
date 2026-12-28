@@ -13,7 +13,7 @@ assets/data/             items and so on  tools/blender/     scripts that make t
 assets/                  models, pictures docs/design.md     decisions about the game
 ```
 
-`game/src/main.cpp` loads the settings and data files, opens the window and starts a `MenuScene` or a `WorldScene`.
+`game/src/main.cpp` loads the settings and data files, opens the window and starts a `MenuScene` or a `WorldScene`. The menu of a Debug build can also open an `EditorScene`, the map editor.
 
 ## Entities and components
 

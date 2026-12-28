@@ -45,7 +45,7 @@ The draw functions only make a list. `Renderer::present` draws it:
 `Ui` draws boxes, pictures and text in **UI pixels**. One is always a whole number of window pixels, and depends on the window's size.
 Use `Ui::toUi` for the mouse and `Ui::size` for the screen. Never use window pixels for the interface. The looks are part of the game: see `client/ui` in [game.md](game.md).
 
-Windows for ourselves, such as the debug window, use Dear ImGui instead: `#include <imgui.h>`, and call `ImGui::Begin` and so on in `Scene::update`. `Application` starts and
+Windows for ourselves, such as the debug window and the map editor, use Dear ImGui instead: `#include <imgui.h>`, and call `ImGui::Begin` and so on in `Scene::update`. `Application` starts and
 draws its frame. The scene gets the `Input` without the mouse while that is over such a window, and without the keyboard while someone types in one.
 
 ## Behaviors

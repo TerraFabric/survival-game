@@ -11,3 +11,4 @@ float visibleTo(const entt::registry& registry, entt::entity thing); // the heig
 struct PartOf {
     entt::entity whole;
 };
+void updateParts(entt::registry& registry); // cutAway also does this

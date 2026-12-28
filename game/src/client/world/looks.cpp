@@ -3,9 +3,6 @@
 #include "door_leaf.h"
 #include "person_look.h"
 #include "windmill.h"
-#include "shared/components.h"
-#include "shared/plants.h"
-#include "shared/trees.h"
 #include "shared/zombies.h"
 #include <algorithm>
 #include <engine/animation/animator.h>
@@ -57,8 +54,8 @@ const Mesh& Looks::meshOf(const std::string& prop) const {
     throw std::runtime_error("There is no model \"" + prop + "\" in props.glb. A data file asks for it");
 }
 
-const Mesh& Looks::meshOf(int propKind) const {
-    switch (propKind) {
+const Mesh& Looks::meshOf(Prop::Kind kind) const {
+    switch (kind) {
     case Prop::Windmill: return props.at("windmill");
     case Prop::Stump: return props.at("stump");
     default: return props.at("dark_bush");

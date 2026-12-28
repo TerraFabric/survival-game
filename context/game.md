@@ -44,22 +44,23 @@ Patterns you will meet:
 - `grabbing` finds out what a player has to take first, and takes it.
 - `accidents` throws the dice when something can go wrong, such as with each hit of an axe. `Server::passBody` lets time pass for a player, and notices when he dies. His body is then an entity with a `Corpse` and a `Container`, and he himself is hidden until he starts again.
 - `combat` finds the zombie that a swing hits, at the moment it lands, with damage, experience and wear. `zombies` is what they see, where they walk, and how they attack and die, and which bodies rise (`riseBodies`). What only the server knows about one, such as who it is after, is in its `ZombieMind`.
-- `map` builds the world at the start. `houses` reads the plans in `houses.json` and builds them from the same buildings that players use. `saved_player` keeps a player who left. `saved_world` turns the whole world into the text of a file and back, and `Host` decides when.
+- `map` builds a new world: from `assets/data/map.json`, which the map editor saves, or else the first map, which is code. `houses` is part of that one: it reads the plans in `houses.json` and builds them from the same buildings that players use. `saved_player` keeps a player who left. `saved_world` turns the whole world into the text of a file and back, and `Host` decides when.
 - `debug_actions` does what the debug window asks for. `Server::receive` only takes it from the player who runs the world.
 - `host` lets players in: version, password, at most 8.
 
 Each world is a file in `%APPDATA%\Survival game\worlds`, and its name is the name of the world: see `world_files`. A new component that belongs to the world has to be written and read in `saved_world.cpp`, or it is lost when
-the game closes. What is missing in an older file gets a usual value. A change to `map.cpp`, `houses.json` or `firstMorning` only shows in a new world.
+the game closes. What is missing in an older file gets a usual value. A change to `map.json` or `firstMorning` only shows in a new world. Once there is a `map.json`, `map.cpp` and `houses.json` only matter for "Start from the first map" in the editor.
 
 ## `client/`
 
 | Folder | What |
 | --- | --- |
 | `scenes/` | `MenuScene` and `WorldScene`, which puts everything else together |
-| `world/` | `Looks` gives every entity its model. Effects, grass, moving trees, `zombie_motion` (clips and blood of zombies), `person_look` (the parts, colors and stains of anyone), `lamp_glow` (light, flames and smoke), `Windmill`, `DoorLeaf`, `cutaway` (hides the roof and the floors above our player), and `mouse_ray` for what is under the mouse |
-| `player/` | the components of our own player and the camera: `PlayerMovement`, `PlayerLook`, `PlayerCamera`. `PlayerOutfit` shows what each player wears and holds. Also prediction, automatic walking, other players, animations, the bar above the head |
+| `world/` | `Looks` gives every entity its model. Effects, grass, moving trees, `zombie_motion` (clips and blood of zombies), `person_look` (the parts, colors and stains of anyone), `lamp_glow` (light, flames and smoke), `Windmill`, `DoorLeaf`, `cutaway` (hides the roof and the floors above our player), `GrassField` (the ground and its grass), and `mouse_ray` for what is under the mouse |
+| `player/` | the components of our own player and the camera: `PlayerMovement`, `PlayerLook`, `PlayerCamera` (zooming and turning are in `CameraControl`, which the map editor uses too). `PlayerOutfit` shows what each player wears and holds. Also prediction, automatic walking, other players, animations, the bar above the head |
 | `inventory/`, `crafting/`, `building/`, `skills/`, `health/` | the windows, what you see after you died, and placing things in the world. `WorldPointer` handles clicks in the world |
 | `debug/` | `DebugWindow`: F1 opens it, only in a Debug build and for who plays alone or hosts. A new button needs a kind in `DebugAction` (`shared/commands.h`), a check in `isValid` and a case in `carryOut` (`server/debug_actions.cpp`) |
+| `editor/` | the map editor, only in a Debug build. `EditorScene` is its window, camera and mouse, and `map_things` is what it can do with the map. It has its own world and no server. The map is written by `saved_world`, like a world without players |
 | `ui/` | what the windows are made of: `Panel`, `Menu` (right click), `SearchField`, `TextEditor`, `style` (colors and paper), `art` (pictures and fonts) |
 | `settings/` | options and keys |
 | `network/` | `Connection`, and the player ID |

@@ -16,7 +16,12 @@ public:
 
 private:
     enum { World, Address, Password };
-    enum { PlayAlone, HostIt, JoinIt, ShowOptions, Quit, buttonCount };
+    enum { PlayAlone, HostIt, JoinIt, ShowOptions, Quit, EditMap };
+#ifdef NDEBUG
+    static const int buttonCount = EditMap; // the map editor is only for us, so it is not in the Release build that friends get
+#else
+    static const int buttonCount = EditMap + 1;
+#endif
 
     std::vector<int> fields() const; // the ones on the second page
     bool canType(int field) const { return field != World || world < 0; } // the name of a world stays as it is

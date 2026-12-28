@@ -79,6 +79,10 @@ void cutAway(entt::registry& registry, entt::entity player) {
         for (auto [entity, animator, transform] : registry.view<Animator, Transform>().each())
             if (isUpstairs(transform.position)) animator.hidden = true;
     }
+    updateParts(registry);
+}
+
+void updateParts(entt::registry& registry) {
     std::vector<entt::entity> left;
     for (auto [entity, part, model] : registry.view<PartOf, Model>().each()) {
         if (registry.valid(part.whole)) model.visibleTo = visibleTo(registry, part.whole);

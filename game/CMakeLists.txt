@@ -9,6 +9,8 @@ add_executable(game
     src/client/crafting/craft_screen.cpp
     src/client/crafting/recipe_text.cpp
     src/client/debug/debug_window.cpp
+    src/client/editor/editor_scene.cpp
+    src/client/editor/map_things.cpp
     src/client/health/death_screen.cpp
     src/client/health/health_screen.cpp
     src/client/inventory/inventory_screen.cpp
@@ -18,6 +20,7 @@ add_executable(game
     src/client/network/player_id.cpp
     src/client/player/animation.cpp
     src/client/player/auto_walk.cpp
+    src/client/player/camera_control.cpp
     src/client/player/task_bar.cpp
     src/client/player/other_players.cpp
     src/client/player/player_camera.cpp
@@ -45,6 +48,7 @@ add_executable(game
     src/client/world/door_leaf.cpp
     src/client/world/effects.cpp
     src/client/world/grass.cpp
+    src/client/world/grass_field.cpp
     src/client/world/lamp_glow.cpp
     src/client/world/looks.cpp
     src/client/world/mouse_ray.cpp

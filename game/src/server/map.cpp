@@ -1,5 +1,6 @@
 #include "map.h"
 #include "houses.h"
+#include "saved_world.h"
 #include "zombies.h"
 #include "shared/components.h"
 #include "shared/items.h"
@@ -7,9 +8,12 @@
 #include "shared/placing.h"
 #include "shared/plants.h"
 #include "shared/trees.h"
+#include <engine/files.h>
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
+#include <exception>
 #include <random>
+#include <stdexcept>
 
 entt::entity addProp(entt::registry& registry, Prop::Kind kind, glm::vec3 position, float angle) {
     entt::entity entity = registry.create();
@@ -102,7 +106,20 @@ static void addScrap(entt::registry& registry) {
     }
 }
 
+std::string mapFile() { return assetPath("data/map.json"); }
+
 void buildMap(entt::registry& registry) {
+    if (!fileExists(mapFile())) return buildFirstMap(registry);
+    double days = 0; // these two are only for saved worlds
+    People people;
+    try {
+        readWorldFile(readFile(mapFile()), registry, days, people);
+    } catch (const std::exception& error) {
+        throw std::runtime_error(std::string("assets/data/map.json: ") + error.what());
+    }
+}
+
+void buildFirstMap(entt::registry& registry) {
     addProp(registry, Prop::Windmill, {-4.5f, 0, -3.0f}, 0.35f);
 
     // Along the front of the path, with a gap to walk through.

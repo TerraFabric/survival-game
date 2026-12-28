@@ -1,13 +1,11 @@
 #include "item_placer.h"
 #include "client/settings/settings.h"
 #include "client/ui/style.h"
-#include "client/world/cutaway.h"
 #include "client/world/mouse_ray.h"
 #include "shared/placing.h"
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <glm/gtc/constants.hpp>
-#include <limits>
 
 void ItemPlacer::start(entt::entity newItem, int newCount) {
     item = newItem;
@@ -56,19 +54,10 @@ ItemAction ItemPlacer::placeHere() const {
 }
 
 void ItemPlacer::findPlace(const entt::registry& registry, const Input& input) {
-    // The ground, or the building in front of it.
-    MouseRay ray = mouseRay(registry, input);
-    BuildingHit closest{-std::numeric_limits<float>::infinity(), true};
-    for (auto [entity, transform, building] : registry.view<const Transform, const Building>().each())
-        if (BuildingHit hit = hitBuilding(ray, transform, typeOf(building.id), visibleTo(registry, entity)); hit.distance > closest.distance) closest = hit;
-    place.position = closest.distance > 0 ? ray.at(closest.distance) : ray.ground + glm::vec3(0, 0.1f, 0); // a bit higher, for the floor he stands on
+    const PointedSurface surface = surfaceAt(registry, mouseRay(registry, input)); // the server looks for it and asks the same
+    place.position = surface.position;
     place.angles.y = glm::two_pi<float>() / 16 * float(turns);
-    if (closest.distance > 0 && !closest.onTop) {
-        problem = "Nothing to stand on, point at a top";
-    } else {
-        place.position.y = surfaceUnder(registry, place.position); // the server does and asks the same
-        problem = placeItemProblem(registry, place.position);
-    }
+    problem = surface.onTop ? placeItemProblem(registry, place.position) : "Nothing to stand on, point at a top";
 }
 
 void ItemPlacer::render(Renderer& renderer, const entt::registry& registry) const {

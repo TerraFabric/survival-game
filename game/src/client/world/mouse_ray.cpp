@@ -1,4 +1,6 @@
 #include "mouse_ray.h"
+#include "cutaway.h"
+#include "shared/placing.h"
 #include <engine/platform/input.h>
 #include <engine/scene/components.h>
 #include <limits>
@@ -47,4 +49,14 @@ BuildingHit hitBuilding(const MouseRay& ray, const Transform& transform, const B
     for (const Box& box : type.shape) compare(box.center, box.size);
     if (type.door) compare(type.door->center, type.door->size); // where it is when it is closed
     return closest;
+}
+
+PointedSurface surfaceAt(const entt::registry& registry, const MouseRay& ray) {
+    BuildingHit closest{-infinity, true};
+    for (auto [entity, transform, building] : registry.view<const Transform, const Building>().each())
+        if (BuildingHit hit = hitBuilding(ray, transform, typeOf(building.id), visibleTo(registry, entity)); hit.distance > closest.distance) closest = hit;
+    if (closest.distance > 0 && !closest.onTop) return {ray.at(closest.distance), false};
+    glm::vec3 place = closest.distance > 0 ? ray.at(closest.distance) : ray.ground + glm::vec3(0, 0.1f, 0); // a bit higher, for the floor he stands on
+    place.y = surfaceUnder(registry, place);
+    return {place, true};
 }

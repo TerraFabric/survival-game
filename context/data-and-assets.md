@@ -48,7 +48,10 @@ For houses, buildings can also have:
 - `blocks`: what is in the way, as boxes with `at` and `size`. Without it, it is one box as large as the `collider` and as high as the `shape`.
 - `door`: one more such box, which is only there while the door is closed. Its model is called `<id>_leaf`, and starts at the hinge, on the left.
 
-**houses.json** has the houses of a new world. `at` is the corner with the lowest x and z, in whole units. Each storey is drawn with letters, and a tile is 2 x 2 units:
+**map.json** is the map that new worlds start with, written like a saved world. Change it with the map editor, in the main menu of a Debug build, and not by hand.
+It isn't there until someone saves in the editor. Then the game doesn't need houses.json for new worlds anymore. What no longer exists in the other data files is left out of the map.
+
+**houses.json** has the houses of the first map. `at` is the corner with the lowest x and z, in whole units. Each storey is drawn with letters, and a tile is 2 x 2 units:
 - `-` and `|` are walls, `D` a wall with a door, `W` one with a window, `.` a tile of floor, `+` a corner, and a space is nothing, such as above stairs.
 - `roof` is `flat` or `pitched`. A pitched one needs a house that is 4 tiles deep.
 - `things` are other buildings in it, by `type`: `at` from the corner of the house, `storey` (0 is on the ground), `turns` (quarters), and `inside`, such as `{ "nails": 60 }`.

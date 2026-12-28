@@ -8,6 +8,8 @@ static_assert(int(Key::A) == SDL_SCANCODE_A && int(Key::B) == SDL_SCANCODE_B && 
 static_assert(int(Key::K) == SDL_SCANCODE_K && int(Key::R) == SDL_SCANCODE_R && int(Key::S) == SDL_SCANCODE_S && int(Key::W) == SDL_SCANCODE_W);
 static_assert(int(Key::Enter) == SDL_SCANCODE_RETURN && int(Key::Escape) == SDL_SCANCODE_ESCAPE && int(Key::Tab) == SDL_SCANCODE_TAB);
 static_assert(int(Key::Space) == SDL_SCANCODE_SPACE && int(Key::Shift) == SDL_SCANCODE_LSHIFT);
+static_assert(int(Key::Z) == SDL_SCANCODE_Z && int(Key::Control) == SDL_SCANCODE_LCTRL && int(Key::Delete) == SDL_SCANCODE_DELETE);
+static_assert(int(Key::PageUp) == SDL_SCANCODE_PAGEUP && int(Key::PageDown) == SDL_SCANCODE_PAGEDOWN);
 static_assert(int(Key::MouseLeft) == mouseStart + SDL_BUTTON_LEFT && int(Key::MouseMiddle) == mouseStart + SDL_BUTTON_MIDDLE);
 static_assert(int(Key::MouseRight) == mouseStart + SDL_BUTTON_RIGHT && int(Key::Count) == mouseStart + SDL_BUTTON_X2 + 1);
 

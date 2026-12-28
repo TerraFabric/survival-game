@@ -1,4 +1,5 @@
 #include "windmill.h"
+#include "cutaway.h"
 #include <engine/renderer/mesh.h>
 #include <engine/scene/components.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -6,16 +7,19 @@
 static const glm::vec3 hub(0, 4.9f, 0.55f); // where the wheel goes on the tower
 
 void Windmill::start() {
-    const Transform tower = get<Transform>(); // a copy, because the wheel gets a Transform too
-    const glm::mat4 turn = glm::rotate(glm::mat4(1), tower.angles.y, glm::vec3(0, 1, 0)); // the tower is turned, so the hub is too
     wheel = registry().create();
-    registry().emplace<Transform>(wheel, tower.position + glm::vec3(turn * glm::vec4(hub, 1)), glm::vec3(0, tower.angles.y, 0));
+    registry().emplace<Transform>(wheel);
     registry().emplace<Model>(wheel, &wheelMesh);
+    registry().emplace<PartOf>(wheel, entity());
 }
 
 void Windmill::update(float seconds) {
     const float speed = 0.8f; // radians per second
-    registry().get<Transform>(wheel).angles.z += speed * seconds;
+    const Transform& tower = get<Transform>(); // it can move in the map editor
+    const glm::mat4 turn = glm::rotate(glm::mat4(1), tower.angles.y, glm::vec3(0, 1, 0)); // the tower is turned, so the hub is too
+    Transform& place = registry().get<Transform>(wheel);
+    place.position = tower.position + glm::vec3(turn * glm::vec4(hub, 1));
+    place.angles = {0, tower.angles.y, place.angles.z + speed * seconds};
 
     for (auto [windEntity, wind] : registry().view<const Wind>().each()) {
         addLines(wind, seconds);

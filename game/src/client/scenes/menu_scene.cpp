@@ -1,5 +1,6 @@
 #include "menu_scene.h"
 #include "world_scene.h"
+#include "client/editor/editor_scene.h"
 #include "server/world_files.h"
 #include "shared/version.h"
 #include <algorithm>
@@ -20,9 +21,9 @@ static const float turnSeconds = 0.55f;
 
 static const char* const labels[] = {"World", "Address", "Password"};
 static const size_t longest[] = {longestWorldName, 60, 30}; // letters in each field
-static const char* const buttons[] = {"Play alone", "Host a game", "Join a game", "Options", "Quit"};
+static const char* const buttons[] = {"Play alone", "Host a game", "Join a game", "Options", "Quit", "Map editor"};
 static const char* const hints[] = {"Go on in one of your worlds, or start a new one.", "The same, and your friends can join you.", "Play in the game of a friend.",
-                                    "Graphics and keys.", ""};
+                                    "Graphics and keys.", "", "Change the map that new worlds start with."};
 
 MenuScene::MenuScene(const GameOptions& options, const std::string& problem) : options(options), problem(problem) {
     if (problem.empty()) return;
@@ -63,6 +64,13 @@ void MenuScene::press(int button) {
     if (button == JoinIt) turnTo(GameOptions::JoinGame);
     if (button == ShowOptions) optionsScreen.toggle();
     if (button == Quit) scenes->quit();
+    if (button == EditMap) {
+        try {
+            scenes->change(std::make_unique<EditorScene>(options));
+        } catch (const std::exception& error) { // a mistake in the file of the map
+            problem = error.what();
+        }
+    }
 }
 
 void MenuScene::chooseWorld(int number) {

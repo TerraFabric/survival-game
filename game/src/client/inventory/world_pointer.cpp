@@ -32,7 +32,7 @@ static bool isForUse(const entt::registry& registry, entt::entity building, cons
     return type.bed || type.sharpens || !type.station.empty() || registry.any_of<Container, Door, Lamp>(building);
 }
 
-static entt::entity findUnderMouse(const entt::registry& registry, const Input& input, bool isBuilding) {
+entt::entity findUnderMouse(const entt::registry& registry, const Input& input, bool isBuilding) {
     MouseRay ray = mouseRay(registry, input);
     entt::entity found = entt::null;
     float closest = -std::numeric_limits<float>::infinity();

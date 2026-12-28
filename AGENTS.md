@@ -40,9 +40,9 @@ cmake --build build
 ## Rules that are easy to break
 
 1. **The server decides everything.** The client asks with a message, and shows what comes back. Never change the world only on the client.
-   Playing alone uses the same server.
+   Playing alone uses the same server. Only the map editor has none, because nobody plays there.
 2. **`game/src/shared` and `game/src/server` never include anything from `client/`.**
-3. **The game only includes `<engine/...>`, EnTT and GLM**, and ImGui only in `client/debug`. SDL3, OpenGL, cgltf and ENet stay inside `engine/src`.
+3. **The game only includes `<engine/...>`, EnTT and GLM**, and ImGui only in `client/debug` and `client/editor`. SDL3, OpenGL, cgltf and ENet stay inside `engine/src`.
 4. **Items, recipes, buildings, trees, plants, needs, wounds, sicknesses, looks, skills and professions are data**, in `assets/data`. Don't write code that knows a particular one, such as `if (item == "axe")`.
    Code asks what a thing can do, such as "is there a tool for cutting wood".
 5. **Everything from the network can be wrong or evil.** Check it before you use it.

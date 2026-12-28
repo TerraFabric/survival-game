@@ -37,27 +37,6 @@ WorldScene::WorldScene(const GameOptions& options) : options(options), connectio
     registry.emplace<Sun>(registry.create());
     registry.emplace<Fog>(registry.create());
     registry.emplace<Wind>(registry.create());
-
-    field = registry.create();
-    registry.emplace<Transform>(field);
-}
-
-void WorldScene::growGrass() {
-    std::vector<glm::vec4> now;
-    for (auto [entity, transform, building] : registry.view<const Transform, const Building>().each()) {
-        const BuildingType& type = typeOf(building.id);
-        if (!type.floor || transform.position.y > 0.5f) continue;
-        const float half = glm::max(type.collider.halfSize.x, type.collider.halfSize.y); // floors are squares
-        now.push_back({transform.position.x - half, transform.position.z - half, transform.position.x + half, transform.position.z + half});
-    }
-    std::sort(now.begin(), now.end(), [](glm::vec4 a, glm::vec4 b) { return a.x != b.x ? a.x < b.x : a.y < b.y; });
-    if (grass && now == covered) return;
-    covered = now;
-    grass = std::make_unique<Mesh>(makeGrass(groundImage(), mapSize, covered));
-    // No edge lines. Thousands of tiny shadows would only be noise. The feet in it are no silhouette.
-    Model blades{grass.get(), false, false, false};
-    blades.facesCamera = true;
-    registry.emplace_or_replace<Model>(field, blades);
 }
 
 void WorldScene::openClosestDoor() {
@@ -74,7 +53,7 @@ void WorldScene::read(Message message) {
     if (kind == MessageKind::World) {
         entt::entity us = message.get<entt::entity>();
         copy.read(message);
-        growGrass();
+        grass.grow(registry);
         player = copy.find(us);
         if (player != entt::null && !findBehavior<PlayerMovement>(registry, player)) { // the first time
             addBehavior<PlayerLook>(registry, player, mouseUse);
@@ -358,7 +337,7 @@ void WorldScene::send(const DebugAction& action) {
 
 void WorldScene::render(Renderer& renderer) {
     Scene::render(renderer); // the camera, the sun and the entities
-    renderer.drawGround(ground, mapSize);
+    grass.render(renderer);
     drawLampLight(renderer, registry, time);
     if (asleep > 0.01f) renderer.ui.box({0, 0}, Ui::size(windowSize) + 1, {0.01f, 0.02f, 0.05f, 0.75f * asleep}); // below the interface
     const float light = player != entt::null ? lightAt(registry, registry.get<Transform>(player).position) : 0;

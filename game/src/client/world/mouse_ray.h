@@ -24,3 +24,10 @@ struct BuildingHit {
     bool onTop; // of one of its boxes, and not at a side
 };
 BuildingHit hitBuilding(const MouseRay& ray, const Transform& transform, const BuildingType& type, float visibleTo = 1000);
+
+// Where the line first meets a building or the ground, to put an item there.
+struct PointedSurface {
+    glm::vec3 position;
+    bool onTop; // or it is the side of something, and nothing can stand there
+};
+PointedSurface surfaceAt(const entt::registry& registry, const MouseRay& ray);
