@@ -1,6 +1,7 @@
 #include "player_tasks.h"
 #include "actions/item_actions.h"
 #include "actions/player_action.h"
+#include "accidents.h"
 #include "grabbing.h"
 #include "shared/components.h"
 #include "shared/crafting.h"
@@ -9,6 +10,7 @@
 #include "shared/needs.h"
 #include "shared/path.h"
 #include "shared/player.h"
+#include "shared/tool_care.h"
 #include <algorithm>
 #include <engine/scene/components.h>
 #include <optional>
@@ -222,8 +224,8 @@ void PlayerTasks::wearTools(const Task& task) {
     for (const std::string& use : needs.tools) add(bestTool(registry, held, use));
     add(fasterTool(registry, player, usable, needs.fasterWith));
     for (entt::entity tool : used) {
-        const std::string name = registry.get<Item>(tool).type().name;
-        if (wearOut(registry, tool)) say("Your tool broke: " + name);
+        if (!happens(wearRisk(registry, player))) continue; // he was careful
+        if (std::string broke = wearOut(registry, player, tool); !broke.empty()) say(broke);
         news.worldChanged = true;
     }
 }
@@ -240,6 +242,7 @@ void PlayerTasks::finishTask(const Task& task) {
     }
     news.newSkills |= outcome.tellHim;
     news.worldChanged |= outcome.worldChanged;
+    if (!outcome.says.empty()) say(outcome.says);
     if (outcome.opensIt) news.arrivedAt.push_back(task.target);
     if (outcome.again && action.isThere(registry, doing) && action.problem(registry, doing, usableItems(registry, player)).empty())
         startTask(task);

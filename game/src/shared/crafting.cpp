@@ -47,7 +47,19 @@ float craftSeconds(const entt::registry& registry, entt::entity player, const st
 
 void craft(entt::registry& registry, entt::entity player, const Recipe& recipe) {
     std::vector<entt::entity> usable = usableItems(registry, player);
+    // A head that gets a new handle stays as worn and as sharp as it is. useUp takes the first one too.
+    auto oldHead = [&](const ItemType& type) -> std::optional<Durability> {
+        for (const Work::Part& part : recipe.materials)
+            for (entt::entity item : usable)
+                if (typeOf(part.item).id == type.head && registry.get<Item>(item).id == part.item && registry.all_of<Durability>(item)) return registry.get<Durability>(item);
+        return {};
+    };
+    std::vector<std::optional<Durability>> heads;
+    for (const Work::Part& part : recipe.makes) heads.push_back(oldHead(typeOf(part.item)));
     for (const Work::Part& part : recipe.materials) useUp(registry, usable, part.item, part.count);
-    for (const Work::Part& part : recipe.makes)
-        for (entt::entity item : addItems(registry, part.item, part.count)) store(registry, player, item);
+    for (size_t i = 0; i < recipe.makes.size(); ++i)
+        for (entt::entity item : addItems(registry, recipe.makes[i].item, recipe.makes[i].count)) {
+            if (Durability* durability = registry.try_get<Durability>(item); durability && heads[i]) durability->head = heads[i]->left, durability->sharp = heads[i]->sharp;
+            store(registry, player, item);
+        }
 }

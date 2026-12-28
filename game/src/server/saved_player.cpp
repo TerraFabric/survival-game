@@ -64,7 +64,8 @@ entt::entity restoreItem(entt::registry& registry, const SavedItem& saved) {
     entt::entity item = addItem(registry, findItem(saved.id), saved.count);
     if (saved.lamp && registry.all_of<Lamp>(item)) registry.emplace_or_replace<Lamp>(item, *saved.lamp);
     if (Durability* durability = registry.try_get<Durability>(item); durability && saved.durability) // a new one has the most
-        *durability = {std::clamp(saved.durability->left, 1, durability->left), std::clamp(saved.durability->sharp, 0, durability->sharp), saved.durability->repaired};
+        *durability = {std::clamp(saved.durability->left, 1, durability->left), std::clamp(saved.durability->sharp, 0, durability->sharp), saved.durability->repaired,
+                       durability->head > 0 ? std::clamp(saved.durability->head, 1, durability->head) : 0};
     if (!registry.all_of<Container>(item)) return item; // the data files can have changed since it was saved
     for (const SavedItem& inside : saved.inside) {
         entt::entity entity = restoreItem(registry, inside);

@@ -1,5 +1,6 @@
 #include "item_actions.h"
 #include "player_action.h"
+#include "server/accidents.h"
 #include "server/grabbing.h"
 #include "shared/health.h"
 #include "shared/items.h"
@@ -81,37 +82,71 @@ class TreatAction : public AboutItem {
     }
 };
 
-// Makes a blade sharp again, with something such as a stone.
+// Makes a blade sharp again. The task has the way: with something such as a whetstone, or at a grindstone.
 class SharpenAction : public AboutItem {
+    static SharpeningWay wayOf(const Task& task) { return sharpeningWays()[task.recipe]; }
+
     bool isThere(const entt::registry& registry, const Doing& doing) const override {
+        const int way = doing.task.recipe; // anyone can send any number
+        if (way < 0 || way >= int(sharpeningWays().size())) return false;
         return AboutItem::isThere(registry, doing) && registry.all_of<Durability>(doing.task.target) && registry.get<Item>(doing.task.target).type().sharpness > 0;
     }
     std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>& usable) const override {
-        return sharpenProblem(registry, doing.player, usable, doing.task.target);
+        return sharpenProblem(registry, doing.player, usable, doing.task.target, wayOf(doing.task));
     }
-    float seconds(const entt::registry&, const Doing&) const override { return 6; }
-    Needs needs(const entt::registry&, const std::vector<entt::entity>&, const Task& task) const override { return {{sharpeningBlades}, {}, task.target}; }
+    // He walks to the grindstone, but only with a blade that he carries. Else he would go back for the blade, and never be done.
+    entt::entity tooFarFrom(const entt::registry& registry, const Doing& doing) const override {
+        const SharpeningWay way = wayOf(doing.task);
+        if (!way.building || !isCarried(registry, doing.player, doing.task.target)) return AboutItem::tooFarFrom(registry, doing);
+        const entt::entity place = closestOf(registry, doing.player, *way.building);
+        return place == entt::null ? place : ifFar(registry, doing.player, place);
+    }
+    float seconds(const entt::registry&, const Doing& doing) const override { return wayOf(doing.task).how.seconds; }
+    Needs needs(const entt::registry&, const std::vector<entt::entity>&, const Task& task) const override {
+        Needs needs{.item = task.target};
+        if (const SharpeningWay way = wayOf(task); way.item) needs.materials.push_back({*way.item, 1}); // it isn't used up, but he has to hold it
+        return needs;
+    }
     Outcome finish(entt::registry& registry, const Doing& doing) const override {
-        sharpen(registry, doing.task.target);
-        return {};
+        const SharpeningWay way = wayOf(doing.task);
+        Outcome outcome;
+        float experience = 2;
+        if (happens(slipRisk(registry, doing.player, way.how))) {
+            slip(registry, doing.task.target);
+            outcome.says = "You slipped, and damaged the blade";
+        } else {
+            experience += 18 * sharpen(registry, doing.task.target); // little for a blade that was almost sharp
+        }
+        outcome.learned.push_back({maintenanceSkill(), experience});
+        for (entt::entity item : usableItems(registry, doing.player)) // a whetstone wears out too
+            if (way.item && registry.get<Item>(item).id == *way.item) {
+                if (std::string broke = wearOut(registry, doing.player, item); !broke.empty()) outcome.says += (outcome.says.empty() ? "" : ". ") + broke;
+                break;
+            }
+        return outcome;
     }
 };
 
-// Gives a worn tool some of its condition back.
+// Gives a worn tool some of its condition back. The task has the way: a place in the "repair" of its type.
 class RepairAction : public AboutItem {
     bool isThere(const entt::registry& registry, const Doing& doing) const override {
-        return AboutItem::isThere(registry, doing) && registry.all_of<Durability>(doing.task.target) && !registry.get<Item>(doing.task.target).type().repair.empty();
+        if (!AboutItem::isThere(registry, doing) || !registry.all_of<Durability>(doing.task.target)) return false;
+        return doing.task.recipe >= 0 && doing.task.recipe < int(registry.get<Item>(doing.task.target).type().repair.size());
     }
     std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>& usable) const override {
-        return repairProblem(registry, doing.player, usable, doing.task.target);
+        return repairProblem(registry, doing.player, usable, doing.task.target, doing.task.recipe);
     }
     float seconds(const entt::registry&, const Doing&) const override { return 8; }
     Needs needs(const entt::registry& registry, const std::vector<entt::entity>&, const Task& task) const override {
-        return {{}, repairMaterials(registry.get<Item>(task.target).type()), task.target};
+        return {{}, {repairMaterial(registry.get<Item>(task.target).type(), task.recipe)}, task.target};
     }
     Outcome finish(entt::registry& registry, const Doing& doing) const override {
-        repair(registry, doing.player, doing.task.target);
-        return {};
+        const entt::entity tool = doing.task.target;
+        const int way = doing.task.recipe;
+        const bool works = !happens(repairRisk(registry, doing.player, tool, way));
+        const Mending& mends = *typeOf(repairMaterial(registry.get<Item>(tool).type(), way).item).mends;
+        repair(registry, doing.player, tool, way, works);
+        return {.learned = {{maintenanceSkill(), works ? mends.experience : mends.experience / 4}}, .says = works ? "" : "The repair failed"};
     }
 };
 

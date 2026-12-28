@@ -307,6 +307,25 @@ def anvil():
     return shape
 
 
+def grindstone():
+    """The wheel turns around x, and its top is 1.02 high."""
+    shape = Shape()
+    for x in (-.22, .22):
+        for y in (-.34, .34):  # two pairs of legs that lean against each other
+            beam(shape, (x, y, 0), (x, y * .16, .74), .075, "board", wide=.06)
+        beam(shape, (x, -.27, .20), (x, .27, .20), .06, "board dark", wide=.05)
+        shape.add_box((x, 0, .72), (.085, .16, .11), "board light")
+    for y in (-.27, .27):
+        beam(shape, (-.27, y, .20), (.27, y, .20), .06, "board dark", wide=.05)
+    wheel = [((x, 0, .72), (0, r, 0), (0, 0, r)) for x, r in ((-.075, .275), (-.055, .30), (.055, .30), (.075, .275))]
+    shape.add_tube(wheel, ["stone", "stone light", "stone"], 18, smooth=False)
+    shape.add_tube([((x, 0, .72), (0, .07, 0), (0, 0, .07)) for x in (-.085, .085)], ["stone dark"], 8, smooth=False)
+    shape.add_tube([((x, 0, .72), (0, .022, 0), (0, 0, .022)) for x in (-.29, .36)], ["metal dark"], 6)
+    beam(shape, (.35, 0, .72), (.35, -.16, .62), .035, "iron")  # the crank
+    shape.add_tube([((x, -.16, .62), (0, .024, 0), (0, 0, .024)) for x in (.34, .47)], ["wood"], 6)
+    return shape
+
+
 def well():
     shape = Shape()
     dice = random.Random(9)
@@ -405,7 +424,7 @@ material = start_scene()
 for name, shape in {
     "fence": fence(), "wall": wall(), "door": door(), "door_leaf": door_leaf(), "window": window(),
     "floor": floor(), "stairs": stairs(), "roof": roof(), "gable": gable(), "flat_roof": flat_roof(),
-    "crate": crate(), "workbench": workbench(), "furnace": furnace(), "anvil": anvil(), "well": well(), "bed": bed(), "campfire": campfire(),
+    "crate": crate(), "workbench": workbench(), "furnace": furnace(), "anvil": anvil(), "grindstone": grindstone(), "well": well(), "bed": bed(), "campfire": campfire(),
 }.items():
     add_object(name, shape, material)
 save(ASSETS / "buildings" / "buildings.glb")

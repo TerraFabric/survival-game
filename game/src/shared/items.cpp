@@ -30,6 +30,26 @@ static Meal readMeal(Entry entry, Meal::Kind kind) {
     return meal;
 }
 
+static float readChance(Entry& entry, const std::string& name) {
+    const float chance = entry.number(name);
+    if (chance > 1) entry.fail("\"" + name + "\" can't be more than 1");
+    return chance;
+}
+
+Sharpening readSharpening(Entry entry) {
+    Sharpening how{entry.number("seconds"), readChance(entry, "slips")};
+    entry.checkNames();
+    return how;
+}
+
+static Mending readMending(Entry entry) {
+    Mending mends{.gives = readChance(entry, "gives"), .fails = readChance(entry, "fails"), .level = entry.level("level"), .experience = entry.number("experience")};
+    if (entry.has("count")) mends.count = entry.count("count");
+    if (mends.level > maxLevel) entry.fail("the highest \"level\" is " + std::to_string(maxLevel));
+    entry.checkNames();
+    return mends;
+}
+
 static ItemType readType(Entry& entry) {
     const std::vector<std::string> sizes(std::begin(sizeNames), std::end(sizeNames));
     ItemType type;
@@ -47,11 +67,13 @@ static ItemType readType(Entry& entry) {
     if (entry.has("sharpness")) type.sharpness = entry.count("sharpness");
     if (type.sharpness && !type.durability) entry.fail("something with \"sharpness\" also needs \"durability\"");
     if (type.sharpness > type.durability) entry.fail("\"sharpness\" can't be more than \"durability\"");
-    if (entry.has("repair")) {
-        if (!type.durability) entry.fail("something with \"repair\" also needs \"durability\"");
-        const Json& materials = entry.get("repair", Json::Object);
-        for (size_t i = 0; i < materials.names.size(); ++i) type.repair.push_back({materials.names[i], entry.count(materials.names[i], materials.values[i])});
-    }
+    if (entry.has("head")) type.head = entry.text("head");
+    if (!type.head.empty() && !type.durability) entry.fail("something with a \"head\" also needs \"durability\", for its handle");
+    if (!type.head.empty() && type.sharpness) entry.fail("the \"sharpness\" belongs to its \"head\"");
+    type.repair = entry.texts("repair");
+    if (!type.repair.empty() && !type.durability) entry.fail("something with \"repair\" also needs \"durability\"");
+    if (entry.has("mends")) type.mends = readMending(entry.inside("mends"));
+    if (entry.has("sharpens")) type.sharpens = readSharpening(entry.inside("sharpens"));
     type.teaches = entry.texts("teaches");
     if (entry.has("eat")) type.meal = readMeal(entry.inside("eat"), Meal::Eat);
     if (entry.has("drink")) type.meal = readMeal(entry.inside("drink"), Meal::Drink);
@@ -76,7 +98,14 @@ void loadItems() {
     for (const ItemType& type : types)
         if (type.light) checkLamp(*type.light);
     for (const ItemType& type : types)
-        for (const ItemType::Material& material : type.repair) findItem(material.item);
+        for (const std::string& material : type.repair)
+            if (!typeOf(findItem(material)).mends) throw std::runtime_error("items.json: \"" + type.id + "\" is repaired with \"" + material + "\", but that has no \"mends\"");
+    for (ItemType& type : types) {
+        if (type.head.empty()) continue;
+        const ItemType& head = typeOf(findItem(type.head));
+        if (!head.head.empty()) throw std::runtime_error("items.json: \"" + type.id + "\" has a \"head\" that has a head itself");
+        type.sharpness = head.sharpness;
+    }
 }
 
 int itemTypeCount() { return int(types.size()); }
@@ -201,7 +230,7 @@ entt::entity addItem(entt::registry& registry, ItemId id, int count) {
     if (type.isContainer()) registry.emplace<Container>(item, type.name, type.holds, type.largestInside);
     if (type.wear) registry.emplace<Wearable>(item, *type.wear);
     if (type.light) registry.emplace<Lamp>(item, newLamp(*type.light));
-    if (type.durability) registry.emplace<Durability>(item, type.durability, type.sharpness);
+    if (type.durability) registry.emplace<Durability>(item, type.durability, type.sharpness, 0, type.head.empty() ? 0 : typeOf(findItem(type.head)).durability);
     return item;
 }
 
@@ -224,15 +253,6 @@ void removeSome(entt::registry& registry, entt::entity item, int count) {
     if (left > 0) return;
     takeAway(registry, item);
     registry.destroy(item);
-}
-
-bool wearOut(entt::registry& registry, entt::entity item) {
-    Durability* durability = registry.try_get<Durability>(item);
-    if (!durability) return false;
-    durability->sharp = std::max(durability->sharp - 1, 0);
-    if (--durability->left > 0) return false;
-    removeSome(registry, item, 1);
-    return true;
 }
 
 void putInside(entt::registry& registry, entt::entity carrier, entt::entity entity, entt::entity to) {
@@ -304,7 +324,9 @@ std::vector<std::string> conditionTexts(const entt::registry& registry, entt::en
     const ItemType& type = registry.get<Item>(item).type();
     if (!durability || type.durability == 0) return {};
     auto percent = [](float part) { return int(std::ceil(100 * part)); }; // rounded up, so a tool that still works never shows 0
-    std::vector<std::string> texts{std::format("Condition: {}%", percent(float(durability->left) / float(type.durability)))};
+    const int headMost = type.head.empty() ? 0 : typeOf(findItem(type.head)).durability;
+    std::vector<std::string> texts{std::format("{}: {}%", type.head.empty() ? "Condition" : "Handle", percent(float(durability->left) / float(type.durability)))};
+    if (headMost > 0) texts.push_back(std::format("Head: {}%", percent(float(durability->head) / float(headMost))));
     if (type.sharpness > 0) texts.push_back(std::format("Sharpness: {}%", percent(sharpnessOf(registry, item))));
     if (durability->repaired > 0) texts.push_back(std::format("Repaired {} {}", durability->repaired, durability->repaired == 1 ? "time" : "times"));
     return texts;

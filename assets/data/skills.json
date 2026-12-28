@@ -67,7 +67,7 @@
   "maintenance": {
     "name": "Maintenance",
     "group": "Combat",
-    "about": ["Wearing out your weapons less.", "Does nothing yet."]
+    "about": ["Your tools wear out more slowly.", "Fewer mistakes when you sharpen or repair."]
   },
   "aiming": {
     "name": "Aiming",

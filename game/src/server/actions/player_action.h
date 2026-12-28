@@ -32,6 +32,7 @@ struct Outcome {
     bool again = false;     // the same once more, if that is possible
     bool tellHim = false;   // something changed that only he sees: what he knows, or his needs
     bool opensIt = false;   // his own game opens what he walked to
+    std::string says{};     // what to tell him, such as that it went wrong
 };
 
 // The rules of one kind of Task. Each kind has its own class in this folder, so all about chopping is in one place.

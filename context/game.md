@@ -10,7 +10,7 @@ Functions about the world that the server uses to decide and the client uses to 
 | --- | --- |
 | `items` | item types, and the components `Item`, `Container`, `Wearable`, `Durability`, `Carrier`. What fits where, weight, reach |
 | `work` | what recipes and buildings share: materials, tools, skill, time |
-| `tool_care` | sharpening and repairing tools. `Durability` in `items` says how worn they are |
+| `tool_care` | how tools wear out, sharpening and repairing, and the chances that it goes wrong. `Durability` in `items` says how worn they are |
 | `crafting`, `building`, `trees`, `skills`, `knowledge` | one system each, with its data file |
 | `professions` | what a survivor did before: the skills he starts with. Without a `Profession`, a player only waits, like someone who is dead |
 | `storeys` | houses with several floors: what is below someone's feet (`groundUnder`), and what holds up what |

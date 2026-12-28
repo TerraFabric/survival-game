@@ -4,6 +4,7 @@
 #include "shared/day.h"
 #include "shared/knowledge.h"
 #include "shared/lamps.h"
+#include "shared/tool_care.h"
 #include <algorithm>
 #include <engine/platform/input.h>
 #include <format>
@@ -53,6 +54,22 @@ Menu::Line BuildingMenu::recipeLines(const entt::registry& registry, entt::entit
     return first;
 }
 
+// The blades that he carries, to sharpen here.
+Menu::Line BuildingMenu::sharpenLines(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, bool isFar) {
+    Menu::Line first{"Sharpen"};
+    const std::vector<SharpeningWay> ways = sharpeningWays();
+    const auto way = std::find_if(ways.begin(), ways.end(), [&](const SharpeningWay& other) { return other.building == registry.get<Building>(target).id; });
+    for (entt::entity item : usable) {
+        const ItemType& type = registry.get<Item>(item).type();
+        if (type.sharpness == 0 || !registry.all_of<Durability>(item) || !isCarried(registry, player, item)) continue;
+        first.more.push_back(line(type.name, {Task::Sharpen, int(way - ways.begin()), item}, isFar ? "" : sharpenProblem(registry, player, usable, item, *way),
+                                  conditionTexts(registry, item)));
+    }
+    if (first.more.empty()) return line("Sharpen", {Task::Approach, 0, target}, "You don't carry a blade");
+    first.possible = anyPossible(first.more);
+    return first;
+}
+
 void BuildingMenu::addLampLines(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, bool isFar) {
     const LampType* type = lampTypeOf(registry, target);
     if (!type || type->minutes == 0 || !registry.all_of<Lamp>(target)) return;
@@ -82,6 +99,7 @@ void BuildingMenu::makeLines(const entt::registry& registry, entt::entity player
     }
     const BuildingType& type = typeOf(registry.get<Building>(target).id);
     if (!type.station.empty()) menu.lines.push_back(recipeLines(registry, player, usable, type.station, isFar));
+    if (type.sharpens) menu.lines.push_back(sharpenLines(registry, player, usable, isFar));
     if (registry.all_of<Container>(target) || !type.station.empty()) menu.lines.push_back(line("Open", {Task::Approach, 0, target}, ""));
     if (const Door* door = registry.try_get<Door>(target))
         menu.lines.push_back(line(door->open ? "Close the door" : "Open the door", {Task::Door, !door->open, target}, isFar ? "" : doorProblem(registry, player, target)));

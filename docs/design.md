@@ -145,18 +145,21 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - The new survivor has the same name, but starts with no skills and only knows the basic recipes. He chooses a profession again.
 
 **Tools that wear out**
-- Each use of an axe, hammer, saw or knife wears it out a bit: one hit on a tree, one thing made, or one thing built or taken apart.
-  In the end it breaks and is gone. Repairing it in time makes it last longer.
-- Stone tools break early: a stone axe lasts for about 6 trees, and an axe for about 40. The numbers are the `durability` in items.json.
-- How worn it is changes nothing until it breaks. The tooltip shows its condition, and a message tells you when it breaks. If another one is in reach, the work goes on with that.
+- It works like in Project Zomboid. The numbers are in items.json and buildings.json.
+- Each use of a tool can wear it out a bit: one hit on a tree, one thing made, or one thing built or taken apart. In the end it breaks.
+  Stone tools break early: a stone axe lasts for about 6 trees. The tooltip shows how worn a tool is, and a message tells you when it breaks.
+- The axe and hammer are a head on a wooden handle, and each part wears by itself. When the handle breaks, you keep the head.
+  Carve a new handle from a plank with a knife or stone axe, and put them together. The head stays as worn and as sharp as it was.
+  The head of an axe only wears when you work with a blunt one or slip while sharpening, and can't be repaired. The head of a hammer never wears.
 - The can opener never breaks, because it can't be made yet. Weapons don't wear out until there is fighting.
-- The blades (both axes, the saw and the knife) also get blunt, little by little. A completely blunt one takes twice as long, and a blunt knife no longer helps with cloth.
-  An axe is blunt after about 10 trees, and a stone axe after 3.
-- Sharpening is in the right click menu of the blade. It takes a stone, which is not used up, and a few seconds.
-- As in Project Zomboid, a worn blade can't get as sharp as a new one: with a condition of 60%, it gets 60% sharp. Repair it first to get it sharper.
-- Every tool that wears out can be repaired, also from its right click menu. Stone tools take 2 rags, an axe 2 scrap metal, and the others 1.
-  The first repair gives back 50% of the condition, and each one after it a fifth less than the one before. So in the end you need a new one.
-  Repairing doesn't sharpen. What is broken is gone, and can't be repaired.
+- The blades (both axes, the saw and the knife) also get blunt. A completely blunt one takes twice as long, and a blunt knife no longer helps with cloth.
+  Below a third of its sharpness, a blade also wears out twice as fast.
+- Sharpening is in the right click menu of the blade, or of a grindstone. You can slip, which damages the blade:
+  a stone is slow and risky, a whetstone safer, a metal file fast but risky, and a grindstone the best. Whetstones and files wear out.
+- A worn blade can't get as sharp as a new one: with a condition of 60%, it gets 60% sharp. For an axe, that is the condition of its head.
+- Repairing is in the same menu, with a choice of what to use. Rags are the weakest, then duct tape, wood glue and epoxy. Knives and saws take scrap metal.
+  It can fail, which still uses up the material. Each repair gives back a fifth less than the one before, so in the end you need a new one.
+- Maintenance grows with sharpening, repairing and putting tools together. It makes tools wear out more slowly, repairs stronger, and mistakes rarer. Glue needs level 1 and epoxy level 2.
 
 **Crafting**
 - The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there are filling a bottle, opening cans, the stone axe, planks, rags, rope, bandages, splints, torches, lamp oil, clubs, and everything from metal below. The rest here still works like this.
@@ -164,7 +167,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Some things are made by hand, and others need a station, such as an anvil.
 - Metal goes in steps. Scrap becomes plates at a furnace (metallurgy), and plates become nails and tools at an anvil (blacksmithing).
   So a metalworker and a blacksmith go well together, but anyone can learn both. A furnace needs 10 stones and 4 scrap, so nothing that comes out of a furnace.
-  At level 1 of blacksmithing come the hammer, knife and lantern, and at level 2 the axe and saw. A saw gets 6 planks out of a log, and an axe only 4.
+  At level 1 of blacksmithing come the hammer head, knife and lantern, and at level 2 the axe head and saw. The heads still need a handle. A saw gets 6 planks out of a log, and an axe only 4.
 - A stone hammer is made by hand, for when there is no hammer. Everything takes twice as long with it.
 - What you can make depends on your level in the skill for it. Making it gives experience in that skill.
 - A right click on a station lists what you can make there, and the player walks to it. The Craft window does the same with more details.

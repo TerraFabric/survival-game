@@ -328,6 +328,25 @@
       { "at": [0.42, 0.7, 0], "size": [0.2, 0.1, 0.14], "color": [0.42, 0.45, 0.5] }
     ]
   },
+  "grindstone": {
+    "name": "Grindstone",
+    "category": "Stations",
+    "learn": "start",
+    "materials": { "stone": 6, "plank": 4, "nails": 10 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "skill": "carpentry",
+    "experience": 30,
+    "seconds": 15,
+    "sharpens": { "seconds": 3, "slips": 0.05 },
+    "shape": [
+      { "at": [0, 0.35, 0], "size": [0.6, 0.7, 0.8], "color": [0.56, 0.41, 0.27] },
+      { "at": [0, 0.72, 0], "size": [0.16, 0.6, 0.6], "color": [0.5, 0.5, 0.52] }
+    ]
+  },
   "well": {
     "name": "Well",
     "category": "Stations",

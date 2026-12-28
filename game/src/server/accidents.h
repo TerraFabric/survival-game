@@ -4,6 +4,8 @@
 
 // What goes wrong by chance. Only the server throws the dice.
 
+bool happens(float chance); // from 0, never, to 1, always
+
 // More likely for someone who is tired, hurt or drunk, and less with a high level in the skill, if there is one.
 void riskAccident(entt::registry& registry, entt::entity player, const std::vector<Accident>& accidents, std::optional<SkillId> skill = {});
 void riskJump(entt::registry& registry, entt::entity player, const Vault& jump); // when he lands behind something

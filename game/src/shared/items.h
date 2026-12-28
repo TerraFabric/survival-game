@@ -24,6 +24,22 @@ struct Meal {
     std::string leaves; // the id of the item that is left, such as an empty bottle. Or empty
 };
 
+// For what can sharpen blades, which can also be a building.
+struct Sharpening {
+    float seconds;
+    float slips; // the chance that he slips and damages the blade, for a beginner
+};
+Sharpening readSharpening(Entry entry);
+
+// For something to repair tools with, such as tape.
+struct Mending {
+    int count = 1;    // how many it takes
+    float gives;      // how much of the condition the first repair gives back, up to 1
+    float fails;      // the chance that it doesn't work, for a beginner
+    int level = 0;    // of maintenance, at least
+    float experience; // in maintenance
+};
+
 // What all items of one type have in common.
 struct ItemType {
     std::string id; // what the data files and our code call it, such as "axe"
@@ -36,11 +52,10 @@ struct ItemType {
     float slow = 1;                // how many times as long the work takes with it
     int durability = 0;            // how many times you can use it as a tool before it breaks. 0 if it never does
     int sharpness = 0;             // for a blade: how many uses make it blunt. 0 for everything else
-    struct Material {
-        std::string item; // its id
-        int count;
-    };
-    std::vector<Material> repair; // what repairing it once uses up. None if it can't be repaired
+    std::string head;              // the id of its head, if it has one on a handle. Then the durability is that of the handle, and the head has its own
+    std::vector<std::string> repair; // the ids of what can repair it. Each of those has a Mending
+    std::optional<Mending> mends;
+    std::optional<Sharpening> sharpens;
 
     std::vector<std::string> teaches; // the ids of recipes and buildings, for something to read
 
@@ -92,6 +107,7 @@ struct Durability {
     int left;  // how many times it can still be used
     int sharp; // for a blade: how many uses until it is completely blunt
     int repaired = 0; // how many times
+    int head = 0;     // for a head on a handle: how many times that can still wear. 0 if it never does
 };
 
 struct Wearable {
@@ -149,5 +165,4 @@ void drop(entt::registry& registry, entt::entity carrier, entt::entity item); //
 void store(entt::registry& registry, entt::entity carrier, entt::entity item); // in what he carries, and drops what doesn't fit
 void splitStack(entt::registry& registry, entt::entity carrier, entt::entity item, int count); // this many become a stack of their own, right below it
 void joinStacks(entt::registry& registry, entt::entity item); // with the stacks beside it
-bool wearOut(entt::registry& registry, entt::entity item); // and blunt, by using it once. True if it broke, and then it is gone. Does nothing to what never breaks
 void removeSome(entt::registry& registry, entt::entity item, int count); // they are gone, and with the last one the item too

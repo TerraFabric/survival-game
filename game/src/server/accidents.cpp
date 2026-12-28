@@ -8,11 +8,13 @@ static float dice(float most) {
     return std::uniform_real_distribution<float>(0, most)(random);
 }
 
+bool happens(float chance) { return dice(1) < chance; }
+
 void riskAccident(entt::registry& registry, entt::entity player, const std::vector<Accident>& accidents, std::optional<SkillId> skill) {
     float risk = 1 / partLeft(registry, player, Effect::Working);
     if (skill) risk *= withSkill(registry, player, *skill, 0.2f);
     for (const Accident& accident : accidents)
-        if (dice(1) < accident.chance * risk)
+        if (happens(accident.chance * risk))
             addWound(registry, player, accident.wound, accident.parts[size_t(dice(float(accident.parts.size()))) % accident.parts.size()]);
 }
 

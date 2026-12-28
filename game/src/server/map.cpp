@@ -177,6 +177,16 @@ void buildMap(entt::registry& registry) {
     putOnGround(registry, addItem(registry, findItem("saw"), 1), {6.2f, 0, 3.2f}, 0.2f);
     putOnGround(registry, addItem(registry, findItem("stone"), 10), {7.1f, 0, 2.6f});
 
+    // To sharpen, repair, and put a new handle on a tool.
+    putOnGround(registry, addItem(registry, findItem("whetstone"), 1), {5.2f, 0, 3.8f}, 0.3f);
+    putOnGround(registry, addItem(registry, findItem("metal_file"), 1), {6.0f, 0, 3.9f}, 0.2f);
+    putOnGround(registry, addItem(registry, findItem("duct_tape"), 3), {6.8f, 0, 3.8f});
+    putOnGround(registry, addItem(registry, findItem("wood_glue"), 2), {5.2f, 0, 4.5f}, 0.4f);
+    putOnGround(registry, addItem(registry, findItem("epoxy"), 2), {5.9f, 0, 4.6f}, 0.2f);
+    putOnGround(registry, addItem(registry, findItem("handle"), 2), {6.8f, 0, 4.5f}, 0.2f);
+    putOnGround(registry, addItem(registry, findItem("axe_head"), 1), {5.2f, 0, 5.2f});
+    putOnGround(registry, addItem(registry, findItem("hammer_head"), 1), {6.0f, 0, 5.3f});
+
     entt::entity uniforms = addBuilding(registry, findBuilding("crate"), {-4.8f, 0, 2.2f}, 0.2f);
     for (const char* id : {"police_shirt", "police_trousers", "police_cap", "firefighter_jacket", "firefighter_trousers", "firefighter_helmet", "military_jacket",
                            "military_trousers", "military_helmet", "scrubs", "scrubs_trousers", "chef_jacket", "chef_hat"})
@@ -189,6 +199,7 @@ void buildMap(entt::registry& registry) {
     addBuilding(registry, findBuilding("workbench"), {4.4f, 0, -1.4f});
     addBuilding(registry, findBuilding("furnace"), {6.6f, 0, -1.6f});
     addBuilding(registry, findBuilding("anvil"), {5.8f, 0, 0.8f}, 0.3f);
+    addBuilding(registry, findBuilding("grindstone"), {8.4f, 0, 0.6f}, 0.3f); // to sharpen tools
     addBuilding(registry, findBuilding("well"), {1.0f, 0, -4.4f}); // to fill bottles
     addBuilding(registry, findBuilding("bed"), {-5.4f, 0, 0.6f}, 0.2f);
     addBuilding(registry, findBuilding("campfire"), {-1.5f, 0, -2.6f});

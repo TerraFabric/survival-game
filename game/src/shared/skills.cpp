@@ -4,7 +4,7 @@
 #include <stdexcept>
 
 static std::vector<SkillType> types; // in the order of the file
-static SkillId strength, perception, fitness, running, nimble;
+static SkillId strength, perception, fitness, running, nimble, maintenance;
 
 static SkillType readType(Entry& entry) {
     SkillType type;
@@ -23,6 +23,7 @@ void loadSkills() {
     fitness = findSkill("fitness");
     running = findSkill("running");
     nimble = findSkill("nimble");
+    maintenance = findSkill("maintenance");
 }
 
 int skillCount() { return int(types.size()); }
@@ -32,6 +33,7 @@ SkillId perceptionSkill() { return perception; }
 SkillId fitnessSkill() { return fitness; }
 SkillId runningSkill() { return running; }
 SkillId nimbleSkill() { return nimble; }
+SkillId maintenanceSkill() { return maintenance; }
 
 SkillId findSkill(const std::string& id) {
     for (int i = 0; i < skillCount(); ++i)

@@ -378,7 +378,7 @@
     "category": "Material",
     "weight": 0.6,
     "size": "medium",
-    "uses": ["sharpening blades"],
+    "sharpens": { "seconds": 10, "slips": 0.2 },
     "sprite": "item_stone"
   },
   "rope": {
@@ -394,10 +394,10 @@
     "weight": 1.4,
     "size": "large",
     "grip": -0.22,
-    "uses": ["cutting wood"],
+    "uses": ["cutting wood", "carving wood"],
     "durability": 60,
     "sharpness": 30,
-    "repair": { "rag": 2 },
+    "repair": ["duct_tape", "rag"],
     "slow": 2,
     "sprite": "item_stone_axe"
   },
@@ -408,10 +408,19 @@
     "size": "large",
     "grip": -0.25,
     "uses": ["cutting wood"],
+    "head": "axe_head",
+    "durability": 300,
+    "repair": ["duct_tape", "wood_glue", "epoxy", "rag"],
+    "sprite": "item_axe"
+  },
+  "axe_head": {
+    "name": "Axe head",
+    "category": "Material",
+    "weight": 1.3,
+    "size": "small",
     "durability": 400,
     "sharpness": 100,
-    "repair": { "scrap_metal": 2 },
-    "sprite": "item_axe"
+    "sprite": "item_axe_head"
   },
   "hammer": {
     "name": "Hammer",
@@ -420,9 +429,66 @@
     "size": "medium",
     "grip": -0.12,
     "uses": ["hammering"],
+    "head": "hammer_head",
     "durability": 250,
-    "repair": { "scrap_metal": 1 },
+    "repair": ["duct_tape", "wood_glue", "epoxy", "rag"],
     "sprite": "item_hammer"
+  },
+  "hammer_head": {
+    "name": "Hammer head",
+    "category": "Material",
+    "weight": 0.6,
+    "size": "small",
+    "sprite": "item_hammer_head"
+  },
+  "handle": {
+    "name": "Wooden handle",
+    "category": "Material",
+    "weight": 0.4,
+    "size": "medium",
+    "sprite": "item_handle"
+  },
+  "whetstone": {
+    "name": "Whetstone",
+    "category": "Tool",
+    "weight": 0.4,
+    "size": "small",
+    "durability": 30,
+    "sharpens": { "seconds": 6, "slips": 0.1 },
+    "sprite": "item_whetstone"
+  },
+  "metal_file": {
+    "name": "Metal file",
+    "category": "Tool",
+    "weight": 0.3,
+    "size": "small",
+    "durability": 40,
+    "sharpens": { "seconds": 4, "slips": 0.2 },
+    "sprite": "item_metal_file"
+  },
+  "duct_tape": {
+    "name": "Duct tape",
+    "category": "Material",
+    "weight": 0.2,
+    "size": "small",
+    "mends": { "gives": 0.25, "fails": 0.15, "experience": 15 },
+    "sprite": "item_duct_tape"
+  },
+  "wood_glue": {
+    "name": "Wood glue",
+    "category": "Material",
+    "weight": 0.3,
+    "size": "small",
+    "mends": { "gives": 0.35, "fails": 0.15, "level": 1, "experience": 20 },
+    "sprite": "item_wood_glue"
+  },
+  "epoxy": {
+    "name": "Epoxy",
+    "category": "Material",
+    "weight": 0.2,
+    "size": "small",
+    "mends": { "gives": 0.5, "fails": 0.1, "level": 2, "experience": 30 },
+    "sprite": "item_epoxy"
   },
   "log": {
     "name": "Log",
@@ -453,6 +519,7 @@
     "weight": 0.15,
     "size": "small",
     "treats": { "kind": "bandage", "seconds": 4, "minutes": 6, "leaves": "dirty_rag", "skill": "first_aid", "experience": 8 },
+    "mends": { "count": 2, "gives": 0.1, "fails": 0.25, "experience": 8 },
     "sprite": "item_rag"
   },
   "dirty_rag": {
@@ -551,10 +618,10 @@
     "weight": 0.3,
     "size": "small",
     "grip": -0.14,
-    "uses": ["cutting cloth"],
+    "uses": ["cutting cloth", "carving wood"],
     "durability": 150,
     "sharpness": 75,
-    "repair": { "scrap_metal": 1 },
+    "repair": ["scrap_metal"],
     "sprite": "item_knife"
   },
   "club": {
@@ -586,6 +653,7 @@
     "category": "Material",
     "weight": 0.5,
     "size": "medium",
+    "mends": { "count": 2, "gives": 0.3, "fails": 0.2, "experience": 15 },
     "sprite": "item_scrap_metal"
   },
   "metal_plate": {
@@ -603,7 +671,7 @@
     "grip": -0.17,
     "uses": ["hammering"],
     "durability": 40,
-    "repair": { "rag": 2 },
+    "repair": ["duct_tape", "rag"],
     "slow": 2,
     "sprite": "item_stone_hammer"
   },
@@ -616,7 +684,7 @@
     "uses": ["sawing wood"],
     "durability": 200,
     "sharpness": 100,
-    "repair": { "scrap_metal": 1 },
+    "repair": ["scrap_metal", "duct_tape"],
     "sprite": "item_saw"
   }
 }

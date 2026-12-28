@@ -164,13 +164,21 @@ void InventoryScreen::addToolCare(const entt::registry& registry, entt::entity p
     const ItemType& type = registry.get<Item>(menuItem).type();
     if (!registry.all_of<Durability>(menuItem)) return;
     const std::vector<entt::entity> usable = usableItems(registry, player);
-    auto add = [&](const std::string& label, Task::Kind kind, const std::string& problem, const std::vector<std::string>& tip) {
-        options.push_back({label, ItemAction::Put, entt::null, {problem.empty() ? 1 : 0, problem}, 0, "", "", tip, Task{kind, 0, menuItem}});
+    auto add = [&](const std::string& group, const std::string& with, const Task& what, const std::string& problem, const std::vector<std::string>& tip) {
+        options.push_back({group + ": " + with, ItemAction::Put, entt::null, {problem.empty() ? 1 : 0, problem}, 0, group, with, tip, what});
     };
-    if (type.sharpness > 0) add("Sharpen", Task::Sharpen, isFar ? "" : sharpenProblem(registry, player, usable, menuItem), conditionTexts(registry, menuItem));
-    if (!type.repair.empty())
-        add("Repair", Task::Repair, isFar ? "" : repairProblem(registry, player, usable, menuItem),
-            {"Uses " + partsText(repairMaterials(type)), std::format("Condition: up to {}% more", 100 * repairGain(registry, menuItem) / type.durability)});
+    auto percent = [](float part) { return int(std::round(100 * part)); };
+    const std::vector<SharpeningWay> ways = sharpeningWays();
+    for (int i = 0; type.sharpness > 0 && i < int(ways.size()); ++i)
+        add("Sharpen", ways[i].name, {Task::Sharpen, i, menuItem}, isFar ? "" : sharpenProblem(registry, player, usable, menuItem, ways[i]),
+            {std::format("{:g} seconds", ways[i].how.seconds), std::format("Chance to slip: {}%", percent(slipRisk(registry, player, ways[i].how)))});
+    for (int i = 0; i < int(type.repair.size()); ++i) {
+        const Work::Part part = repairMaterial(type, i);
+        const float gain = float(repairGain(registry, player, menuItem, i)) / float(type.durability);
+        add("Repair", typeOf(part.item).name, {Task::Repair, i, menuItem}, isFar ? "" : repairProblem(registry, player, usable, menuItem, i),
+            {"Uses " + partsText({part}), std::format("{}: up to {}% more", type.head.empty() ? "Condition" : "Handle", percent(gain)),
+             std::format("Chance to fail: {}%", percent(repairRisk(registry, player, menuItem, i)))});
+    }
 }
 
 void InventoryScreen::addSplits(const entt::registry& registry) {
