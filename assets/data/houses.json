@@ -18,7 +18,7 @@
     "things": [
       { "type": "bed", "at": [7, 2], "turns": 0 },
       { "type": "workbench", "at": [2, 1], "turns": 0 },
-      { "type": "crate", "at": [1, 5], "turns": 1, "inside": { "water_bottle": 2, "canned_beans": 2, "canned_peaches": 1, "can_opener": 1, "cereal": 1, "crackers": 1, "chocolate": 1, "medium_backpack": 1 } }
+      { "type": "crate", "at": [1, 5], "turns": 1, "inside": { "water_bottle": 2, "canned_beans": 2, "canned_peaches": 1, "can_opener": 1, "cereal": 1, "crackers": 1, "chocolate": 1, "medium_backpack": 1, "t_shirt": 1, "shorts": 1, "sneakers": 1, "cap": 1 } }
     ]
   },
   "farmhouse": {
@@ -54,7 +54,7 @@
       { "type": "workbench", "at": [8, 7], "turns": 2 },
       { "type": "fence", "at": [4, 2], "storey": 1, "turns": 0 },
       { "type": "bed", "at": [1, 6], "storey": 1, "turns": 2 },
-      { "type": "crate", "at": [4, 5], "storey": 1, "turns": 0, "inside": { "can_opener": 1, "chocolate": 2, "large_backpack": 1 } },
+      { "type": "crate", "at": [4, 5], "storey": 1, "turns": 0, "inside": { "can_opener": 1, "chocolate": 2, "large_backpack": 1, "jacket": 1, "coat": 1, "cargo_trousers": 1, "shoes": 1, "slippers": 1, "beanie": 1, "straw_hat": 1 } },
       { "type": "bed", "at": [9, 6], "storey": 1, "turns": 2 }
     ]
   },

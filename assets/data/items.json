@@ -134,5 +134,123 @@
     "wear": "back",
     "holds": { "weight": 20, "largest": "large" },
     "sprite": "item_large_backpack"
+  },
+  "shirt": {
+    "name": "Work shirt",
+    "category": "Clothing",
+    "weight": 0.3,
+    "size": "medium",
+    "wear": "torso",
+    "holds": { "weight": 0.3, "largest": "small" },
+    "sprite": "item_shirt"
+  },
+  "t_shirt": {
+    "name": "T-shirt",
+    "category": "Clothing",
+    "weight": 0.2,
+    "size": "small",
+    "wear": "torso",
+    "sprite": "item_t_shirt"
+  },
+  "jacket": {
+    "name": "Red jacket",
+    "category": "Clothing",
+    "weight": 1.2,
+    "size": "medium",
+    "wear": "torso",
+    "holds": { "weight": 2, "largest": "small" },
+    "sprite": "item_jacket"
+  },
+  "coat": {
+    "name": "Winter coat",
+    "category": "Clothing",
+    "weight": 2.2,
+    "size": "medium",
+    "wear": "torso",
+    "holds": { "weight": 3, "largest": "small" },
+    "sprite": "item_coat"
+  },
+  "jeans": {
+    "name": "Jeans",
+    "category": "Clothing",
+    "weight": 0.6,
+    "size": "medium",
+    "wear": "legs",
+    "holds": { "weight": 1, "largest": "small" },
+    "sprite": "item_jeans"
+  },
+  "cargo_trousers": {
+    "name": "Cargo trousers",
+    "category": "Clothing",
+    "weight": 0.8,
+    "size": "medium",
+    "wear": "legs",
+    "holds": { "weight": 2.5, "largest": "small" },
+    "sprite": "item_cargo_trousers"
+  },
+  "shorts": {
+    "name": "Shorts",
+    "category": "Clothing",
+    "weight": 0.3,
+    "size": "small",
+    "wear": "legs",
+    "holds": { "weight": 0.6, "largest": "small" },
+    "sprite": "item_shorts"
+  },
+  "boots": {
+    "name": "Boots",
+    "category": "Clothing",
+    "weight": 1.4,
+    "size": "medium",
+    "wear": "feet",
+    "sprite": "item_boots"
+  },
+  "shoes": {
+    "name": "Leather shoes",
+    "category": "Clothing",
+    "weight": 0.9,
+    "size": "medium",
+    "wear": "feet",
+    "sprite": "item_shoes"
+  },
+  "sneakers": {
+    "name": "Sneakers",
+    "category": "Clothing",
+    "weight": 0.7,
+    "size": "medium",
+    "wear": "feet",
+    "sprite": "item_sneakers"
+  },
+  "slippers": {
+    "name": "Slippers",
+    "category": "Clothing",
+    "weight": 0.3,
+    "size": "small",
+    "wear": "feet",
+    "sprite": "item_slippers"
+  },
+  "cap": {
+    "name": "Cap",
+    "category": "Clothing",
+    "weight": 0.1,
+    "size": "small",
+    "wear": "head",
+    "sprite": "item_cap"
+  },
+  "beanie": {
+    "name": "Wool hat",
+    "category": "Clothing",
+    "weight": 0.1,
+    "size": "small",
+    "wear": "head",
+    "sprite": "item_beanie"
+  },
+  "straw_hat": {
+    "name": "Straw hat",
+    "category": "Clothing",
+    "weight": 0.2,
+    "size": "medium",
+    "wear": "head",
+    "sprite": "item_straw_hat"
   }
 }

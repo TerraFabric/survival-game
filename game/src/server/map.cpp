@@ -105,6 +105,10 @@ void buildMap(entt::registry& registry) {
     putOnGround(registry, addItem(registry, findItem("medium_backpack"), 1), {-3.2f, 0, 2.2f}, 0.4f);
     putOnGround(registry, addItem(registry, findItem("large_backpack"), 1), {-2.4f, 0, 2.6f}, -0.3f);
 
+    entt::entity clothes = addBuilding(registry, findBuilding("crate"), {-3.4f, 0, 0.6f}, 0.2f);
+    for (const char* id : {"t_shirt", "jacket", "coat", "cargo_trousers", "shorts", "shoes", "sneakers", "slippers", "cap", "beanie", "straw_hat"})
+        registry.get<Container>(clothes).items.push_back(addItem(registry, findItem(id), 1));
+
     // To try crafting: a workbench, a furnace and an anvil.
     addBuilding(registry, findBuilding("workbench"), {4.4f, 0, -1.4f});
     addBuilding(registry, findBuilding("furnace"), {6.6f, 0, -1.6f});

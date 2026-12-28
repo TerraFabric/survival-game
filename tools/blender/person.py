@@ -69,7 +69,7 @@ def add_hips(shape, wider, color):
 
 
 def add_arm(shape, side, wider, end, colors):
-    """From the shoulder down. end: how much of the lower arm it covers, 0 to 1."""
+    """From the shoulder down. end: how much of the lower arm it covers, 0 to 1. Below 0 it ends that much above the elbow."""
     x = 1 if side == "L" else -1
     clavicle, upper, lower, hand = (f"{bone}.{side}" for bone in ("Clavicle", "UpperArm", "LowerArm", "Hand"))
     shoulder, elbow, wrist = HEAD[upper], HEAD[lower], HEAD[hand]
@@ -78,12 +78,14 @@ def add_arm(shape, side, wider, end, colors):
              ((x * 0.155, .009, 1.462), across * (.072 + wider), (0, .074 + wider, 0), {clavicle: 0.8, upper: 0.2})]
     rings += [limb_ring(shoulder, elbow, a, r + wider, b) for a, r, b in
               [(0.08, .074, {clavicle: 0.35, upper: 0.65}), (0.25, .070, {upper: 1}), (0.55, .063, {upper: 1}), (0.85, .057, {upper: 0.85, lower: 0.15})]]
+    if end < 0:
+        rings = rings[:-1]
     # Around the elbow, the rings follow both bones.
     rings += [limb_ring(elbow, wrist, a, r + wider, b) for a, r, b in
               [(0.0, .057, {upper: 0.5, lower: 0.5}), (0.14, .055, {upper: 0.15, lower: 0.85}), (0.34, .055, {lower: 1}), (0.60, .050, {lower: 1}), (0.92, .042, {lower: 1})] if a < end]
-    last = limb_ring(elbow, wrist, end, 1, {lower: 1})
+    last = limb_ring(elbow, wrist, end, 1, {lower: 1}) if end >= 0 else limb_ring(shoulder, elbow, 1 + end, 1, {upper: 1})
     size = rings[-1][1].length + 0.003
-    rings += [(last[0].lerp(elbow, 0.12), last[1] * size, last[2] * size, last[3]), (last[0], last[1] * size, last[2] * size, last[3])]
+    rings += [(last[0].lerp(elbow if end >= 0 else shoulder, 0.12), last[1] * size, last[2] * size, last[3]), (last[0], last[1] * size, last[2] * size, last[3])]
     shape.add_tube(rings, [colors[0]] * (len(rings) - 2) + [colors[-1]], 12)
 
 
@@ -224,11 +226,44 @@ def make_jacket():
     return shape
 
 
-def make_trousers(color):
+def make_t_shirt():
+    shape = Shape()
+    add_torso(shape, 0.002, ["t-shirt"])
+    shape.add_tube([((0, .008, z), (r, 0, 0), (0, r, 0), {"Chest": 1}) for z, r in [(1.515, .088), (1.540, .080), (1.535, .062)]], ["t-shirt dark"], 14)
+    for side in "LR":
+        add_arm(shape, side, 0, -0.30, ["t-shirt", "t-shirt dark"])
+    return shape
+
+
+def make_coat():
+    """The thickest one: long, with a collar of fur."""
+    def color(p):
+        if p.y < -0.05 and abs(p.x) < 0.022:
+            return "coat dark"
+        return "coat dark" if p.y < -0.05 and 1.00 < p.z < 1.05 and abs(p.x) > 0.06 else "coat"
+    shape = Shape()
+    add_torso(shape, 0.016, color)
+    # Below the hips each half follows its own leg, or the legs would go through it.
+    first = len(shape.points)
+    shape.add_tube([((0, 0, z), (rx, 0, 0), (0, ry, 0), {}) for z, rx, ry in [(0.98, .190, .144), (0.92, .196, .152), (0.86, .204, .160), (0.80, .212, .168), (0.77, .213, .169)]],
+                   lambda p: "coat dark" if p.z < 0.80 else color(p), 20, 0.88)
+    for i in range(first, len(shape.points)):
+        p = shape.points[i]
+        leg = min((0.98 - p.z) / 0.12, 1) * 0.9
+        left = min(max(0.5 + p.x / 0.12, 0), 1)
+        shape.weights[i] = {"Hips": 1 - leg, "Thigh.L": leg * left, "Thigh.R": leg * (1 - left)}
+    shape.add_tube([((0, .010 + y, z), (r, 0, 0), (0, r, 0), {"Chest": 1}) for z, r, y in
+                    [(1.49, .112, 0), (1.525, .124, .004), (1.565, .118, .010), (1.590, .096, .014), (1.56, .066, .008)]], ["fur"], 14)
+    for side in "LR":
+        add_arm(shape, side, 0.014, 0.97, ["coat", "fur"])
+    return shape
+
+
+def make_trousers(color, end=0.93):
     shape = Shape()
     add_hips(shape, 0, color)
     for side in "LR":
-        add_leg(shape, side, 0, 0.93, [color, color + " dark"])
+        add_leg(shape, side, 0, end, [color, color + " dark"])
     return shape
 
 
@@ -249,6 +284,47 @@ def make_boots():
                        ["strap", "boots"], 12)
         add_foot(shape, side, 0, .018, "boots")
         add_foot(shape, side, 0.003, 0, "sole", [(y, .023, wide) for y, _, wide in FOOT])
+    return shape
+
+
+def make_shoes(color, sole, thick):
+    """Low ones. thick: how high the sole is."""
+    shape = Shape()
+    for side in "LR":
+        shin, foot = f"Shin.{side}", f"Foot.{side}"
+        shape.add_tube([limb_ring(HEAD[shin], HEAD[foot], a, r, b, 1.1) for a, r, b in
+                        [(0.94, .042, {shin: 0.6, foot: 0.4}), (0.97, .046, {shin: 0.5, foot: 0.5}), (1.10, .045, {foot: 1})]], [color], 12)
+        add_foot(shape, side, 0, thick * 0.8, color)
+        add_foot(shape, side, 0.003, 0, sole, [(y, thick, wide) for y, _, wide in FOOT])
+        if sole == "sneaker white":  # the toes and the laces
+            add_foot(shape, side, 0.002, thick * 0.8, sole, [(-.158, .066, .047), (-.180, .056, .040), (-.199, .043, .026)])
+            add_foot(shape, side, 0.003, .06, sole, [(-.045, .111, .018), (-.095, .086, .018), (-.125, .075, .016)])
+    return shape
+
+
+def make_slippers():
+    """A sole with one wide band over the foot."""
+    shape = Shape()
+    for side in "LR":
+        add_foot(shape, side, 0.003, 0, "slipper dark", [(y, .018, wide) for y, _, wide in FOOT])
+        add_foot(shape, side, 0.002, .010, "slipper", [(-.055, .104, .046), (-.095, .086, .050), (-.135, .072, .050)])
+    return shape
+
+
+def make_beanie():
+    shape, head = Shape(), {"Head": 1}
+    shape.add_tube([((0, .006, z), (r, 0, 0), (0, r * 1.18, 0), head) for z, r in
+                    [(1.780, .110), (1.788, .119), (1.822, .121), (1.830, .114), (1.870, .112), (1.910, .094), (1.938, .060), (1.948, .015)]],
+                   ["beanie dark", "beanie dark", "beanie dark", "beanie"], 16)
+    shape.add_tube([((0, .006, z), (r, 0, 0), (0, r, 0), head) for z, r in [(1.935, .012), (1.948, .030), (1.968, .034), (1.988, .012)]], ["fur"], 8)
+    return shape
+
+
+def make_straw_hat():
+    shape = Shape()
+    shape.add_tube([((0, .004, z), (r, 0, 0), (0, r * 1.12, 0), {"Head": 1}) for z, r in
+                    [(1.806, .108), (1.788, .205), (1.796, .212), (1.816, .116), (1.850, .113), (1.895, .100), (1.918, .070), (1.924, .015)]],
+                   ["straw dark", "straw dark", "straw", "beanie dark", "straw"], 18)
     return shape
 
 
@@ -315,4 +391,6 @@ def make_backpack(kind="backpack", worn=True):
 
 def make_parts():
     return {"body": make_body(), "shirt": make_shirt(), "jacket": make_jacket(), "jeans": make_trousers("jeans"), "cargo_trousers": make_cargo(),
-            "boots": make_boots(), "cap": make_cap(), **{kind: make_backpack(kind) for kind in BACKPACKS}}
+            "boots": make_boots(), "cap": make_cap(), "t_shirt": make_t_shirt(), "coat": make_coat(), "shorts": make_trousers("shorts", 0.15),
+            "shoes": make_shoes("leather", "sole", .020), "sneakers": make_shoes("sneaker", "sneaker white", .034), "slippers": make_slippers(),
+            "beanie": make_beanie(), "straw_hat": make_straw_hat(), **{kind: make_backpack(kind) for kind in BACKPACKS}}
