@@ -57,5 +57,67 @@
       { "wound": "cut", "chance": 0.01, "parts": ["hand_r", "hand_l"] }
     ],
     "makes": { "plank": 4 }
+  },
+  "rags_from_t_shirt": {
+    "name": "Rags from a T-shirt",
+    "category": "Cloth",
+    "learn": "start",
+    "ingredients": { "t_shirt": 1 },
+    "seconds": 3,
+    "makes": { "rag": 2 }
+  },
+  "rags_from_shirt": {
+    "name": "Rags from a work shirt",
+    "category": "Cloth",
+    "learn": "start",
+    "ingredients": { "shirt": 1 },
+    "seconds": 3,
+    "makes": { "rag": 2 }
+  },
+  "rags_from_jeans": {
+    "name": "Rags from jeans",
+    "category": "Cloth",
+    "learn": "start",
+    "ingredients": { "jeans": 1 },
+    "seconds": 3,
+    "makes": { "rag": 3 }
+  },
+  "make_rope": {
+    "name": "Rope",
+    "category": "Cloth",
+    "learn": "start",
+    "ingredients": { "rag": 3 },
+    "seconds": 6,
+    "makes": { "rope": 1 }
+  },
+  "wash_rag": {
+    "name": "Wash a rag",
+    "category": "Medical",
+    "learn": "start",
+    "ingredients": { "dirty_rag": 1 },
+    "station": "water",
+    "seconds": 3,
+    "makes": { "rag": 1 }
+  },
+  "make_bandage": {
+    "name": "Bandage",
+    "category": "Medical",
+    "learn": "start",
+    "ingredients": { "rag": 2 },
+    "station": "water",
+    "skill": "first_aid",
+    "experience": 8,
+    "seconds": 5,
+    "makes": { "bandage": 1 }
+  },
+  "make_splint": {
+    "name": "Splint",
+    "category": "Medical",
+    "learn": "start",
+    "ingredients": { "stick": 2, "rag": 2 },
+    "skill": "first_aid",
+    "experience": 10,
+    "seconds": 5,
+    "makes": { "splint": 1 }
   }
 }

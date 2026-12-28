@@ -38,7 +38,8 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 **Items**
 - The list of items was emptied on 2026-12-28, and is filled again one by one. So far there are the bottle of water, the empty bottle, which is filled at a well,
   three kinds of canned food, the can opener, chocolate, cereal, chips, beef jerky, crackers, a small, a medium and a large backpack, and clothes: three kinds for the legs, four for the torso, four for the feet and three hats.
-  For wood there are the stick, stone, rope, stone axe, axe, hammer, log, plank and nails. Ropes, nails, hammers and axes can only be found for now, and sticks and stones lie in the forest.
+  For wood there are the stick, stone, rope, stone axe, axe, hammer, log, plank and nails. Nails, hammers and axes can only be found for now, and sticks and stones lie in the forest.
+  For wounds there are the rag, dirty rag, bandage, disinfectant, suture kit, splint and painkillers. Rags come from T-shirts, work shirts and jeans, and also make ropes.
   There are also uniforms for the police officer, firefighter, military, nurse and chef. For now they only lie in a crate at the start, until there are places such as a police station.
   Clothes differ in their pockets, weight and look. They don't protect against cold, rain or wounds yet.
   Until the others are back, a survivor starts with only the clothes of his profession, a backpack, water and crackers, and berry bushes give nothing. The rest of this file describes how it works with items.
@@ -60,7 +61,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Skills**
 - There are 28, in three groups: the body, combat and work. Each goes from level 0 to 7, and progress is very slow.
-- These grow and do something now: strength, perception, fitness, running, nimble, woodcutting and carpentry. First aid, metallurgy and
+- These grow and do something now: strength, perception, fitness, running, nimble, woodcutting, carpentry and first aid. Metallurgy and
   blacksmithing have nothing to grow with until there are items and recipes again, and the others for their system, such as farming or fighting.
 - You get better at something by doing it, as in Zomboid. There are no points to spend. Strength grows by walking with a heavy load,
   and up to level 3 also by chopping trees. Perception grows by walking, and faster while looking around, but not by running.
@@ -125,7 +126,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - A wound also costs health of the whole body, on the head much more than on a hand. At 0 you die. Health comes back by itself while you eat and drink.
 - What you can do depends on where it is: a bad leg makes you slow, a bad arm makes you work slower and carry less.
 - Open wounds bleed until they have a bandage. Bandages get dirty, and dirt gets a wound infected. Then it costs health and doesn't heal, until it is clean again.
-- A rag is a simple bandage. Whiskey disinfects, deep wounds need stitches, and broken bones a splint. Painkillers only help against the pain.
+- A rag is a simple bandage. Disinfectant cleans a wound, deep wounds need stitches, and broken bones a splint. Painkillers only help against the pain.
 - Taking care of wounds gives experience in first aid, which makes you faster. For now, everyone can only do it for themselves.
 - For now, you get hurt by falling trees, thorns, accidents while working or jumping over a fence, hunger and thirst. Accidents happen more often when you are tired or hurt,
   and less with a high skill. Getting hurt stops what you are doing.
@@ -138,8 +139,8 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - The new survivor has the same name, but starts with no skills and only knows the basic recipes. He chooses a profession again.
 
 **Crafting**
-- The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there are filling a bottle, opening cans, the stone axe and planks. The rest here still works like this.
-  Players can build everything that only needs wood, nails and stones. The furnace, anvil and bed wait for metal and rags. No magazines teach anything yet, so the crate and workbench come with level 1 of carpentry. The old lists are in git, before that day.
+- The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there are filling a bottle, opening cans, the stone axe, planks, rags, rope, bandages and splints. The rest here still works like this.
+  Players can build everything that only needs wood, nails, stones and rags. The furnace and anvil wait for metal. No magazines teach anything yet, so the crate and workbench come with level 1 of carpentry. The old lists are in git, before that day.
 - Some things are made by hand, and others need a station, such as an anvil.
 - What you can make depends on your level in the skill for it. Making it gives experience in that skill.
 - A right click on a station lists what you can make there, and the player walks to it. The Craft window does the same with more details.
