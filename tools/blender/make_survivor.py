@@ -241,16 +241,20 @@ def run(at, tool=False):
     pose, stance = PoseMaker(), 0.33
     swing, around = math.cos(2 * math.pi * (at - 0.04)), math.sin(2 * math.pi * at)
     pose.torso(lean=10 + 1.5 * math.cos(4 * math.pi * (at - 0.1)), twist=(6 if tool else 9) * swing, side=1.5 * around, hip_twist=-8 * swing, hip_side=-3 * around, look=1)
-    pose.hips = Vector((0.010 * around, 0.01, 0.895 - 0.032 * math.cos(4 * math.pi * (at - 0.165))))
+    pose.hips = Vector((0.010 * around, 0.01, 0.925 - 0.026 * math.cos(4 * math.pi * (at - 0.165))))
     for side, shift in (("L", 0), ("R", 0.5)):
         x, phase = 1 if side == "L" else -1, (at + shift) % 1
-        front, height, pitch = step(phase, stance, 4.0 / SCALE * CLIPS["Run"][0], 0.16, 3, 55)
+        front, height, pitch = step(phase, stance, 4.0 / SCALE * CLIPS["Run"][0], 0.09, 3, 46)
         front -= 0.09  # he lands with the foot almost under him, and pushes off far behind him
         if phase > stance:  # the heel comes up behind him, then the knee goes to the front
             t = (phase - stance) / (1 - stance)
-            height += 0.07 * math.sin(math.pi * min(t / 0.75, 1)) ** 2
-            pitch += 48 * math.sin(math.pi * min(t / 0.75, 1))
-        pose.leg(side, Vector((x * 0.06, -front, height)), pitch, max(pitch, 0) * 0.5 if phase < 0.37 else 0, out=3)
+            height += 0.03 * math.sin(math.pi * min(t / 0.75, 1)) ** 2
+            pitch += 22 * math.sin(math.pi * min(t / 0.75, 1))
+        toe = max(pitch, 0) * (0.5 if phase < stance else 0.5 + 0.2 * math.sin(math.pi * t))
+        if phase > stance:  # high enough for the ball of the foot and the toes, or they go through the ground
+            up, tip = math.radians(pitch), math.radians(pitch - toe)
+            height = max(height, 0.06 * math.cos(up) + 0.125 * math.sin(up) + 0.075 * math.sin(tip) + 0.02 * math.sin(math.pi * t))
+        pose.leg(side, Vector((x * 0.06, -front, height)), pitch, toe, out=3)
     for side, x in (("L", 1), ("R", -1)):
         still = tool and side == "R"
         pose.shoulder(side, -(4 if still else 8) * swing * x)
