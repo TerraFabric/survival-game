@@ -49,7 +49,9 @@ add_executable(game
     src/client/world/mouse_ray.cpp
     src/client/world/tree_motion.cpp
     src/client/world/windmill.cpp
+    src/client/world/zombie_motion.cpp
     src/server/accidents.cpp
+    src/server/combat.cpp
     src/server/actions/building_actions.cpp
     src/server/actions/chop_action.cpp
     src/server/actions/craft_action.cpp
@@ -68,7 +70,9 @@ add_executable(game
     src/server/saved_world.cpp
     src/server/server.cpp
     src/server/world_files.cpp
+    src/server/zombies.cpp
     src/shared/building.cpp
+    src/shared/combat.cpp
     src/shared/crafting.cpp
     src/shared/day.cpp
     src/shared/data_file.cpp
@@ -92,7 +96,8 @@ add_executable(game
     src/shared/vault.cpp
     src/shared/version.cpp
     src/shared/work.cpp
-    src/shared/world_message.cpp)
+    src/shared/world_message.cpp
+    src/shared/zombies.cpp)
 add_custom_target(game_version
     COMMAND "${CMAKE_COMMAND}" -D "SOURCE=${CMAKE_SOURCE_DIR}" -D "OUTPUT=${CMAKE_BINARY_DIR}/generated/game_version.h"
             -P "${CMAKE_SOURCE_DIR}/cmake/version.cmake"

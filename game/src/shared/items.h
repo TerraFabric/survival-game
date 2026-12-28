@@ -40,6 +40,16 @@ struct Mending {
     float experience; // in maintenance
 };
 
+// For something to fight with.
+struct Weapon {
+    enum Way { Swing, Chop, Strike, Stab, Shove } way; // how he moves: from the side, from above with both hands or with one, straight ahead, or with bare hands
+    std::optional<SkillId> skill; // none for bare hands
+    float damage;  // when it is sharp, for a beginner. A zombie has 100
+    float reach;   // units, from his middle to that of what he hits
+    float seconds; // of one swing
+    float push;    // units, that it pushes away what he hits
+};
+
 // What all items of one type have in common.
 struct ItemType {
     std::string id; // what the data files and our code call it, such as "axe"
@@ -56,6 +66,7 @@ struct ItemType {
     std::vector<std::string> repair; // the ids of what can repair it. Each of those has a Mending
     std::optional<Mending> mends;
     std::optional<Sharpening> sharpens;
+    std::optional<Weapon> weapon;
 
     std::vector<std::string> teaches; // the ids of recipes and buildings, for something to read
 

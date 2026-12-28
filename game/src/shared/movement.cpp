@@ -7,10 +7,15 @@
 #include <algorithm>
 #include <engine/scene/components.h>
 
-void movePlayer(entt::registry& registry, entt::entity entity, const Command& command) {
+void stopWalking(entt::registry& registry, entt::entity entity) {
     Player& player = registry.get<Player>(entity);
     player.speed = 0;
     player.running = false;
+}
+
+void movePlayer(entt::registry& registry, entt::entity entity, const Command& command) {
+    stopWalking(registry, entity);
+    Player& player = registry.get<Player>(entity);
     Transform& transform = registry.get<Transform>(entity);
     if (command.look) transform.angles.y = command.angle;
     glm::vec3 direction(command.walk.x, 0, command.walk.y);

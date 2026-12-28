@@ -1,6 +1,7 @@
 #include "saved_world.h"
 #include "falling_trees.h"
 #include "map.h"
+#include "zombies.h"
 #include "shared/building.h"
 #include "shared/components.h"
 #include "shared/items.h"
@@ -129,7 +130,7 @@ static Json playerJson(const std::string& id, const SavedPlayer& player) {
 }
 
 std::string writeWorldFile(const entt::registry& registry, double days, const People& people) {
-    Json props{Json::List}, trees{Json::List}, plants{Json::List}, buildings{Json::List}, blueprints{Json::List}, bodies{Json::List}, items{Json::List}, players{Json::List};
+    Json props{Json::List}, trees{Json::List}, plants{Json::List}, buildings{Json::List}, blueprints{Json::List}, zombies{Json::List}, bodies{Json::List}, items{Json::List}, players{Json::List};
     for (auto [entity, prop, transform] : registry.view<const Prop, const Transform>().each()) {
         Json json{Json::Object};
         add(json, "type", word(propNames[prop.kind]));
@@ -175,6 +176,13 @@ std::string writeWorldFile(const entt::registry& registry, double days, const Pe
         add(json, "delivered", delivered);
         blueprints.values.push_back(json);
     }
+    for (auto [entity, zombie, transform] : registry.view<const Zombie, const Transform>(entt::exclude<Corpse>).each()) {
+        Json json{Json::Object};
+        add(json, "type", word(typeOf(zombie.id).id));
+        add(json, "place", placeJson(transform));
+        add(json, "health", number(zombie.health));
+        zombies.values.push_back(json);
+    }
     for (auto [entity, container, transform] : registry.view<const Corpse, const Container, const Transform>().each()) {
         Json json{Json::Object};
         std::vector<SavedItem> inside;
@@ -182,6 +190,7 @@ std::string writeWorldFile(const entt::registry& registry, double days, const Pe
         add(json, "name", word(container.name));
         add(json, "place", placeJson(transform));
         add(json, "inside", itemsJson(inside));
+        if (const Zombie* zombie = registry.try_get<Zombie>(entity)) add(json, "type", word(typeOf(zombie->id).id));
         bodies.values.push_back(json);
     }
     for (auto [entity, item, transform] : registry.view<const Item, const Transform>().each()) {
@@ -200,6 +209,7 @@ std::string writeWorldFile(const entt::registry& registry, double days, const Pe
     add(world, "plants", plants);
     add(world, "buildings", buildings);
     add(world, "blueprints", blueprints);
+    add(world, "zombies", zombies);
     add(world, "bodies", bodies);
     add(world, "items", items);
     add(world, "players", players);
@@ -374,10 +384,16 @@ void readWorldFile(const std::string& text, entt::registry& registry, double& da
             for (size_t i = 0; i < materials.size(); ++i)
                 registry.get<Blueprint>(entity).delivered[i] = int(between(*delivered, typeOf(materials[i].item).id, 0, float(materials[i].count)));
     }
+    for (const Json& json : listIn(world, "zombies"))
+        if (const std::optional<ZombieId> id = typeIn(json, findZombie)) {
+            const entt::entity zombie = addZombie(registry, *id, placeIn(json));
+            if (json.find("health")) registry.get<Zombie>(zombie).health = between(json, "health", 1, typeOf(*id).health);
+        }
     for (const Json& json : listIn(world, "bodies")) {
         std::vector<entt::entity> inside;
         for (const SavedItem& saved : itemsIn(json, "inside")) inside.push_back(restoreItem(registry, saved));
-        addCorpse(registry, placeIn(json), wordIn(json, "name"), inside);
+        if (const std::optional<ZombieId> id = typeIn(json, findZombie)) addDeadZombie(registry, *id, placeIn(json), inside);
+        else addCorpse(registry, placeIn(json), wordIn(json, "name"), inside);
     }
     for (const Json& json : listIn(world, "items"))
         if (const std::optional<SavedItem> saved = readItem(json)) {

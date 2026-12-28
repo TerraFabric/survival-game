@@ -50,6 +50,21 @@ static Mending readMending(Entry entry) {
     return mends;
 }
 
+static Weapon readWeapon(Entry entry) {
+    Weapon weapon{Weapon::Way(entry.choice("way", {"swing", "chop", "strike", "stab"}))}; // in the order of Weapon::Way
+    try {
+        weapon.skill = findSkill(entry.text("skill"));
+    } catch (const std::exception& error) {
+        entry.fail(error.what());
+    }
+    weapon.damage = entry.number("damage");
+    weapon.reach = entry.number("reach");
+    weapon.seconds = entry.number("seconds");
+    weapon.push = entry.number("push");
+    entry.checkNames();
+    return weapon;
+}
+
 static ItemType readType(Entry& entry) {
     const std::vector<std::string> sizes(std::begin(sizeNames), std::end(sizeNames));
     ItemType type;
@@ -74,6 +89,7 @@ static ItemType readType(Entry& entry) {
     if (!type.repair.empty() && !type.durability) entry.fail("something with \"repair\" also needs \"durability\"");
     if (entry.has("mends")) type.mends = readMending(entry.inside("mends"));
     if (entry.has("sharpens")) type.sharpens = readSharpening(entry.inside("sharpens"));
+    if (entry.has("weapon")) type.weapon = readWeapon(entry.inside("weapon"));
     type.teaches = entry.texts("teaches");
     if (entry.has("eat")) type.meal = readMeal(entry.inside("eat"), Meal::Eat);
     if (entry.has("drink")) type.meal = readMeal(entry.inside("drink"), Meal::Drink);

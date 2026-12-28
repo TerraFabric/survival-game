@@ -3,6 +3,7 @@
 #include "actions/player_action.h"
 #include "accidents.h"
 #include "grabbing.h"
+#include "shared/combat.h"
 #include "shared/components.h"
 #include "shared/crafting.h"
 #include "shared/items.h"
@@ -76,7 +77,7 @@ static const std::string gone = "It is no longer there";
 
 // If one is not possible any more, he says why and goes on with the one after it.
 void PlayerTasks::startNext() {
-    while (!jobs.empty() && !registry.any_of<Task, Vault>(player)) {
+    while (!jobs.empty() && !registry.any_of<Task, Vault, Attack>(player)) {
         Job job = jobs.front();
         jobs.pop_front();
         move = job.move;

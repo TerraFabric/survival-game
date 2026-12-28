@@ -19,6 +19,8 @@ Functions about the world that the server uses to decide and the client uses to 
 | `lamps` | everything that gives light: the `light` of an item or building, its `Lamp`, fuel, and how bright it is somewhere (`lightAt`) |
 | `needs` | hunger, tiredness, mood and so on: the `Condition` of a player, and what eating does. `partLeft` says how much weaker the player is |
 | `health` | the body: `Health` with its `Wound`s, healing, infection, and what treating does. What a wound makes worse comes through `needs` and `partLeft` |
+| `combat` | the `Attack` of a player who swings a weapon. It is part of `stepPlayer`, so it is predicted. What it hits is only decided on the server |
+| `zombies` | the kinds of zombies from `zombies.json`, and the component `Zombie`. A dead one keeps it, and is also a `Corpse` with a `Container` |
 | `player`, `movement`, `vault`, `path` | walking. `stepPlayer` has to give the same result on server and client |
 | `placing`, `grass`, `shape`, `components` | putting items down, high grass, boxes from data files, the other components |
 | `commands` | what a player can ask for: `Command`, `Task`, `ItemAction`, `BuildAction` |
@@ -39,6 +41,7 @@ Patterns you will meet:
 - `player_tasks` is a component on each player: what they do now and what comes next. It also wears out the tools of each action that is done. `actions/` has the rules, with a class for each kind of `Task`.
 - `grabbing` finds out what a player has to take first, and takes it.
 - `accidents` throws the dice when something can go wrong, such as with each hit of an axe. `Server::passBody` lets time pass for a player, and notices when he dies. His body is then an entity with a `Corpse` and a `Container`, and he himself is hidden until he starts again.
+- `combat` finds the zombie that a swing hits, at the moment it lands, with damage, experience and wear. `zombies` is what they see, where they walk, and how they attack and die. What only the server knows about one, such as who it is after, is in its `ZombieMind`.
 - `map` builds the world at the start. `houses` reads the plans in `houses.json` and builds them from the same buildings that players use. `saved_player` keeps a player who left. `saved_world` turns the whole world into the text of a file and back, and `Host` decides when.
 - `host` lets players in: version, password, at most 8.
 
@@ -50,7 +53,7 @@ the game closes. What is missing in an older file gets a usual value. A change t
 | Folder | What |
 | --- | --- |
 | `scenes/` | `MenuScene` and `WorldScene`, which puts everything else together |
-| `world/` | `Looks` gives every entity its model. Effects, grass, moving trees, `lamp_glow` (light, flames and smoke), `Windmill`, `DoorLeaf`, `cutaway` (hides the roof and the floors above our player), and `mouse_ray` for what is under the mouse |
+| `world/` | `Looks` gives every entity its model. Effects, grass, moving trees, `zombie_motion` (clips and blood of zombies), `lamp_glow` (light, flames and smoke), `Windmill`, `DoorLeaf`, `cutaway` (hides the roof and the floors above our player), and `mouse_ray` for what is under the mouse |
 | `player/` | the components of our own player and the camera: `PlayerMovement`, `PlayerLook`, `PlayerCamera`. `PlayerOutfit` shows what each player wears and holds. Also prediction, automatic walking, other players, animations, the bar above the head |
 | `inventory/`, `crafting/`, `building/`, `skills/`, `health/` | the windows, what you see after you died, and placing things in the world. `WorldPointer` handles clicks in the world |
 | `ui/` | what the windows are made of: `Panel`, `Menu` (right click), `SearchField`, `TextEditor`, `style` (colors and paper), `art` (pictures and fonts) |

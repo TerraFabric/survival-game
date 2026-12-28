@@ -5,6 +5,7 @@
 #include "shared/components.h"
 #include "shared/plants.h"
 #include "shared/trees.h"
+#include "shared/zombies.h"
 #include <algorithm>
 #include <engine/animation/animator.h>
 #include <engine/files.h>
@@ -87,9 +88,15 @@ void Looks::add(entt::registry& registry, entt::entity ownPlayer) {
     // Carried items get a shape too, but without a Transform they are not drawn.
     for (auto [entity, item] : registry.view<Item>(entt::exclude<Model>).each())
         registry.emplace<Model>(entity, &items[int(item.id)]);
+    for (auto [entity, zombie] : registry.view<Zombie>(entt::exclude<Animator>).each()) { // animateZombies does the rest
+        Animator& animator = registry.emplace<Animator>(entity, &survivor);
+        animator.parts = {survivor.part("zombie")};
+        for (const std::string& id : typeOf(zombie.id).wears)
+            if (const ModelPart* part = survivor.part(id)) animator.parts.push_back(part);
+    }
     for (auto [entity, container] : registry.view<Corpse, Container>().each()) {
         if (!registry.all_of<Animator>(entity)) registry.emplace<Animator>(entity, &survivor).play("Sleep"); // on his back
-        std::vector<const ModelPart*> parts{survivor.part("body")};
+        std::vector<const ModelPart*> parts{survivor.part(registry.all_of<Zombie>(entity) ? "zombie" : "body")};
         std::vector<Slot> shown{Slot::Back}; // a backpack would go through the ground
         for (entt::entity item : container.items) { // the clothes that nobody took yet, one for each place
             const Wearable* wearable = registry.try_get<Wearable>(item);

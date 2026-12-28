@@ -50,7 +50,7 @@ static void readType(Entry& entry, NeedType& type) {
     }
     if (entry.has("when")) {
         Entry when = entry.inside("when");
-        const char* const names[Situation::count] = {"running", "heavy", "working", "busy", "idle", "sleeping", "dark"}; // in the order of Situation::Kind
+        const char* const names[Situation::count] = {"running", "heavy", "working", "busy", "idle", "sleeping", "dark", "fighting", "danger"}; // in the order of Situation::Kind
         for (int i = 0; i < Situation::count; ++i)
             if (when.has(names[i])) type.when[i] = float(when.get(names[i], Json::Number).number);
         when.checkNames();

@@ -42,7 +42,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
   For metal there are scrap metal, the metal plate, the stone hammer and the saw. Scrap lies around the houses and in their crates, and does not come back.
   For wounds there are the rag, dirty rag, bandage, disinfectant, suture kit, splint and painkillers. Rags come from T-shirts, work shirts and jeans, and also make ropes.
   For light there are matches, the torch, the lantern and lamp oil. Matches can only be found for now.
-  As weapons there are the knife, club, nailed club and baseball bat. There is no fighting yet, so they can only be carried. A club is made from a log, and with 10 nails it becomes a nailed club.
+  As weapons there are the knife, club, nailed club and baseball bat, and axes and hammers also work. A club is made from a log, and with 10 nails it becomes a nailed club.
   Bats can only be found for now. With a knife on you, tearing clothes into rags takes half the time.
   There are also uniforms for the police officer, firefighter, military, nurse and chef. For now they only lie in a crate at the start, until there are places such as a police station.
   Clothes differ in their pockets, weight and look. They don't protect against cold, rain or wounds yet.
@@ -67,7 +67,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 **Skills**
 - There are 28, in three groups: the body, combat and work. Each goes from level 0 to 7, and progress is very slow.
 - These grow and do something now: strength, perception, fitness, running, nimble, woodcutting, carpentry, metallurgy, blacksmithing
-  and first aid. The others wait for their system, such as farming or fighting.
+  first aid, and for fighting axe, long blunt, short blunt and short blade. The others wait for their system, such as farming.
 - You get better at something by doing it, as in Zomboid. There are no points to spend. Strength grows by walking with a heavy load,
   and up to level 3 also by chopping trees. Perception grows by walking, and faster while looking around, but not by running.
 - Fitness and running grow by running. With fitness you get out of breath later and catch it sooner, and with running you are faster.
@@ -109,10 +109,10 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - These lights make no shadows for now.
 
 **Breath, tiredness and the mind**
-- Running, hard work and walking with too much cost breath. When you are exhausted, you can't run until you have rested.
+- Running, fighting, hard work and walking with too much cost breath. When you are exhausted, you can't run until you have rested.
 - You get tired in about a day. Tired players work slower, see less and lose their breath sooner.
 - Standing around is boring, and that makes you sad. Doing something helps, and so does a comic, which you can read again and again.
-- The dark causes stress when there is no light near you, and so do hunger, thirst and too little sleep. A lot of stress turns into panic, and then you see less. Later, zombies cause panic too.
+- The dark causes stress when there is no light near you, and so do hunger, thirst and too little sleep. A lot of stress turns into panic, and then you see less. A zombie close by that is after you causes panic too.
 - Whiskey helps against stress, but drunk players are slow and see less.
 
 **Hunger, thirst and mood**
@@ -134,9 +134,26 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Open wounds bleed until they have a bandage. Bandages get dirty, and dirt gets a wound infected. Then it costs health and doesn't heal, until it is clean again.
 - A rag is a simple bandage. Disinfectant cleans a wound, deep wounds need stitches, and broken bones a splint. Painkillers only help against the pain.
 - Taking care of wounds gives experience in first aid, which makes you faster. For now, everyone can only do it for themselves.
-- For now, you get hurt by falling trees, thorns, accidents while working or jumping over a fence, hunger and thirst. Accidents happen more often when you are tired or hurt,
+- For now, you get hurt by zombies, falling trees, thorns, accidents while working or jumping over a fence, hunger and thirst. Accidents happen more often when you are tired or hurt,
   and less with a high skill. Getting hurt stops what you are doing.
 - The health window shows the body, each part in the color of its health. A click on a part shows what you can do for it. Pain, bleeding, infection and weakness are signs at the right edge.
+
+**Fighting**
+
+This is a first version, to try how it feels. The numbers are only a start, and are in items.json and zombies.json.
+- As in Zomboid: hold the right mouse button to aim, and the left one hits. Holding both keeps hitting. While you aim, a click does nothing else, such as chop a tree.
+- The weapon has to be in the hands. With empty hands you shove, which does almost no damage but makes room.
+- You stand still during a swing, and it hits the closest zombie in front of you, not behind a wall. Weapons differ in damage, reach and speed.
+- Every hit makes the zombie stagger and pushes it back. That stops its attack, so good timing keeps you safe.
+- The skill for the weapon makes you hit up to half harder, and grows with the damage you do. Each hit can wear out the weapon, and a blunt blade does half the damage.
+- Fighting costs breath. Exhausted players swing slower.
+- Players can't hurt each other for now.
+
+**Zombies**
+- There is one kind so far, slow, and one of it in a new world. Later they come in hordes.
+- It sees who is in front of it, and notices who is very close. It walks around what is in the way, but can't open or break doors yet. It forgets who is gone for a while.
+- Its attack can scratch, bruise or cut, or miss. For now there is no bite, and nobody turns into a zombie.
+- A dead one is a body with its clothes, which you can take.
 
 **Dying**
 - Your body stays where you died, with everything you carried and wore. It is a container that anyone can open, also right away, and it stays in the world.
@@ -151,7 +168,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - The axe and hammer are a head on a wooden handle, and each part wears by itself. When the handle breaks, you keep the head.
   Carve a new handle from a plank with a knife or stone axe, and put them together. The head stays as worn and as sharp as it was.
   The head of an axe only wears when you work with a blunt one or slip while sharpening, and can't be repaired. The head of a hammer never wears.
-- The can opener never breaks, because it can't be made yet. Weapons don't wear out until there is fighting.
+- The can opener never breaks, because it can't be made yet.
 - The blades (both axes, the saw and the knife) also get blunt. A completely blunt one takes twice as long, and a blunt knife no longer helps with cloth.
   Below a third of its sharpness, a blade also wears out twice as fast.
 - Sharpening is in the right click menu of the blade, or of a grindstone. You can slip, which damages the blade:

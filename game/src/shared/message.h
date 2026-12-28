@@ -12,7 +12,7 @@ enum class MessageKind : unsigned char {
     Item,     // to the server: an ItemAction
     World,    // to a client: everything there is, when something changed
     Skills,   // to a client: his own profession and skills, the recipes and buildings he knows, his needs, such as hunger, and his health
-    Moves,    // to a client: where the players are and what they are making, every tick
+    Moves,    // to a client: where the players and zombies are and what they are doing, every tick
     Task,     // to the server: a Task to start, or none to stop. Reading starts with an ItemAction
     Build,    // to the server: a BuildAction
     Say,      // to a client: a short text for the player, such as why he had to stop
@@ -54,6 +54,7 @@ public:
         put(command.run);
         put(command.vault);
         put(command.look);
+        put(command.attack);
         put(command.angle);
         put(command.automatic);
         put(command.seconds);
@@ -85,6 +86,7 @@ public:
         command.run = get<bool>();
         command.vault = get<bool>();
         command.look = get<bool>();
+        command.attack = get<bool>();
         command.angle = get<float>();
         command.automatic = get<bool>();
         command.seconds = get<float>();

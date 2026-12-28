@@ -9,6 +9,7 @@ static float dice(float most) {
 }
 
 bool happens(float chance) { return dice(1) < chance; }
+float randomBetween(float least, float most) { return least + dice(most - least); }
 
 void riskAccident(entt::registry& registry, entt::entity player, const std::vector<Accident>& accidents, std::optional<SkillId> skill) {
     float risk = 1 / partLeft(registry, player, Effect::Working);

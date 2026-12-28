@@ -429,6 +429,8 @@ std::vector<std::string> InventoryScreen::describe(const entt::registry& registr
         lines.push_back("Holds: " + weightText(registry, entity));
         lines.push_back(std::format("Takes items up to {}", sizeNames[int(container->largest)]));
     }
+    if (const std::optional<Weapon>& weapon = item.type().weapon)
+        lines.push_back(std::format("Weapon: {:.0f} damage in {:.1f} s ({})", weapon->damage, weapon->seconds, typeOf(*weapon->skill).name));
     for (const std::string& text : conditionTexts(registry, entity)) lines.push_back(text);
     if (!item.type().teaches.empty()) lines.push_back("Right click to read it");
     return lines;

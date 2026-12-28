@@ -7,12 +7,13 @@ void Prediction::update(entt::registry& registry, entt::entity player, const Com
     if (unanswered.size() >= mostUnanswered) return; // the server is not answering, so wait for it
 
     // Turning the camera while walking changes the direction a bit in every frame. That is like the angle below.
-    bool otherKeys = glm::distance(now.walk, current.walk) > 0.1f || now.run != current.run || now.look != current.look || now.automatic != current.automatic || now.vault;
+    bool otherKeys = glm::distance(now.walk, current.walk) > 0.1f || now.run != current.run || now.look != current.look || now.attack != current.attack || now.automatic != current.automatic || now.vault;
     if (current.seconds > 0 && (otherKeys || current.seconds + now.seconds > tickSeconds)) finish(registry, player, connection);
 
     current.walk = now.walk;
     current.run = now.run;
     current.look = now.look;
+    current.attack = now.attack;
     current.angle = now.angle; // the newest one counts. A command for every bit that the mouse moves would be too many
     current.automatic = now.automatic;
     current.vault |= now.vault;

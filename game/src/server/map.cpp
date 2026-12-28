@@ -1,5 +1,6 @@
 #include "map.h"
 #include "houses.h"
+#include "zombies.h"
 #include "shared/components.h"
 #include "shared/items.h"
 #include "shared/building.h"
@@ -169,6 +170,9 @@ void buildMap(entt::registry& registry) {
     putOnGround(registry, addItem(registry, findItem("club"), 1), {2.5f, 0, 4.1f}, 0.2f);
     putOnGround(registry, addItem(registry, findItem("nailed_club"), 1), {1.7f, 0, 4.8f}, 0.2f);
     putOnGround(registry, addItem(registry, findItem("baseball_bat"), 1), {2.9f, 0, 4.8f}, 0.2f);
+
+    // To try them on: one zombie, on the other side of the fences.
+    addZombie(registry, findZombie("zombie"), {{3.0f, 0, 21.0f}, {0, 2.0f, 0}});
 
     // For metal: enough for a furnace, an anvil and some tools.
     putOnGround(registry, addItem(registry, findItem("scrap_metal"), 40), {5.2f, 0, 2.2f}, 0.3f);

@@ -1,4 +1,5 @@
 #include "player_outfit.h"
+#include "shared/combat.h"
 #include "shared/day.h"
 #include "shared/items.h"
 #include "shared/lamps.h"
@@ -68,6 +69,8 @@ void PlayerOutfit::update(float) {
             else if (held == entt::null || (type.grip != 0 && registry().get<Item>(held).type().grip == 0)) held = item; // rather a tool
         }
     }
+    if (registry().all_of<Attack>(entity()))
+        if (const entt::entity weapon = weaponInHands(registry(), entity()); weapon != entt::null) held = weapon;
     auto putInHand = [&](entt::entity item, const char* bone) {
         const int hand = model.bone(bone);
         const ItemType& type = registry().get<Item>(item).type();
@@ -80,7 +83,8 @@ void PlayerOutfit::update(float) {
     if (held != entt::null) putInHand(held, "Hand.R");
     if (lamp != entt::null) putInHand(lamp, lampOnRight ? "Hand.R" : "Hand.L");
     if (carried != entt::null) registry().emplace_or_replace<Attached>(carried, entity(), model.bone("Chest"), onShoulder(model));
-    const bool needsBothHands = animator.clip && animator.clip->name == "Slash";
+    const std::string clip = animator.clip ? animator.clip->name : "";
+    const bool needsBothHands = clip == "Slash" || clip == "Swing" || clip == "Shove";
     const std::string leftArm = carried != entt::null ? "Carry" : lamp != entt::null ? "Hold_Light" : "";
     animator.playOnTop(needsBothHands ? "" : leftArm, "UpperArm.L");
 }

@@ -138,6 +138,20 @@ def make_body():
     return shape
 
 
+def make_zombie():
+    """The same body, but its skin is dead, and there is blood around the mouth and on the hands."""
+    shape = make_body()
+    dead = {"skin": "dead skin", "stubble": "dead stubble", "hair": "dead hair"}
+
+    def color(corners, old):
+        middle = sum((shape.points[c] for c in corners), Vector()) / 3
+        mouth = middle.y < -0.05 and 1.60 < middle.z < 1.665 and abs(middle.x) < 0.05
+        hand = middle.z < 1.0 and abs(middle.x) > 0.53
+        return "blood dark" if mouth or hand else dead.get(old, old)
+    shape.faces = [(corners, color(corners, old), smooth) for corners, old, smooth in shape.faces]
+    return shape
+
+
 def add_head(shape):
     def hairline(p):  # the hair starts higher at the front than at the back
         front = -p.y / max(p.xy.length, 0.001)  # 1 at the front, -1 at the back
@@ -526,7 +540,7 @@ def make_backpack(kind="backpack", worn=True):
 
 
 def make_parts():
-    return {"body": make_body(), "shirt": make_shirt(), "jacket": make_jacket(), "jeans": make_trousers("jeans"), "cargo_trousers": make_cargo(),
+    return {"body": make_body(), "zombie": make_zombie(), "shirt": make_shirt(), "jacket": make_jacket(), "jeans": make_trousers("jeans"), "cargo_trousers": make_cargo(),
             "boots": make_boots(), "cap": make_cap(), "t_shirt": make_t_shirt(), "coat": make_coat(), "shorts": make_trousers("shorts", 0.15),
             "shoes": make_shoes("leather", "sole", .020), "sneakers": make_shoes("sneaker", "sneaker white", .034), "slippers": make_slippers(),
             "beanie": make_beanie(), "straw_hat": make_straw_hat(),

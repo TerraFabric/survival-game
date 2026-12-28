@@ -64,6 +64,21 @@ void treeLands(Particles& particles, glm::vec3 tree, float direction) {
     particles.add(dust);
 }
 
+void bleeds(Particles& particles, glm::vec3 feet, float direction) {
+    Burst drops;
+    drops.count = 14;
+    drops.position = feet + glm::vec3(0, 1.4f, 0);
+    drops.positionSpread = {0.12f, 0.2f, 0.12f};
+    drops.velocity = wayOf(direction) * 1.3f + glm::vec3(0, 1.2f, 0);
+    drops.velocitySpread = {0.8f, 0.8f, 0.8f};
+    drops.color = {0.42f, 0.08f, 0.08f, 1};
+    drops.shades = 0.2f;
+    drops.size = {2, 1};
+    drops.seconds = 1.8f;
+    drops.gravity = 9;
+    particles.add(drops);
+}
+
 // On each player: how many bits of grass he still has to kick up. A part of one waits for the next frame.
 struct GrassKicked {
     float bits = 0;

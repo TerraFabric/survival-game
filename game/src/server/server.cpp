@@ -1,8 +1,11 @@
 #include "server.h"
 #include "accidents.h"
+#include "combat.h"
 #include "falling_trees.h"
 #include "map.h"
+#include "zombies.h"
 #include "shared/building.h"
+#include "shared/combat.h"
 #include "shared/components.h"
 #include "shared/placing.h"
 #include "shared/plants.h"
@@ -202,16 +205,18 @@ void Server::tellNews(Client& client) {
     const PlayerTasks::News news = tasksOf(client).takeNews();
     changed |= news.worldChanged;
     client.newSkills |= news.newSkills;
-    for (const std::string& text : news.texts) {
-        Message message(MessageKind::Say);
-        message.putText(text);
-        send(client, message);
-    }
+    for (const std::string& text : news.texts) say(client, text);
     for (entt::entity thing : news.arrivedAt) {
         Message message(MessageKind::Arrived);
         message.put(thing);
         send(client, message);
     }
+}
+
+void Server::say(const Client& client, const std::string& text) {
+    Message message(MessageKind::Say);
+    message.putText(text);
+    send(client, message);
 }
 
 void Server::send(const Client& client, const Message& message) {
@@ -230,7 +235,9 @@ Situation Server::situationOf(const Client& client) {
     situation.now[Situation::Heavy] = walking ? burden(registry, client.player) : 0;
     situation.now[Situation::Working] = tasksOf(client).isWorkingHard();
     situation.now[Situation::Busy] = task && !task->walking && !asleep;
-    situation.now[Situation::Idle] = !task && !walking;
+    situation.now[Situation::Fighting] = registry.all_of<Attack>(client.player);
+    situation.now[Situation::Danger] = isInDanger(registry, client.player);
+    situation.now[Situation::Idle] = !task && !walking && !situation.now[Situation::Fighting];
     situation.now[Situation::Sleeping] = asleep;
     situation.now[Situation::Dark] = darkness(hourOf(days)) * (1 - lightAt(registry, registry.get<Transform>(client.player).position));
     return situation;
@@ -247,6 +254,18 @@ void Server::checkFall(Client& client) {
     client.fallsOff = ground.on == entt::null ? -1 : int(registry.get<Building>(ground.on).id);
 }
 
+bool Server::hit(Client& client) {
+    Attack* attack = registry.try_get<Attack>(client.player);
+    if (!attack || attack->landed || attack->time < attackLands * attack->seconds) return false;
+    attack->landed = true;
+    const Outcome outcome = landAttack(registry, client.player);
+    changed |= outcome.worldChanged;
+    if (!outcome.says.empty()) say(client, outcome.says);
+    bool isHigher = false;
+    for (const Outcome::Learned& learned : outcome.learned) isHigher |= gain(client, learned.skill, learned.experience);
+    return isHigher;
+}
+
 bool Server::passBody(Client& client, float seconds) {
     const Situation situation = situationOf(client);
     bool isDifferent = passHealth(registry, client.player, seconds);
@@ -260,7 +279,7 @@ bool Server::passBody(Client& client, float seconds) {
     client.hits = health.hits;
     if (health.whole <= 0) {
         tasksOf(client).stopAll();
-        registry.remove<Vault>(client.player);
+        registry.remove<Vault, Attack>(client.player);
         Player& player = registry.get<Player>(client.player);
         player.dead = true;
         player.speed = 0;
@@ -296,11 +315,12 @@ void Server::tick() {
             if (command.automatic && command.walk != glm::vec2(0)) openDoorAhead(client.player, command.walk);
             stepPlayer(registry, client.player, command);
             checkFall(client);
+            newLevels |= hit(client);
             if (jump && !registry.all_of<Vault>(client.player)) riskJump(registry, client.player, *jump);
             // It is about how far he really got, so pushing against a wall doesn't count, and neither do jumps.
             if (!registry.all_of<Vault>(client.player))
                 newLevels |= trainByWalking(client, command, glm::distance(before, registry.get<Transform>(client.player).position));
-            if ((command.walk != glm::vec2(0) && !command.automatic) || command.vault) tasksOf(client).stopAll();
+            if ((command.walk != glm::vec2(0) && !command.automatic) || command.vault || (command.attack && command.look)) tasksOf(client).stopAll();
             client.allowed -= next.command.seconds;
             client.time += next.command.seconds;
             client.lastDone = next.number;
@@ -313,6 +333,7 @@ void Server::tick() {
         if (passBody(client, seconds)) client.newSkills = newLevels = changed = true; // it also changes how much he can carry
     }
     changed |= moveFallingTrees(registry); // it can hurt someone. The next tick notices that
+    moveZombies(registry); // the same
     changed |= growPlants(registry, seconds);
     changed |= burnLamps(registry, seconds);
     if (changed) sendWorld();
@@ -396,6 +417,12 @@ void Server::sendMoves() {
         shown.waiting = tasksOf(client).waiting();
         message.put(shown);
     }
+    for (auto [entity, zombie, transform] : registry.view<Zombie, Transform>(entt::exclude<Corpse>).each()) {
+        message.put(true); // here comes another one
+        message.put(entity);
+        message.put(stateOf(zombie, transform));
+    }
+    message.put(false);
     for (const auto& [number, client] : clients) letters.push_back({number, message, false});
 }
 

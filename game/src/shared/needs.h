@@ -29,7 +29,7 @@ extern const char* const effectNames[effectCount]; // in the data files
 
 // What a player is doing or where he is, because that changes his needs. Each goes from 0, not at all, to 1.
 struct Situation {
-    enum Kind { Running, Heavy, Working, Busy, Idle, Sleeping, Dark, count }; // Heavy: walks with too much. Working: something hard, such as chopping
+    enum Kind { Running, Heavy, Working, Busy, Idle, Sleeping, Dark, Fighting, Danger, count }; // Heavy: walks with too much. Working: something hard, such as chopping. Danger: a zombie is after him
     float now[count] = {};
 };
 

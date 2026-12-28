@@ -9,6 +9,7 @@
 #include "shared/components.h"
 #include "shared/plants.h"
 #include "shared/trees.h"
+#include "shared/zombies.h"
 #include "client/ui/style.h"
 #include "client/world/cutaway.h"
 #include "client/world/mouse_ray.h"
@@ -51,6 +52,9 @@ static entt::entity findUnderMouse(const entt::registry& registry, const Input& 
         compare(entity, hitBuilding(ray, transform, typeOf(blueprint.id)).distance);
     for (auto [entity, transform, animator] : registry.view<const Transform, const Corpse, const Animator>().each())
         if (!animator.hidden) compare(entity, hitBox(ray, transform, {-0.35f, 0, -0.95f}, {0.35f, 0.35f, 0.95f})); // about as large as someone who lies there
+    // Nothing happens with these, but he should be able to aim at one that stands in front of an item.
+    for (auto [entity, transform, zombie] : registry.view<const Transform, const Zombie>(entt::exclude<Corpse>).each())
+        compare(entity, hitBox(ray, transform, {-0.35f, 0, -0.35f}, {0.35f, 1.9f, 0.35f}));
     // The trunk of a tree first, and the leaves only when there is nothing else, because they cover a lot.
     for (bool trunk : {true, false}) {
         if (!trunk && found != entt::null) break;

@@ -14,6 +14,7 @@ static PlayerState between(const PlayerState& from, const PlayerState& to, float
     float turn = glm::mod(to.angle - from.angle + half, 2 * half) - half; // the short way around
     state.angle = from.angle + turn * amount;
     if (to.vaulting) state.vault.time = glm::mix(from.vaulting ? from.vault.time : 0.0f, to.vault.time, amount);
+    if (to.attacking && from.attacking && from.attack.time < to.attack.time) state.attack.time = glm::mix(from.attack.time, to.attack.time, amount);
     return state;
 }
 

@@ -531,6 +531,168 @@ def treat(at):
     return pose
 
 
+# --- Fighting. All of these hit at 0.45, see attackLands in combat.h, and they start and end the same, so he can go on with the next one.
+
+def two_hands(pose, middle, handle):
+    """Both hands around a long handle that points in this direction, the right one closer to its end."""
+    along = handle.normalized() * 0.05
+    pose.shoulder("L", 14)
+    pose.shoulder("R", 6)
+    pose.point("UpperArm.L", "LowerArm.L", middle - along, Vector((0.7, 0.2, -0.8)))
+    pose.point("UpperArm.R", "LowerArm.R", middle + along, Vector((-0.7, 0.4, -0.6)))
+    pose.aim("L", handle)
+    pose.aim("R", handle)
+
+
+def swing(at):
+    """A bat or a club, from the right side around to the left."""
+    pose = PoseMaker()
+    around = curve([(0, -0.25), (0.28, -1), (0.45, 0.45), (0.62, 1), (0.72, 0.95), (1, -0.25)], at)  # -1 is far to the right, 1 to the left
+    pose.torso(lean=9 + 3 * max(around, 0), twist=36 * around, hip_twist=16 * around, look=2, gaze=-6 * around)
+    pose.hips += Vector((0.03 * around, -0.03 * around, 0))
+    stand(pose, 0.045, 0.18)
+    middle = path([(0, (-0.12, -0.34, 1.20)), (0.28, (-0.30, -0.16, 1.36)), (0.45, (0.02, -0.52, 1.28)), (0.62, (0.30, -0.34, 1.30)), (0.72, (0.29, -0.32, 1.30)), (1, (-0.12, -0.34, 1.20))], at)
+    handle = path([(0, (-0.55, -0.25, 0.80)), (0.28, (-0.45, 0.60, 0.65)), (0.36, (-0.95, -0.15, 0.25)), (0.45, (-0.25, -0.97, 0.05)), (0.54, (0.75, -0.65, 0.12)), (0.62, (0.90, -0.05, 0.40)),
+                   (0.72, (0.85, 0.0, 0.50)), (0.86, (0.15, -0.60, 0.80)), (1, (-0.55, -0.25, 0.80))], at)
+    two_hands(pose, middle, handle)
+    return pose
+
+
+def guard(pose):
+    """The left arm in front of the chest, while the right one does the work."""
+    pose.shoulder("L", 10)
+    pose.point("UpperArm.L", "LowerArm.L", Vector((0.17, -0.34, 1.26)), Vector((0.8, 0.2, -0.7)))
+
+
+def strike(at):
+    """A hammer, with the right hand from above."""
+    pose = PoseMaker()
+    power = curve([(0, 0), (0.28, -1), (0.45, 1), (0.60, 0.85), (1, 0)], at)  # -1 is raised, 1 is the hit
+    pose.torso(lean=9 + 9 * power, twist=4 + 22 * power, hip_twist=9 * power, look=3)
+    pose.hips += Vector((0.02 * power, -0.05 * power, 0))
+    stand(pose, 0.04, 0.17)
+    guard(pose)
+    pose.shoulder("R", 8 * power, 6 * max(-power, 0))
+    pose.point("UpperArm.R", "LowerArm.R", path([(0, (-0.24, -0.32, 1.22)), (0.28, (-0.33, -0.04, 1.66)), (0.38, (-0.22, -0.40, 1.62)), (0.45, (-0.06, -0.58, 1.34)), (0.60, (-0.03, -0.55, 1.18)), (1, (-0.24, -0.32, 1.22))], at),
+               Vector((-0.9, 0.3, -0.2 + 0.3 * power)))
+    pose.aim("R", path([(0, (0.1, -0.45, 0.9)), (0.28, (0.15, 0.85, 0.5)), (0.38, (0.1, -0.15, 1)), (0.45, (0.08, -1, 0.35)), (0.60, (0.08, -1, 0.12)), (1, (0.1, -0.45, 0.9))], at))
+    return pose
+
+
+def stab(at):
+    """A knife, straight to the front."""
+    pose = PoseMaker()
+    power = curve([(0, 0), (0.26, -1), (0.45, 1), (0.56, 0.9), (1, 0)], at)  # -1 is pulled back, 1 is the hit
+    pose.torso(lean=9 + 7 * power, twist=26 * power, hip_twist=12 * power, look=1)
+    pose.hips += Vector((0, -0.07 * power, 0))
+    stand(pose, 0.05, 0.16)
+    guard(pose)
+    pose.shoulder("R", 14 * power)
+    pose.point("UpperArm.R", "LowerArm.R", path([(0, (-0.22, -0.30, 1.14)), (0.26, (-0.27, -0.08, 1.12)), (0.45, (-0.05, -0.68, 1.32)), (0.56, (-0.05, -0.66, 1.31)), (1, (-0.22, -0.30, 1.14))], at),
+               Vector((-0.9, 0.4, -0.3 + 0.5 * power)))  # the elbow goes out and up at the hit
+    pose.aim("R", Vector((0.1, -1, 0.62 - 0.14 * power)))  # always a bit above the arm, or the wrist would flip
+    return pose
+
+
+def shove(at):
+    """Pushes someone away with both hands."""
+    pose = PoseMaker()
+    power = curve([(0, 0), (0.26, -1), (0.45, 1), (0.58, 0.9), (1, 0)], at)
+    pose.torso(lean=8 + 10 * power, look=1)
+    pose.hips += Vector((0, -0.07 * power, 0))
+    stand(pose, 0.05, 0.14)
+    out = curve([(0, 0.35), (0.26, 0.1), (0.45, 1), (0.58, 0.95), (1, 0.35)], at)
+    for side, x in (("L", 1), ("R", -1)):
+        pose.shoulder(side, 14 * out)
+        pose.point(f"UpperArm.{side}", f"LowerArm.{side}", Vector((x * 0.19, -0.20, 1.24)).lerp(Vector((x * 0.15, -0.64, 1.36)), out), Vector((x * 0.8, 0.3, -0.7)))
+        fingers, thumb = Vector((0, -0.55, 1)), Vector((-x, 0, 0.1))  # the palms to the front
+        flat = facing(thumb, fingers) @ facing(Vector((0, -1, 0)), HEAD[f"Hand.{side}"] - HEAD[f"LowerArm.{side}"]).inverted()
+        pose.turns[f"Hand.{side}"] = pose.turned(f"LowerArm.{side}").slerp(flat, 0.3 + 0.7 * out)
+    return pose
+
+
+# --- Zombies. They hang to one side, and their arms are not the same.
+
+def zombie_arms(pose, sway):
+    pose.shoulder("L", 10, -4)
+    pose.arm("L", 22 + 4 * sway, 34 + 5 * sway, 8, inward=8)
+    pose.shoulder("R", 4, -6)
+    pose.arm("R", 9 - 5 * sway, 16 - 3 * sway, 10, inward=4)
+
+
+def zombie_idle(at):
+    pose, sway = PoseMaker(), math.sin(2 * math.pi * at)
+    pose.torso(lean=13 + 2 * math.sin(4 * math.pi * at), twist=5 * sway, side=5 + 3 * sway, hip_side=-2 * sway, look=14, gaze=10 * math.sin(2 * math.pi * at + 1))
+    pose.hips += Vector((0.03 * sway, 0, 0))
+    stand(pose, 0.03, 0.12)
+    zombie_arms(pose, sway)
+    return pose
+
+
+def zombie_walk(at):
+    """It drags its feet, and falls a bit onto the left one."""
+    pose = gait(at, 1.0, CLIPS["Zombie_Walk"][0], 0, 0.66, 0.018, 4, 24, 0.10)
+    sway, hips = math.cos(2 * math.pi * at), pose.hips.copy()
+    pose.torso(lean=15 + 3 * math.sin(4 * math.pi * at), twist=9 * sway, side=5 + 6 * math.sin(2 * math.pi * at), hip_twist=-5 * sway, hip_side=-3 * math.sin(2 * math.pi * at), look=6,
+               gaze=-5 * sway)
+    pose.hips = hips
+    for side in "LR":  # the hips turned another way than in the gait, so the legs again
+        front, height, pitch = step((at + (0 if side == "L" else 0.5)) % 1, 0.66, 1.0 / SCALE * CLIPS["Zombie_Walk"][0], 0.018, 4, 24)
+        pose.leg(side, Vector(((1 if side == "L" else -1) * 0.10, -front, height)), pitch, max(pitch, 0) * 0.8, out=3 if side == "L" else 14)
+    zombie_arms(pose, sway)
+    return pose
+
+
+def zombie_attack(at):
+    """Both hands come up and grab to the front. It hits at 0.5, see zombieAttackLands in zombies.h."""
+    pose = PoseMaker()
+    out = curve([(0, 0), (0.30, 0.45), (0.50, 1), (0.66, 0.9), (1, 0)], at)
+    back = curve([(0, 0), (0.30, 1), (0.50, 0), (1, 0)], at)
+    pose.torso(lean=13 + 15 * out - 12 * back, twist=12 * math.sin(math.pi * min(at / 0.66, 1)), side=5, look=4 - 14 * out)
+    pose.hips += Vector((0, -0.10 * out + 0.04 * back, 0))
+    stand(pose, 0.04, 0.14)
+    zombie_arms(pose, 0)
+    for side, x, up in (("L", 1, 0.05), ("R", -1, -0.04)):
+        low = pose.place(f"Hand.{side}")
+        pose.shoulder(side, 16 * out)
+        target = path([(0, low), (0.30, (x * 0.25, -0.42, 1.52 + up)), (0.50, (x * 0.11, -0.74, 1.36 + up)), (0.66, (x * 0.09, -0.62, 1.22 + up)), (1, low)], at)
+        pose.point(f"UpperArm.{side}", f"LowerArm.{side}", target, Vector((x * 0.8, 0.3, -0.6)))
+    return pose
+
+
+def zombie_hit(at):
+    """The blow throws its chest back, and then it finds its feet again."""
+    pose = PoseMaker()
+    blow = curve([(0, 0), (0.22, 1), (0.40, 0.8), (1, 0)], at)
+    pose.torso(lean=13 - 30 * blow, twist=5 - 24 * blow, side=5 - 12 * blow, hip_twist=-8 * blow, look=14 - 22 * blow, gaze=-14 * blow)
+    pose.hips += Vector((0, 0.09 * blow, 0))
+    stand(pose, 0.03 + 0.03 * blow, 0.13)
+    zombie_arms(pose, 0)
+    pose.arm("L", 22 + 34 * blow, 34 + 10 * blow, 8 + 26 * blow, inward=8)
+    pose.arm("R", 9 + 30 * blow, 16 + 18 * blow, 10 + 32 * blow, inward=4)
+    return pose
+
+
+def zombie_fall(at):
+    """The knees give way, and it falls on its back. The game leaves it at the end, as the body. Posed as if it stands, and then turned, like sleep."""
+    pose = PoseMaker()
+    down = curve([(0, 0), (0.12, 0.06), (0.62, 1), (1, 1)], at)
+    flail = curve([(0, 0), (0.35, 1), (0.70, 0), (1, 0)], at)
+    bounce = 0.03 * math.sin(math.pi * min(max((at - 0.62) / 0.25, 0), 1))
+    over = turn(X, -90 * down)
+    pose.torso(lean=(13 - 30 * curve([(0, 0), (0.12, 1), (0.40, 0)], at)) * (1 - down) + 30 * flail, twist=5 * (1 - down) + 7 * down, side=5 * (1 - down), look=14 * (1 - down) + 14 * flail, gaze=26 * down)
+    pose.hips = over.inverted() @ path([(0, (0, 0, 0.94)), (0.12, (0, 0.05, 0.90)), (0.40, (0, 0.30, 0.44)), (0.62, (0, 0.42, 0.135)), (1, (0, 0.42, 0.135))], at)
+    for side, x, end, height in (("L", 1, -0.40, 0.10), ("R", -1, -0.22, 0.10)):  # one knee stays bent
+        ankle = path([(0, (x * 0.12, -0.02 * x, ANKLE)), (0.35, (x * 0.13, -0.06, ANKLE)), (0.62, (x * 0.17, end, height)), (1, (x * 0.19, end, height))], at)
+        pose.leg(side, over.inverted() @ ankle, curve([(0, 0), (0.35, 48), (0.62, 40), (1, 34)], at), out=10 + 22 * down)
+    pose.arm("L", 22 * (1 - down) + 50 * flail - 7 * down, 34 * (1 - down) + 16, 8 + 30 * flail + 38 * down)
+    pose.arm("R", 9 * (1 - down) + 62 * flail - 7 * down, 16 + 24 * flail + 20 * down, 10 + 24 * flail + 26 * down)
+    pose.hips += over.inverted() @ Vector((0, 0, bounce))
+    for bone in pose.turns:
+        pose.turns[bone] = over @ pose.turns[bone]
+    return pose
+
+
 CLIPS = {  # how long it takes in seconds, and the pose at each moment from 0 to 1
     "Idle": (9.0, idle),
     "Walk": (0.9, walk),       # made for a speed of 2.0 in the game
@@ -558,6 +720,15 @@ CLIPS = {  # how long it takes in seconds, and the pose at each moment from 0 to
     "Eat": (1.6, eat),
     "Read": (6.0, read),
     "Treat": (2.4, treat),
+    "Swing": (1.0, swing),                  # the game plays these and Slash as fast as the weapon is
+    "Strike": (0.9, strike),
+    "Stab": (0.7, stab),
+    "Shove": (0.9, shove),
+    "Zombie_Idle": (5.0, zombie_idle),
+    "Zombie_Walk": (1.4, zombie_walk),      # made for a speed of 1.0 in the game
+    "Zombie_Attack": (1.3, zombie_attack),  # as long as in zombies.json
+    "Zombie_Hit": (0.6, zombie_hit),        # as long as staggerSeconds in zombies.h
+    "Zombie_Fall": (1.0, zombie_fall),
 }
 
 skeleton.animation_data_create()

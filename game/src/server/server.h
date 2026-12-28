@@ -67,8 +67,10 @@ private:
     void checkFall(Client& client); // after each step
     PlayerTasks& tasksOf(const Client& client);
     Situation situationOf(const Client& client);
+    bool hit(Client& client); // when his swing lands. True if he reached a new level
     bool passBody(Client& client, float seconds); // his needs, his wounds, and maybe his death. True if his own game has to know at once
     void tellNews(Client& client); // what happened in his PlayerTasks
+    void say(const Client& client, const std::string& text);
     void send(const Client& client, const Message& message);
     void sendWorld();
     void sendSkills();

@@ -1,0 +1,17 @@
+{
+  "zombie": {
+    "name": "Zombie",
+    "health": 100,
+    "speed": 1.0,
+    "sees": 12,
+    "reach": 1.0,
+    "seconds": 1.3,
+    "attack": [
+      { "wound": "scratch", "chance": 0.45, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l", "upper_arm_r", "upper_arm_l", "chest", "neck"] },
+      { "wound": "bruise", "chance": 0.25, "parts": ["forearm_r", "forearm_l", "upper_arm_r", "upper_arm_l", "chest"] },
+      { "wound": "cut", "chance": 0.12, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l", "upper_arm_r", "upper_arm_l"] },
+      { "wound": "deep_wound", "chance": 0.03, "parts": ["forearm_r", "forearm_l", "neck"] }
+    ],
+    "wears": ["shirt", "jeans", "boots"]
+  }
+}

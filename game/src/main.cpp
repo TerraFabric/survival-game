@@ -15,6 +15,7 @@
 #include "shared/knowledge.h"
 #include "shared/trees.h"
 #include "shared/version.h"
+#include "shared/zombies.h"
 #include <engine/application.h>
 #include <engine/files.h>
 #include <exception>
@@ -63,6 +64,7 @@ int main(int count, char** words) {
         loadNeeds();
         loadHealth();
         loadItems();
+        loadZombies();
         loadProfessions();
         loadTrees();
         loadPlants();

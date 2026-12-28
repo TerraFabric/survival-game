@@ -12,12 +12,14 @@ void PlayerMovement::update(float seconds) {
     command.run = isDown(Action::Run);
     command.vault = input().wasPressed(keyOf(Action::Jump));
     command.seconds = seconds;
-    if (std::optional<float> angle = findBehavior<PlayerLook>(registry(), entity())->angle()) {
+    const PlayerLook& look = *findBehavior<PlayerLook>(registry(), entity());
+    if (std::optional<float> angle = look.angle()) {
         command.look = true;
         command.angle = *angle;
+        command.attack = look.attacks();
     }
     const glm::vec2 way = autoWalk.update(registry(), entity(), command.run, seconds);
-    if (way != glm::vec2(0) && command.walk == glm::vec2(0) && !command.vault) { // his own keys come first
+    if (way != glm::vec2(0) && command.walk == glm::vec2(0) && !command.vault && !command.attack) { // his own keys come first
         command.walk = way;
         command.automatic = true;
     }

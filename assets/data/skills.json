@@ -37,17 +37,17 @@
   "axe": {
     "name": "Axe",
     "group": "Combat",
-    "about": ["Fighting with axes.", "Does nothing yet."]
+    "about": ["You hit harder with axes.", "Grows with each hit on a zombie."]
   },
   "long_blunt": {
     "name": "Long blunt",
     "group": "Combat",
-    "about": ["Fighting with bats and crowbars.", "Does nothing yet."]
+    "about": ["You hit harder with bats and clubs.", "Grows with each hit on a zombie."]
   },
   "short_blunt": {
     "name": "Short blunt",
     "group": "Combat",
-    "about": ["Fighting with hammers and pipes.", "Does nothing yet."]
+    "about": ["You hit harder with hammers.", "Grows with each hit on a zombie."]
   },
   "long_blade": {
     "name": "Long blade",
@@ -57,7 +57,7 @@
   "short_blade": {
     "name": "Short blade",
     "group": "Combat",
-    "about": ["Fighting with knives.", "Does nothing yet."]
+    "about": ["You hit harder with knives.", "Grows with each hit on a zombie."]
   },
   "spear": {
     "name": "Spear",

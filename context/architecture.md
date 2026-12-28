@@ -26,7 +26,7 @@ There are three places for logic. Choose the first one that fits:
 | A `Behavior`: a class with its own `update`, on one entity | one special thing, only on the client: something you see or hear, the players, the camera | `Windmill`, `PlayerMovement`, `PlayerLook`, `PlayerOutfit`, `PlayerCamera` |
 | A `PlayerAction`: a class with the rules of one action | what a player does that takes time, on the server | `ChopAction` |
 
-Zombies will come in hordes, so they will be plain data with systems, and not behaviors.
+Zombies will come in hordes, so they are plain data with systems, and not behaviors: `moveZombies` on the server and `animateZombies` on the client.
 
 ## Server and client
 
@@ -46,7 +46,7 @@ client registry (WorldScene)                     server registry (Server)
 - An entity has **different numbers** in the two registries. On the client, `ServerId` says which one it is on the server. `WorldScene::send`
   translates before sending, and `WorldCopy::find` translates back.
 - **World** has every entity, and goes to everyone when `Server::changed` is true. So set `changed` when you change something other than where players are.
-- **Moves** has the position and current `Task` of each player, every tick. It may get lost.
+- **Moves** has the position and current `Task` of each player, and where each living zombie is and what it does, every tick. It may get lost.
 - **Skills** has a player's own profession, skills and known recipes, only for that player.
 
 ### Walking

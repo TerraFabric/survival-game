@@ -5,6 +5,7 @@
 #include "lamps.h"
 #include "plants.h"
 #include "trees.h"
+#include "zombies.h"
 #include <algorithm>
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
@@ -45,6 +46,7 @@ void writeWorld(Message& message, entt::registry& registry) {
         putPart<Lamp>(message, registry, entity);
         putPart<Durability>(message, registry, entity);
         putPart<Door>(message, registry, entity);
+        putPart<Zombie>(message, registry, entity);
         message.put(registry.all_of<Vaultable>(entity));
         message.put(registry.all_of<Corpse>(entity));
 
@@ -117,6 +119,9 @@ void WorldCopy::read(Message& message) {
         getPart<Durability>(message, registry, entity);
         getPart<Door>(message, registry, entity);
         if (registry.all_of<Building>(entity)) setBlocks(registry, entity);
+        getPart<Zombie>(message, registry, entity);
+        if (Zombie* zombie = registry.try_get<Zombie>(entity))
+            if (int(zombie->id) < 0 || int(zombie->id) >= zombieTypeCount()) zombie->id = ZombieId(0);
         if (message.get<bool>()) registry.emplace_or_replace<Vaultable>(entity);
         if (message.get<bool>()) registry.emplace_or_replace<Corpse>(entity);
 
@@ -139,8 +144,9 @@ void WorldCopy::read(Message& message) {
             carrier.fitness = message.get<float>();
             carrier.containers = getList();
         }
-        // Players that we know already move with the Moves messages, so this would only pull them back.
-        if (isPlayer && registry.all_of<Transform>(entity)) {
+        // Players and zombies that we know already move with the Moves messages, so this would only pull them back.
+        const bool isZombie = registry.all_of<Zombie>(entity) && !registry.all_of<Corpse>(entity);
+        if ((isPlayer || isZombie) && registry.all_of<Transform>(entity)) {
             if (message.get<bool>()) message.get<Transform>();
         } else {
             getPart<Transform>(message, registry, entity);

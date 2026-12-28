@@ -25,7 +25,7 @@ struct Player {
     bool dead = false; // waits until he starts again. His body is a Corpse
 };
 
-// The body of a player who died. It is also a Container, with everything he had. What he wore is in there too, and he shows it while it is.
+// The body of a player or zombie that died. It is also a Container, with everything it had. What it wore is in there too, and it shows that while it is.
 struct Corpse {};
 
 // Can be jumped over from the front and the back (its z sides). It needs a box Collider.

@@ -14,6 +14,7 @@
 #include "client/world/effects.h"
 #include "client/world/lamp_glow.h"
 #include "client/world/tree_motion.h"
+#include "client/world/zombie_motion.h"
 #include "shared/crafting.h"
 #include "shared/trees.h"
 #include "shared/knowledge.h"
@@ -95,6 +96,7 @@ void WorldScene::read(Message message) {
             PlayerState state = message.get<PlayerState>();
             Task task = message.get<Task>();
             if (message.broken()) return;
+            state.attacking &= state.attack.way >= Weapon::Swing && state.attack.way <= Weapon::Shove && state.attack.seconds > 0;
             if (entity == entt::null || !registry.all_of<Player, Transform, Collider>(entity)) continue; // the World message about him is still on its way
             task.target = copy.find(task.target);
             task.grabbing = copy.find(task.grabbing);
@@ -104,6 +106,13 @@ void WorldScene::read(Message message) {
             else registry.remove<Task>(entity);
             if (entity == player) findBehavior<PlayerMovement>(registry, player)->correct(lastDone, state);
             else addMoment(registry, entity, time, state);
+        }
+        while (message.get<bool>()) {
+            const entt::entity entity = copy.find(message.get<entt::entity>());
+            const ZombieState state = message.get<ZombieState>();
+            if (message.broken()) return;
+            if (entity == entt::null || !registry.all_of<Zombie, Transform>(entity) || registry.all_of<Corpse>(entity)) continue;
+            setState(registry, entity, state);
         }
     }
 }
@@ -204,6 +213,7 @@ void WorldScene::update(const Input& input, float seconds) {
         updateBehaviors(registry, particles, forWorld, seconds); // our player, the camera, and special things such as a windmill
         showOtherPlayers(registry, seconds);
         animatePlayers(registry, seconds);
+        animateZombies(registry, particles, seconds);
         cutAway(registry, player);
         updateInterface(forGame, seconds); // after the camera has moved, because it asks what is under the mouse
 
@@ -294,7 +304,8 @@ void WorldScene::updateInterface(const Input& input, float seconds) {
     }
     if (std::optional<BuildAction> action = placer.update(registry, player, input, overUi)) send(*action);
     if (std::optional<ItemAction> action = itemPlacer.update(registry, player, input, overUi)) send(*action);
-    if (std::optional<Task> task = pointer.update(registry, player, input, inventory, craftScreen, siteScreen, buildingMenu, buildScreen.isOpen(), overUi || placing)) send(*task);
+    const bool aiming = findBehavior<PlayerLook>(registry, player)->angle().has_value(); // then a click hits, and does nothing else
+    if (std::optional<Task> task = pointer.update(registry, player, input, inventory, craftScreen, siteScreen, buildingMenu, buildScreen.isOpen(), overUi || placing || aiming)) send(*task);
     mouseUse = {overWindow, overUi, overUi || placing || pointer.usesRightClick()};
 }
 

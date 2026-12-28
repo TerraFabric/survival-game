@@ -1,4 +1,5 @@
 #include "animation.h"
+#include "shared/combat.h"
 #include "shared/commands.h"
 #include "shared/components.h"
 #include "shared/day.h"
@@ -98,6 +99,13 @@ static void work(Animator& animator, Gait& gait, const WorkClip& clip, const Tas
     if (clip.hitsAt > 0) animator.time = glm::fract(gait.workTime / glm::max(task.seconds, 0.01f) + clip.hitsAt) * animator.clip->length;
 }
 
+// The rules decide how long a swing takes, so the clip follows their time.
+static void hit(Animator& animator, const Attack& attack) {
+    static const char* const clips[] = {"Swing", "Slash", "Strike", "Stab", "Shove"}; // in the order of Weapon::Way
+    animator.play(clips[attack.way], 0, 0.1f);
+    animator.time = glm::min(attack.time / attack.seconds, 0.999f) * animator.clip->length;
+}
+
 // Goes down to the ground, waits there as long as his Task takes, and comes up again. Down and up always have the same speed.
 // Returns false when he doesn't do any of that now.
 static bool bend(Animator& animator, Gait& gait, bool toGround, float seconds) {
@@ -135,6 +143,8 @@ void animatePlayers(entt::registry& registry, float seconds) {
         } else if (vault) {
             animator.play(vault->low ? "Vault_Window" : "Vault", 0, 0.12f);
             animator.time = glm::min(vault->time, animator.clip->length * 0.999f); // the rules move him, so the clip follows their time
+        } else if (const Attack* attack = registry.try_get<Attack>(entity)) {
+            hit(animator, *attack);
         } else if (walks) {
             walk(animator, gait, player, transform, holdsSomething(registry, entity, animator.model->bone("Hand.R")));
         } else if (bend(animator, gait, clip.toGround, seconds)) {

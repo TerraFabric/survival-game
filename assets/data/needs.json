@@ -103,11 +103,11 @@
   "exertion": {
     "name": "Exertion",
     "perMinute": -50,
-    "when": { "running": 130, "heavy": 80, "working": 85, "sleeping": -50 },
+    "when": { "running": 130, "heavy": 80, "working": 85, "fighting": 250, "sleeping": -50 },
     "skill": { "name": "fitness", "growing": 0.5, "shrinking": 2 },
     "sprite": "icon_exertion",
     "levels": [
-      { "from": 40, "name": "Breathing hard", "about": ["Running, hard work and heavy loads cost breath.", "Stand still or walk to get it back."] },
+      { "from": 40, "name": "Breathing hard", "about": ["Running, fighting, hard work and heavy loads cost breath.", "Stand still or walk to get it back."] },
       { "from": 65, "name": "Out of breath", "about": ["You run and work slower.", "Rest for a moment."],
         "running": 0.85, "working": 0.9 },
       { "from": 85, "name": "Worn out", "about": ["You are slow at everything.", "Rest for a moment."],
@@ -160,13 +160,14 @@
   "panic": {
     "name": "Panic",
     "perMinute": -15,
+    "when": { "danger": 115 },
     "sprite": "icon_panic",
     "levels": [
       { "from": 25, "name": "Nervous", "about": ["Your heart beats faster. Calm down."],
         "seeing": 0.9 },
-      { "from": 50, "name": "Panic", "about": ["You only see what is in front of you.", "Do something against the stress."],
+      { "from": 50, "name": "Panic", "about": ["You only see what is in front of you.", "Get away from the danger, and do something against stress."],
         "seeing": 0.7, "working": 0.8 },
-      { "from": 75, "name": "Blind panic", "about": ["You hardly see anything around you.", "Do something against the stress."],
+      { "from": 75, "name": "Blind panic", "about": ["You hardly see anything around you.", "Get away from the danger, and do something against stress."],
         "seeing": 0.5, "working": 0.65 }
     ]
   },

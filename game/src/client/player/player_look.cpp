@@ -16,6 +16,8 @@ void PlayerLook::update(float) {
         wanted = angleToMouse().value_or(get<Transform>().angles.y);
 }
 
+bool PlayerLook::attacks() const { return wanted && !mouse.overInterface && input().isDown(Key::MouseLeft); }
+
 std::optional<float> PlayerLook::angleToMouse() {
     // Where the mouse is at the height of his chest. On the ground, it would be behind him when it is on his head.
     const float chest = 1.0f;

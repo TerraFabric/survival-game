@@ -21,6 +21,8 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - `repair`: for something with `durability`, the items that can repair it, such as `["duct_tape", "rag"]`. Without it, it can't be repaired.
 - `mends`: for such an item: `count` it takes (1 if missing), `gives` (0.25 is a quarter of the condition, the first time), `fails` (the chance, for a beginner), `level` of Maintenance and `experience`.
 - `sharpens`: blades can be sharpened with it: `seconds`, and `slips`, the chance that a beginner damages the blade. With `durability`, it wears out too.
+- `weapon`: he can fight with it while it is in his hands. `way` is how he moves: `swing`, `chop`, `strike` or `stab`, each with its own clip. `skill` makes him hit harder, `damage` is for a beginner
+  with a sharp one, `reach` and `push` are in units, and `seconds` is how long one swing takes. With `durability`, hits wear it out.
 - `teaches`: ids of recipes and buildings that you learn by reading it.
 - `wear`: `head`, `torso`, `legs`, `feet` or `back`. `holds`: `{ "weight": kg, "largest": size }`.
 - `grip`: where the hand holds it, along x.
@@ -63,7 +65,7 @@ Leave at least 4 units between two houses, or the game takes them for one when i
 - `sprite`: the 24 x 24 picture of its sign on the screen, also from `notebook.json`.
 - `perMinute`: how fast it grows by itself. Below 0, it gets better by itself.
 - `when`: what comes on top of that while he is `running`, `heavy` (walks with too much), `working` (hard, such as chopping), `busy`, `idle`, `sleeping`,
-  or while it is `dark`. A new situation is code: `Situation` in `shared/needs.h`, and `Server::situationOf`.
+  while it is `dark`, while he is `fighting` (during a swing), or in `danger` (a zombie close by is after him). A new situation is code: `Situation` in `shared/needs.h`, and `Server::situationOf`.
 - `skill`: a skill that helps against it. At its highest level, the need grows `growing` and shrinks `shrinking` times as fast.
 - `levels`: from the mildest to the worst. `from` is where it starts, and below `until` it ends. `walking`, `running`, `carrying`, `working` and `seeing` are the part that is left, so 0.8 is a fifth less.
   `adds` is what it adds to other needs per minute.
@@ -77,6 +79,9 @@ when that part is ruined, both from 0 to 1. `sprite`, `at` and `size` are its pl
 
 **wounds.json**: `harm` (to the part) and `pain` from 0 to 100, `bleeds` (health per minute), `infects` (minutes until dirt gets an open wound infected),
 `heals` (minutes, with care) and `needs`: `stitches` or `splint`.
+
+**zombies.json**: the kinds of zombies. `speed`, `sees` (how far) and `reach` are in units, and `seconds` is how long one attack takes. `attack` is a list of `accidents`, see below, that its hit can cause.
+`wears` has the ids of its clothes. You can take them off its body.
 
 **`accidents`**, of a tree (each hit), plant, recipe or building: a list of `{ "wound": "cut", "chance": 0.01, "parts": ["hand_r", "hand_l"] }`. The chance is from 0 to 1.
 Tired or hurt players have more of them, and a high skill level gives fewer. `fallsOn` of a tree has the ones for who stands under it.
@@ -115,8 +120,8 @@ Everything else is made by Python scripts that Blender runs without a window. Th
 
 - `shapes.py` has what they share: the `Shape` class (tubes and boxes), the list of `COLORS`, and saving.
 - In Blender z is up and the front is -y. The export turns that into the engine's y up and front +z.
-- The clips are Idle, Walk, Run, Run_Tool (with something in the right hand), eight that start with Step_ (slow steps in each direction), Vault and Vault_Window, Slash, the work clips (Craft, Hammer, Gather, Reach_Down, Rummage, Eat, Read, Treat), Carry and Hold_Light (only for the left arm), and Sleep (on his back). Playing one that isn't there throws an error.
-- A walking clip is made for one speed, and `animation.cpp` has the same number. The vault clips have the same times as `vault.cpp`. Change both together, or the feet slide.
+- The clips are Idle, Walk, Run, Run_Tool (with something in the right hand), eight that start with Step_ (slow steps in each direction), Vault and Vault_Window, Slash, the work clips (Craft, Hammer, Gather, Reach_Down, Rummage, Eat, Read, Treat), Carry and Hold_Light (only for the left arm), and Sleep (on his back), the ways to hit (Swing, Strike, Stab, Shove, and Slash for axes), and those that start with Zombie_ (Idle, Walk, Attack, Hit, Fall). Playing one that isn't there throws an error.
+- A walking clip is made for one speed, and `animation.cpp` has the same number. The vault clips have the same times as `vault.cpp`. The hits land at the part of the clip that `attackLands` and `zombieAttackLands` say. Change both together, or the feet slide.
 
 ## Interface art: `assets/ui`
 

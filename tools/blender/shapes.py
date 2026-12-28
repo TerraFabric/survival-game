@@ -15,6 +15,7 @@ ASSETS = Path(__file__).resolve().parents[2] / "assets"
 COLORS = {
     # the person
     "skin": (0.80, 0.57, 0.44), "stubble": (0.62, 0.44, 0.36), "hair": (0.27, 0.17, 0.13), "eye": (0.12, 0.09, 0.10), "underwear": (0.56, 0.57, 0.60),
+    "dead skin": (0.50, 0.56, 0.43), "dead stubble": (0.38, 0.41, 0.33), "dead hair": (0.24, 0.21, 0.18),
     # clothes and bags
     "shirt": (0.22, 0.38, 0.56), "shirt dark": (0.15, 0.27, 0.42), "undershirt": (0.76, 0.71, 0.62),
     "jacket": (0.62, 0.23, 0.18), "jacket dark": (0.42, 0.15, 0.14), "zipper": (0.70, 0.66, 0.58),
