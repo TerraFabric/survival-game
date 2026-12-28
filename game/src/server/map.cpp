@@ -105,6 +105,10 @@ void buildMap(entt::registry& registry) {
     putOnGround(registry, addItem(registry, findItem("medium_backpack"), 1), {-3.2f, 0, 2.2f}, 0.4f);
     putOnGround(registry, addItem(registry, findItem("large_backpack"), 1), {-2.4f, 0, 2.6f}, -0.3f);
 
+    entt::entity uniforms = addBuilding(registry, findBuilding("crate"), {-4.8f, 0, 2.2f}, 0.2f);
+    for (const char* id : {"police_shirt", "police_trousers", "police_cap", "firefighter_jacket", "firefighter_trousers", "firefighter_helmet", "military_jacket",
+                           "military_trousers", "military_helmet", "scrubs", "scrubs_trousers", "chef_jacket", "chef_hat"})
+        registry.get<Container>(uniforms).items.push_back(addItem(registry, findItem(id), 1));
     entt::entity clothes = addBuilding(registry, findBuilding("crate"), {-3.4f, 0, 0.6f}, 0.2f);
     for (const char* id : {"t_shirt", "jacket", "coat", "cargo_trousers", "shorts", "shoes", "sneakers", "slippers", "cap", "beanie", "straw_hat"})
         registry.get<Container>(clothes).items.push_back(addItem(registry, findItem(id), 1));

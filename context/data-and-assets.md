@@ -80,6 +80,7 @@ Only `tiredness` is known to the code by name. How long a day is, and how fast a
 The experience for each level is the same for all of them: `levelExperience` in `shared/skills.h`.
 
 **professions.json**: `about` is one line, and `skills` has the levels to start with, such as `{ "carpentry": 3 }`. Without it, there is no head start.
+`wears` has the ids of the clothes to start with.
 
 The `shape` of a building is a list of boxes: `at` is the middle, `size`, and `color` from 0 to 1. It is not only a picture:
 - For a building, it says how high things lie on top of it, and what ground it takes up if there is no `collider`.

@@ -61,9 +61,9 @@ int main(int count, char** words) {
 
         loadSkills();
         loadNeeds();
-        loadProfessions();
         loadHealth();
         loadItems();
+        loadProfessions();
         loadTrees();
         loadPlants();
         loadBuildings();

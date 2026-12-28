@@ -252,5 +252,118 @@
     "size": "medium",
     "wear": "head",
     "sprite": "item_straw_hat"
+  },
+  "police_shirt": {
+    "name": "Police shirt",
+    "category": "Clothing",
+    "weight": 0.4,
+    "size": "medium",
+    "wear": "torso",
+    "holds": { "weight": 0.6, "largest": "small" },
+    "sprite": "item_police_shirt"
+  },
+  "police_trousers": {
+    "name": "Police trousers",
+    "category": "Clothing",
+    "weight": 0.7,
+    "size": "medium",
+    "wear": "legs",
+    "holds": { "weight": 1.5, "largest": "small" },
+    "sprite": "item_police_trousers"
+  },
+  "police_cap": {
+    "name": "Police cap",
+    "category": "Clothing",
+    "weight": 0.2,
+    "size": "small",
+    "wear": "head",
+    "sprite": "item_police_cap"
+  },
+  "firefighter_jacket": {
+    "name": "Firefighter jacket",
+    "category": "Clothing",
+    "weight": 2.6,
+    "size": "medium",
+    "wear": "torso",
+    "holds": { "weight": 2, "largest": "small" },
+    "sprite": "item_firefighter_jacket"
+  },
+  "firefighter_trousers": {
+    "name": "Firefighter trousers",
+    "category": "Clothing",
+    "weight": 1.6,
+    "size": "medium",
+    "wear": "legs",
+    "holds": { "weight": 2, "largest": "small" },
+    "sprite": "item_firefighter_trousers"
+  },
+  "firefighter_helmet": {
+    "name": "Firefighter helmet",
+    "category": "Clothing",
+    "weight": 1.2,
+    "size": "medium",
+    "wear": "head",
+    "sprite": "item_firefighter_helmet"
+  },
+  "military_jacket": {
+    "name": "Military jacket",
+    "category": "Clothing",
+    "weight": 1.1,
+    "size": "medium",
+    "wear": "torso",
+    "holds": { "weight": 2.5, "largest": "small" },
+    "sprite": "item_military_jacket"
+  },
+  "military_trousers": {
+    "name": "Military trousers",
+    "category": "Clothing",
+    "weight": 0.8,
+    "size": "medium",
+    "wear": "legs",
+    "holds": { "weight": 2.5, "largest": "small" },
+    "sprite": "item_military_trousers"
+  },
+  "military_helmet": {
+    "name": "Military helmet",
+    "category": "Clothing",
+    "weight": 1.4,
+    "size": "medium",
+    "wear": "head",
+    "sprite": "item_military_helmet"
+  },
+  "scrubs": {
+    "name": "Scrubs",
+    "category": "Clothing",
+    "weight": 0.2,
+    "size": "small",
+    "wear": "torso",
+    "holds": { "weight": 0.6, "largest": "small" },
+    "sprite": "item_scrubs"
+  },
+  "scrubs_trousers": {
+    "name": "Scrubs trousers",
+    "category": "Clothing",
+    "weight": 0.3,
+    "size": "small",
+    "wear": "legs",
+    "holds": { "weight": 0.6, "largest": "small" },
+    "sprite": "item_scrubs_trousers"
+  },
+  "chef_jacket": {
+    "name": "Chef jacket",
+    "category": "Clothing",
+    "weight": 0.4,
+    "size": "medium",
+    "wear": "torso",
+    "holds": { "weight": 0.3, "largest": "small" },
+    "sprite": "item_chef_jacket"
+  },
+  "chef_hat": {
+    "name": "Chef hat",
+    "category": "Clothing",
+    "weight": 0.1,
+    "size": "small",
+    "wear": "head",
+    "sprite": "item_chef_hat"
   }
 }

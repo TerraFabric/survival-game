@@ -10,6 +10,14 @@ static ProfessionType readType(Entry& entry) {
     type.id = entry.id;
     type.name = entry.text("name");
     type.about = entry.text("about");
+    for (const std::string& item : entry.texts("wears")) {
+        try {
+            type.wears.push_back(findItem(item));
+        } catch (const std::exception& error) {
+            entry.fail(error.what());
+        }
+        if (!typeOf(type.wears.back()).wear) entry.fail("nobody can wear \"" + item + "\"");
+    }
     if (!entry.has("skills")) return type;
     const Json& skills = entry.get("skills", Json::Object);
     for (size_t i = 0; i < skills.names.size(); ++i) {
@@ -39,5 +47,10 @@ void startAs(entt::registry& registry, entt::entity player, ProfessionId id) {
         if (skill.level < start.level) skill = {start.level, 0};
     }
     applyStrength(registry, player);
+    for (ItemId clothes : typeOf(id).wears) {
+        const entt::entity item = addItem(registry, clothes, 1);
+        if (roomToWear(registry, player, item).count > 0) wear(registry, player, item);
+        else registry.destroy(item);
+    }
     learnFromSkills(registry, player);
 }

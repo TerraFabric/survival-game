@@ -2,75 +2,90 @@
   "lumberjack": {
     "name": "Lumberjack",
     "about": "You know how a tree falls.",
-    "skills": { "woodcutting": 3, "strength": 2 }
+    "skills": { "woodcutting": 3, "strength": 2 },
+    "wears": ["shirt", "jeans", "boots", "beanie"]
   },
   "carpenter": {
     "name": "Carpenter",
     "about": "You built houses for a living.",
-    "skills": { "carpentry": 3, "strength": 1 }
+    "skills": { "carpentry": 3, "strength": 1 },
+    "wears": ["shirt", "cargo_trousers", "boots"]
   },
   "blacksmith": {
     "name": "Blacksmith",
     "about": "Hammer, anvil and patience.",
-    "skills": { "blacksmithing": 3, "strength": 2 }
+    "skills": { "blacksmithing": 3, "strength": 2 },
+    "wears": ["shirt", "jeans", "boots"]
   },
   "metalworker": {
     "name": "Metalworker",
     "about": "Scrap was never just scrap to you.",
-    "skills": { "metallurgy": 3, "blacksmithing": 1 }
+    "skills": { "metallurgy": 3, "blacksmithing": 1 },
+    "wears": ["jacket", "cargo_trousers", "boots"]
   },
   "nurse": {
     "name": "Nurse",
     "about": "Blood doesn't scare you.",
-    "skills": { "first_aid": 4 }
+    "skills": { "first_aid": 4 },
+    "wears": ["scrubs", "scrubs_trousers", "sneakers"]
   },
   "farmer": {
     "name": "Farmer",
     "about": "You fed the whole village.",
-    "skills": { "farming": 3, "strength": 1 }
+    "skills": { "farming": 3, "strength": 1 },
+    "wears": ["shirt", "jeans", "boots", "straw_hat"]
   },
   "rancher": {
     "name": "Rancher",
     "about": "Up before the cows, every day.",
-    "skills": { "animal_care": 3, "farming": 1, "strength": 1 }
+    "skills": { "animal_care": 3, "farming": 1, "strength": 1 },
+    "wears": ["jacket", "jeans", "boots", "straw_hat"]
   },
   "chef": {
     "name": "Chef",
     "about": "You can make a meal of anything.",
-    "skills": { "cooking": 4 }
+    "skills": { "cooking": 4 },
+    "wears": ["chef_jacket", "jeans", "shoes", "chef_hat"]
   },
   "hunter": {
     "name": "Hunter",
     "about": "You notice what others walk past.",
-    "skills": { "hunting": 3, "perception": 2 }
+    "skills": { "hunting": 3, "perception": 2 },
+    "wears": ["jacket", "cargo_trousers", "boots", "cap"]
   },
   "mechanic": {
     "name": "Mechanic",
     "about": "Every engine starts, in the end.",
-    "skills": { "mechanics": 3, "metallurgy": 1 }
+    "skills": { "mechanics": 3, "metallurgy": 1 },
+    "wears": ["t_shirt", "cargo_trousers", "boots", "cap"]
   },
   "police_officer": {
     "name": "Police officer",
     "about": "You always watch the door.",
-    "skills": { "aiming": 3, "perception": 2 }
+    "skills": { "aiming": 3, "perception": 2 },
+    "wears": ["police_shirt", "police_trousers", "boots", "police_cap"]
   },
   "military": {
     "name": "Military",
     "about": "Trained for almost everything.",
-    "skills": { "aiming": 3, "fitness": 2, "strength": 1 }
+    "skills": { "aiming": 3, "fitness": 2, "strength": 1 },
+    "wears": ["military_jacket", "military_trousers", "boots", "military_helmet"]
   },
   "firefighter": {
     "name": "Firefighter",
     "about": "You run towards the trouble.",
-    "skills": { "strength": 3, "fitness": 2, "first_aid": 1 }
+    "skills": { "strength": 3, "fitness": 2, "first_aid": 1 },
+    "wears": ["firefighter_jacket", "firefighter_trousers", "boots", "firefighter_helmet"]
   },
   "developer": {
     "name": "Developer",
     "about": "It worked on your computer.",
-    "skills": { "electronics": 4 }
+    "skills": { "electronics": 4 },
+    "wears": ["t_shirt", "shorts", "slippers"]
   },
   "unemployed": {
     "name": "Unemployed",
-    "about": "No head start. A harder beginning."
+    "about": "No head start. A harder beginning.",
+    "wears": ["t_shirt", "jeans", "sneakers"]
   }
 }

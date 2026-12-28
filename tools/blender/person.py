@@ -287,6 +287,142 @@ def make_boots():
     return shape
 
 
+# --- Uniforms
+
+
+def add_band(shape, low, high, wider, color):
+    """Around the torso, such as a belt or a stripe that shines."""
+    def ring(z):
+        below, above = next((a, b) for a, b in zip(TORSO, TORSO[1:]) if z <= b[0])
+        amount = (z - below[0]) / (above[0] - below[0])
+        _, rx, ry, y = (a + (b - a) * amount for a, b in zip(below, above))
+        return ((0, y, z), (rx + wider, 0, 0), (0, ry + wider, 0), body_weights(z))
+    shape.add_tube([ring(z) for z in [low, *(z for z, *_ in TORSO if low < z < high), high]], [color], 20, 0.88)
+
+
+def add_patch(shape, x, y, low, high, wide, color):
+    """Something flat on the chest: a badge, a pocket or a button."""
+    shape.add_tube([((x, y, z), (wide, 0, 0), (0, .010, 0), body_weights(z)) for z in (low, high)], [color], 8, 0.6)
+
+
+def add_limb_band(shape, start, end, places, wider, color, flat=1.0):
+    """places: how far along the bone, and the radius there."""
+    shape.add_tube([limb_ring(HEAD[start], HEAD[end], a, r + wider, {start: 1}, flat) for a, r in places], [color], 12)
+
+
+def camouflage(shape):
+    def spot(corners):
+        p = sum((shape.points[c] for c in corners), Vector()) / len(corners)
+        value = math.sin(p.x * 31 + p.z * 17) + math.sin(p.z * 37 - p.y * 23) + math.sin(p.y * 29 + p.x * 13)
+        return "camo dark" if value > 0.75 else "camo light" if value < -0.95 else "camo"
+    shape.faces = [(corners, spot(corners) if color == "camo" else color, smooth) for corners, color, smooth in shape.faces]
+    return shape
+
+
+def make_police_shirt():
+    shape = Shape()
+    add_torso(shape, 0.002, lambda p: "ink" if p.y < -0.05 and abs(p.x) < 0.016 and p.z > 1.0 else "police")  # with a tie
+    add_collar(shape, 0, "police dark")
+    add_band(shape, .925, .965, .008, "ink")  # the belt
+    add_patch(shape, 0, -.138, .925, .965, .022, "badge")
+    add_patch(shape, .080, -.122, 1.300, 1.350, .022, "badge")
+    add_patch(shape, -.080, -.122, 1.285, 1.345, .030, "police dark")
+    for side in "LR":
+        add_arm(shape, side, 0.001, -0.25, ["police", "police dark"])
+    return shape
+
+
+def make_police_cap():
+    """With a stiff, wide top."""
+    shape, head = Shape(), {"Head": 1}
+    shape.add_tube([((0, .004, z), (r, 0, 0), (0, r * 1.16, 0), head) for z, r in
+                    [(1.795, .110), (1.835, .113), (1.868, .142), (1.884, .144), (1.900, .118), (1.906, .020)]], ["ink", "police dark", "police"], 16)
+    shape.add_tube([((0, y, z), (wide, 0, 0), (0, 0, .007), head) for y, z, wide in
+                    [(-.08, 1.808, .092), (-.14, 1.804, .084), (-.180, 1.792, .056)]], ["ink"], 8, 0.7)
+    shape.add_tube([((0, -.146, z), (r, 0, 0), (0, .014, 0), head) for z, r in [(1.826, .014), (1.850, .024), (1.872, .018)]], ["badge"], 8)
+    return shape
+
+
+def make_firefighter_jacket():
+    shape = Shape()
+    add_torso(shape, 0.012, lambda p: "zipper" if p.y < -0.05 and abs(p.x) < 0.018 else "turnout")
+    add_collar(shape, 0.014, "turnout dark")
+    add_band(shape, .925, .965, .018, "stripe")
+    add_band(shape, 1.235, 1.280, .018, "stripe")
+    for side in "LR":
+        add_arm(shape, side, 0.010, 0.97, ["turnout", "turnout dark"])
+        add_limb_band(shape, f"LowerArm.{side}", f"Hand.{side}", [(.58, .051), (.76, .046)], .016, "stripe")
+    return shape
+
+
+def make_firefighter_trousers():
+    shape = make_trousers("turnout")
+    for side in "LR":
+        add_limb_band(shape, f"Shin.{side}", f"Foot.{side}", [(.50, .063), (.62, .062)], .006, "stripe", 1.08)
+    return shape
+
+
+def make_firefighter_helmet():
+    """With a brim that is longer at the back, a ridge over the top and a shield at the front."""
+    shape, head = Shape(), {"Head": 1}
+    shape.add_tube([((0, y, z), (r, 0, 0), (0, r * 1.18, 0), head) for z, r, y in
+                    [(1.806, .112, .004), (1.790, .156, .026), (1.798, .162, .028), (1.820, .122, .006), (1.865, .118, .004), (1.908, .096, .004), (1.932, .058, .004), (1.938, .015, .004)]],
+                   ["helmet dark", "helmet dark", "helmet"], 16)
+    shape.add_tube([((0, y, z), (.013, 0, 0), (0, 0, .014), head) for y, z in [(-.128, 1.860), (-.090, 1.918), (-.030, 1.944), (.035, 1.944), (.095, 1.918), (.136, 1.860)]], ["helmet dark"], 6)
+    shape.add_tube([((0, -.150, z), (r, 0, 0), (0, .012, 0), head) for z, r in [(1.818, .020), (1.850, .036), (1.888, .030)]], ["badge"], 8)
+    return shape
+
+
+def make_military_jacket():
+    shape = Shape()
+    add_torso(shape, 0.006, ["camo"])
+    add_collar(shape, 0.006, "camo dark")
+    add_band(shape, .985, 1.030, .013, "camo dark")
+    for x in (-.080, .080):
+        add_patch(shape, x, -.128, 1.270, 1.340, .034, "camo dark")
+    for side in "LR":
+        add_arm(shape, side, 0.005, 0.97, ["camo", "camo dark"])
+    return camouflage(shape)
+
+
+def make_military_helmet():
+    shape = Shape()
+    shape.add_tube([((0, .010, z), (r, 0, 0), (0, r * 1.18, 0), {"Head": 1}) for z, r in
+                    [(1.786, .116), (1.778, .128), (1.792, .130), (1.835, .127), (1.880, .112), (1.915, .078), (1.932, .036), (1.935, .010)]],
+                   ["camo dark", "camo dark", "camo"], 16)
+    return camouflage(shape)
+
+
+def make_scrubs():
+    shape = Shape()
+    add_torso(shape, 0.002, ["scrubs"])
+    shape.add_tube([((0, .008, z), (r, 0, 0), (0, r, 0), {"Chest": 1}) for z, r in [(1.515, .090), (1.540, .082), (1.535, .062)]], ["scrubs dark"], 14)
+    add_patch(shape, .080, -.124, 1.270, 1.335, .032, "scrubs dark")
+    for side in "LR":
+        add_arm(shape, side, 0.002, -0.25, ["scrubs", "scrubs dark"])
+    return shape
+
+
+def make_chef_jacket():
+    """White, with two rows of buttons."""
+    shape = Shape()
+    add_torso(shape, 0.004, lambda p: "chef dark" if p.z < 0.93 else "chef")
+    add_collar(shape, 0.003, "chef dark")
+    for x in (-.045, .045):
+        for z in (1.08, 1.18, 1.28, 1.38):
+            add_patch(shape, x, -.124 if z < 1.2 else -.134, z, z + .024, .012, "ink")
+    for side in "LR":
+        add_arm(shape, side, 0.003, 0.80, ["chef", "chef dark"])
+    return shape
+
+
+def make_chef_hat():
+    shape = Shape()
+    shape.add_tube([((0, .006, z), (r, 0, 0), (0, r * 1.14, 0), {"Head": 1}) for z, r in
+                    [(1.795, .111), (1.868, .113), (1.890, .136), (1.935, .150), (1.978, .136), (1.996, .090), (2.000, .020)]], ["chef dark", "chef"], 14)
+    return shape
+
+
 def make_shoes(color, sole, thick):
     """Low ones. thick: how high the sole is."""
     shape = Shape()
@@ -393,4 +529,9 @@ def make_parts():
     return {"body": make_body(), "shirt": make_shirt(), "jacket": make_jacket(), "jeans": make_trousers("jeans"), "cargo_trousers": make_cargo(),
             "boots": make_boots(), "cap": make_cap(), "t_shirt": make_t_shirt(), "coat": make_coat(), "shorts": make_trousers("shorts", 0.15),
             "shoes": make_shoes("leather", "sole", .020), "sneakers": make_shoes("sneaker", "sneaker white", .034), "slippers": make_slippers(),
-            "beanie": make_beanie(), "straw_hat": make_straw_hat(), **{kind: make_backpack(kind) for kind in BACKPACKS}}
+            "beanie": make_beanie(), "straw_hat": make_straw_hat(),
+            "police_shirt": make_police_shirt(), "police_trousers": make_trousers("police"), "police_cap": make_police_cap(),
+            "firefighter_jacket": make_firefighter_jacket(), "firefighter_trousers": make_firefighter_trousers(), "firefighter_helmet": make_firefighter_helmet(),
+            "military_jacket": make_military_jacket(), "military_trousers": camouflage(make_trousers("camo")), "military_helmet": make_military_helmet(),
+            "scrubs": make_scrubs(), "scrubs_trousers": make_trousers("scrubs"), "chef_jacket": make_chef_jacket(), "chef_hat": make_chef_hat(),
+            **{kind: make_backpack(kind) for kind in BACKPACKS}}

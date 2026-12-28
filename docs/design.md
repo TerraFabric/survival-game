@@ -38,8 +38,9 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 **Items**
 - The list of items was emptied on 2026-12-28, and is filled again one by one. So far there are the bottle of water, the empty bottle, which is filled at a well,
   three kinds of canned food, the can opener, chocolate, cereal, chips, beef jerky, crackers, a small, a medium and a large backpack, and clothes: three kinds for the legs, four for the torso, four for the feet and three hats.
+  There are also uniforms for the police officer, firefighter, military, nurse and chef. For now they only lie in a crate at the start, until there are places such as a police station.
   Clothes differ in their pockets, weight and look. They don't protect against cold, rain or wounds yet.
-  Until the others are back, a survivor starts with only a shirt, jeans, boots, a backpack, water and crackers, most crates are empty, berry bushes give nothing, and nobody can chop trees or take something apart. The rest of this file describes how it works with items.
+  Until the others are back, a survivor starts with only the clothes of his profession, a backpack, water and crackers, most crates are empty, berry bushes give nothing, and nobody can chop trees or take something apart. The rest of this file describes how it works with items.
 - Worlds from before that don't matter: they lose their items when they are opened.
 
 **Inventory**
@@ -67,7 +68,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Professions**
 - A new survivor first chooses what he did before the virus. There are 15, from lumberjack to unemployed.
-- A profession is only a head start: it gives the first levels of some skills, and locks nothing.
+- A profession is only a head start: it gives the first levels of some skills and its clothes, and locks nothing. Anyone can wear any uniform.
 - You choose when you join a world for the first time, and again after you died. Time stands still for you until then.
 - Who already played in a world from before there were professions also chooses once, and keeps the levels that are higher.
 
