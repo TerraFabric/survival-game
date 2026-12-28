@@ -287,13 +287,14 @@
   "furnace": {
     "name": "Furnace",
     "category": "Stations",
+    "learn": "start",
+    "materials": { "stone": 10, "scrap_metal": 4 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
       { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
     ],
     "skill": "metallurgy",
-    "level": 2,
     "experience": 50,
     "seconds": 20,
     "station": "furnace",
@@ -309,13 +310,14 @@
   "anvil": {
     "name": "Anvil",
     "category": "Stations",
+    "learn": "start",
+    "materials": { "log": 1, "metal_plate": 4 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
       { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
     ],
     "skill": "blacksmithing",
-    "level": 2,
     "experience": 50,
     "seconds": 20,
     "station": "anvil",

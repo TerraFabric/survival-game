@@ -38,11 +38,12 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 **Items**
 - The list of items was emptied on 2026-12-28, and is filled again one by one. So far there are the bottle of water, the empty bottle, which is filled at a well,
   three kinds of canned food, the can opener, chocolate, cereal, chips, beef jerky, crackers, a small, a medium and a large backpack, and clothes: three kinds for the legs, four for the torso, four for the feet and three hats.
-  For wood there are the stick, stone, rope, stone axe, axe, hammer, log, plank and nails. Nails, hammers and axes can only be found for now, and sticks and stones lie in the forest.
+  For wood there are the stick, stone, rope, stone axe, axe, hammer, log, plank and nails. Sticks and stones lie in the forest.
+  For metal there are scrap metal, the metal plate, the stone hammer and the saw. Scrap lies around the houses and in their crates, and does not come back.
   For wounds there are the rag, dirty rag, bandage, disinfectant, suture kit, splint and painkillers. Rags come from T-shirts, work shirts and jeans, and also make ropes.
-  For light there are matches, the torch, the lantern and lamp oil. Matches and lanterns can only be found for now.
+  For light there are matches, the torch, the lantern and lamp oil. Matches can only be found for now.
   As weapons there are the knife, club, nailed club and baseball bat. There is no fighting yet, so they can only be carried. A club is made from a log, and with 10 nails it becomes a nailed club.
-  Knives and bats can only be found for now. With a knife on you, tearing clothes into rags takes half the time.
+  Bats can only be found for now. With a knife on you, tearing clothes into rags takes half the time.
   There are also uniforms for the police officer, firefighter, military, nurse and chef. For now they only lie in a crate at the start, until there are places such as a police station.
   Clothes differ in their pockets, weight and look. They don't protect against cold, rain or wounds yet.
   Until the others are back, a survivor starts with only the clothes of his profession, a backpack, water and crackers. The rest of this file describes how it works with items.
@@ -65,8 +66,8 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Skills**
 - There are 28, in three groups: the body, combat and work. Each goes from level 0 to 7, and progress is very slow.
-- These grow and do something now: strength, perception, fitness, running, nimble, woodcutting, carpentry and first aid. Metallurgy and
-  blacksmithing have nothing to grow with until there are items and recipes again, and the others for their system, such as farming or fighting.
+- These grow and do something now: strength, perception, fitness, running, nimble, woodcutting, carpentry, metallurgy, blacksmithing
+  and first aid. The others wait for their system, such as farming or fighting.
 - You get better at something by doing it, as in Zomboid. There are no points to spend. Strength grows by walking with a heavy load,
   and up to level 3 also by chopping trees. Perception grows by walking, and faster while looking around, but not by running.
 - Fitness and running grow by running. With fitness you get out of breath later and catch it sooner, and with running you are faster.
@@ -144,9 +145,13 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - The new survivor has the same name, but starts with no skills and only knows the basic recipes. He chooses a profession again.
 
 **Crafting**
-- The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there are filling a bottle, opening cans, the stone axe, planks, rags, rope, bandages, splints, torches, lamp oil and clubs. The rest here still works like this.
-  Players can build everything that only needs wood, nails, stones and rags. The furnace and anvil wait for metal. No magazines teach anything yet, so the crate and workbench come with level 1 of carpentry. The old lists are in git, before that day.
+- The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there are filling a bottle, opening cans, the stone axe, planks, rags, rope, bandages, splints, torches, lamp oil, clubs, and everything from metal below. The rest here still works like this.
+  Players can build everything again. No magazines teach anything yet, so the crate and workbench come with level 1 of carpentry, and the furnace, anvil, plates and nails are known from the start. The old lists are in git, before that day.
 - Some things are made by hand, and others need a station, such as an anvil.
+- Metal goes in steps. Scrap becomes plates at a furnace (metallurgy), and plates become nails and tools at an anvil (blacksmithing).
+  So a metalworker and a blacksmith go well together, but anyone can learn both. A furnace needs 10 stones and 4 scrap, so nothing that comes out of a furnace.
+  At level 1 of blacksmithing come the hammer, knife and lantern, and at level 2 the axe and saw. A saw gets 6 planks out of a log, and an axe only 4.
+- A stone hammer is made by hand, for when there is no hammer. Everything takes twice as long with it.
 - What you can make depends on your level in the skill for it. Making it gives experience in that skill.
 - A right click on a station lists what you can make there, and the player walks to it. The Craft window does the same with more details.
 - A right click on an item lists what you can make with it, as a material or as a tool. Only what you know is in these lists.

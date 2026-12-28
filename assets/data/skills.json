@@ -87,17 +87,17 @@
   "carpentry": {
     "name": "Carpentry",
     "group": "Work",
-    "about": ["Making things from wood.", "There is nothing to make with it yet."]
+    "about": ["Making things from wood."]
   },
   "metallurgy": {
     "name": "Metallurgy",
     "group": "Work",
-    "about": ["Making metal, such as a plate from scrap.", "There is nothing to make with it yet."]
+    "about": ["Making metal, such as a plate from scrap."]
   },
   "blacksmithing": {
     "name": "Blacksmithing",
     "group": "Work",
-    "about": ["Making things from metal.", "There is nothing to make with it yet."]
+    "about": ["Making things from metal."]
   },
   "first_aid": {
     "name": "First aid",

@@ -17,7 +17,10 @@ class FinishBuilding : public PlayerAction {
         return buildProblem(registry, doing.player, usable, doing.task.target);
     }
     bool isBlocked(const entt::registry& registry, const Doing& doing) const override { return isSomeoneInside(registry, doing.task.target); }
-    float seconds(const entt::registry& registry, const Doing& doing) const override { return plannedIn(registry, doing.task).seconds; }
+    float seconds(const entt::registry& registry, const Doing& doing) const override {
+        const BuildingType& type = plannedIn(registry, doing.task);
+        return type.seconds * slownessOf(registry, doing.player, type.tools);
+    }
     Needs needs(const entt::registry& registry, const std::vector<entt::entity>&, const Task& task) const override {
         return {plannedIn(registry, task).tools};
     }
@@ -74,7 +77,8 @@ class TakeApart : public PlayerAction {
         return takeApartProblem(registry, doing.player, usable, doing.task.target);
     }
     float seconds(const entt::registry& registry, const Doing& doing) const override {
-        return takeApartSeconds(typeOf(registry.get<Building>(doing.task.target).id));
+        const BuildingType& type = typeOf(registry.get<Building>(doing.task.target).id);
+        return takeApartSeconds(type) * slownessOf(registry, doing.player, type.tools);
     }
     Needs needs(const entt::registry& registry, const std::vector<entt::entity>&, const Task& task) const override {
         return {typeOf(registry.get<Building>(task.target).id).tools};

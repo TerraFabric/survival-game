@@ -160,5 +160,143 @@
     "experience": 10,
     "seconds": 5,
     "makes": { "nailed_club": 1 }
+  },
+  "make_stone_hammer": {
+    "name": "Stone hammer",
+    "category": "Tools",
+    "learn": "start",
+    "ingredients": { "stick": 1, "stone": 1, "rope": 1 },
+    "seconds": 6,
+    "makes": { "stone_hammer": 1 }
+  },
+  "make_metal_plate": {
+    "name": "Metal plate",
+    "category": "Metal",
+    "learn": "start",
+    "ingredients": { "scrap_metal": 3 },
+    "station": "furnace",
+    "skill": "metallurgy",
+    "experience": 15,
+    "seconds": 6,
+    "makes": { "metal_plate": 1 }
+  },
+  "make_nails": {
+    "name": "Nails",
+    "category": "Metal",
+    "learn": "start",
+    "ingredients": { "metal_plate": 1 },
+    "tools": ["hammering"],
+    "station": "anvil",
+    "skill": "blacksmithing",
+    "experience": 25,
+    "accidents": [{ "wound": "bruise", "chance": 0.04, "parts": ["hand_r", "hand_l"] }],
+    "seconds": 5,
+    "makes": { "nails": 100 }
+  },
+  "make_hammer": {
+    "name": "Hammer",
+    "category": "Tools",
+    "learn": { "level": 1 },
+    "ingredients": { "metal_plate": 1, "stick": 1 },
+    "tools": ["hammering"],
+    "station": "anvil",
+    "skill": "blacksmithing",
+    "level": 1,
+    "experience": 30,
+    "accidents": [{ "wound": "bruise", "chance": 0.04, "parts": ["hand_r", "hand_l"] }],
+    "seconds": 8,
+    "makes": { "hammer": 1 }
+  },
+  "make_knife": {
+    "name": "Knife",
+    "category": "Tools",
+    "learn": { "level": 1 },
+    "ingredients": { "metal_plate": 1, "stick": 1 },
+    "tools": ["hammering"],
+    "station": "anvil",
+    "skill": "blacksmithing",
+    "level": 1,
+    "experience": 30,
+    "accidents": [
+      { "wound": "bruise", "chance": 0.04, "parts": ["hand_r", "hand_l"] },
+      { "wound": "cut", "chance": 0.01, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 8,
+    "makes": { "knife": 1 }
+  },
+  "make_lantern": {
+    "name": "Lantern",
+    "category": "Light",
+    "learn": { "level": 1 },
+    "ingredients": { "metal_plate": 1, "lamp_oil": 1 },
+    "tools": ["hammering"],
+    "station": "anvil",
+    "skill": "blacksmithing",
+    "level": 1,
+    "experience": 30,
+    "accidents": [{ "wound": "bruise", "chance": 0.04, "parts": ["hand_r", "hand_l"] }],
+    "seconds": 8,
+    "makes": { "lantern": 1 }
+  },
+  "make_axe": {
+    "name": "Axe",
+    "category": "Tools",
+    "learn": { "level": 2 },
+    "ingredients": { "metal_plate": 2, "stick": 1 },
+    "tools": ["hammering"],
+    "station": "anvil",
+    "skill": "blacksmithing",
+    "level": 2,
+    "experience": 40,
+    "accidents": [
+      { "wound": "bruise", "chance": 0.04, "parts": ["hand_r", "hand_l"] },
+      { "wound": "cut", "chance": 0.01, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 10,
+    "makes": { "axe": 1 }
+  },
+  "make_saw": {
+    "name": "Saw",
+    "category": "Tools",
+    "learn": { "level": 2 },
+    "ingredients": { "metal_plate": 1, "plank": 1 },
+    "tools": ["hammering"],
+    "station": "anvil",
+    "skill": "blacksmithing",
+    "level": 2,
+    "experience": 40,
+    "accidents": [
+      { "wound": "bruise", "chance": 0.04, "parts": ["hand_r", "hand_l"] },
+      { "wound": "cut", "chance": 0.01, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 10,
+    "makes": { "saw": 1 }
+  },
+  "saw_planks": {
+    "name": "Planks with a saw",
+    "category": "Wood",
+    "learn": "start",
+    "ingredients": { "log": 1 },
+    "tools": ["sawing wood"],
+    "skill": "carpentry",
+    "experience": 25,
+    "accidents": [
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] },
+      { "wound": "cut", "chance": 0.01, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 6,
+    "makes": { "plank": 6 }
+  },
+  "make_suture_kit": {
+    "name": "Suture kit",
+    "category": "Medical",
+    "learn": { "level": 1 },
+    "ingredients": { "scrap_metal": 1, "rag": 1 },
+    "tools": ["hammering"],
+    "skill": "first_aid",
+    "level": 1,
+    "experience": 15,
+    "seconds": 6,
+    "makes": { "suture_kit": 1 }
   }
 }

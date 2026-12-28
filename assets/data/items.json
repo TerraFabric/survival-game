@@ -568,5 +568,38 @@
     "size": "large",
     "grip": -0.31,
     "sprite": "item_baseball_bat"
+  },
+  "scrap_metal": {
+    "name": "Scrap metal",
+    "category": "Material",
+    "weight": 0.5,
+    "size": "medium",
+    "sprite": "item_scrap_metal"
+  },
+  "metal_plate": {
+    "name": "Metal plate",
+    "category": "Material",
+    "weight": 1.5,
+    "size": "medium",
+    "sprite": "item_metal_plate"
+  },
+  "stone_hammer": {
+    "name": "Stone hammer",
+    "category": "Tool",
+    "weight": 1.1,
+    "size": "medium",
+    "grip": -0.17,
+    "uses": ["hammering"],
+    "slow": 2,
+    "sprite": "item_stone_hammer"
+  },
+  "saw": {
+    "name": "Saw",
+    "category": "Tool",
+    "weight": 0.8,
+    "size": "medium",
+    "grip": -0.27,
+    "uses": ["sawing wood"],
+    "sprite": "item_saw"
   }
 }

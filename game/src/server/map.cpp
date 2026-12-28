@@ -88,6 +88,19 @@ static void addForestFloor(entt::registry& registry) {
     }
 }
 
+// What was thrown out around the houses. Also the same places every time.
+static void addScrap(entt::registry& registry) {
+    std::mt19937 random(5);
+    std::uniform_real_distribution<float> anywhere(-mapSize / 2 + 3, mapSize / 2 - 3), angle(0, 6.28f);
+    int left = 32;
+    for (int tries = 0; tries < 2000 && left > 0; ++tries) {
+        const glm::vec3 place(anywhere(random), 0, anywhere(random));
+        if (!isCloseToHouse(registry, place, 4.5f) || isCloseToHouse(registry, place, 2)) continue;
+        putOnGround(registry, addItem(registry, findItem("scrap_metal"), 1 + left % 3), place, angle(random));
+        --left;
+    }
+}
+
 void buildMap(entt::registry& registry) {
     addProp(registry, Prop::Windmill, {-4.5f, 0, -3.0f}, 0.35f);
 
@@ -103,6 +116,7 @@ void buildMap(entt::registry& registry) {
     addForest(registry);
     addForestBushes(registry);
     addForestFloor(registry);
+    addScrap(registry);
 
     addPlant(registry, findPlant("berry_bush"), {-7.8f, 0, 3.0f});
     addPlant(registry, findPlant("berry_bush"), {0.5f, 0, 7.0f}, 1.5f);
@@ -155,6 +169,13 @@ void buildMap(entt::registry& registry) {
     putOnGround(registry, addItem(registry, findItem("club"), 1), {2.5f, 0, 4.1f}, 0.2f);
     putOnGround(registry, addItem(registry, findItem("nailed_club"), 1), {1.7f, 0, 4.8f}, 0.2f);
     putOnGround(registry, addItem(registry, findItem("baseball_bat"), 1), {2.9f, 0, 4.8f}, 0.2f);
+
+    // For metal: enough for a furnace, an anvil and some tools.
+    putOnGround(registry, addItem(registry, findItem("scrap_metal"), 40), {5.2f, 0, 2.2f}, 0.3f);
+    putOnGround(registry, addItem(registry, findItem("metal_plate"), 4), {6.2f, 0, 2.4f}, 0.2f);
+    putOnGround(registry, addItem(registry, findItem("stone_hammer"), 1), {5.2f, 0, 3.0f}, 0.3f);
+    putOnGround(registry, addItem(registry, findItem("saw"), 1), {6.2f, 0, 3.2f}, 0.2f);
+    putOnGround(registry, addItem(registry, findItem("stone"), 10), {7.1f, 0, 2.6f});
 
     entt::entity uniforms = addBuilding(registry, findBuilding("crate"), {-4.8f, 0, 2.2f}, 0.2f);
     for (const char* id : {"police_shirt", "police_trousers", "police_cap", "firefighter_jacket", "firefighter_trousers", "firefighter_helmet", "military_jacket",
