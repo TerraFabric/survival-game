@@ -36,8 +36,8 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - Whoever owns it can trade it.
 
 **Items**
-- The list of items is empty since 2026-12-28, to fill it again with new ones. Until then a survivor has no clothes, food or tools, houses and crates are empty,
-  berry bushes give nothing, and nobody can chop trees or take something apart. The rest of this file describes how it works with items.
+- The list of items was emptied on 2026-12-28, and is filled again one by one. So far there are the bottle of water and the empty bottle, which is filled at a well.
+  Until the others are back, a survivor starts with nothing, most crates are empty, berry bushes give nothing, and nobody can chop trees or take something apart. The rest of this file describes how it works with items.
 - Worlds from before that don't matter: they lose their items when they are opened.
 
 **Inventory**
@@ -132,7 +132,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - The new survivor has the same name, but starts with no skills and only knows the basic recipes. He chooses a profession again.
 
 **Crafting**
-- The lists of recipes and of what players can build are empty since 2026-12-28, to fill them again from the new items. The rest here still works like this.
+- The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there is only filling a bottle. The rest here still works like this.
   Buildings are still there in new worlds and houses. The old lists are in git, before that day.
 - Some things are made by hand, and others need a station, such as an anvil.
 - What you can make depends on your level in the skill for it. Making it gives experience in that skill.

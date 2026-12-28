@@ -1,2 +1,11 @@
 {
+  "water_bottle": {
+    "name": "Fill a bottle",
+    "category": "Food",
+    "learn": "start",
+    "ingredients": { "empty_bottle": 1 },
+    "station": "water",
+    "seconds": 3,
+    "makes": { "water_bottle": 1 }
+  }
 }

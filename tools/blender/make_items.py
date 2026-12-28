@@ -1,4 +1,5 @@
 # Builds assets/items/items.glb: how each item looks when it lies in the world or is held in a hand.
+# An item with its own file in tools/blender/items is shown from there instead.
 # Every shape has the id of its item in items.json. Run it from the project folder:
 #
 #   & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --python tools/blender/make_items.py

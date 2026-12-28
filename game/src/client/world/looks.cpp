@@ -7,7 +7,9 @@
 #include "shared/trees.h"
 #include <algorithm>
 #include <engine/animation/animator.h>
+#include <engine/files.h>
 #include <engine/scene/components.h>
+#include <filesystem>
 #include <stdexcept>
 
 // The model with this id. Until there is one, boxes.
@@ -18,12 +20,29 @@ static LoadedShape modelOf(const std::string& id, const std::vector<Box>& boxes,
     return {vertices, {{nullptr, 0, int(vertices.size())}}};
 }
 
+// An item with its own file, made by hand in Blender: all the objects in it together.
+static LoadedShape loadItem(const std::string& path) {
+    LoadedShape item;
+    for (const auto& [name, part] : loadShapes(path)) {
+        for (Surface surface : part.surfaces) {
+            surface.firstVertex += int(item.vertices.size());
+            item.surfaces.push_back(surface);
+        }
+        item.vertices.insert(item.vertices.end(), part.vertices.begin(), part.vertices.end());
+    }
+    return item;
+}
+
 Looks::Looks() {
-    // All made by the scripts in tools/blender.
+    // All made in Blender, see tools/blender.
     for (const auto& [name, shape] : loadShapes(assetPath("props/props.glb"))) props.try_emplace(name, shape);
     auto itemModels = loadShapes(assetPath("items/items.glb"));
     const std::vector<Box> noModel{{{0, 0.1f, 0}, {0.2f, 0.2f, 0.2f}, {0.9f, 0.2f, 0.7f}}}; // pink, so nobody forgets to make one
-    for (int i = 0; i < itemTypeCount(); ++i) items.emplace_back(modelOf(typeOf(ItemId(i)).id, noModel, itemModels));
+    for (int i = 0; i < itemTypeCount(); ++i) {
+        const std::string& id = typeOf(ItemId(i)).id;
+        const std::string ownFile = assetPath("items/" + id + ".glb"); // goes before the one in items.glb
+        items.emplace_back(std::filesystem::exists(ownFile) ? loadItem(ownFile) : modelOf(id, noModel, itemModels));
+    }
     auto buildingModels = loadShapes(assetPath("buildings/buildings.glb"));
     for (int i = 0; i < buildingTypeCount(); ++i) buildings.emplace_back(modelOf(typeOf(BuildingId(i)).id, typeOf(BuildingId(i)).shape, buildingModels));
     for (int i = 0; i < buildingTypeCount(); ++i)

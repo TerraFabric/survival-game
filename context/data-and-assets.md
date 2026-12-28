@@ -5,7 +5,7 @@
 One object for each entry, and its name is the id: small letters and `_`. The game checks everything at the start, and names the file, line and entry
 of a mistake. A name that it doesn't know is also a mistake. Every player in a network game needs the same files.
 
-**items.json** is empty since 2026-12-28, to fill it again. The old items are in git, before that day. Their models and pictures are still there.
+**items.json** is being filled again since 2026-12-28, one item at a time. The old items are in git, before that day. Their models and pictures are still there.
 - Needed: `name`, `category`, `weight` (kg), `size` (`small`, `medium`, `large`, `bulky`), `sprite`. It also needs a model with its id, see below. Without one, it is a pink cube.
 - `sprite`: its 16 x 16 picture in the interface, by the name in `assets/ui/notebook.json`, such as `item_axe`. Until there is one, a question mark shows.
 - `inHands`: for bulky ones, how many fill both hands. `seconds`: to take it, or else it depends on the size.
@@ -21,7 +21,7 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 **recipes.json** and **buildings.json** share: `name`, `category`, `learn`, `tools`, `skill`, `level`, `experience`, `seconds`, and maybe `accidents`.
 - `learn` is `"start"`, or an object with `"level"`, `"reading": true`, or both. A level needs a `skill`. For reading, some item has to have it in its `teaches`.
 - `tools` can ask for a use that no item has yet. Then nobody can do it.
-- Without `learn`, nobody can make it. All buildings are like that now, and there are no recipes, until the lists are filled again.
+- Without `learn`, nobody can make it. All buildings are like that now, until the lists are filled again.
 - `level` and `experience` only make sense with a `skill`.
 - An id can't be both a recipe and a building.
 - Recipes also have `ingredients` and `makes`, such as `{ "plank": 4 }`, and `station`, or none to make it by hand.
@@ -88,12 +88,14 @@ So keep the boxes about as large as the model.
 
 ## Models: `tools/blender`
 
-Everything in the world is a model, made by Python scripts that Blender runs without a window. The scripts are the source, and the `.glb` files their result.
-Commit both.
+New items are made by hand in Blender, each in its own file: `tools/blender/items/<id>.blend` is the source, and `export_item.py` turns it into
+`assets/items/<id>.glb`. That file goes before a model with the same id in `items.glb`. Commit both.
+
+Everything else is made by Python scripts that Blender runs without a window. The scripts are the source, and the `.glb` files their result. Commit both.
 
 | Script | Makes | Names of the shapes |
 | --- | --- | --- |
-| `make_items.py` | `assets/items/items.glb` | ids in `items.json` |
+| `make_items.py` | `assets/items/items.glb`, the older items | ids in `items.json` |
 | `make_buildings.py` | `assets/buildings/buildings.glb` | ids in `buildings.json` |
 | `make_props.py` | `assets/props/props.glb` | used by name in `client/world/looks.cpp` |
 | `make_survivor.py`, `person.py` | `assets/survivor/survivor.glb` | body and clothes, with the ids of the items. Also the skeleton and clips |

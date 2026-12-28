@@ -1,11 +1,21 @@
 ---
 name: make-blender-model
-description: Make or change a 3D model, piece of clothing or character animation of the survival game with the Python scripts in tools/blender. Use for how items, buildings, trees, props and the player look in 3D.
+description: Make or change a 3D model, piece of clothing or character animation of the survival game, by hand in Blender for items or with the Python scripts in tools/blender. Use for how items, buildings, trees, props and the player look in 3D.
 ---
 
 # Make a model
 
-The models are made by scripts, so change the script and run it. Never edit the `.glb`.
+Never edit a `.glb`: change its source and make it again.
+
+## A new item: by hand
+
+1. Open or make `tools/blender/items/<id>.blend`, with the id from `items.json`. Copy one that is there to start. With Blender MCP, an AI can do this in the open Blender.
+2. Everything visible in the file belongs to the item, and the names of the objects don't matter. Give each color its own material, and only set its Base Color.
+   No glass that you can see through.
+3. Save it and run `tools/blender/export_item.py`, in the Scripting tab or as its first lines say. It makes `assets/items/<id>.glb`.
+4. Start the game again to see it. Commit the `.blend` and the `.glb` together.
+
+## Everything else: with a script
 
 1. Choose the script: `make_items.py`, `make_buildings.py`, `make_props.py`, or `person.py` with `make_survivor.py` for the body, clothes and clips.
 2. Read `shapes.py` and one shape that is like yours. Write a function that returns a `Shape`, from tubes and boxes with the names in `COLORS`.

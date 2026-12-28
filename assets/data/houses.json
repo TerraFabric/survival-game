@@ -18,7 +18,7 @@
     "things": [
       { "type": "bed", "at": [7, 2], "turns": 0 },
       { "type": "workbench", "at": [2, 1], "turns": 0 },
-      { "type": "crate", "at": [1, 5], "turns": 1 }
+      { "type": "crate", "at": [1, 5], "turns": 1, "inside": { "water_bottle": 2 } }
     ]
   },
   "farmhouse": {

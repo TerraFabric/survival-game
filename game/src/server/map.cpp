@@ -92,8 +92,11 @@ void buildMap(entt::registry& registry) {
     addProp(registry, Prop::DarkBush, {-3.0f, 0, 12.5f}, 1.0f);
     addProp(registry, Prop::DarkBush, {-6.5f, 0, -3.6f}, 2.5f);
 
-    // There are no items yet. One can lie here like this: putOnGround(registry, addItem(registry, findItem("axe"), 1), {-0.6f, 0, 1.8f});
-    addBuilding(registry, findBuilding("crate"), {-2.0f, 0, 1.0f}, 0.2f);
+    // Items to try, close to where the players start.
+    entt::entity crate = addBuilding(registry, findBuilding("crate"), {-2.0f, 0, 1.0f}, 0.2f);
+    registry.get<Container>(crate).items = {addItem(registry, findItem("water_bottle"), 2), addItem(registry, findItem("empty_bottle"), 1)};
+    putOnGround(registry, addItem(registry, findItem("water_bottle"), 1), {-0.6f, 0, 1.8f});
+    putOnGround(registry, addItem(registry, findItem("empty_bottle"), 1), {0.2f, 0, 1.8f});
 
     // To try crafting: a workbench, a furnace and an anvil.
     addBuilding(registry, findBuilding("workbench"), {4.4f, 0, -1.4f});

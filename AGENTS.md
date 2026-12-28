@@ -47,7 +47,7 @@ cmake --build build
    Code asks what a thing can do, such as "is there a tool for cutting wood".
 5. **Everything from the network can be wrong or evil.** Check it before you use it.
 6. **A new .cpp file has to be added** to `engine/CMakeLists.txt` or `game/CMakeLists.txt`.
-7. **Models are made by scripts** in `tools/blender`. Don't edit a `.glb` by hand: the next run of the script overwrites it.
+7. **Don't edit a `.glb`.** It is made from a source in `tools/blender`: a `.blend` in `items/` for each new item, and a script for everything else.
 8. **Keep it simple.** Add a file, class or option only when something needs it now.
 
 There are no automated tests. After a change, build it, and tell the person what you did and did not try, and what to look at in the game.
