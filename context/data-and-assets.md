@@ -106,7 +106,7 @@ Everything else is made by Python scripts that Blender runs without a window. Th
 
 - `shapes.py` has what they share: the `Shape` class (tubes and boxes), the list of `COLORS`, and saving.
 - In Blender z is up and the front is -y. The export turns that into the engine's y up and front +z.
-- The clips are Idle, Walk, Run, eight that start with Step_ (slow steps in each direction), Vault and Vault_Window, Slash, the work clips (Craft, Hammer, Gather, Reach_Down, Rummage, Eat, Read, Treat), Carry and Hold_Light (only for the left arm), and Sleep (on his back). Playing one that isn't there throws an error.
+- The clips are Idle, Walk, Run, Run_Tool (with something in the right hand), eight that start with Step_ (slow steps in each direction), Vault and Vault_Window, Slash, the work clips (Craft, Hammer, Gather, Reach_Down, Rummage, Eat, Read, Treat), Carry and Hold_Light (only for the left arm), and Sleep (on his back). Playing one that isn't there throws an error.
 - A walking clip is made for one speed, and `animation.cpp` has the same number. The vault clips have the same times as `vault.cpp`. Change both together, or the feet slide.
 
 ## Interface art: `assets/ui`

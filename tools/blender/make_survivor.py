@@ -104,10 +104,11 @@ class PoseMaker:
         down = turn(X, -swing) @ turn(Y, -x * out) @ Vector((0, 0, -1))
         elbow = turn(X, -swing) @ Vector((0, 1, 0))
         lower = turn(Z, -x * inward) @ turn(X, -swing - bend) @ turn(Y, x * bend * 0.12) @ turn(Y, -x * out) @ Vector((0, 0, -1))
+        behind = turn(Z, -x * inward) @ turn(X, -swing - bend) @ Vector((0, 1, 0))  # of the lower arm. With the elbow it would flip at a right angle
         half = turn(Z, twist_only(chest))
-        for bone, direction, rest in ((f"UpperArm.{side}", down, HEAD[f"LowerArm.{side}"] - HEAD[f"UpperArm.{side}"]),
-                                      (f"LowerArm.{side}", lower, HEAD[f"Hand.{side}"] - HEAD[f"LowerArm.{side}"])):
-            self.turns[bone] = half @ facing(direction, elbow) @ facing(rest, Y).inverted()
+        for bone, direction, back, rest in ((f"UpperArm.{side}", down, elbow, HEAD[f"LowerArm.{side}"] - HEAD[f"UpperArm.{side}"]),
+                                      (f"LowerArm.{side}", lower, behind, HEAD[f"Hand.{side}"] - HEAD[f"LowerArm.{side}"])):
+            self.turns[bone] = half @ facing(direction, back) @ facing(rest, Y).inverted()
 
     def leg(self, side, ankle, pitch=0, toe=0, out=5, yaw=0):
         """ankle: where it goes. pitch: the heel up, in degrees. toe: how far the toes bend back up. out: the toes away from
@@ -123,6 +124,16 @@ class PoseMaker:
         rest = HEAD[f"Hand.{side}"] - HEAD[f"LowerArm.{side}"]
         arm = self.turned(f"LowerArm.{side}") @ rest
         self.turns[f"Hand.{side}"] = facing(handle, arm) @ facing(Vector((0, -1, 0)), rest).inverted()
+
+    def grip(self, side, down):
+        """Holds something with a stiff wrist, so it moves along with the lower arm. down: how far the wrist is bent to the ground,
+        in degrees. At 0, a tool sticks out straight from the arm. Better than aim when the arm swings a lot: there the wrist has
+        to turn all the time, and it flips when the arm points the same way as the tool."""
+        lower = self.turned(f"LowerArm.{side}")
+        arm = (lower @ (HEAD[f"Hand.{side}"] - HEAD[f"LowerArm.{side}"])).normalized()
+        out = lower @ Vector((0, -1, 0))
+        out = (out - arm * out.dot(arm)).normalized()
+        self.aim(side, out * math.cos(math.radians(down)) + arm * math.sin(math.radians(down)))
 
 
 def twist_only(rotation):
@@ -225,26 +236,32 @@ def slow_step(way, seconds):
     return seconds, make
 
 
-def run(at):
-    pose, stance = PoseMaker(), 0.36
+def run(at, tool=False):
+    """tool: with something in the right hand. That arm stays bent at his side and swings only a bit, so a long tool doesn't wave around."""
+    pose, stance = PoseMaker(), 0.33
     swing, around = math.cos(2 * math.pi * (at - 0.04)), math.sin(2 * math.pi * at)
-    pose.torso(lean=11 + 1.5 * math.cos(4 * math.pi * (at - 0.1)), twist=10 * swing, side=2 * around, hip_twist=-9 * swing, hip_side=-4 * around, look=1)
-    pose.hips = Vector((0.012 * around, 0.01, 0.905 - 0.034 * math.cos(4 * math.pi * (at - 0.16))))
+    pose.torso(lean=10 + 1.5 * math.cos(4 * math.pi * (at - 0.1)), twist=(6 if tool else 9) * swing, side=1.5 * around, hip_twist=-8 * swing, hip_side=-3 * around, look=1)
+    pose.hips = Vector((0.010 * around, 0.01, 0.895 - 0.032 * math.cos(4 * math.pi * (at - 0.165))))
     for side, shift in (("L", 0), ("R", 0.5)):
         x, phase = 1 if side == "L" else -1, (at + shift) % 1
-        front, height, pitch = step(phase, stance, 4.0 / SCALE * CLIPS["Run"][0], 0.20, 6, 55)
-        front -= 0.05  # he lands with the foot almost under him
+        front, height, pitch = step(phase, stance, 4.0 / SCALE * CLIPS["Run"][0], 0.16, 3, 55)
+        front -= 0.09  # he lands with the foot almost under him, and pushes off far behind him
         if phase > stance:  # the heel comes up behind him, then the knee goes to the front
             t = (phase - stance) / (1 - stance)
-            height += 0.10 * math.sin(math.pi * min(t / 0.7, 1)) ** 2
+            height += 0.13 * math.sin(math.pi * min(t / 0.75, 1)) ** 2
             pitch += 48 * math.sin(math.pi * min(t / 0.75, 1))
-        pose.leg(side, Vector((x * 0.06, -front, height)), pitch, max(pitch, 0) * 0.5 if phase < 0.4 else 0, out=3)
+        pose.leg(side, Vector((x * 0.06, -front, height)), pitch, max(pitch, 0) * 0.5 if phase < 0.37 else 0, out=3)
     for side, x in (("L", 1), ("R", -1)):
-        pose.shoulder(side, -10 * swing * x)
-        pose.arm(side, -14 - 33 * swing * x, 84 - 14 * swing * x, 11, inward=14 - 8 * swing * x)
-    pose.aim("R", Vector((0.1, -0.8, 0.5 - 0.15 * swing)))
-    pose.aim("L", Vector((-0.1, -0.8, 0.5 + 0.15 * swing)))
+        still = tool and side == "R"
+        pose.shoulder(side, -(4 if still else 8) * swing * x)
+        if still: pose.arm(side, -16 + 9 * swing, 66 + 4 * swing, 15, inward=4)
+        else: pose.arm(side, -16 - 30 * swing * x, 86 - 8 * swing * x, 10, inward=9)
+        pose.grip(side, 38)
     return pose
+
+
+def run_with_tool(at):
+    return run(at, True)
 
 
 def stand(pose, crouch=0.0, wide=0.115):
@@ -408,11 +425,12 @@ def through_window(at):
 
 # --- Work. He stands still, and the hands do something. Where they are is seen from the point between his feet.
 
-def hands(pose, left, right, tool=None):
+def hands(pose, left, right, down=0):
+    """down: how far what he holds is bent to the ground, see grip."""
     for side, x, place in (("L", 1, left), ("R", -1, right)):
         pose.shoulder(side, 10)
         pose.point(f"UpperArm.{side}", f"LowerArm.{side}", Vector(place), Vector((x * 0.7, 0.35, -0.8)))
-    if tool: pose.aim("R", Vector(tool))
+    pose.grip("R", down)
 
 
 def craft(at):
@@ -421,8 +439,7 @@ def craft(at):
     once, twice = math.sin(2 * math.pi * at), math.sin(6 * math.pi * at)
     pose.torso(lean=11 + once, twist=2 * once, side=once, look=20, gaze=3 * once)
     stand(pose, 0.02, 0.13)
-    hands(pose, (0.10, -0.33 + 0.01 * once, 1.10 + 0.012 * once), (-0.07 + 0.035 * twice, -0.35 - 0.03 * math.cos(6 * math.pi * at), 1.13 + 0.03 * twice),
-          (0.5, -0.7, -0.15 + 0.15 * twice))
+    hands(pose, (0.10, -0.33 + 0.01 * once, 1.10 + 0.012 * once), (-0.07 + 0.035 * twice, -0.35 - 0.03 * math.cos(6 * math.pi * at), 1.13 + 0.03 * twice), 25)
     return pose
 
 
@@ -434,7 +451,7 @@ def hammer(at):
     pose.hips += Vector((0.01 * power, 0.03, 0))
     stand(pose, 0.09 + 0.012 * power, 0.17)
     hand = path([(0, (-0.14, -0.46, 1.06)), (0.32, (-0.24, -0.28, 1.46)), (0.50, (-0.08, -0.56, 0.98)), (0.60, (-0.09, -0.55, 1.00)), (1, (-0.14, -0.46, 1.06))], at)
-    hands(pose, (0.20, -0.52, 0.95), hand, Vector((0.05, -1, 0.35)).lerp(Vector((0, -0.25, 1)), max(-power, 0)).lerp(Vector((0.1, -1, -0.12)), max(power, 0)))
+    hands(pose, (0.20, -0.52, 0.95), hand, 20 + 22 * power)
     return pose
 
 
@@ -447,13 +464,13 @@ def gather(at):
     stand(pose, 0.09, 0.15)
     near, far = Vector((0.12, -0.34, 1.00)), Vector((0.17, -0.62, 0.86))
     left, right = near.lerp(far, 0.5 - 0.5 * turnabout), near.lerp(far, 0.5 + 0.5 * turnabout)
-    hands(pose, left, (-right.x, right.y, right.z), (0.2, -1, 0))
+    hands(pose, left, (-right.x, right.y, right.z), 30)
     return pose
 
 
 def reach_down(at):
-    """Down to the ground, and he stays there. The game goes on with another clip, and that is how he comes up again."""
-    pose, down = PoseMaker(), smooth(at / 0.75)
+    """Takes something from the ground or puts it there, and comes up again."""
+    pose, down = PoseMaker(), curve([(0, 0), (0.42, 1), (0.54, 1), (1, 0)], at)
     pose.torso(lean=3 + 57 * down, twist=8 * down, side=-4 * down, look=3 - 12 * down)
     pose.hips += Vector((0, 0.12 * down, -0.007 - 0.40 * down))
     for side, x, y, heel in (("L", 1, -0.03 - 0.10 * down, 0), ("R", -1, 0.05 + 0.10 * down, 38 * down)):
@@ -495,7 +512,7 @@ def read(at):
     breath = math.sin(4 * math.pi * at)
     pose.torso(lean=5 + 0.8 * breath, look=22, gaze=7 * math.sin(6 * math.pi * at))
     stand(pose, 0.010)
-    hands(pose, (0.12, -0.34, 1.24 + 0.004 * breath), (-0.12, -0.34, 1.24 + 0.004 * breath), (0.9, -0.3, 0.1))
+    hands(pose, (0.12, -0.34, 1.24 + 0.004 * breath), (-0.12, -0.34, 1.24 + 0.004 * breath))
     return pose
 
 
@@ -514,6 +531,7 @@ CLIPS = {  # how long it takes in seconds, and the pose at each moment from 0 to
     "Idle": (9.0, idle),
     "Walk": (0.9, walk),       # made for a speed of 2.0 in the game
     "Run": (0.7, run),         # 4.0
+    "Run_Tool": (0.7, run_with_tool),  # the same steps
     "Step_Front": slow_step(0, 1.0),  # 1.1, like the others that start with Step
     "Step_Front_Left": slow_step(45, 0.9),
     "Step_Left": slow_step(90, 0.7),
@@ -531,7 +549,7 @@ CLIPS = {  # how long it takes in seconds, and the pose at each moment from 0 to
     "Craft": (2.0, craft),
     "Hammer": (0.8, hammer),
     "Gather": (1.6, gather),
-    "Reach_Down": (0.6, reach_down),
+    "Reach_Down": (0.9, reach_down),
     "Rummage": (1.0, rummage),
     "Eat": (1.6, eat),
     "Read": (6.0, read),
