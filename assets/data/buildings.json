@@ -2,6 +2,8 @@
   "fence": {
     "name": "Fence",
     "category": "Walls",
+    "learn": "start",
+    "materials": { "plank": 4, "nails": 8 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -28,6 +30,8 @@
   "wall": {
     "name": "Wooden wall",
     "category": "Walls",
+    "learn": { "level": 1 },
+    "materials": { "plank": 6, "nails": 12 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -46,6 +50,8 @@
   "door": {
     "name": "Wall with a door",
     "category": "Walls",
+    "learn": { "level": 1 },
+    "materials": { "plank": 8, "nails": 16 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -72,6 +78,8 @@
   "window": {
     "name": "Wall with a window",
     "category": "Walls",
+    "learn": { "level": 1 },
+    "materials": { "plank": 6, "nails": 12 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -104,6 +112,8 @@
   "floor": {
     "name": "Wooden floor",
     "category": "Floors and roofs",
+    "learn": { "level": 1 },
+    "materials": { "plank": 3, "nails": 6 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -126,6 +136,8 @@
   "stairs": {
     "name": "Stairs",
     "category": "Floors and roofs",
+    "learn": { "level": 2 },
+    "materials": { "plank": 10, "nails": 20 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -157,6 +169,8 @@
   "flat_roof": {
     "name": "Flat roof",
     "category": "Floors and roofs",
+    "learn": { "level": 2 },
+    "materials": { "plank": 4, "nails": 8 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -175,6 +189,8 @@
   "roof": {
     "name": "Sloped roof",
     "category": "Floors and roofs",
+    "learn": { "level": 3 },
+    "materials": { "plank": 8, "nails": 16 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -200,6 +216,8 @@
   "gable": {
     "name": "Gable",
     "category": "Floors and roofs",
+    "learn": { "level": 3 },
+    "materials": { "plank": 4, "nails": 8 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -225,6 +243,8 @@
   "crate": {
     "name": "Crate",
     "category": "Storage",
+    "learn": { "level": 1 },
+    "materials": { "plank": 5, "nails": 10 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -245,6 +265,8 @@
   "workbench": {
     "name": "Workbench",
     "category": "Stations",
+    "learn": { "level": 1 },
+    "materials": { "plank": 6, "nails": 10 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -307,6 +329,8 @@
   "well": {
     "name": "Well",
     "category": "Stations",
+    "learn": { "level": 3 },
+    "materials": { "log": 4, "plank": 8, "nails": 20 },
     "tools": ["hammering"],
     "accidents": [
       { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
@@ -351,10 +375,12 @@
   "campfire": {
     "name": "Campfire",
     "category": "Light",
+    "learn": "start",
+    "materials": { "stone": 4, "log": 2 },
     "seconds": 4,
     "light": {
       "color": [1.0, 0.58, 0.26], "radius": 9, "at": [0, 0.25, 0],
-      "minutes": 30, "fire": 0.3
+      "minutes": 30, "fuel": { "log": 10, "plank": 3, "stick": 1 }, "fire": 0.3
     },
     "shape": [
       { "at": [0, 0.075, 0], "size": [0.96, 0.15, 0.96], "color": [0.48, 0.47, 0.46] },

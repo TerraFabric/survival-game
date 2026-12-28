@@ -12,7 +12,9 @@ class CraftAction : public PlayerAction {
     std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>& usable) const override {
         return craftProblem(registry, doing.player, usable, recipeOf(doing.task));
     }
-    float seconds(const entt::registry&, const Doing& doing) const override { return recipeOf(doing.task).seconds; }
+    float seconds(const entt::registry& registry, const Doing& doing) const override {
+        return recipeOf(doing.task).seconds * slownessOf(registry, doing.player, recipeOf(doing.task).tools);
+    }
     Needs needs(const entt::registry&, const std::vector<entt::entity>&, const Task& task) const override {
         return {recipeOf(task).tools, recipeOf(task).materials};
     }

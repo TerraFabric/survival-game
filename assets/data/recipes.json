@@ -34,5 +34,28 @@
     "tools": ["opening cans"],
     "seconds": 3,
     "makes": { "open_tuna": 1 }
+  },
+  "stone_axe": {
+    "name": "Stone axe",
+    "category": "Tools",
+    "learn": "start",
+    "ingredients": { "stick": 1, "stone": 1, "rope": 1 },
+    "seconds": 6,
+    "makes": { "stone_axe": 1 }
+  },
+  "planks": {
+    "name": "Planks",
+    "category": "Wood",
+    "learn": "start",
+    "ingredients": { "log": 1 },
+    "tools": ["cutting wood"],
+    "skill": "carpentry",
+    "experience": 25,
+    "seconds": 5,
+    "accidents": [
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] },
+      { "wound": "cut", "chance": 0.01, "parts": ["hand_r", "hand_l"] }
+    ],
+    "makes": { "plank": 4 }
   }
 }

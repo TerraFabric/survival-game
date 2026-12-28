@@ -365,5 +365,77 @@
     "size": "small",
     "wear": "head",
     "sprite": "item_chef_hat"
+  },
+  "stick": {
+    "name": "Stick",
+    "category": "Material",
+    "weight": 0.3,
+    "size": "medium",
+    "sprite": "item_stick"
+  },
+  "stone": {
+    "name": "Stone",
+    "category": "Material",
+    "weight": 0.6,
+    "size": "medium",
+    "sprite": "item_stone"
+  },
+  "rope": {
+    "name": "Rope",
+    "category": "Material",
+    "weight": 0.4,
+    "size": "medium",
+    "sprite": "item_rope"
+  },
+  "stone_axe": {
+    "name": "Stone axe",
+    "category": "Tool",
+    "weight": 1.4,
+    "size": "large",
+    "grip": -0.22,
+    "uses": ["cutting wood"],
+    "slow": 2,
+    "sprite": "item_stone_axe"
+  },
+  "axe": {
+    "name": "Axe",
+    "category": "Tool",
+    "weight": 2,
+    "size": "large",
+    "grip": -0.25,
+    "uses": ["cutting wood"],
+    "sprite": "item_axe"
+  },
+  "hammer": {
+    "name": "Hammer",
+    "category": "Tool",
+    "weight": 0.9,
+    "size": "medium",
+    "grip": -0.12,
+    "uses": ["hammering"],
+    "sprite": "item_hammer"
+  },
+  "log": {
+    "name": "Log",
+    "category": "Material",
+    "weight": 14,
+    "size": "bulky",
+    "inHands": 1,
+    "sprite": "item_log"
+  },
+  "plank": {
+    "name": "Plank",
+    "category": "Material",
+    "weight": 3,
+    "size": "bulky",
+    "inHands": 4,
+    "sprite": "item_plank"
+  },
+  "nails": {
+    "name": "Nails",
+    "category": "Material",
+    "weight": 0.01,
+    "size": "small",
+    "sprite": "item_nails"
   }
 }

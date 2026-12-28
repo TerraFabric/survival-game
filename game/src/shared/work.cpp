@@ -87,11 +87,26 @@ int countOf(const entt::registry& registry, const std::vector<entt::entity>& usa
     return count;
 }
 
+entt::entity bestTool(const entt::registry& registry, const std::vector<entt::entity>& usable, const std::string& use) {
+    entt::entity best = entt::null;
+    for (entt::entity entity : usable) {
+        const ItemType& type = registry.get<Item>(entity).type();
+        if (std::find(type.uses.begin(), type.uses.end(), use) == type.uses.end()) continue;
+        if (best == entt::null || type.slow < registry.get<Item>(best).type().slow) best = entity;
+    }
+    return best;
+}
+
 bool hasTool(const entt::registry& registry, const std::vector<entt::entity>& usable, const std::string& use) {
-    return std::any_of(usable.begin(), usable.end(), [&](entt::entity entity) {
-        const std::vector<std::string>& uses = registry.get<Item>(entity).type().uses;
-        return std::find(uses.begin(), uses.end(), use) != uses.end();
-    });
+    return bestTool(registry, usable, use) != entt::null;
+}
+
+float slownessOf(const entt::registry& registry, entt::entity player, const std::vector<std::string>& tools) {
+    const std::vector<entt::entity>& held = registry.get<Container>(registry.get<Carrier>(player).containers.front()).items;
+    float slowest = 1;
+    for (const std::string& use : tools)
+        if (const entt::entity tool = bestTool(registry, held, use); tool != entt::null) slowest = std::max(slowest, registry.get<Item>(tool).type().slow);
+    return slowest;
 }
 
 bool hasLevel(const entt::registry& registry, entt::entity player, const Work& work) {

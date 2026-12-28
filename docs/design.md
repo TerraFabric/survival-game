@@ -38,9 +38,10 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 **Items**
 - The list of items was emptied on 2026-12-28, and is filled again one by one. So far there are the bottle of water, the empty bottle, which is filled at a well,
   three kinds of canned food, the can opener, chocolate, cereal, chips, beef jerky, crackers, a small, a medium and a large backpack, and clothes: three kinds for the legs, four for the torso, four for the feet and three hats.
+  For wood there are the stick, stone, rope, stone axe, axe, hammer, log, plank and nails. Ropes, nails, hammers and axes can only be found for now, and sticks and stones lie in the forest.
   There are also uniforms for the police officer, firefighter, military, nurse and chef. For now they only lie in a crate at the start, until there are places such as a police station.
   Clothes differ in their pockets, weight and look. They don't protect against cold, rain or wounds yet.
-  Until the others are back, a survivor starts with only the clothes of his profession, a backpack, water and crackers, most crates are empty, berry bushes give nothing, and nobody can chop trees or take something apart. The rest of this file describes how it works with items.
+  Until the others are back, a survivor starts with only the clothes of his profession, a backpack, water and crackers, and berry bushes give nothing. The rest of this file describes how it works with items.
 - Worlds from before that don't matter: they lose their items when they are opened.
 
 **Inventory**
@@ -59,7 +60,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Skills**
 - There are 28, in three groups: the body, combat and work. Each goes from level 0 to 7, and progress is very slow.
-- These grow and do something now: perception, fitness, running and nimble. Strength, woodcutting, first aid, carpentry, metallurgy and
+- These grow and do something now: strength, perception, fitness, running, nimble, woodcutting and carpentry. First aid, metallurgy and
   blacksmithing have nothing to grow with until there are items and recipes again, and the others for their system, such as farming or fighting.
 - You get better at something by doing it, as in Zomboid. There are no points to spend. Strength grows by walking with a heavy load,
   and up to level 3 also by chopping trees. Perception grows by walking, and faster while looking around, but not by running.
@@ -137,8 +138,8 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - The new survivor has the same name, but starts with no skills and only knows the basic recipes. He chooses a profession again.
 
 **Crafting**
-- The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there are filling a bottle and opening cans. The rest here still works like this.
-  Buildings are still there in new worlds and houses. The old lists are in git, before that day.
+- The lists of recipes and of what players can build were emptied on 2026-12-28, and are filled again with the new items. So far there are filling a bottle, opening cans, the stone axe and planks. The rest here still works like this.
+  Players can build everything that only needs wood, nails and stones. The furnace, anvil and bed wait for metal and rags. No magazines teach anything yet, so the crate and workbench come with level 1 of carpentry. The old lists are in git, before that day.
 - Some things are made by hand, and others need a station, such as an anvil.
 - What you can make depends on your level in the skill for it. Making it gives experience in that skill.
 - A right click on a station lists what you can make there, and the player walks to it. The Craft window does the same with more details.
@@ -179,7 +180,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - You chop a tree in hits, with a tool that cuts wood. The tree remembers the hits, and several players can chop the same one.
   Nothing shows how far it is: you judge that by your own hits.
 - It falls away from you, and leaves logs and a stump. A falling tree can break your bones, so don't stand where it falls.
-- Each level of woodcutting makes you faster.
+- Each level of woodcutting makes you faster. A stone axe takes twice as long as an axe, also for planks. The player takes the best tool in reach, unless he already holds one.
 
 **Discovering recipes**
 - You don't know every recipe and building at the start. A few basics are known, and the rest is discovered.

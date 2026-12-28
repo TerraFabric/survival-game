@@ -58,5 +58,5 @@ std::string chopProblem(const entt::registry& registry, entt::entity player, con
 }
 
 float chopSeconds(const entt::registry& registry, entt::entity player, const TreeType& type) {
-    return type.seconds / withSkill(registry, player, type.skill, 2.5f);
+    return type.seconds * slownessOf(registry, player, type.tools) / withSkill(registry, player, type.skill, 2.5f);
 }

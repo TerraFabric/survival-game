@@ -66,6 +66,28 @@ static void addForest(entt::registry& registry) {
     }
 }
 
+// Sticks under the trees and stones between them, for the first tools. Also the same places every time.
+static void addForestFloor(entt::registry& registry) {
+    std::mt19937 random(11);
+    std::uniform_real_distribution<float> anywhere(-mapSize / 2 + 3, mapSize / 2 - 3), angle(0, 6.28f), away(0.7f, 2.0f);
+    std::vector<glm::vec3> trees;
+    for (auto [entity, tree, transform] : registry.view<Tree, Transform>().each()) trees.push_back(transform.position);
+    for (glm::vec3 tree : trees) {
+        const float side = angle(random), distance = away(random);
+        const glm::vec3 place = tree + distance * glm::vec3(glm::cos(side), 0, glm::sin(side));
+        if (!isCloseToHouse(registry, place, 1)) putOnGround(registry, addItem(registry, findItem("stick"), 1), place, angle(random));
+    }
+    int left = 30;
+    for (int tries = 0; tries < 300 && left > 0; ++tries) {
+        const glm::vec3 place(anywhere(random), 0, anywhere(random));
+        bool good = glm::length(place) > 10 && !isCloseToHouse(registry, place, 1);
+        for (glm::vec3 tree : trees) good &= glm::distance(place, tree) > 0.6f;
+        if (!good) continue;
+        putOnGround(registry, addItem(registry, findItem("stone"), 1), place, angle(random));
+        --left;
+    }
+}
+
 void buildMap(entt::registry& registry) {
     addProp(registry, Prop::Windmill, {-4.5f, 0, -3.0f}, 0.35f);
 
@@ -80,6 +102,7 @@ void buildMap(entt::registry& registry) {
     addHouses(registry); // before the forest, which stays away from them
     addForest(registry);
     addForestBushes(registry);
+    addForestFloor(registry);
 
     addPlant(registry, findPlant("berry_bush"), {-7.8f, 0, 3.0f});
     addPlant(registry, findPlant("berry_bush"), {0.5f, 0, 7.0f}, 1.5f);
@@ -104,6 +127,14 @@ void buildMap(entt::registry& registry) {
     putOnGround(registry, addItem(registry, findItem("empty_bottle"), 1), {0.2f, 0, 1.8f});
     putOnGround(registry, addItem(registry, findItem("medium_backpack"), 1), {-3.2f, 0, 2.2f}, 0.4f);
     putOnGround(registry, addItem(registry, findItem("large_backpack"), 1), {-2.4f, 0, 2.6f}, -0.3f);
+
+    // For a stone axe, and to build something.
+    putOnGround(registry, addItem(registry, findItem("stick"), 2), {1.4f, 0, 1.6f}, 0.3f);
+    putOnGround(registry, addItem(registry, findItem("stone"), 5), {2.2f, 0, 1.4f});
+    putOnGround(registry, addItem(registry, findItem("rope"), 2), {2.9f, 0, 1.7f});
+    putOnGround(registry, addItem(registry, findItem("hammer"), 1), {1.5f, 0, 2.5f}, 0.5f);
+    putOnGround(registry, addItem(registry, findItem("nails"), 150), {2.2f, 0, 2.4f});
+    putOnGround(registry, addItem(registry, findItem("axe"), 1), {3.0f, 0, 2.6f}, 0.5f);
 
     entt::entity uniforms = addBuilding(registry, findBuilding("crate"), {-4.8f, 0, 2.2f}, 0.2f);
     for (const char* id : {"police_shirt", "police_trousers", "police_cap", "firefighter_jacket", "firefighter_trousers", "firefighter_helmet", "military_jacket",

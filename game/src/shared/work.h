@@ -47,6 +47,10 @@ std::vector<entt::entity> usableItems(const entt::registry& registry, entt::enti
 int countOf(const entt::registry& registry, const std::vector<entt::entity>& usable, ItemId id);
 bool hasTool(const entt::registry& registry, const std::vector<entt::entity>& usable, const std::string& use);
 bool hasTools(const entt::registry& registry, const std::vector<entt::entity>& usable, const Work& work); // all of them
+// The one that works fastest, or null.
+entt::entity bestTool(const entt::registry& registry, const std::vector<entt::entity>& usable, const std::string& use);
+// How many times as long it takes with the tools in his hands.
+float slownessOf(const entt::registry& registry, entt::entity player, const std::vector<std::string>& tools);
 bool hasLevel(const entt::registry& registry, entt::entity player, const Work& work);
 
 // --- Actions

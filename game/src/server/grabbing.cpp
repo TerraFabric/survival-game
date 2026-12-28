@@ -42,9 +42,9 @@ std::vector<Grab> thingsToGrab(const entt::registry& registry, entt::entity play
     }
     for (const std::string& use : needs.tools) {
         if (hasTool(registry, held, use)) continue;
-        auto tool = std::find_if(usable.begin(), usable.end(), [&](entt::entity item) { return hasTool(registry, {item}, use); });
-        auto isIt = [&](const Grab& other) { return other.item == *tool; }; // one tool can have two uses
-        if (tool != usable.end() && std::none_of(grabs.begin(), grabs.end(), isIt)) grabs.push_back({*tool, 1});
+        const entt::entity tool = bestTool(registry, usable, use);
+        auto isIt = [&](const Grab& other) { return other.item == tool; }; // one tool can have two uses
+        if (tool != entt::null && std::none_of(grabs.begin(), grabs.end(), isIt)) grabs.push_back({tool, 1});
     }
 
     std::vector<entt::entity> carried, others;

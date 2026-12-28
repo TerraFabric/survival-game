@@ -42,6 +42,7 @@ static ItemType readType(Entry& entry) {
     const float usual[] = {0.3f, 0.5f, 0.8f, 1.2f}; // for each size, if the entry has no "seconds" of its own
     type.seconds = entry.has("seconds") ? entry.number("seconds") : usual[int(type.size)];
     type.uses = entry.texts("uses");
+    if (entry.has("slow")) type.slow = entry.number("slow");
     type.teaches = entry.texts("teaches");
     if (entry.has("eat")) type.meal = readMeal(entry.inside("eat"), Meal::Eat);
     if (entry.has("drink")) type.meal = readMeal(entry.inside("drink"), Meal::Drink);

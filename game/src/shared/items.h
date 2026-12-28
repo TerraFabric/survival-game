@@ -33,6 +33,7 @@ struct ItemType {
     int inHands = 1; // only for bulky ones: how many fill the hands of someone with strength 1
     float seconds;   // to take it or put it down, without what its weight adds
     std::vector<std::string> uses; // what it can do as a tool, such as "cut wood"
+    float slow = 1;                // how many times as long the work takes with it
 
     std::vector<std::string> teaches; // the ids of recipes and buildings, for something to read
 
