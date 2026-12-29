@@ -22,6 +22,7 @@ add_library(engine STATIC
     src/platform/input.cpp
     src/platform/window.cpp
     src/renderer/camera.cpp
+    src/renderer/diorama.cpp
     src/renderer/mesh.cpp
     src/renderer/mesh_file.cpp
     src/renderer/particles.cpp

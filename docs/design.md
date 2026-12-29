@@ -224,7 +224,8 @@ This is a first version, to try how it feels. The numbers are only a start, and 
   While playing, they also have the button to leave the game, back to the main menu. It asks once more, because friends in your game have to stop too.
 
 **The map**
-- M opens a map with the look of the one in Project Zomboid: roads, forests, and buildings in the color of what they are, such as a home or a shop, and where you are. The whole world is on it from the start.
+- M opens a map with the look of the one in Project Zomboid: roads, forests, and buildings in the color of what they are, such as a home or a shop, and where you are.
+  We see it at an angle with perspective, so buildings stand up as high as they are. It turns with the camera, so up on the map is up on the screen. The whole world is on it from the start.
 - It shows the world from before the outbreak. So what players build, and what was destroyed, isn't on it.
 - Friends are on it only while they are close.
 

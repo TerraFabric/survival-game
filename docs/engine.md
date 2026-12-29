@@ -6,7 +6,7 @@ The API is in `engine/include/engine`, and its headers explain each function. Th
 | --- | --- |
 | root | `Application` (window and main loop), `files.h` (paths, reading and writing), `json.h`, `graphics.h` (graphics options) |
 | `scene/` | `Scene`, `SceneManager`, the basic components, `Behavior` |
-| `renderer/` | `Renderer`, `Mesh`, `Texture`, `Image`, `Camera`, `Sun`, `Fog`, `Wind`, `Sight`, `Particles`, `Ui` |
+| `renderer/` | `Renderer`, `Mesh`, `Texture`, `Image`, `Camera`, `Sun`, `Fog`, `Wind`, `Sight`, `Particles`, `Ui`. `Diorama` draws a small 3D scene with perspective into a picture for the `Ui`, such as the map |
 | `animation/` | `AnimatedModel` (a `.glb` with bones and clips), `Animator`, `Attached` (something that follows a bone) |
 | `physics/` | `Collider`: boxes and circles seen from above. `Blocks` gives one a height, holes or steps, such as a wall with a door in it. `near.h` finds what is around a place. Move such a thing with `registry.replace<Transform>`, or it is still found at its old place |
 | `platform/` | `Input`. Inside the engine also the window, and `DebugUi`, which connects Dear ImGui to it |
