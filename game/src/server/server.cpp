@@ -263,13 +263,14 @@ void Server::updateSquares() {
     }
     squares.keepOnly(wanted, days);
     // Someone who walks to another square can come into sight, or go out of it.
-    for (auto [entity, transform] : registry.view<const Transform>(entt::exclude<Corpse>).each()) {
-        if (!registry.any_of<Player, Zombie>(entity)) continue;
+    auto check = [&](entt::entity entity, const Transform& transform) {
         const Square now = squareAt(transform.position);
-        if (const Square* before = registry.try_get<Square>(entity); before && *before == now) continue;
+        if (const Square* before = registry.try_get<Square>(entity); before && *before == now) return;
         registry.emplace_or_replace<Square>(entity, now);
         changed = true;
-    }
+    };
+    for (auto [entity, player, transform] : registry.view<const Player, const Transform>(entt::exclude<Corpse>).each()) check(entity, transform);
+    for (auto [entity, zombie, transform] : registry.view<const Zombie, const Transform>(entt::exclude<Corpse>).each()) check(entity, transform);
 }
 
 Situation Server::situationOf(const Client& client) {

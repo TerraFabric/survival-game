@@ -12,6 +12,9 @@ set(CMAKE_CXX_STANDARD 20)
 # Compile several files at the same time, one for each core. Without this, Visual Studio does them one by one.
 if(MSVC)
     add_compile_options(/MP)
+    # A Debug build is optimized too, and without the checks in every std::vector, or the city runs at 8 frames per second.
+    # Asserts and the debug tools stay. To step through the code line by line, change /O2 to /Od for a while.
+    set(CMAKE_CXX_FLAGS_DEBUG "/MDd /Zi /O2 /Ob1 /D_ITERATOR_DEBUG_LEVEL=0")
 endif()
 
 # Large headers that most files need. The compiler reads them once for each target, and not again for every file.

@@ -20,6 +20,7 @@ A Release build is for playing with friends: `cmake --build build --config Relea
 - **LNK1168, cannot open game.exe for writing**: the game still runs. Ask the person to close it.
 - **SDL or glad header not found** in `game/`: the game may not use them. Add what you need to the engine's API.
 - **The game shows an error at the start**: a mistake in a data file, with its line, or in a shader. The build can't find those.
+- **The debugger skips lines or can't show a variable**: Debug is optimized too, because the city was far too slow without that. Change `/O2` to `/Od` in `CMakeLists.txt` for a while.
 - **An asset or shader change does nothing**: restart the game. Debug reads them from the project folder, but Release from next to the .exe,
   where only the `share` target puts them.
 - **"Other version" when joining**: both need the same `shared/`, `server/`, engine API and data files.

@@ -12,6 +12,7 @@ static const float everything = 1000, nothing = -1000;
 struct HousePiece {
     entt::entity entity;
     glm::vec3 position;
+    bool operator==(const HousePiece&) const = default;
 };
 
 static bool isWall(const BuildingType& type) { return type.holdsUp || !type.fits.empty(); } // or a window in one
@@ -20,7 +21,14 @@ static bool isPartOfHouse(const BuildingType& type) { return type.floor || type.
 static float distanceOnGround(glm::vec3 a, glm::vec3 b) { return glm::length(glm::vec2(a.x - b.x, a.z - b.z)); }
 
 // All that belongs to the house he is in: what is above or below him, what touches that, and so on. Empty when he is outside.
-static std::vector<HousePiece> houseAround(const entt::registry& registry, glm::vec3 feet) {
+// Looking for it takes long in a large house, so it is kept in the context of the registry until he goes to another piece or something is built.
+struct House {
+    std::vector<HousePiece> start; // where he stands
+    size_t buildings = 0;          // that there were
+    std::vector<HousePiece> pieces;
+};
+
+static const std::vector<HousePiece>& houseAround(entt::registry& registry, glm::vec3 feet) {
     const float touching = 3.3f; // units between the middles of two pieces
     std::vector<HousePiece> found;
     std::set<entt::entity> known;
@@ -36,12 +44,18 @@ static std::vector<HousePiece> houseAround(const entt::registry& registry, glm::
         if (known.insert(entity).second) found.push_back({entity, transform.position});
     };
     for (entt::entity entity : thingsNear(registry, feet, 0)) add(entity, true, feet);
+    House& last = registry.ctx().contains<House>() ? registry.ctx().get<House>() : registry.ctx().emplace<House>();
+    const size_t buildings = registry.storage<Building>().size();
+    if (last.start == found && last.buildings == buildings) return last.pieces;
+    last.start = found;
+    last.buildings = buildings;
     for (size_t i = 0; i < found.size(); ++i) { // the list grows while we go through it
         const glm::vec3 from = found[i].position; // a copy, because the list moves when it grows
         if (!places.insert({from.x, from.z}).second) continue;
         for (entt::entity entity : thingsNear(registry, from, touching)) add(entity, false, from);
     }
-    return found;
+    last.pieces = std::move(found);
+    return last.pieces;
 }
 
 // Does this wall stand between him and the camera?
@@ -59,9 +73,10 @@ void cutAway(entt::registry& registry, entt::entity player) {
     const glm::vec3 feet = registry.get<Transform>(player).position;
     glm::vec3 toCamera(0, 0, 1);
     for (auto [entity, camera] : registry.view<Camera>().each()) toCamera = camera.down();
-    const std::vector<HousePiece> house = houseAround(registry, feet);
+    const std::vector<HousePiece>& house = houseAround(registry, feet);
 
     for (const HousePiece& piece : house) {
+        if (!registry.valid(piece.entity) || !registry.all_of<Building>(piece.entity)) continue; // gone since we looked
         Model* model = registry.try_get<Model>(piece.entity);
         if (!model) continue;
         const bool cutsOff = isWall(typeOf(registry.get<Building>(piece.entity).id));
