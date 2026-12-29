@@ -28,6 +28,9 @@ private:
     void chooseWorld(int number);
     Rect worldLine(int line) const; // in the list. Line 0 is for a new one
     void updateWorlds(const Input& input);
+    bool canDelete() const { return options.mode != GameOptions::JoinGame && world >= 0; }
+    Rect deleteLine(int part) const; // 0 asks to delete the chosen world, 1 is yes and 2 is no
+    void updateDeleting(); // after a click
     void drawWorlds(Ui& ui) const;
     std::string& textOf(int field);
     void press(int button);  // on the first page
@@ -52,6 +55,7 @@ private:
     std::string problem;
     std::vector<std::string> worlds; // the names of our own
     int world = -1;                  // the chosen one, or -1 for a new one
+    bool isAsking = false;           // if he really wants to delete it
     int firstWorld = 0;              // the first one that shows, in a long list
     int active = World; // the field that gets what you type
     TextEditor editor; // for that one

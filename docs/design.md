@@ -24,6 +24,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - You can have many worlds on your computer, each with a name. Playing alone and hosting show the same list, so friends can join what you built alone.
   The one you played last is chosen, and a new one only needs a name.
 - It saves by itself: every two minutes, when you leave the game, and when you close it. There is no button for it.
+- A world can be deleted in the menu, after a question. It is gone for good then.
 - Everything is in it: what is built, placed and planted, trees, fires, the time of the day, and everyone's things, skills and needs. Only what someone was just doing is not.
 
 **Story.** A virus broke out. It is really a biological weapon that got out of control, and the government hid it.

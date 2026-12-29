@@ -25,6 +25,8 @@ std::vector<std::string> worldsIn(const std::string& folder) {
     return names;
 }
 
+void deleteWorld(const std::string& folder, const std::string& name) { removeFile(worldFile(folder, name)); }
+
 std::string newWorldName(const std::string& folder) {
     std::string name = "My world";
     for (int i = 2; fileExists(worldFile(folder, name)); ++i) name = "My world " + std::to_string(i);

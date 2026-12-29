@@ -15,7 +15,7 @@
 static const glm::ivec2 bookSize(481, 350);
 static const int ringsX = 240, pageTop = 7, pageWidth = 232, pageHeight = 335; // the page turns around the rings
 static const int leftX = 22, rightX = 260, contentWidth = 200, textX = 70, lineStep = 36;
-static const int buttonsY = 94, fieldsY = 86, secondButtonsY = 220;
+static const int buttonsY = 94, fieldsY = 86, deleteY = 162, secondButtonsY = 220;
 static const int worldsY = 68, shownWorlds = 12; // the list
 static const float turnSeconds = 0.55f;
 
@@ -76,6 +76,7 @@ void MenuScene::press(int button) {
 
 void MenuScene::chooseWorld(int number) {
     world = number;
+    isAsking = false;
     options.world = world < 0 ? newWorldName(options.worlds) : worlds[world];
     problem.clear();
     if (world < 0) activate(World);
@@ -165,6 +166,11 @@ void MenuScene::update(const Input& input, float seconds) {
         activate(all[line]);
     }
     if (options.mode != GameOptions::JoinGame) updateWorlds(input);
+    if (click && canDelete()) updateDeleting();
+    if (isAsking) { // the buttons wait for an answer
+        if (input.wasPressed(Key::Escape)) isAsking = false;
+        return;
+    }
     if (input.wasPressed(Key::Escape) || (click && secondButton(1).has(mouse))) {
         second = false;
         problem.clear();
@@ -181,6 +187,28 @@ void MenuScene::updateWorlds(const Input& input) {
     if (worldLine(0).has(mouse)) return chooseWorld(-1);
     for (int i = firstWorld; i < std::min(int(worlds.size()), firstWorld + shownWorlds); ++i)
         if (worldLine(1 + i - firstWorld).has(mouse)) return chooseWorld(i);
+}
+
+Rect MenuScene::deleteLine(int part) const {
+    const glm::ivec2 place = book() + glm::ivec2(rightX, deleteY);
+    if (part == 0) return {place, {contentWidth, 20}};
+    return {place + glm::ivec2(part == 1 ? 0 : contentWidth / 2, 20), {contentWidth / 2, 20}};
+}
+
+void MenuScene::updateDeleting() {
+    if (!isAsking) {
+        isAsking = deleteLine(0).has(mouse);
+        return;
+    }
+    if (deleteLine(2).has(mouse)) isAsking = false;
+    if (!deleteLine(1).has(mouse)) return;
+    try {
+        deleteWorld(options.worlds, worlds[world]);
+        turnTo(options.mode); // reads the list again
+    } catch (const std::exception& error) {
+        isAsking = false;
+        problem = error.what();
+    }
 }
 
 // --- Drawing
@@ -250,6 +278,16 @@ void MenuScene::drawSecondRight(Ui& ui) {
         const bool isActive = all[i] == active;
         (isActive ? editor : TextEditor()).draw(ui, shownText(all[i]), textStart(i), contentWidth - textX - 4, isActive && glm::fract(time) < 0.5f);
         if (isActive) drawFilled(ui, "underline", {textStart(i) + glm::ivec2(-3, 18), {contentWidth - textX, 3}});
+    }
+    auto drawDelete = [&](int part, const std::string& text, glm::vec4 color) {
+        const Rect box = deleteLine(part);
+        drawText(ui, Font::Hand, box.position, text, color);
+        if (box.has(mouse) && (part > 0) == isAsking) drawRing(ui, box.position, textWidth(Font::Hand, text));
+    };
+    if (canDelete()) drawDelete(0, isAsking ? "Delete it for good?" : "Delete this world", isAsking ? redInk : softInk);
+    if (canDelete() && isAsking) {
+        drawDelete(1, "Yes, delete", redInk);
+        drawDelete(2, "No, keep it", ink);
     }
     drawBigButton(ui, secondButton(0), joins ? "Join" : world < 0 ? "Start" : "Continue", mouse);
     drawBigButton(ui, secondButton(1), "Back", mouse);
