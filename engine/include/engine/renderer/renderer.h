@@ -8,6 +8,7 @@
 #include "engine/renderer/texture.h"
 #include "engine/renderer/ui.h"
 #include "engine/renderer/wind.h"
+#include <functional>
 #include <glm/glm.hpp>
 #include <memory>
 #include <vector>
@@ -81,6 +82,7 @@ private:
         bool hidesCharacters;
         bool facesCamera = false;
         float visibleTo = 1000;
+        bool onlyShadow = false; // it is not on the screen, but its shadow can be
     };
 
     struct Outline {
@@ -121,9 +123,13 @@ private:
         glm::vec4 position, color, size;
     };
 
+    // Can something of this size be on the screen? Far: units that it may be outside of it.
+    bool isOnScreen(glm::vec3 position, float radius, float far = 0) const;
+    float shadowReach(float height) const; // how far away the shadow of something this high can fall
     glm::mat4 placeInWorld(glm::vec3 position, glm::vec3 angles) const;
     void addQuad(const Texture& texture, const Quad& quad);
-    void drawShape(const Shader& shader, const Shape& shape);
+    void drawShape(const Shader& shader, const Shape& shape, const Shape* before = nullptr); // before: the one that this shader drew last
+    void drawShapes(const Shader& shader, const std::function<bool(const Shape&)>& isWanted);
     void sendLights();
     void drawSurfaces(const std::vector<Surface>& surfaces); // of the vertex array that is bound
     void drawAnimatedShapes(const Shader& shader, bool onlySilhouettes);
@@ -138,6 +144,7 @@ private:
     // Far from the middle of the world, a float is no longer exact enough for whole pixels. So everything that is drawn
     // is moved to around this place first, which stays close to the camera. All positions below are seen from here.
     glm::vec3 origin{0};
+    glm::vec3 screenRight{0}, screenDown{0}; // how far one unit in x, y and z goes on the screen, in units
     glm::vec3 target{0}; // what the camera follows, always in the middle of the screen
     Sun sun;
     Fog fog;

@@ -1,6 +1,7 @@
 #include "zombie_motion.h"
 #include "effects.h"
 #include "shared/components.h"
+#include "shared/squares.h"
 #include <engine/animation/animator.h>
 #include <engine/scene/components.h>
 #include <glm/gtc/constants.hpp>
@@ -32,6 +33,8 @@ static void follow(Animator& animator, const char* clip, float part) { // the se
 void animateZombies(entt::registry& registry, Particles& particles, float seconds) {
     const float walkClipSpeed = 1; // units per second, for which the clip was made
     const float longAgo = 100;
+    glm::vec3 middle(0); // of the screen
+    for (auto [entity, camera, transform] : registry.view<Camera, Transform>().each()) middle = transform.position;
     for (auto [entity, zombie, animator, transform] : registry.view<Zombie, Animator, Transform>().each()) {
         const bool isDead = registry.all_of<Corpse>(entity);
         if (!registry.all_of<ZombieMotion>(entity)) registry.emplace<ZombieMotion>(entity, transform.position, transform.angles.y, zombie.hits, isDead ? longAgo : 0.0f);
@@ -40,7 +43,7 @@ void animateZombies(entt::registry& registry, Particles& particles, float second
         motion.position = glm::mix(motion.position, transform.position, amount);
         motion.angle += amount * (glm::mod(transform.angles.y - motion.angle + half, 2 * half) - half); // the short way around
         animator.drawnAt = Transform{motion.position, {0, motion.angle, 0}};
-        animator.hidden = false;
+        animator.hidden = glm::distance(motion.position, middle) > squareSize; // further than a screen shows
         if (zombie.hits > motion.hits) bleeds(particles, motion.position, transform.angles.y + half); // away from who hit it
         motion.hits = zombie.hits;
 

@@ -29,8 +29,11 @@ void GrassField::grow(const entt::registry& registry, const Camera& camera, glm:
 
     std::map<Place, std::vector<glm::vec4>> floors;
     for (auto [entity, transform, building] : registry.view<const Transform, const Building>().each()) {
+        const float far = patchSize * 2.0f; // units. A patch and the size of a floor
+        const glm::vec3& at = transform.position;
+        if (at.y > 0.5f || at.x < low.x - far || at.x > high.x + far || at.z < low.y - far || at.z > high.y + far) continue;
         const BuildingType& type = typeOf(building.id);
-        if (!type.floor || transform.position.y > 0.5f) continue;
+        if (!type.floor) continue;
         const float half = glm::max(type.collider.halfSize.x, type.collider.halfSize.y); // floors are squares
         const glm::vec2 from = glm::vec2(transform.position.x, transform.position.z) - half, to = from + 2 * half;
         const Place start = placeAt(from), end = placeAt(to);

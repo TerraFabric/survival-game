@@ -111,6 +111,8 @@ void Renderer::setCamera(const Camera& newCamera, glm::vec3 newTarget) {
     const float step = 64; // units
     if (glm::length(glm::vec2(newTarget.x - origin.x, newTarget.z - origin.z)) > step) origin = step * glm::round(glm::vec3(newTarget.x, 0, newTarget.z) / step);
     target = newTarget - origin;
+    screenRight = camera.right();
+    screenDown = camera.down() * glm::sin(camera.pitch) - glm::vec3(0, glm::cos(camera.pitch), 0); // higher things are further up
 }
 
 void Renderer::setSun(const Sun& newSun) { sun = newSun; }
@@ -124,6 +126,19 @@ void Renderer::setSight(const Sight& newSight, glm::vec3 position) {
     sightFrom = position - origin;
 }
 
+bool Renderer::isOnScreen(glm::vec3 position, float radius, float far) const {
+    if (pictureSize.x == 0) return true; // not known before the first picture
+    const glm::vec3 offset = position - origin - target;
+    const float moves = 2; // units, for the wind and the zoom since the last picture
+    const float more = radius + far + moves, half = 0.5f / camera.pixelsPerUnit;
+    return std::abs(glm::dot(offset, screenRight)) < float(pictureSize.x) * half + more && std::abs(glm::dot(offset, screenDown)) < float(pictureSize.y) * half + more;
+}
+
+float Renderer::shadowReach(float height) const {
+    const glm::vec3 way = glm::normalize(sun.direction);
+    return std::min(std::max(height, 0.0f) * glm::length(glm::vec2(way.x, way.z)) / std::max(way.y, 0.01f), shadowArea);
+}
+
 // From a shape's own space to the world: turn it, then move it to a whole pixel.
 glm::mat4 Renderer::placeInWorld(glm::vec3 position, glm::vec3 angles) const {
     glm::mat4 model = glm::translate(glm::mat4(1), camera.snap(position - origin));
@@ -134,13 +149,18 @@ glm::mat4 Renderer::placeInWorld(glm::vec3 position, glm::vec3 angles) const {
 
 void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, bool edgeLines, bool castsShadow,
                         bool hidesCharacters, bool facesCamera, const glm::mat4& inside, float visibleTo) {
+    const float radius = mesh.radius + glm::length(glm::vec3(inside[3]));
+    const bool seen = isOnScreen(position, radius);
+    if (!seen && !(castsShadow && shadows && isOnScreen(position, radius, shadowReach(position.y + radius)))) return; // most of what is loaded
     // What always faces the camera already has its corners on whole pixels.
     const glm::mat4 model = facesCamera ? glm::translate(glm::mat4(1), position - origin) : placeInWorld(position, angles);
-    shapes.push_back({&mesh, model * inside, edgeLines, castsShadow, hidesCharacters, facesCamera, visibleTo});
+    shapes.push_back({&mesh, model * inside, edgeLines, castsShadow, hidesCharacters, facesCamera, visibleTo, !seen});
 }
 
 void Renderer::drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles,
                             const std::vector<ShownPart>& parts, bool silhouette) {
+    const float radius = 3; // of a person, with what he holds
+    if (!isOnScreen(position, radius, shadows ? shadowReach(position.y + radius) : 0)) return;
     animatedShapes.push_back({model.vertexArray, parts, placeInWorld(position, angles), matrices, silhouette});
     if (parts.empty())
         for (const ModelPart& part : model.parts) animatedShapes.back().parts.push_back({&part});
@@ -238,8 +258,7 @@ void Renderer::present(int windowWidth, int windowHeight) {
     glClear(GL_DEPTH_BUFFER_BIT);
     shadowShader->set("camera", fromSun);
     skinnedShadowShader->set("camera", fromSun);
-    for (const Shape& shape : shapes)
-        if (shadows && shape.castsShadow) drawShape(*shadowShader, shape);
+    if (shadows) drawShapes(*shadowShader, [](const Shape& shape) { return shape.castsShadow; });
     if (shadows) drawAnimatedShapes(*skinnedShadowShader, false); // without them, the empty map says that everything is lit
 
     // 2. Look from the camera, and draw the small picture.
@@ -259,11 +278,9 @@ void Renderer::present(int windowWidth, int windowHeight) {
     sendLights();
     glBindTextureUnit(1, shadowMap);
     // The order matters: silhouettes appear behind what is already drawn, so grass comes after them.
-    for (const Shape& shape : shapes)
-        if (shape.hidesCharacters) drawShape(*meshShader, shape);
+    drawShapes(*meshShader, [](const Shape& shape) { return shape.hidesCharacters && !shape.onlyShadow; });
     drawSilhouettes();
-    for (const Shape& shape : shapes)
-        if (!shape.hidesCharacters) drawShape(*meshShader, shape);
+    drawShapes(*meshShader, [](const Shape& shape) { return !shape.hidesCharacters && !shape.onlyShadow; });
     drawAnimatedShapes(*skinnedShader, false);
     drawQuads();
     drawPreviews(); // these two last, because we can see the rest through them
@@ -332,14 +349,24 @@ void Renderer::sendLights() {
     lights.clear();
 }
 
-void Renderer::drawShape(const Shader& shader, const Shape& shape) {
-    shader.use();
+void Renderer::drawShape(const Shader& shader, const Shape& shape, const Shape* before) {
+    if (!before) shader.use();
     shader.set("model", shape.model);
-    shader.set("edgeLines", edgeLines && shape.edgeLines ? 1.0f : 0.0f);
-    shader.set("facesCamera", shape.facesCamera ? 1.0f : 0.0f);
-    shader.set("visibleTo", shape.visibleTo); // only mesh.frag has it
-    glBindVertexArray(shape.mesh->vertexArray);
+    // A city has thousands of shapes, so only tell the graphics card what is different.
+    if (!before || before->edgeLines != shape.edgeLines) shader.set("edgeLines", edgeLines && shape.edgeLines ? 1.0f : 0.0f);
+    if (!before || before->facesCamera != shape.facesCamera) shader.set("facesCamera", shape.facesCamera ? 1.0f : 0.0f);
+    if (!before || before->visibleTo != shape.visibleTo) shader.set("visibleTo", shape.visibleTo); // only mesh.frag has it
+    if (!before || before->mesh != shape.mesh) glBindVertexArray(shape.mesh->vertexArray);
     drawSurfaces(shape.mesh->surfaces);
+}
+
+void Renderer::drawShapes(const Shader& shader, const std::function<bool(const Shape&)>& isWanted) {
+    const Shape* before = nullptr;
+    for (const Shape& shape : shapes) {
+        if (!isWanted(shape)) continue;
+        drawShape(shader, shape, before);
+        before = &shape;
+    }
 }
 
 void Renderer::drawSurfaces(const std::vector<Surface>& surfaces) {

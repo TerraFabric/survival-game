@@ -14,6 +14,13 @@ MouseRay mouseRay(const entt::registry& registry, const Input& input) {
     return ray;
 }
 
+bool MouseRay::isNear(glm::vec3 position) const {
+    const float far = 12; // units, more than anything is high or wide
+    const glm::vec3 offset = position - ground;
+    const float along = glm::dot(offset, toCamera);
+    return glm::dot(offset, offset) - along * along < far * far;
+}
+
 float hitBox(const MouseRay& ray, const Transform& transform, glm::vec3 low, glm::vec3 high) {
     // Turn the line instead of the box, then the sides of the box are straight. Things here only turn around y.
     float c = glm::cos(-transform.angles.y), s = glm::sin(-transform.angles.y);
@@ -53,8 +60,10 @@ BuildingHit hitBuilding(const MouseRay& ray, const Transform& transform, const B
 
 PointedSurface surfaceAt(const entt::registry& registry, const MouseRay& ray) {
     BuildingHit closest{-infinity, true};
-    for (auto [entity, transform, building] : registry.view<const Transform, const Building>().each())
+    for (auto [entity, transform, building] : registry.view<const Transform, const Building>().each()) {
+        if (!ray.isNear(transform.position)) continue;
         if (BuildingHit hit = hitBuilding(ray, transform, typeOf(building.id), visibleTo(registry, entity)); hit.distance > closest.distance) closest = hit;
+    }
     if (closest.distance > 0 && !closest.onTop) return {ray.at(closest.distance), false};
     glm::vec3 place = closest.distance > 0 ? ray.at(closest.distance) : ray.ground + glm::vec3(0, 0.1f, 0); // a bit higher, for the floor he stands on
     place.y = surfaceUnder(registry, place);

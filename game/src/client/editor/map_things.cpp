@@ -134,6 +134,6 @@ void showStorey(entt::registry& registry, int storey, bool hideAbove, bool lowWa
         model.visibleTo = isHidden(transform.position) ? nothing : isLow ? floor + cut : everything;
         if (building) model.castsShadow = model.visibleTo == everything; // or it would be dark in a room without its roof
     }
-    for (auto [entity, animator, transform] : registry.view<Animator, const Transform>().each()) animator.hidden = isHidden(transform.position);
+    for (auto [entity, animator, transform] : registry.view<Animator, const Transform>().each()) animator.hidden |= isHidden(transform.position);
     updateParts(registry);
 }

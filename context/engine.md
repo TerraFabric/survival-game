@@ -28,6 +28,8 @@ The draw functions only make a list. `Renderer::present` draws it:
 4. `enlarge.frag` makes it as large as the window. Every pixel becomes a whole block: that is the pixelated look.
 5. The interface comes last, at the window's own size.
 
+What is off the screen is skipped, unless its shadow falls into it. That is decided from the box of its `Mesh`, so a shader must not move something further than that.
+
 `Scene::render` already draws every entity that has a `Transform` and a `Model`, `Animator`, `Preview` or `Sprite`. Usually you only add components.
 
 - Surfaces should look pixelated, and not be one flat color. A model gets its colors from the images in its `.glb`, times the color of its corners.

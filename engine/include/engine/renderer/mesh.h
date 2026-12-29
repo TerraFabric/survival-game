@@ -46,6 +46,7 @@ public:
     unsigned int vertexArray = 0; // tells OpenGL how to read the buffer
     std::vector<Surface> surfaces;
     glm::vec3 low{0}, high{0}; // the box around it: its smallest and its largest corner
+    float radius = 0; // from its own middle, 0 0 0, to the furthest corner
 
 private:
     unsigned int buffer = 0;

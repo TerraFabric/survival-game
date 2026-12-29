@@ -4,6 +4,7 @@
 #include "client/scenes/menu_scene.h"
 #include "client/settings/settings.h"
 #include "client/ui/style.h"
+#include "client/world/cutaway.h"
 #include "client/world/daylight.h"
 #include "client/world/lamp_glow.h"
 #include "client/world/mouse_ray.h"
@@ -87,7 +88,10 @@ void EditorScene::update(const Input& input, float seconds) {
     animateZombies(registry, particles, seconds);
     // What goes on top of the walls is one storey higher, so it has to be visible while he places it.
     const bool placesAbove = chosen && chosen->kind == MapThing::OfBuilding && typeOf(BuildingId(chosen->type)).overhead;
-    showStorey(registry, storey, hideAbove && !placesAbove, lowWalls);
+    const bool hides = hideAbove || lowWalls;
+    if (hides || hidBefore) showStorey(registry, storey, hideAbove && !placesAbove, lowWalls);
+    else updateParts(registry);
+    hidBefore = hides;
     animate(registry, seconds);
     burn(registry, particles, seconds);
     shine(registry, hour);

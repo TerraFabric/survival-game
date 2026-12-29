@@ -11,6 +11,7 @@ struct MouseRay {
     float pixel = 0; // the size of one, in units
 
     glm::vec3 at(float distance) const { return ground + distance * toCamera; }
+    bool isNear(glm::vec3 position) const; // can the line go through something that stands here? Quick, to skip nearly everything
 };
 MouseRay mouseRay(const entt::registry& registry, const Input& input);
 

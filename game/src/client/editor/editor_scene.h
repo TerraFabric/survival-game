@@ -84,6 +84,7 @@ private:
     int count = 1; // of an item
     int storey = 0;
     bool onGrid = true, anywhere = false, randomTurn = false, hideAbove = false, lowWalls = false;
+    bool hidBefore = false; // one of these two, in the last frame
     float hour = 12;
 
     // Placing

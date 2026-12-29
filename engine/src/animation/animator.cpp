@@ -53,6 +53,7 @@ void animate(entt::registry& registry, float seconds) {
         if (animator.topClip) animator.topTime = glm::mod(animator.topTime + seconds, glm::max(animator.topClip->length, 0.01f));
         animator.sincePose += seconds;
 
+        if (animator.hidden && !animator.matrices.empty()) continue; // nobody sees the pose
         if (animator.posesPerSecond > 0) { // time always moves on, but the pose only changes a few times per second
             const float poseSeconds = 1 / animator.posesPerSecond;
             if (animator.sincePose < poseSeconds && !animator.pose.empty()) continue;

@@ -11,6 +11,7 @@ Mesh::Mesh(const std::vector<Vertex>& vertices) : surfaces{{nullptr, 0, int(vert
     for (const Vertex& vertex : vertices) {
         low = glm::min(low, vertex.position);
         high = glm::max(high, vertex.position);
+        radius = glm::max(radius, glm::length(vertex.position));
     }
 
     // How many floats each part of a Vertex has. They sit one after another in memory.

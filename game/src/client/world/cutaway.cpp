@@ -23,20 +23,21 @@ static std::vector<HousePiece> houseAround(const entt::registry& registry, glm::
     const float touching = 3.3f; // units between the middles of two pieces
     std::vector<HousePiece> found;
     std::set<entt::entity> known;
+    std::set<std::pair<float, float>> places; // where we already looked around. The storeys of a house lie above each other
     auto add = [&](entt::entity entity, bool isStart, glm::vec3 from) {
         const Building* building = registry.try_get<Building>(entity);
-        if (!building || known.contains(entity)) return;
+        if (!building) return;
         const BuildingType& type = typeOf(building->id);
         const Transform& transform = registry.get<Transform>(entity);
         if (!isPartOfHouse(type)) return;
         if (isStart ? type.holdsUp || distanceTo(from, transform, type.collider) > 0 // next to a wall is not inside
                     : distanceOnGround(from, transform.position) >= touching) return;
-        known.insert(entity);
-        found.push_back({entity, transform.position});
+        if (known.insert(entity).second) found.push_back({entity, transform.position});
     };
     for (entt::entity entity : thingsNear(registry, feet, 0)) add(entity, true, feet);
     for (size_t i = 0; i < found.size(); ++i) { // the list grows while we go through it
         const glm::vec3 from = found[i].position; // a copy, because the list moves when it grows
+        if (!places.insert({from.x, from.z}).second) continue;
         for (entt::entity entity : thingsNear(registry, from, touching)) add(entity, false, from);
     }
     return found;
@@ -69,15 +70,20 @@ void cutAway(entt::registry& registry, entt::entity player) {
     }
 
     // What lies, stands or walks up there
+    glm::vec3 low = feet, high = feet; // the corners of the house, because most of a city is somewhere else
+    for (const HousePiece& piece : house) {
+        low = glm::min(low, piece.position);
+        high = glm::max(high, piece.position);
+    }
     auto isUpstairs = [&](glm::vec3 position) {
-        if (position.y <= feet.y + above) return false;
+        if (position.y <= feet.y + above || position.x < low.x - 2 || position.x > high.x + 2 || position.z < low.z - 2 || position.z > high.z + 2) return false;
         for (const HousePiece& piece : house)
             if (distanceOnGround(piece.position, position) < 2) return true;
         return false;
     };
     if (!house.empty()) {
         for (auto [entity, model, transform] : registry.view<Model, Transform>().each())
-            if (isUpstairs(transform.position)) model.visibleTo = nothing;
+            if (model.visibleTo != nothing && isUpstairs(transform.position)) model.visibleTo = nothing;
         for (auto [entity, animator, transform] : registry.view<Animator, Transform>().each())
             if (isUpstairs(transform.position)) animator.hidden = true;
     }

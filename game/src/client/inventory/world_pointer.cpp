@@ -43,9 +43,10 @@ entt::entity findUnderMouse(const entt::registry& registry, const Input& input, 
     };
     glm::vec3 extra(2 * ray.pixel); // around it, or nails would be hard to hit
     for (auto [entity, transform, item, model] : registry.view<const Transform, const Item, const Model>().each())
-        if (model.visibleTo > transform.position.y) compare(entity, hitBox(ray, transform, model.mesh->low - extra, model.mesh->high + extra));
+        if (ray.isNear(transform.position) && model.visibleTo > transform.position.y) compare(entity, hitBox(ray, transform, model.mesh->low - extra, model.mesh->high + extra));
     // Each box of these on its own, so we can point at what is in a shelf or behind a fence.
     for (auto [entity, transform, building] : registry.view<const Transform, const Building>().each()) {
+        if (!ray.isNear(transform.position)) continue;
         const BuildingType& type = typeOf(building.id);
         if (isBuilding || isForUse(registry, entity, type)) compare(entity, hitBuilding(ray, transform, type, visibleTo(registry, entity)).distance);
     }
@@ -60,13 +61,14 @@ entt::entity findUnderMouse(const entt::registry& registry, const Input& input, 
     for (bool trunk : {true, false}) {
         if (!trunk && found != entt::null) break;
         for (auto [entity, transform, tree, model] : registry.view<const Transform, const Tree, const Model>().each()) {
+            if (!ray.isNear(transform.position)) continue;
             glm::vec3 low = trunk ? glm::vec3(-0.25f, 0, -0.25f) : model.mesh->low, high = trunk ? glm::vec3(0.25f, 2, 0.25f) : model.mesh->high;
             if (!tree.falling) compare(entity, hitBox(ray, transform, low, high));
         }
     }
     if (found == entt::null) // also a lot of leaves
         for (auto [entity, transform, plant, model] : registry.view<const Transform, const Plant, const Model>().each())
-            compare(entity, hitBox(ray, transform, model.mesh->low, model.mesh->high));
+            if (ray.isNear(transform.position)) compare(entity, hitBox(ray, transform, model.mesh->low, model.mesh->high));
     return found;
 }
 
