@@ -8,7 +8,7 @@ The code should be easy to read for someone who is learning. Look at a file next
 - One file has one responsibility. If a file mixes two, split it.
 - Prefer plain functions and structs. Use a class when it has something to protect or to clean up.
 - Prefer data over code: a new item, recipe or building should need no C++.
-- Don't make something faster at the cost of simple code, unless it is slow. What will exist in hundreds is the exception.
+- Don't make something faster at the cost of simple code, unless it is slow. What exists in hundreds, such as walls and zombies, is the exception.
 
 ## Names and layout
 
@@ -31,7 +31,7 @@ The code should be easy to read for someone who is learning. Look at a file next
 - An owner deletes in its destructor. Classes that own something on the graphics card can't be copied.
 - Pointers and references to components are only good until another component of that type is added or removed.
 - Movement is multiplied by `seconds`, so it is the same at every frame rate.
-- The build has to stay free of warnings.
+- The build has to stay free of warnings, with Visual Studio and with GCC. Use the standard library or the engine, and nothing that only one system has.
 - Two files must never define a different `struct` or `class` with the same name, also not in two `.cpp` files. The linker mixes up their
   `std::vector` functions without a warning, and the game crashes. So a type in a `.cpp` needs a name of its own, such as `HousePiece` and not `Piece`.
 

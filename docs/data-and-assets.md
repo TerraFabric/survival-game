@@ -113,7 +113,7 @@ Only `tiredness` is known to the code by name. How long a day is, and how fast a
 **plants.json**: what you can pick from again and again. `gives` is what you get, `minutes` how long until it is ripe again, and `ripeModel` and
 `pickedModel` are names in `props.glb`.
 
-**trees.json**: copy an entry that is there. Its model in `props.glb` has the same name as its id, and `leafColor` is for the leaves that fly around. Without it, there are none.
+**trees.json**: `hits` until it falls, `seconds` for each, and `drops`: what it leaves. `experience` is for each `hit` and for when it is `felled`, `alsoTrains` a second skill, up to `belowLevel`. In `fallsOn`, `length` is how far it reaches. Its model in `props.glb` has the same name as its id, and `leafColor` is for the leaves that fly around. Without it, there are none.
 
 **forests.json**: the forests that the map editor can paint. `amounts` is how many of each stand on 10 x 10 units: ids from trees.json and plants.json, `dark_bush` and `stump`.
 Only the editor reads it.

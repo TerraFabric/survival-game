@@ -9,8 +9,8 @@ There are two parts, built with CMake:
 engine/include/engine/   the API          game/src/shared/   the rules, used by server and client
 engine/src/              how it works     game/src/server/   runs the world
 engine/shaders/          for the GPU      game/src/client/   the screen, keyboard and mouse
-assets/data/             items and so on  tools/blender/     scripts that make the models
-assets/                  models, pictures docs/design.md     decisions about the game
+assets/data/             items and so on  tools/blender/     the sources of the models
+assets/                  models, pictures docs/              these pages, and design.md
 ```
 
 `game/src/main.cpp` loads the settings and data files, opens the window and starts a `MenuScene` or a `WorldScene`. The menu of a Debug build can also open an `EditorScene`, the map editor.
@@ -26,7 +26,7 @@ There are three places for logic. Choose the first one that fits:
 | A `Behavior`: a class with its own `update`, on one entity | one special thing, only on the client: something you see or hear, the players, the camera | `Windmill`, `PlayerMovement`, `PlayerLook`, `PlayerOutfit`, `PlayerCamera` |
 | A `PlayerAction`: a class with the rules of one action | what a player does that takes time, on the server | `ChopAction` |
 
-Zombies will come in hordes, so they are plain data with systems, and not behaviors: `moveZombies` on the server and `animateZombies` on the client.
+There are hundreds of zombies, so they are plain data with systems, and not behaviors: `moveZombies` on the server and `animateZombies` on the client.
 
 ## Server and client
 
@@ -36,10 +36,11 @@ There are always two registries, also when you play alone:
 client registry (WorldScene)                     server registry (Server)
   a copy, plus what is only for the screen         the real world
         |                                                ^
-        |  Commands, Item, Task, Build, Profession, Debug --->  | checked first
+        |  Commands, Item, Task, Build, ... ------------>  | checked first
         |  <--------------  World, Moves, Skills, Say, Arrived
 ```
 
+- `MessageKind` in `shared/message.h` has all messages, and says who sends each.
 - `Host` runs a `Server` inside the game of the player who hosts or plays alone. `Connection` hides from the client whether the server is
   in the same program or on another computer.
 - `Server::tick` runs 20 times per second (`tickSeconds`).
@@ -47,7 +48,7 @@ client registry (WorldScene)                     server registry (Server)
   translates before sending, and `WorldCopy::find` translates back.
 - **World** has what is new, different or gone around a player, and is made when `Server::changed` is true. So set `changed` when you change something other than where players are.
 - **Moves** has the position and current `Task` of each player, and where each living zombie is and what it does, every tick. Only of those that the receiver knows. It may get lost.
-- **Skills** has a player's own profession, skills and known recipes, only for that player.
+- **Skills** has a player's own profession, skills, known recipes, needs and health, only for that player.
 
 ### Squares
 

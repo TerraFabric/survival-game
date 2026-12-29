@@ -1,9 +1,9 @@
 # Game design
 
 What has been decided about the game, what is wanted later, and what is still open.
-This is about the game itself. How the code is organized is in the [README](../README.md).
+This is about the game itself. How the code works is in [architecture.md](architecture.md) and the other files here.
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 
 ## Decided
 
@@ -67,7 +67,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 
 **Skills**
 - There are 28, in three groups: the body, combat and work. Each goes from level 0 to 7, and progress is very slow.
-- These grow and do something now: strength, perception, fitness, running, nimble, woodcutting, carpentry, metallurgy, blacksmithing
+- These grow and do something now: strength, perception, fitness, running, nimble, woodcutting, carpentry, metallurgy, blacksmithing,
   first aid, and for fighting axe, long blunt, short blunt and short blade. The others wait for their system, such as farming.
 - You get better at something by doing it, as in Zomboid. There are no points to spend. Strength grows by walking with a heavy load,
   and up to level 3 also by chopping trees. Perception grows by walking, and faster while looking around, but not by running.
@@ -290,13 +290,6 @@ This is a first version, to try how it feels. The numbers are only a start, and 
   Broken glass stays broken, and can scratch whoever jumps through it. To mend a window, take it apart and build a new one.
 - Inside a house, its roof and the floors above you are hidden, and the walls between you and the camera are cut off low. You don't see what is upstairs.
 - There is no grass below a floor.
-
-**How the code is split**
-- One special thing with its own logic is a `Behavior`: a class on one entity, such as `Windmill`, or `PlayerMovement` on our own player.
-  It is only for the client: what you see and hear, and what the keys and mouse do to the player and the camera.
-- Things that exist in large numbers, such as zombies, are plain data with one function that goes over all of them. So is everything that
-  the server sends or that both the server and the client calculate, such as walking.
-- Everything that a player can do and that takes time has a class with its rules in `game/src/server/actions`.
 
 **Guilds, after the first version**
 - They are optional.

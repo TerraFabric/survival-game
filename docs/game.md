@@ -1,6 +1,6 @@
 # The game
 
-What the game should be is in [docs/design.md](../docs/design.md). This page says where things are in the code.
+What the game should be is in [design.md](design.md). This page says where things are in the code.
 
 ## `shared/`: the rules
 
@@ -44,6 +44,7 @@ Patterns you will meet:
 - `server` has the players and the messages, and moves the world each tick.
 - `player_tasks` is a component on each player: what they do now and what comes next. It also wears out the tools of each action that is done. `actions/` has the rules, with a class for each kind of `Task`.
 - `grabbing` finds out what a player has to take first, and takes it.
+- `falling_trees` lets a felled tree fall before it leaves its logs.
 - `accidents` throws the dice when something can go wrong, such as with each hit of an axe. `Server::passBody` lets time pass for a player, and notices when he dies. His body is then an entity with a `Corpse` and a `Container`, and he himself is hidden until he starts again.
 - `combat` finds the zombie or window glass that a swing hits, at the moment it lands, with damage, experience and wear. `zombies` is what they see, where they walk, and how they attack and die, and which bodies rise (`riseBodies`). What only the server knows about one, such as who it is after, is in its `ZombieMind`. They use the same `findPath` as players, but with `climbs`: also through windows and closed doors, which they break (`Strength`).
 - `world_squares` loads the squares around the players and puts the others away as text. One where nobody has been comes from the map.
@@ -66,7 +67,7 @@ the game closes. What is missing in an older file gets a usual value. A change t
 | `map/` | the map on M. `MapPicture` draws it from the files of the map editor, one square after another on a second thread, `map_buildings` says which color a building has, and `MapScreen` is the window |
 | `debug/` | `DebugWindow`: F1 opens it, only in a Debug build and for who plays alone or hosts. A new button needs a kind in `DebugAction` (`shared/commands.h`), a check in `isValid` and a case in `carryOut` (`server/debug_actions.cpp`) |
 | `editor/` | the map editor, only in a Debug build. `EditorScene` is its window, camera and mouse, and `map_things` is what it can do with the map, `roads` paints a road along a line of points, `saved_buildings` copies whole buildings through the text of `saved_world`, and `forest` is the forest brush. It has its own world and no server, and uses `WorldSquares` like the server does. Before a change, call `remember` with its place, so it can be undone and is saved |
-| `ui/` | what the windows are made of: `Panel`, `Menu` (right click), `SearchField`, `TextEditor`, `style` (colors and paper), `art` (pictures and fonts) |
+| `ui/` | what the windows are made of: `Panel`, `Menu` (right click), `SearchField`, `TextEditor`, `Hud` (what is always on the screen: the button column and the signs of needs), `style` (colors and paper), `art` (pictures and fonts) |
 | `settings/` | options and keys |
 | `network/` | `Connection`, and the player ID |
 

@@ -5,7 +5,7 @@ description: Add or change an item, recipe, building, tree, skill or profession 
 
 # Add an item, recipe, building, tree, skill or profession
 
-Read `context/data-and-assets.md` first: it lists every field. Then copy the entry that is most like yours. No C++ should be needed.
+Read `docs/data-and-assets.md` first: it lists every field. Then copy the entry that is most like yours. No C++ should be needed.
 
 1. Add the entry to its file in `assets/data`. The id can't be changed easily later: other files use it, and saved worlds lose what has an id that is gone.
 2. Make it possible to get:
@@ -20,7 +20,7 @@ Read `context/data-and-assets.md` first: it lists every field. Then copy the ent
    `tools/blender/add_icons.py`, and run it.
 6. Start the game. It checks all files, and says what is wrong and where.
 
-If the entry needs something that no entry can do yet, such as a door that opens, that part is code: a new field that is read in
+If the entry needs something that no entry can do yet, such as a door with a lock, that part is code: a new field that is read in
 `game/src/shared`, and a rule that asks for it. Don't check for the id of the entry in the code.
 
 Tell the person how to get the new thing in the game, so they can try it.

@@ -80,10 +80,9 @@ The same folder has your worlds, in `worlds`. Don't share those either, because 
 
 ## Project files
 
-The models in `assets/survivor`, `assets/items`, `assets/buildings` and `assets/props` are made by the Python scripts in
-`tools/blender`, which Blender runs without opening its window. Change a script and run it again to change a model, its
-first lines say how. A new item or building needs a shape with its id in `make_items.py` or `make_buildings.py`, and
-something new to wear also needs one in `person.py`.
+The sources of the models are in `tools/blender`. Each new item is a file of its own in `tools/blender/items`, made by hand in Blender.
+Buildings, props, the survivor and the older items are made by Python scripts, which Blender runs without opening its window.
+Never change a `.glb` itself. [docs/data-and-assets.md](docs/data-and-assets.md) explains both ways.
 
 To build only the engine: `cmake --build build --target engine`
 
@@ -107,8 +106,10 @@ Libraries are listed in `vcpkg.json`: SDL3 opens the window and reads PNG files,
 OpenGL functions, EnTT stores the entities, GLM does the vector and matrix math, cgltf reads models,
 ENet sends messages between computers, Dear ImGui makes the debug window and the map editor. The game can include EnTT, GLM and ImGui, but none of the others.
 
-If an AI helps you: `AGENTS.md` is where it should start. It explains the code together with `context/`, and `.claude/skills/` has steps for
-common jobs. Claude Code, Cursor, Codex and Copilot find it by themselves. For a chat that can't open this folder, give it `AGENTS.md` and
-the file from `context/` that fits your question.
+`docs/` explains how the code works, and `docs/design.md` is what has been decided about the game.
+
+If an AI helps you: `AGENTS.md` is where it should start. It leads to `docs/`, and to the steps for common jobs in `.claude/skills/`.
+Claude Code, Cursor, Codex and Copilot find `AGENTS.md` by themselves. For a chat that can't open this folder, such as ChatGPT in the browser, give it `AGENTS.md`,
+the file from `docs/` that fits your question, and the code it is about.
 
 The old painterly demo is in Git under the tag `painterly-demo`.

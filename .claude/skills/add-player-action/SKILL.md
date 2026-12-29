@@ -5,10 +5,10 @@ description: Add something new that a player can do in the survival game and tha
 
 # Add an action of a player
 
-Read "Things that take time" in `context/architecture.md`, and `game/src/server/actions/player_action.h`. `chop_action.cpp` is a good example.
+Read "Things that take time" in `docs/architecture.md`, and `game/src/server/actions/player_action.h`. `chop_action.cpp` is a good example.
 
-1. **shared/commands.h**: add a kind to `Task`. `Server::receive` accepts the kinds from `None` to `Cancel`, so a kind that the client sends as a `Task`
-   goes before `Cancel`. The ones after it come from an `ItemAction`.
+1. **shared/commands.h**: add a kind to `Task`. `Server::receive` accepts the kinds from `None` to `Open`, so a kind that the client sends as a `Task`
+   goes before `Open`. The ones after it come from an `ItemAction`.
 2. **Rules**: put what is about the world in `shared/`: a `...Problem` function that returns why it is not possible, and the function that does it.
    The client uses the first one too, to show a gray line in a menu.
 3. **server/actions/**: make a class from `PlayerAction`.
