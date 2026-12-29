@@ -410,5 +410,497 @@
       { "at": [0, 0.075, 0], "size": [0.96, 0.15, 0.96], "color": [0.48, 0.47, 0.46] },
       { "at": [0, 0.2, 0], "size": [0.5, 0.2, 0.5], "color": [0.42, 0.30, 0.22] }
     ]
+  },
+  "brick_wall": {
+    "name": "Brick wall",
+    "category": "Walls",
+    "materials": { "stone": 8 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 20,
+    "holdsUp": true,
+    "collider": [2, 0.24],
+    "shape": [
+      { "at": [0, 1.39, 0], "size": [2, 2.78, 0.2], "color": [0.55, 0.3, 0.25] }
+    ]
+  },
+  "brick_door": {
+    "name": "Brick wall with a door",
+    "category": "Walls",
+    "materials": { "stone": 8 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 20,
+    "holdsUp": true,
+    "collider": [2, 0.24],
+    "blocks": [
+      { "at": [-0.8, 1.39, 0], "size": [0.4, 2.78, 0.2] },
+      { "at": [0.8, 1.39, 0], "size": [0.4, 2.78, 0.2] },
+      { "at": [0, 2.69, 0], "size": [1.2, 0.18, 0.2] }
+    ],
+    "door": { "at": [0, 1.28, 0], "size": [1.16, 2.56, 0.08] },
+    "shape": [
+      { "at": [-0.8, 1.39, 0], "size": [0.4, 2.78, 0.2], "color": [0.55, 0.3, 0.25] },
+      { "at": [0.8, 1.39, 0], "size": [0.4, 2.78, 0.2], "color": [0.55, 0.3, 0.25] },
+      { "at": [0, 2.69, 0], "size": [1.2, 0.18, 0.2], "color": [0.55, 0.3, 0.25] }
+    ]
+  },
+  "brick_window": {
+    "name": "Brick wall with a window",
+    "category": "Walls",
+    "materials": { "stone": 8 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 20,
+    "holdsUp": true,
+    "vaultable": true,
+    "jumpAccidents": [
+      { "wound": "bruise", "chance": 0.03, "parts": ["shin_r", "shin_l", "head"] },
+      { "wound": "scratch", "chance": 0.04, "parts": ["hand_r", "hand_l", "thigh_r", "thigh_l"] }
+    ],
+    "collider": [2, 0.24],
+    "blocks": [
+      { "at": [-0.75, 1.39, 0], "size": [0.5, 2.78, 0.2] },
+      { "at": [0.75, 1.39, 0], "size": [0.5, 2.78, 0.2] },
+      { "at": [0, 0.45, 0], "size": [1, 0.9, 0.2] },
+      { "at": [0, 2.49, 0], "size": [1, 0.58, 0.2] }
+    ],
+    "shape": [
+      { "at": [-0.75, 1.39, 0], "size": [0.5, 2.78, 0.2], "color": [0.55, 0.3, 0.25] },
+      { "at": [0.75, 1.39, 0], "size": [0.5, 2.78, 0.2], "color": [0.55, 0.3, 0.25] },
+      { "at": [0, 0.45, 0], "size": [1, 0.9, 0.2], "color": [0.55, 0.3, 0.25] },
+      { "at": [0, 2.49, 0], "size": [1, 0.58, 0.2], "color": [0.55, 0.3, 0.25] }
+    ]
+  },
+  "painted_wall": {
+    "name": "Painted wall",
+    "category": "Walls",
+    "materials": { "plank": 6, "nails": 12 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 10,
+    "holdsUp": true,
+    "collider": [2, 0.24],
+    "shape": [
+      { "at": [0, 1.39, 0], "size": [2, 2.78, 0.2], "color": [0.8, 0.76, 0.66] }
+    ]
+  },
+  "painted_door": {
+    "name": "Painted wall with a door",
+    "category": "Walls",
+    "materials": { "plank": 6, "nails": 12 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 10,
+    "holdsUp": true,
+    "collider": [2, 0.24],
+    "blocks": [
+      { "at": [-0.8, 1.39, 0], "size": [0.4, 2.78, 0.2] },
+      { "at": [0.8, 1.39, 0], "size": [0.4, 2.78, 0.2] },
+      { "at": [0, 2.69, 0], "size": [1.2, 0.18, 0.2] }
+    ],
+    "door": { "at": [0, 1.28, 0], "size": [1.16, 2.56, 0.08] },
+    "shape": [
+      { "at": [-0.8, 1.39, 0], "size": [0.4, 2.78, 0.2], "color": [0.8, 0.76, 0.66] },
+      { "at": [0.8, 1.39, 0], "size": [0.4, 2.78, 0.2], "color": [0.8, 0.76, 0.66] },
+      { "at": [0, 2.69, 0], "size": [1.2, 0.18, 0.2], "color": [0.8, 0.76, 0.66] }
+    ]
+  },
+  "painted_window": {
+    "name": "Painted wall with a window",
+    "category": "Walls",
+    "materials": { "plank": 6, "nails": 12 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 10,
+    "holdsUp": true,
+    "vaultable": true,
+    "jumpAccidents": [
+      { "wound": "bruise", "chance": 0.03, "parts": ["shin_r", "shin_l", "head"] },
+      { "wound": "scratch", "chance": 0.04, "parts": ["hand_r", "hand_l", "thigh_r", "thigh_l"] }
+    ],
+    "collider": [2, 0.24],
+    "blocks": [
+      { "at": [-0.75, 1.39, 0], "size": [0.5, 2.78, 0.2] },
+      { "at": [0.75, 1.39, 0], "size": [0.5, 2.78, 0.2] },
+      { "at": [0, 0.45, 0], "size": [1, 0.9, 0.2] },
+      { "at": [0, 2.49, 0], "size": [1, 0.58, 0.2] }
+    ],
+    "shape": [
+      { "at": [-0.75, 1.39, 0], "size": [0.5, 2.78, 0.2], "color": [0.8, 0.76, 0.66] },
+      { "at": [0.75, 1.39, 0], "size": [0.5, 2.78, 0.2], "color": [0.8, 0.76, 0.66] },
+      { "at": [0, 0.45, 0], "size": [1, 0.9, 0.2], "color": [0.8, 0.76, 0.66] },
+      { "at": [0, 2.49, 0], "size": [1, 0.58, 0.2], "color": [0.8, 0.76, 0.66] }
+    ]
+  },
+  "concrete_wall": {
+    "name": "Concrete wall",
+    "category": "Walls",
+    "materials": { "stone": 10 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 25,
+    "holdsUp": true,
+    "collider": [2, 0.24],
+    "shape": [
+      { "at": [0, 1.39, 0], "size": [2, 2.78, 0.2], "color": [0.57, 0.56, 0.55] }
+    ]
+  },
+  "concrete_door": {
+    "name": "Concrete wall with a door",
+    "category": "Walls",
+    "materials": { "stone": 10 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 25,
+    "holdsUp": true,
+    "collider": [2, 0.24],
+    "blocks": [
+      { "at": [-0.8, 1.39, 0], "size": [0.4, 2.78, 0.2] },
+      { "at": [0.8, 1.39, 0], "size": [0.4, 2.78, 0.2] },
+      { "at": [0, 2.69, 0], "size": [1.2, 0.18, 0.2] }
+    ],
+    "door": { "at": [0, 1.28, 0], "size": [1.16, 2.56, 0.08] },
+    "shape": [
+      { "at": [-0.8, 1.39, 0], "size": [0.4, 2.78, 0.2], "color": [0.57, 0.56, 0.55] },
+      { "at": [0.8, 1.39, 0], "size": [0.4, 2.78, 0.2], "color": [0.57, 0.56, 0.55] },
+      { "at": [0, 2.69, 0], "size": [1.2, 0.18, 0.2], "color": [0.57, 0.56, 0.55] }
+    ]
+  },
+  "concrete_window": {
+    "name": "Concrete wall with a window",
+    "category": "Walls",
+    "materials": { "stone": 10 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 25,
+    "holdsUp": true,
+    "vaultable": true,
+    "jumpAccidents": [
+      { "wound": "bruise", "chance": 0.03, "parts": ["shin_r", "shin_l", "head"] },
+      { "wound": "scratch", "chance": 0.04, "parts": ["hand_r", "hand_l", "thigh_r", "thigh_l"] }
+    ],
+    "collider": [2, 0.24],
+    "blocks": [
+      { "at": [-0.75, 1.39, 0], "size": [0.5, 2.78, 0.2] },
+      { "at": [0.75, 1.39, 0], "size": [0.5, 2.78, 0.2] },
+      { "at": [0, 0.45, 0], "size": [1, 0.9, 0.2] },
+      { "at": [0, 2.49, 0], "size": [1, 0.58, 0.2] }
+    ],
+    "shape": [
+      { "at": [-0.75, 1.39, 0], "size": [0.5, 2.78, 0.2], "color": [0.57, 0.56, 0.55] },
+      { "at": [0.75, 1.39, 0], "size": [0.5, 2.78, 0.2], "color": [0.57, 0.56, 0.55] },
+      { "at": [0, 0.45, 0], "size": [1, 0.9, 0.2], "color": [0.57, 0.56, 0.55] },
+      { "at": [0, 2.49, 0], "size": [1, 0.58, 0.2], "color": [0.57, 0.56, 0.55] }
+    ]
+  },
+  "shop_window": {
+    "name": "Shop window",
+    "category": "Walls",
+    "materials": { "stone": 4, "scrap_metal": 2 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 20,
+    "holdsUp": true,
+    "vaultable": true,
+    "jumpAccidents": [
+      { "wound": "scratch", "chance": 0.1, "parts": ["hand_r", "hand_l", "thigh_r", "thigh_l"] },
+      { "wound": "cut", "chance": 0.05, "parts": ["hand_r", "hand_l", "thigh_r", "thigh_l"] }
+    ],
+    "collider": [2, 0.24],
+    "blocks": [
+      { "at": [-0.925, 1.39, 0], "size": [0.15, 2.78, 0.2] },
+      { "at": [0.925, 1.39, 0], "size": [0.15, 2.78, 0.2] },
+      { "at": [0, 0.25, 0], "size": [1.7, 0.5, 0.2] },
+      { "at": [0, 2.59, 0], "size": [1.7, 0.38, 0.2] }
+    ],
+    "shape": [
+      { "at": [-0.925, 1.39, 0], "size": [0.15, 2.78, 0.2], "color": [0.55, 0.3, 0.25] },
+      { "at": [0.925, 1.39, 0], "size": [0.15, 2.78, 0.2], "color": [0.55, 0.3, 0.25] },
+      { "at": [0, 0.25, 0], "size": [1.7, 0.5, 0.2], "color": [0.55, 0.3, 0.25] },
+      { "at": [0, 2.59, 0], "size": [1.7, 0.38, 0.2], "color": [0.55, 0.3, 0.25] }
+    ]
+  },
+  "pillar": {
+    "name": "Concrete pillar",
+    "category": "Walls",
+    "materials": { "stone": 4 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 20,
+    "holdsUp": true,
+    "collider": [0.4, 0.4],
+    "shape": [
+      { "at": [0, 1.39, 0], "size": [0.4, 2.78, 0.4], "color": [0.57, 0.56, 0.55] }
+    ]
+  },
+  "tile_floor": {
+    "name": "Tiled floor",
+    "category": "Floors and roofs",
+    "materials": { "stone": 3 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 8,
+    "floor": true,
+    "fallAccidents": [
+      { "wound": "bruise", "chance": 0.9, "parts": ["thigh_r", "thigh_l", "groin"] },
+      { "wound": "fracture", "chance": 0.3, "parts": ["shin_r", "shin_l", "foot_r", "foot_l"] }
+    ],
+    "collider": [2, 2],
+    "shape": [
+      { "at": [0, 0.04, 0], "size": [2, 0.08, 2], "color": [0.72, 0.7, 0.65] }
+    ]
+  },
+  "shelf": {
+    "name": "Shelf",
+    "category": "Storage",
+    "materials": { "scrap_metal": 6 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 8,
+    "holds": { "weight": 60, "largest": "large" },
+    "shape": [
+      { "at": [0, 0.9, 0], "size": [1.8, 1.8, 0.48], "color": [0.68, 0.69, 0.68] }
+    ]
+  },
+  "fridge": {
+    "name": "Fridge",
+    "category": "Storage",
+    "materials": { "scrap_metal": 8 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 10,
+    "holds": { "weight": 40, "largest": "medium" },
+    "shape": [
+      { "at": [0, 0.91, 0], "size": [0.76, 1.82, 0.74], "color": [0.84, 0.84, 0.8] }
+    ]
+  },
+  "wardrobe": {
+    "name": "Wardrobe",
+    "category": "Storage",
+    "materials": { "plank": 6, "nails": 12 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 8,
+    "holds": { "weight": 50, "largest": "large" },
+    "shape": [
+      { "at": [0, 1, 0], "size": [1.26, 2, 0.62], "color": [0.57, 0.43, 0.29] }
+    ]
+  },
+  "counter": {
+    "name": "Counter",
+    "category": "Storage",
+    "materials": { "plank": 5, "nails": 10 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 8,
+    "holds": { "weight": 50, "largest": "large" },
+    "shape": [
+      { "at": [0, 0.475, 0], "size": [1.42, 0.95, 0.66], "color": [0.57, 0.43, 0.29] }
+    ]
+  },
+  "table": {
+    "name": "Table",
+    "category": "Furniture",
+    "materials": { "plank": 4, "nails": 8 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 6,
+    "shape": [
+      { "at": [0, 0.78, 0], "size": [1.6, 0.06, 0.96], "color": [0.57, 0.43, 0.29] },
+      { "at": [-0.7, 0.38, 0], "size": [0.08, 0.76, 0.8], "color": [0.57, 0.43, 0.29] },
+      { "at": [0.7, 0.38, 0], "size": [0.08, 0.76, 0.8], "color": [0.57, 0.43, 0.29] }
+    ]
+  },
+  "chair": {
+    "name": "Chair",
+    "category": "Furniture",
+    "materials": { "plank": 2, "nails": 4 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 4,
+    "shape": [
+      { "at": [0, 0.25, 0], "size": [0.48, 0.5, 0.48], "color": [0.57, 0.43, 0.29] },
+      { "at": [0, 0.75, -0.2], "size": [0.45, 0.5, 0.06], "color": [0.57, 0.43, 0.29] }
+    ]
+  },
+  "sofa": {
+    "name": "Sofa",
+    "category": "Furniture",
+    "materials": { "plank": 4, "nails": 8, "rag": 6 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 8,
+    "shape": [
+      { "at": [0, 0.27, 0], "size": [1.98, 0.54, 0.86], "color": [0.4, 0.46, 0.38] },
+      { "at": [0, 0.7, -0.32], "size": [1.98, 0.36, 0.22], "color": [0.4, 0.46, 0.38] }
+    ]
+  },
+  "toilet": {
+    "name": "Toilet",
+    "category": "Furniture",
+    "materials": { "stone": 2 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 6,
+    "shape": [
+      { "at": [0, 0.24, 0.06], "size": [0.4, 0.47, 0.54], "color": [0.84, 0.84, 0.8] },
+      { "at": [0, 0.44, -0.24], "size": [0.46, 0.87, 0.2], "color": [0.84, 0.84, 0.8] }
+    ]
+  },
+  "dumpster": {
+    "name": "Dumpster",
+    "category": "Storage",
+    "materials": { "scrap_metal": 16 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 20,
+    "holds": { "weight": 120, "largest": "bulky" },
+    "shape": [
+      { "at": [0, 0.585, 0], "size": [2, 1.17, 1.08], "color": [0.25, 0.4, 0.34] }
+    ]
+  },
+  "bench": {
+    "name": "Bench",
+    "category": "Furniture",
+    "materials": { "plank": 3, "nails": 6, "scrap_metal": 2 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 6,
+    "vaultable": true,
+    "shape": [
+      { "at": [0, 0.23, 0], "size": [1.8, 0.46, 0.5], "color": [0.57, 0.43, 0.29] },
+      { "at": [0, 0.65, -0.22], "size": [1.8, 0.4, 0.1], "color": [0.57, 0.43, 0.29] }
+    ]
+  },
+  "street_lamp": {
+    "name": "Street lamp",
+    "category": "City",
+    "materials": { "scrap_metal": 8 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 25,
+    "collider": [0.3, 0.3],
+    "shape": [
+      { "at": [0, 2.3, 0], "size": [0.2, 4.6, 0.2], "color": [0.42, 0.44, 0.49] },
+      { "at": [0, 4.86, 1], "size": [0.26, 0.12, 1.2], "color": [0.42, 0.44, 0.49] }
+    ]
+  },
+  "car_red": {
+    "name": "Wrecked car (red)",
+    "category": "City",
+    "materials": { "scrap_metal": 24, "metal_plate": 4 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 60,
+    "collider": [1.84, 4.3],
+    "shape": [
+      { "at": [0, 0.4, 0], "size": [1.84, 0.79, 4.3], "color": [0.6, 0.22, 0.19] },
+      { "at": [0, 0.96, -0.28], "size": [1.6, 0.7, 2.4], "color": [0.2, 0.25, 0.3] }
+    ]
+  },
+  "car_blue": {
+    "name": "Wrecked car (blue)",
+    "category": "City",
+    "materials": { "scrap_metal": 24, "metal_plate": 4 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 60,
+    "collider": [1.84, 4.3],
+    "shape": [
+      { "at": [0, 0.4, 0], "size": [1.84, 0.79, 4.3], "color": [0.29, 0.4, 0.54] },
+      { "at": [0, 0.96, -0.28], "size": [1.6, 0.7, 2.4], "color": [0.2, 0.25, 0.3] }
+    ]
+  },
+  "car_white": {
+    "name": "Wrecked car (white)",
+    "category": "City",
+    "materials": { "scrap_metal": 24, "metal_plate": 4 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "scratch", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 60,
+    "collider": [1.84, 4.3],
+    "shape": [
+      { "at": [0, 0.4, 0], "size": [1.84, 0.79, 4.3], "color": [0.76, 0.75, 0.71] },
+      { "at": [0, 0.96, -0.28], "size": [1.6, 0.7, 2.4], "color": [0.2, 0.25, 0.3] }
+    ]
   }
 }

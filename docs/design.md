@@ -265,7 +265,9 @@ This is a first version, to try how it feels. The numbers are only a start, and 
 - A whole building can be saved in the editor and placed again, turned in quarters, with everything in it. Forests are painted with a brush, and only grow on grass.
   There are several kinds, such as pine, birch or dead forest, each with its own mix of trees.
   Wanted later: skyscrapers.
-- Some houses already stand in a new world, one of them with two floors. They are made of the same parts that players can build, so they can also be taken apart.
+- A new world starts at a small camp in the forest. A dirt road goes east from there to a first city of about 1 x 1 km, with houses, shops, apartments, warehouses, a clinic and a police station.
+- The city is made of parts, like what players build, so nearly everything can be taken apart, also furniture and wrecked cars. Brick, concrete and the furniture of the city can't be built.
+- There is food, clothes, tools and medicine in the shelves, fridges and wardrobes, each where you would expect it. Every floor of the apartments can be entered.
 - A house is built from walls, doors, windows, floors, stairs and roofs, up to 4 floors. You build on the floor where you stand.
 - Everything upstairs needs something that holds it up: a floor needs a wall or stairs below, close to it, so a room can be about 8 units wide.
   What holds something up can't be taken apart.

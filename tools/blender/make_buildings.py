@@ -420,11 +420,260 @@ def campfire():
     return shape
 
 
+# --- The city. Its walls are as large as the wooden ones, so all of them fit together.
+
+def bricks(shape, dice, left, right, low, high):
+    """Rows of bricks that go through the whole wall. Every second row is shifted."""
+    rows = max(round((high - low) / .2), 1)
+    for row in range(rows):
+        x = left - (.25 if row % 2 else 0)
+        while x < right - .001:
+            start, end = max(x, left), min(x + .5, right)
+            x += .5
+            if end - start > .01:
+                color = ("brick", "brick", "brick light", "brick dark")[dice.randrange(4)]
+                shape.add_box(((start + end) / 2, 0, low + (row + .5) * (high - low) / rows), (end - start, WALL_DEEP - .02 * dice.random(), (high - low) / rows), color)
+
+
+def siding(shape, dice, left, right, low, high):
+    """Painted boards, one above the other. Each hangs over the one below."""
+    rows = max(round((high - low) / .28), 1)
+    for row in range(rows):
+        color = ("paint", "paint light", "paint", "paint dark")[dice.randrange(4)]
+        shape.add_box(((left + right) / 2, 0, low + (row + .5) * (high - low) / rows), (right - left, .15, (high - low) / rows), color)
+        shape.add_box(((left + right) / 2, 0, low + row * (high - low) / rows + .03), (right - left, .19, .06), color)
+
+
+def slabs(shape, dice, left, right, low, high):
+    """Concrete, with a dark line where two pieces meet."""
+    shape.add_box(((left + right) / 2, 0, (low + high) / 2), (right - left, WALL_DEEP - .02, high - low), "concrete")
+    for z in (.93, 1.86):
+        if low < z < high:
+            shape.add_box(((left + right) / 2, 0, z), (right - left, WALL_DEEP - .01, .03), "concrete dark")
+    for i in range(3):  # stains
+        wide, tall = dice.uniform(.15, .4) * min(right - left, 1), dice.uniform(.2, .5) * min(high - low, 1)
+        shape.add_box((dice.uniform(left + wide / 2, right - wide / 2), 0, dice.uniform(low + tall / 2, high - tall / 2)), (wide, WALL_DEEP - .008, tall), dice.choice(("concrete light", "concrete dark")))
+
+
+def city_wall(fill, top, frame, opening=None):
+    """opening: left, right, low and high. The same places as in buildings.json."""
+    shape = Shape()
+    dice = random.Random(21)
+    if opening is None:
+        fill(shape, dice, -1, 1, 0, WALL_HIGH - .12)
+    else:
+        left, right, low, high = opening
+        fill(shape, dice, -1, left - .05, 0, WALL_HIGH - .12)
+        fill(shape, dice, right + .05, 1, 0, WALL_HIGH - .12)
+        fill(shape, dice, left - .05, right + .05, high + .05, WALL_HIGH - .12)
+        if low > 0:
+            fill(shape, dice, left - .05, right + .05, 0, low - .05)
+            shape.add_box(((left + right) / 2, 0, low - .025), (right - left + .1, WALL_DEEP + .05, .05), frame)
+        for x in (left - .025, right + .025):
+            shape.add_box((x, 0, (low + high) / 2), (.05, WALL_DEEP, high - low), frame)
+        shape.add_box(((left + right) / 2, 0, high + .025), (right - left + .1, WALL_DEEP, .05), frame)
+    shape.add_box((0, 0, WALL_HIGH - .06), (2, WALL_DEEP, .12), top)
+    return shape
+
+
+DOOR, WINDOW, SHOP_WINDOW = (-.6, .6, 0, 2.6), (-.5, .5, .9, 2.2), (-.85, .85, .5, 2.4)
+
+
+def pillar():
+    shape = Shape()
+    shape.add_box((0, 0, WALL_HIGH / 2), (.36, .36, WALL_HIGH), "concrete")
+    shape.add_box((0, 0, .1), (.42, .42, .2), "concrete dark")
+    shape.add_box((0, 0, WALL_HIGH - .08), (.46, .46, .16), "concrete light")
+    return shape
+
+
+def tile_floor():
+    shape = Shape()
+    shape.add_box((0, 0, .03), (2, 2, .06), "tile dark")
+    for x in range(4):
+        for y in range(4):
+            shape.add_box((-.75 + x * .5, -.75 + y * .5, .04), (.5, .5, .08), ("tile", "tile dark")[(x + y) % 2])
+    return shape
+
+
+def shelf():
+    """High, with four boards."""
+    shape = Shape()
+    for x in (-.88, .88):
+        for y in (-.2, .2):
+            shape.add_box((x, y, .9), (.05, .05, 1.8), "metal dark")
+    shape.add_box((0, .21, .95), (1.74, .02, 1.6), "enamel dark")
+    for z in (.18, .68, 1.18, 1.72):
+        shape.add_box((0, 0, z), (1.8, .46, .05), "enamel")
+        shape.add_box((0, -.235, z), (1.8, .02, .08), "red dark")
+    dice = random.Random(31)
+    for z in (.205, .705, 1.205):  # what was left behind
+        for i in range(2):
+            wide, tall = dice.uniform(.10, .22), dice.uniform(.10, .24)
+            shape.add_box((dice.uniform(-.75, .75), dice.uniform(-.08, .1), z + tall / 2), (wide, .14, tall), dice.choice(("paper", "blue", "yellow", "green", "wood")))
+    return shape
+
+
+def fridge():
+    shape = Shape()
+    shape.add_box((0, .02, .93), (.76, .66, 1.78), "enamel")
+    shape.add_box((0, 0, .03), (.70, .62, .06), "iron")
+    for z, tall in ((.60, 1.06), (1.50, .62)):
+        shape.add_box((0, -.335, z), (.74, .05, tall), "enamel")
+        shape.add_box((-.28, -.375, z + (.3 if z < 1 else -.1)), (.04, .04, .26), "metal dark")
+    shape.add_box((0, -.32, 1.16), (.75, .03, .03), "enamel dark")
+    shape.add_box((.18, -.365, 1.55), (.14, .01, .12), "yellow")
+    return shape
+
+
+def wardrobe():
+    shape = Shape()
+    shape.add_box((0, .01, 1.0), (1.18, .56, 1.86), "board dark")
+    shape.add_box((0, 0, .05), (1.10, .52, .10), "gap")
+    shape.add_box((0, 0, 1.96), (1.26, .62, .07), "board")
+    for side in (-1, 1):
+        shape.add_box((side * .285, -.285, 1.0), (.55, .03, 1.74), "board")
+        shape.add_box((side * .285, -.305, 1.42), (.38, .02, .66), "board light")
+        shape.add_box((side * .285, -.305, .58), (.38, .02, .66), "board light")
+        shape.add_box((side * .05, -.32, 1.0), (.03, .04, .14), "metal")
+    return shape
+
+
+def counter():
+    """For a kitchen or a shop."""
+    shape = Shape()
+    shape.add_box((0, .02, .47), (1.38, .56, .82), "board light")
+    shape.add_box((0, .04, .04), (1.34, .50, .08), "gap")
+    shape.add_box((0, 0, .91), (1.42, .66, .07), "stone light")
+    for side in (-1, 1):
+        shape.add_box((side * .345, -.27, .40), (.62, .03, .56), "board")
+        shape.add_box((side * .345, -.27, .78), (.62, .03, .14), "board")
+        shape.add_box((side * .345, -.295, .78), (.16, .03, .03), "metal")
+        shape.add_box((side * .09, -.295, .52), (.03, .03, .12), "metal")
+    return shape
+
+
+def table():
+    shape = Shape()
+    for x in (-.70, .70):
+        for y in (-.36, .36):
+            shape.add_box((x, y, .38), (.08, .08, .76), "board dark")
+    shape.add_box((0, 0, .70), (1.44, .74, .08), "board dark")
+    for i in range(4):
+        shape.add_box((0, -.36 + i * .24, .78), (1.60, .236, .05), ("board light", "board")[i % 2])
+    return shape
+
+
+def chair():
+    shape = Shape()
+    for x in (-.20, .20):
+        shape.add_box((x, -.20, .23), (.05, .05, .46), "board dark")
+        shape.add_box((x, .20, .50), (.05, .05, 1.0), "board dark")
+    shape.add_box((0, 0, .47), (.48, .48, .05), "board light")
+    for z in (.70, .90):
+        shape.add_box((0, .20, z), (.40, .03, .10), "board")
+    return shape
+
+
+def sofa():
+    shape = Shape()
+    shape.add_box((0, .02, .20), (1.90, .78, .28), "sofa dark")
+    shape.add_box((0, .34, .55), (1.90, .20, .70), "sofa dark", turned(x=-6))
+    for side in (-1, 1):
+        shape.add_box((side * .90, 0, .38), (.18, .82, .52), "sofa dark")
+        shape.add_box((side * .405, -.04, .42), (.79, .66, .18), "sofa")
+        shape.add_box((side * .405, .22, .66), (.77, .16, .42), "sofa", turned(x=-8))
+        for y in (-.32, .32):
+            shape.add_box((side * .86, y, .03), (.08, .08, .06), "gap")
+    return shape
+
+
+def toilet():
+    shape = Shape()
+    shape.add_tube([((0, -.06, z), (a, 0, 0), (0, b, 0)) for z, a, b in ((0, .13, .20), (.22, .12, .19), (.40, .20, .27), (.44, .20, .27))], ["enamel dark", "enamel", "enamel"], 10)
+    shape.add_box((0, -.06, .455), (.36, .46, .03), "enamel")
+    shape.add_box((0, .24, .62), (.42, .18, .44), "enamel")
+    shape.add_box((0, .24, .85), (.46, .22, .04), "enamel dark")
+    shape.add_box((-.12, .14, .76), (.08, .03, .03), "metal")
+    return shape
+
+
+def dumpster():
+    shape = Shape()
+    shape.add_box((0, 0, .60), (1.80, 1.00, .96), "dumpster")
+    for x in (-.84, -.28, .28, .84):
+        shape.add_box((x, 0, .58), (.07, 1.06, .90), "dumpster dark")
+    shape.add_box((0, 0, 1.05), (1.88, 1.08, .07), "dumpster dark")
+    for side in (-1, 1):
+        shape.add_box((side * .46, .02, 1.14), (.90, 1.02, .05), "iron", turned(x=-5))
+        shape.add_box((side * .96, 0, .74), (.10, .60, .07), "metal dark")
+        for y in (-.40, .40):
+            shape.add_box((side * .78, y, .07), (.08, .16, .14), "tire")
+    return shape
+
+
+def bench():
+    shape = Shape()
+    for x in (-.72, .72):
+        shape.add_box((x, 0, .20), (.07, .44, .40), "iron")
+        shape.add_box((x, .22, .62), (.07, .06, .50), "iron", turned(x=-10))
+    for i in range(3):
+        shape.add_box((0, -.17 + i * .17, .43), (1.80, .14, .05), ("board", "board light")[i % 2])
+    for i in range(2):
+        shape.add_box((0, .19 + i * .035, .62 + i * .18), (1.80, .05, .14), ("board light", "board")[i], turned(x=-10))
+    return shape
+
+
+def street_lamp():
+    """The arm reaches over the street, to the front."""
+    shape = Shape()
+    shape.add_tube([((0, 0, z), (radius, 0, 0), (0, radius, 0)) for z, radius in ((0, .14), (.30, .13), (.34, .075), (4.6, .055))], ["iron", "iron", "metal dark"], 8)
+    beam(shape, (0, 0, 4.5), (0, -1.1, 4.85), .08, "metal dark", wide=.08)
+    shape.add_box((0, -1.25, 4.86), (.26, .60, .12), "metal dark")
+    shape.add_box((0, -1.27, 4.79), (.20, .48, .04), "glass")
+    return shape
+
+
+def car(color):
+    """A wreck: it has stood there for a long time. The front is where it drove to."""
+    shape = Shape()
+    shape.add_box((0, 0, .48), (1.76, 4.20, .42), color)
+    shape.add_box((0, 0, .27), (1.66, 4.00, .16), "iron")
+    shape.add_box((0, -1.42, .73), (1.66, 1.26, .12), color, turned(x=3))
+    shape.add_box((0, 1.78, .73), (1.66, .60, .12), color)
+    shape.add_box((0, .28, .96), (1.62, 2.40, .56), "car glass", top=.78)
+    shape.add_box((0, .28, 1.27), (1.38, 1.62, .07), color)
+    for side in (-1, 1):
+        for y in (-.80, .30, 1.36):  # posts between the windows
+            shape.add_box((side * .76, .28 + (y - .28) * .85, .98), (.09, .09, .58), color, turned(y=-side * 13))
+        for y in (-1.32, 1.32):
+            shape.add_tube([((side * x, y, .33), (0, r, 0), (0, 0, r)) for x, r in ((.68, .33), (.90, .33), (.91, .18))], ["tire", "tire", "metal dark"], 10, smooth=False)
+        shape.add_box((side * .62, -2.10, .56), (.34, .05, .14), "glass light")
+        shape.add_box((side * .66, 2.10, .58), (.26, .05, .14), "red")
+        shape.add_box((side * .885, .30, .62), (.02, .20, .04), "metal")
+    for y in (-2.13, 2.13):
+        shape.add_box((0, y, .36), (1.74, .12, .16), "metal dark")
+    dice = random.Random(40)
+    for i in range(9):  # rust
+        side = dice.choice((-1, 1))
+        shape.add_box((side * .87, dice.uniform(-1.9, 1.9), dice.uniform(.34, .62)), (.03, dice.uniform(.10, .36), dice.uniform(.06, .14)), "rust")
+    for i in range(4):
+        shape.add_box((dice.uniform(-.6, .6), dice.uniform(-1.9, -1.0), .79), (dice.uniform(.15, .4), dice.uniform(.12, .3), .03), "rust", turned(x=3))
+    return shape
+
+
+city = {"tile_floor": tile_floor(), "pillar": pillar(), "shelf": shelf(), "fridge": fridge(), "wardrobe": wardrobe(), "counter": counter(), "table": table(),
+        "chair": chair(), "sofa": sofa(), "toilet": toilet(), "dumpster": dumpster(), "bench": bench(), "street_lamp": street_lamp(),
+        "car_red": car("car red"), "car_blue": car("car blue"), "car_white": car("car white"),
+        "shop_window": city_wall(bricks, "concrete dark", "iron", SHOP_WINDOW)}
+for name, fill, top, frame in (("brick", bricks, "concrete dark", "sail"), ("painted", siding, "trim", "trim"), ("concrete", slabs, "concrete dark", "metal dark")):
+    city |= {name + "_wall": city_wall(fill, top, frame), name + "_door": city_wall(fill, top, frame, DOOR), name + "_door_leaf": door_leaf(), name + "_window": city_wall(fill, top, frame, WINDOW)}
+
 material = start_scene()
 for name, shape in {
     "fence": fence(), "wall": wall(), "door": door(), "door_leaf": door_leaf(), "window": window(),
     "floor": floor(), "stairs": stairs(), "roof": roof(), "gable": gable(), "flat_roof": flat_roof(),
-    "crate": crate(), "workbench": workbench(), "furnace": furnace(), "anvil": anvil(), "grindstone": grindstone(), "well": well(), "bed": bed(), "campfire": campfire(),
+    "crate": crate(), "workbench": workbench(), "furnace": furnace(), "anvil": anvil(), "grindstone": grindstone(), "well": well(), "bed": bed(), "campfire": campfire(), **city,
 }.items():
     add_object(name, shape, material)
 save(ASSETS / "buildings" / "buildings.glb")

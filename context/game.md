@@ -47,12 +47,12 @@ Patterns you will meet:
 - `accidents` throws the dice when something can go wrong, such as with each hit of an axe. `Server::passBody` lets time pass for a player, and notices when he dies. His body is then an entity with a `Corpse` and a `Container`, and he himself is hidden until he starts again.
 - `combat` finds the zombie that a swing hits, at the moment it lands, with damage, experience and wear. `zombies` is what they see, where they walk, and how they attack and die, and which bodies rise (`riseBodies`). What only the server knows about one, such as who it is after, is in its `ZombieMind`.
 - `world_squares` loads the squares around the players and puts the others away as text. One where nobody has been comes from the map.
-- `map` is that map: the files in `assets/data/map`, which the map editor saves, or else the first map, which is code. `houses` is part of that one: it reads the plans in `houses.json` and builds them from the same buildings that players use. `saved_player` keeps a player who left. `saved_world` turns squares and the whole world into text and back, and `Host` decides when.
+- `map` is that map: the files in `assets/data/map`, which the map editor saves. Without them it is the first map, which is code. `houses` is part of that one: it reads the plans in `houses.json` and builds them from the same buildings that players use. `saved_player` keeps a player who left. `saved_world` turns squares and the whole world into text and back, and `Host` decides when.
 - `debug_actions` does what the debug window asks for. `Server::receive` only takes it from the player who runs the world.
 - `host` lets players in: version, password, at most 8.
 
 Each world is a file in `%APPDATA%\Survival game\worlds`, and its name is the name of the world: see `world_files`. A new component that belongs to the world has to be written and read in `saved_world.cpp`, or it is lost when
-the game closes. What is missing in an older file gets a usual value. A change to the map only shows where nobody has been yet, and one to `firstMorning` only in a new world. Once there is an `assets/data/map`, `map.cpp` and `houses.json` only matter for "Start from the first map" in the editor.
+the game closes. What is missing in an older file gets a usual value. A change to the map only shows where nobody has been yet, and one to `firstMorning` only in a new world. There is an `assets/data/map`, so `map.cpp` and `houses.json` only matter for "Start from the first map" in the editor.
 
 ## `client/`
 

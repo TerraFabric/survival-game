@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "storeyHeight": 2.8,
+  "trees": [
+    {"type": "tree", "place": [336.36307, 0, -19.23201, 4.484674], "hits": 0, "direction": 0},
+    {"type": "pine", "place": [368.4528, 0, -13.166389, 5.455185], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [373.4327, 0, -13.577187, 6.2271857], "hits": 0, "direction": 0},
+    {"type": "maple", "place": [382.57666, 0, -40.45931, 4.1584907], "hits": 0, "direction": 0},
+    {"type": "maple", "place": [336.96762, 0, -45.88029, 2.810928], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [339.17563, 0, -53.08904, 5.0773177], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [327.06656, 0, -25.984138, 4.1069946], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [367.0708, 0, -27.392712, 6.12457], "hits": 0, "direction": 0},
+    {"type": "birch", "place": [378.4002, 0, -51.70259, 2.4727502], "hits": 0, "direction": 0},
+    {"type": "birch", "place": [329.17175, 0, -23.73896, 5.014015], "hits": 0, "direction": 0}
+  ],
+  "buildings": [
+    {"type": "street_lamp", "place": [371.5, 0, -7, 0]},
+    {"type": "street_lamp", "place": [339.5, 0, -7, 0]},
+    {"type": "bench", "place": [346, 0, -49, 7.853982]},
+    {"type": "bench", "place": [352, 0, -55, 6.2831855]},
+    {"type": "bench", "place": [358, 0, -49, 4.712389]},
+    {"type": "bench", "place": [352, 0, -43, 3.1415927]},
+    {"type": "well", "place": [352, 0, -49, 0]}
+  ],
+  "zombies": [
+    {"type": "zombie", "place": [357.8032, 0, -4.5, 3.8037333], "health": 100, "inside": [{"type": "shirt", "dirt": 0.71164876, "blood": 0.49488336}, {"type": "jeans", "dirt": 0.8574314, "blood": 0.7461345}, {"type": "boots", "dirt": 0.9843207, "blood": 0.56438005}], "look": {"skin": "olive", "hair": "mohawk", "hair_color": "purple", "beard": "long"}}
+  ],
+  "ground": "lawn 18 gravel 9 lawn 74 gravel 9 lawn 37 gravel 9 lawn 72 gravel 9 lawn 40 gravel 9 lawn 68 gravel 9 lawn 43 gravel 9 lawn 66 gravel 9 lawn 46 gravel 9 lawn 62 gravel 9 lawn 49 gravel 9 lawn 60 gravel 9 lawn 51 gravel 9 lawn 58 gravel 9 lawn 54 gravel 9 lawn 54 gravel 9 lawn 57 gravel 9 lawn 52 gravel 9 lawn 60 gravel 9 lawn 48 gravel 9 lawn 63 gravel 9 lawn 46 gravel 9 lawn 65 gravel 9 lawn 44 gravel 9 lawn 68 gravel 9 lawn 16 gravel 8 lawn 16 gravel 9 lawn 71 gravel 9 lawn 12 gravel 14 lawn 12 gravel 9 lawn 74 gravel 9 lawn 8 gravel 18 lawn 8 gravel 9 lawn 77 gravel 9 lawn 5 gravel 22 lawn 5 gravel 9 lawn 79 gravel 9 lawn 3 gravel 24 lawn 3 gravel 9 lawn 82 gravel 44 lawn 85 gravel 42 lawn 88 gravel 38 lawn 91 gravel 36 lawn 94 gravel 32 lawn 96 gravel 32 lawn 95 gravel 34 lawn 94 gravel 34 lawn 94 gravel 34 lawn 93 gravel 36 lawn 92 gravel 36 lawn 92 gravel 36 lawn 92 gravel 36 lawn 92 gravel 36 lawn 92 gravel 36 lawn 92 gravel 36 lawn 92 gravel 36 lawn 93 gravel 34 lawn 94 gravel 34 lawn 94 gravel 34 lawn 95 gravel 32 lawn 96 gravel 32 lawn 94 gravel 36 lawn 91 gravel 38 lawn 88 gravel 42 lawn 85 gravel 44 lawn 82 gravel 9 lawn 3 gravel 24 lawn 3 gravel 9 lawn 79 gravel 9 lawn 5 gravel 22 lawn 5 gravel 9 lawn 77 gravel 9 lawn 8 gravel 18 lawn 8 gravel 9 lawn 74 gravel 9 lawn 12 gravel 14 lawn 12 gravel 9 lawn 71 gravel 9 lawn 16 gravel 8 lawn 16 gravel 9 lawn 68 gravel 9 lawn 44 gravel 9 lawn 65 gravel 9 lawn 46 gravel 9 lawn 63 gravel 9 lawn 48 gravel 9 lawn 60 gravel 9 lawn 52 gravel 9 lawn 57 gravel 9 lawn 54 gravel 9 lawn 54 gravel 9 lawn 58 gravel 9 lawn 51 gravel 9 lawn 60 gravel 9 lawn 49 gravel 9 lawn 62 gravel 9 lawn 46 gravel 9 lawn 66 gravel 9 lawn 43 gravel 9 lawn 68 gravel 9 lawn 40 gravel 9 lawn 72 gravel 9 lawn 37 gravel 9 lawn 74 gravel 9 lawn 35 gravel 8 lawn 78 gravel 8 lawn 32 gravel 9 lawn 80 gravel 9 lawn 29 gravel 9 lawn 82 gravel 9 lawn 26 gravel 9 lawn 86 gravel 9 lawn 23 gravel 9 lawn 88 gravel 9 lawn 20 gravel 9 lawn 92 gravel 9 lawn 17 gravel 9 lawn 94 gravel 9 lawn 15 gravel 9 lawn 96 gravel 9 lawn 12 gravel 9 lawn 100 gravel 9 lawn 9 gravel 9 lawn 102 gravel 9 lawn 6 gravel 9 lawn 106 gravel 9 lawn 3 gravel 9 lawn 108 gravel 9 lawn 1 gravel 9 lawn 110 gravel 16 lawn 114 gravel 13 lawn 116 gravel 10 lawn 120 gravel 7 lawn 122 gravel 5 lawn 124 gravel 2 lawn 4480 concrete 768 asphalt 1152"
+}

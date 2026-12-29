@@ -9,7 +9,7 @@ Read `context/data-and-assets.md` first: it lists every field. Then copy the ent
 
 1. Add the entry to its file in `assets/data`. The id can't be changed easily later: other files use it, and saved worlds lose what has an id that is gone.
 2. Make it possible to get:
-   - An item: from a recipe in `makes`, from a tree in `drops`, from a plant in `gives`, in a crate with `inside` in `houses.json`, or on the map: with the map editor if there is an `assets/data/map`, and else in `game/src/server/map.cpp`. The last two only show where nobody has been yet.
+   - An item: from a recipe in `makes`, from a tree in `drops`, from a plant in `gives`, or on the map, with the map editor, on the ground or in a container. The last one only shows where nobody has been yet.
      What a survivor starts with is in `newPlayer` in `game/src/server/saved_player.cpp`.
    - A recipe or building: with `learn`. For `"reading": true`, add its id to the `teaches` of an item.
    - A skill needs something that gives experience in it, and that a beginner can do. If that comes later, say so in its `about`.

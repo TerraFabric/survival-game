@@ -1,0 +1,30 @@
+{
+  "version": 3,
+  "storeyHeight": 2.8,
+  "props": [
+    {"type": "dark_bush", "place": [61.99685, 0, -70.29447, 3.1276877]},
+    {"type": "dark_bush", "place": [51.078102, 0, -66.93003, 3.1863759]},
+    {"type": "dark_bush", "place": [45.218815, 0, -69.17995, 4.8434515]},
+    {"type": "dark_bush", "place": [37.36877, 0, -69.64666, 3.445856]},
+    {"type": "dark_bush", "place": [55.965714, 0, -75.37462, 0.6840008]},
+    {"type": "dark_bush", "place": [46.64462, 0, -77.56603, 3.1810462]}
+  ],
+  "trees": [
+    {"type": "tree", "place": [61.42325, 0, -71.92629, 0.110885166], "hits": 0, "direction": 0},
+    {"type": "maple", "place": [58.1905, 0, -73.41335, 3.0580518], "hits": 0, "direction": 0},
+    {"type": "maple", "place": [43.938225, 0, -77.30789, 0.7771133], "hits": 0, "direction": 0},
+    {"type": "birch", "place": [57.635986, 0, -65.142, 3.929581], "hits": 0, "direction": 0},
+    {"type": "birch", "place": [53.088158, 0, -65.52263, 0.3598185], "hits": 0, "direction": 0},
+    {"type": "birch", "place": [44.642174, 0, -71.84894, 0.09487836], "hits": 0, "direction": 0},
+    {"type": "birch", "place": [43.039787, 0, -75.9269, 5.089283], "hits": 0, "direction": 0},
+    {"type": "pine", "place": [45.933098, 0, -64.44201, 6.056155], "hits": 0, "direction": 0},
+    {"type": "pine", "place": [40.304386, 0, -65.863625, 4.50502], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [61.2463, 0, -66.45372, 5.1468496], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [55.333466, 0, -69.5558, 5.7360396], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [46.804733, 0, -67.20792, 2.6187842], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [43.8271, 0, -64.78335, 0.35258302], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [50.89029, 0, -73.08574, 4.856706], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [46.528503, 0, -71.17883, 0.47108155], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [41.6914, 0, -70.69921, 0.54062074], "hits": 0, "direction": 0}
+  ]
+}

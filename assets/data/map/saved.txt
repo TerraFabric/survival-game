@@ -1,0 +1,1 @@
+The map is made with the map editor. Each file is a square of 64 x 64 units, named after its place.

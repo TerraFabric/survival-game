@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "storeyHeight": 2.8,
+  "props": [
+    {"type": "dark_bush", "place": [63.965786, 0, 75.07522, 1.0254984]},
+    {"type": "dark_bush", "place": [62.016304, 0, 65.62789, 5.96794]},
+    {"type": "dark_bush", "place": [56.82793, 0, 76.198364, 5.9383845]},
+    {"type": "dark_bush", "place": [54.41415, 0, 72.69063, 4.3059177]},
+    {"type": "dark_bush", "place": [47.209267, 0, 70.86003, 0.6551997]},
+    {"type": "dark_bush", "place": [41.518696, 0, 77.51029, 0.050999995]},
+    {"type": "dark_bush", "place": [43.022705, 0, 65.46581, 4.5594826]},
+    {"type": "dark_bush", "place": [40.980743, 0, 64.66472, 3.208325]}
+  ],
+  "trees": [
+    {"type": "birch", "place": [50.74441, 0, 79.19501, 3.9824958], "hits": 0, "direction": 0},
+    {"type": "birch", "place": [43.10631, 0, 75.18695, 2.830155], "hits": 0, "direction": 0},
+    {"type": "birch", "place": [56.61192, 0, 64.58671, 2.8254268], "hits": 0, "direction": 0},
+    {"type": "birch", "place": [53.872677, 0, 67.428024, 3.533572], "hits": 0, "direction": 0},
+    {"type": "birch", "place": [40.54229, 0, 70.241615, 3.6112242], "hits": 0, "direction": 0},
+    {"type": "pine", "place": [47.50153, 0, 78.50977, 5.276804], "hits": 0, "direction": 0},
+    {"type": "pine", "place": [44.73917, 0, 74.91584, 1.9691546], "hits": 0, "direction": 0},
+    {"type": "pine", "place": [60.22214, 0, 66.44832, 0.9692029], "hits": 0, "direction": 0},
+    {"type": "pine", "place": [48.638905, 0, 64.82408, 1.445505], "hits": 0, "direction": 0},
+    {"type": "pine", "place": [37.51666, 0, 64.134384, 2.121006], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [52.686413, 0, 76.7623, 4.2096334], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [46.494385, 0, 79.7941, 4.2026587], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [43.27476, 0, 78.804665, 4.9851356], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [52.27159, 0, 70.16268, 1.7191724], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [47.194965, 0, 72.82943, 4.361635], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [40.00293, 0, 72.76479, 0.6435544], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [35.303276, 0, 72.15476, 1.7470922], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [61.5713, 0, 69.46663, 5.2468295], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [53.00377, 0, 65.81861, 0.5026967], "hits": 0, "direction": 0},
+    {"type": "tree", "place": [48.054947, 0, 68.4265, 1.2092937], "hits": 0, "direction": 0},
+    {"type": "pine", "place": [60.6703, 0, 75.90185, 1.4397755], "hits": 0, "direction": 0}
+  ],
+  "plants": [
+    {"type": "berry_bush", "place": [55.00104, 0, 65.41346, 4.6241217], "left": 0},
+    {"type": "berry_bush", "place": [38.01012, 0, 71.38902, 3.133226], "left": 0},
+    {"type": "berry_bush", "place": [59.994747, 0, 73.053665, 2.3334541], "left": 0}
+  ]
+}

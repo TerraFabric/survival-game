@@ -35,7 +35,7 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 **recipes.json** and **buildings.json** share: `name`, `category`, `learn`, `tools`, `skill`, `level`, `experience`, `seconds`, and maybe `accidents`.
 - `learn` is `"start"`, or an object with `"level"`, `"reading": true`, or both. A level needs a `skill`. For reading, some item has to have it in its `teaches`.
 - `tools` can ask for a use that no item has yet. Then nobody can do it.
-- Without `learn`, nobody can make it.
+- Without `learn`, nobody can make it, such as the brick walls and furniture of the city. It can still be taken apart.
 - `level` and `experience` only make sense with a `skill`.
 - An id can't be both a recipe and a building.
 - Recipes also have `ingredients` and `makes`, such as `{ "plank": 4 }`, and `station`, or none to make it by hand.
@@ -50,13 +50,13 @@ For houses, buildings can also have:
 
 **map/** is the map that new worlds start with: a file for each square of 64 x 64 units with something on it, such as `-1_0.json`, written like a saved world. Change it with the map editor, in the main menu of a Debug build, and not by hand.
 **saved_buildings/** has the buildings that the map editor can copy, each in a file with its name, written like a saved world with its middle at 0, 0. A change to such a file doesn't change the copies on the map.
-The folder map/ isn't there until someone saves in the editor. Then the game doesn't need houses.json for new worlds anymore. What no longer exists in the other data files is left out of the map.
+The first city in map/ was laid out by a program that isn't in the repo, because running it again would undo what was changed in the editor. So the files are the source. What no longer exists in the other data files is left out of the map.
 
 **grounds.json** is what the ground can be made of. The first one is everywhere where the map says nothing else.
 - `colors` go from dark to light, `streaks` is how many pixels long one stroke of color is, and `specks` are single pixels. The picture itself is worked out in `shared/ground.cpp`, so it never repeats.
 - `grass`: blades grow on it. `high`: also high grass, in patches. `soft`: a frayed border with other soft ones. Without it, the border is clean, as for a road.
 
-**houses.json** has the houses of the first map. `at` is the corner with the lowest x and z, in whole units. Each storey is drawn with letters, and a tile is 2 x 2 units:
+**houses.json** has the houses of the first map, which is only used by "Start from" in the editor now. `at` is the corner with the lowest x and z, in whole units. Each storey is drawn with letters, and a tile is 2 x 2 units:
 - `-` and `|` are walls, `D` a wall with a door, `W` one with a window, `.` a tile of floor, `+` a corner, and a space is nothing, such as above stairs.
 - `roof` is `flat` or `pitched`. A pitched one needs a house that is 4 tiles deep.
 - `things` are other buildings in it, by `type`: `at` from the corner of the house, `storey` (0 is on the ground), `turns` (quarters), and `inside`, such as `{ "nails": 60 }`.
