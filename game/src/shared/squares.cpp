@@ -13,6 +13,14 @@ std::set<Square> squaresAround(Square middle) {
     return squares;
 }
 
+std::set<Square> squaresBetween(glm::vec2 low, glm::vec2 high) {
+    std::set<Square> squares;
+    const Square first = squareAt({low.x, 0, low.y}), last = squareAt({high.x, 0, high.y});
+    for (int z = first.z; z <= last.z; ++z)
+        for (int x = first.x; x <= last.x; ++x) squares.insert({x, z});
+    return squares;
+}
+
 bool isAllLoadedAround(const entt::registry& registry, glm::vec3 position) {
     const float around = 8; // units. More than the largest building, and than a zombie walks in a tick
     const LoadedSquares* loaded = registry.ctx().find<LoadedSquares>();

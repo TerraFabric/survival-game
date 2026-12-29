@@ -260,7 +260,8 @@ This is a first version, to try how it feels. The numbers are only a start, and 
 - The map is 20 x 20 km. What is far from all players stands still, and catches up when someone comes back.
 - The ground is painted in the editor: wild grass, lawn, dirt, mud, sand, gravel, asphalt, concrete and puddles. High grass only grows on wild grass.
 - Roads are painted along a straight or curved line, with sidewalks and a white line. At a crossing, the lines stop.
-  Wanted later: copying whole buildings, and skyscrapers.
+- A whole building can be saved in the editor and placed again, turned in quarters, with everything in it. Forests are painted with a brush, and only grow on grass.
+  Wanted later: skyscrapers.
 - Some houses already stand in a new world, one of them with two floors. They are made of the same parts that players can build, so they can also be taken apart.
 - A house is built from walls, doors, windows, floors, stairs and roofs, up to 4 floors. You build on the floor where you stand.
 - Everything upstairs needs something that holds it up: a floor needs a wall or stairs below, close to it, so a room can be about 8 units wide.

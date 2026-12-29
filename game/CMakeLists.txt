@@ -10,8 +10,10 @@ add_executable(game
     src/client/crafting/recipe_text.cpp
     src/client/debug/debug_window.cpp
     src/client/editor/editor_scene.cpp
+    src/client/editor/forest.cpp
     src/client/editor/map_things.cpp
     src/client/editor/roads.cpp
+    src/client/editor/saved_buildings.cpp
     src/client/health/death_screen.cpp
     src/client/health/health_screen.cpp
     src/client/inventory/inventory_screen.cpp

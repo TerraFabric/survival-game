@@ -1,7 +1,5 @@
 #include "roads.h"
 #include "map_things.h"
-#include "shared/plants.h"
-#include "shared/trees.h"
 #include <algorithm>
 #include <engine/scene/components.h>
 
@@ -94,7 +92,7 @@ void layRoad(entt::registry& registry, const Road& road, const std::vector<glm::
 void clearWay(entt::registry& registry, const std::vector<glm::vec2>& way, float distance) {
     std::vector<entt::entity> found;
     for (auto [entity, transform] : registry.view<const Transform>().each()) {
-        if (!registry.any_of<Tree, Plant>(entity)) continue;
+        if (!isWild(registry, entity)) continue;
         for (size_t i = 0; i + 1 < way.size(); ++i)
             if (isOnPiece(way, i, {transform.position.x, transform.position.z}, distance)) {
                 found.push_back(entity);

@@ -202,9 +202,7 @@ glm::vec3 groundColor(const entt::registry& registry, glm::vec3 position) {
     return colorOf(groundAt(registry, position), pixel, brightness(pixel));
 }
 
-std::vector<GroundId> tilesAround(const entt::registry& registry, glm::ivec2 corner, int size) {
-    const int side = size * PaintedGround::perUnit + 2 * around;
-    const glm::ivec2 first = corner * PaintedGround::perUnit - around;
+std::vector<GroundId> tilesFrom(const entt::registry& registry, glm::ivec2 first, int side) {
     std::vector<GroundId> tiles(size_t(side) * side);
     for (auto [entity, ground, transform] : registry.view<const PaintedGround, const Transform>().each()) {
         const glm::ivec2 start = firstTile(squareAt(transform.position)); // of the square
@@ -216,6 +214,10 @@ std::vector<GroundId> tilesAround(const entt::registry& registry, glm::ivec2 cor
         }
     }
     return tiles;
+}
+
+std::vector<GroundId> tilesAround(const entt::registry& registry, glm::ivec2 corner, int size) {
+    return tilesFrom(registry, corner * PaintedGround::perUnit - around, size * PaintedGround::perUnit + 2 * around);
 }
 
 std::vector<glm::vec4> linesAround(const entt::registry& registry, glm::ivec2 corner, int size) {

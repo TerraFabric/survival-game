@@ -17,6 +17,7 @@ struct Square {
 Square squareAt(glm::vec3 position);
 int farBetween(Square a, Square b); // in squares. 1 for all 8 around one
 std::set<Square> squaresAround(Square middle); // with itself, so 9
+std::set<Square> squaresBetween(glm::vec2 low, glm::vec2 high); // two corners, in x and z
 
 // In the context of a registry that only has a part of the world: which part.
 struct LoadedSquares {

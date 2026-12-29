@@ -49,7 +49,8 @@ For houses, buildings can also have:
 - `door`: one more such box, which is only there while the door is closed. Its model is called `<id>_leaf`, and starts at the hinge, on the left.
 
 **map/** is the map that new worlds start with: a file for each square of 64 x 64 units with something on it, such as `-1_0.json`, written like a saved world. Change it with the map editor, in the main menu of a Debug build, and not by hand.
-The folder isn't there until someone saves in the editor. Then the game doesn't need houses.json for new worlds anymore. What no longer exists in the other data files is left out of the map.
+**saved_buildings/** has the buildings that the map editor can copy, each in a file with its name, written like a saved world with its middle at 0, 0. A change to such a file doesn't change the copies on the map.
+The folder map/ isn't there until someone saves in the editor. Then the game doesn't need houses.json for new worlds anymore. What no longer exists in the other data files is left out of the map.
 
 **grounds.json** is what the ground can be made of. The first one is everywhere where the map says nothing else.
 - `colors` go from dark to light, `streaks` is how many pixels long one stroke of color is, and `specks` are single pixels. The picture itself is worked out in `shared/ground.cpp`, so it never repeats.

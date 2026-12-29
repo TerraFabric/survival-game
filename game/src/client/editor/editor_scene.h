@@ -1,6 +1,8 @@
 #pragma once
+#include "forest.h"
 #include "map_things.h"
 #include "roads.h"
+#include "saved_buildings.h"
 #include "client/network/connection.h"
 #include "client/player/mouse_use.h"
 #include "client/world/grass_field.h"
@@ -8,6 +10,7 @@
 #include "server/world_squares.h"
 #include "shared/ground.h"
 #include <engine/scene/scene.h>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -25,13 +28,22 @@ private:
     void showList(); // of what can be placed
     void showGrounds(); // what he can paint with
     void showRoad();
+    void showSavedBuildings();
+    void showForest();
     void showSelected();
     void showContents(); // of a crate that is selected
     void askToLeave();
     void useKeys(const Input& input);
     void place(const Input& input);  // what is chosen in the list
     void paintGround(const Input& input);
-    void drawBrush();
+    void growForest(const Input& input);
+    // While the mouse button is held: use is called for all places on the way of the mouse.
+    void brush(const Input& input, float size, bool round, const std::function<void(glm::vec3)>& use);
+    void drawBrush(float size, bool round);
+    void markArea(const Input& input); // drag from one corner to the other
+    void saveArea();
+    void placeCopy(const Input& input);
+    void drawCopy(Renderer& renderer);
     void planRoad(const Input& input); // click its points, and then a right click builds it
     void buildRoad();
     void select(const Input& input); // or, with nothing chosen, what is there already
@@ -67,7 +79,7 @@ private:
     bool wantsToLeave = false;
 
     // What the window says
-    int kind = 0; // of the list, a MapThing::Kind, or one of the two after them, for the ground and for roads
+    int kind = 0; // of the list, a MapThing::Kind, or one of those after them, such as for the ground
     char search[64] = "";
     int count = 1; // of an item
     int storey = 0;
@@ -81,7 +93,7 @@ private:
     std::string problem;
     bool showsGhost = false, painting = false;
 
-    // Painting the ground. It uses painting too
+    // Painting the ground, or a forest. It uses painting too
     std::optional<GroundId> ground; // with this
     float brushSize = 4;            // units from side to side
     bool roundBrush = true;
@@ -91,6 +103,22 @@ private:
     Road road;
     bool curved = true, clearsWay = true;
     std::vector<glm::vec2> roadPoints; // x and z
+
+    std::vector<ForestPart> forest;
+    float forestSize = 20; // units, of the brush
+    bool clearsForest = false;
+
+    // An area that becomes a saved building
+    glm::vec2 areaFrom{0}, areaTo{0}; // two corners, x and z
+    bool marking = false; // while he drags
+    char areaName[40] = "";
+    std::vector<std::string> buildingNames; // of all that are saved
+
+    // The saved building that he places
+    std::string copied; // its name, or empty
+    entt::registry copiedThings;
+    CopyPlace copyPlace;
+    bool showsCopy = false;
 
     // What is selected. While the mouse button is held, it can be dragged
     entt::entity selected = entt::null;

@@ -35,6 +35,11 @@ std::string nameOf(MapThing thing) {
     }
 }
 
+bool isWild(const entt::registry& registry, entt::entity entity) {
+    const Prop* prop = registry.try_get<Prop>(entity);
+    return registry.any_of<Tree, Plant>(entity) || (prop && prop->kind != Prop::Windmill);
+}
+
 std::optional<MapThing> thingOf(const entt::registry& registry, entt::entity entity) {
     if (!registry.valid(entity) || !registry.all_of<Transform>(entity)) return {};
     if (const Building* building = registry.try_get<Building>(entity)) return MapThing{MapThing::OfBuilding, int(building->id)};

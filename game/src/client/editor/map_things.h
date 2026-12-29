@@ -16,6 +16,7 @@ struct MapThing {
 
 int typesOf(MapThing::Kind kind); // how many there are
 std::string nameOf(MapThing thing);
+bool isWild(const entt::registry& registry, entt::entity entity); // a tree, plant or the like, which makes room for a road or a house
 std::optional<MapThing> thingOf(const entt::registry& registry, entt::entity entity); // nothing for the camera and the like
 
 // The closest good place to this one. On the grid, a building goes to whole steps and quarter turns, and to the height of a storey.

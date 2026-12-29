@@ -55,6 +55,8 @@ void paint(entt::registry& registry, const Brush& brush, glm::vec3 middle);
 // Any shape: it asks for each tile between two corners if it is in it, with its place in x and z and what is there now.
 void paintWhere(entt::registry& registry, GroundId id, glm::vec2 low, glm::vec2 high, const std::function<bool(glm::vec2, GroundId)>& isInside);
 
+// The tiles as they were painted, row by row, for a square piece from this tile on. The borders look a bit different, so see groundAt.
+std::vector<GroundId> tilesFrom(const entt::registry& registry, glm::ivec2 first, int side);
 GroundId groundAt(const entt::registry& registry, glm::vec3 position);
 glm::vec3 groundColor(const entt::registry& registry, glm::vec3 position);
 

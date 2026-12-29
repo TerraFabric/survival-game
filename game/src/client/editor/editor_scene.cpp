@@ -24,7 +24,7 @@
 #include <random>
 
 // In the list of kinds, after the ones of MapThing
-static const int groundKind = MapThing::kinds, roadKind = groundKind + 1;
+static const int groundKind = MapThing::kinds, roadKind = groundKind + 1, savedKind = groundKind + 2, forestKind = groundKind + 3;
 
 // The keys for walking move it over the map.
 class EditorCamera : public CameraControl {
@@ -56,6 +56,7 @@ EditorScene::EditorScene(const GameOptions& options) : options(options), squares
     camera = registry.create();
     registry.emplace<Transform>(camera); // the point it looks at
     registry.emplace<Camera>(camera);
+    forest = forestParts();
     road.ground = findGround("asphalt");
     road.sidewalk = findGround("concrete");
     registry.emplace<Sun>(registry.create()); // no fog, to see the whole map
@@ -74,6 +75,8 @@ void EditorScene::update(const Input& input, float seconds) {
     if (wantsToLeave) return askToLeave();
     useKeys(input);
     if (kind == roadKind) planRoad(input);
+    else if (kind == forestKind) growForest(input);
+    else if (kind == savedKind) copied.empty() ? markArea(input) : placeCopy(input);
     else if (ground) paintGround(input);
     else if (chosen) place(input);
     else select(input);
@@ -154,15 +157,20 @@ void EditorScene::showFile() {
 }
 
 void EditorScene::showList() {
-    static const char* const kindNames[] = {"Buildings", "Items", "Trees", "Plants", "Other", "Zombies", "Ground", "Road"}; // in the order of MapThing::Kind
+    static const char* const kindNames[] = {"Buildings", "Items", "Trees", "Plants", "Other", "Zombies", "Ground", "Road", "Saved buildings", "Forest"}; // in the order of MapThing::Kind
     ImGui::SeparatorText("Place something");
-    if (ImGui::Combo("Kind", &kind, kindNames, IM_ARRAYSIZE(kindNames))) { // what was chosen is no longer in the list
+    if (ImGui::Combo("Kind", &kind, kindNames, IM_ARRAYSIZE(kindNames), IM_ARRAYSIZE(kindNames))) { // what was chosen is no longer in the list
         chosen.reset();
         ground.reset();
         roadPoints.clear();
+        copied.clear();
+        areaFrom = areaTo;
+        buildingNames = savedBuildings();
     }
     if (kind == groundKind) return showGrounds();
     if (kind == roadKind) return showRoad();
+    if (kind == savedKind) return showSavedBuildings();
+    if (kind == forestKind) return showForest();
     ImGui::InputTextWithHint("##search", "Search", search, sizeof(search));
     if (kind == MapThing::OfItem) {
         ImGui::SliderInt("How many", &count, 1, 100);
@@ -184,8 +192,10 @@ void EditorScene::showList() {
     ImGui::EndChild();
 }
 
+static void showSize(float& size) { ImGui::SliderFloat("Size", &size, 0.5f, 40, "%.1f m", ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_Logarithmic); }
+
 void EditorScene::showGrounds() {
-    ImGui::SliderFloat("Size", &brushSize, 0.5f, 40, "%.1f m", ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_Logarithmic);
+    showSize(brushSize);
     ImGui::Checkbox("Round", &roundBrush);
     showHint(ground ? "Hold the mouse button to paint. Right click stops" : "Choose one to paint with");
     if (ImGui::BeginChild("grounds"))
@@ -219,6 +229,51 @@ void EditorScene::showRoad() {
     ImGui::SameLine();
     ImGui::Checkbox("Remove trees and plants", &clearsWay);
     showHint(roadPoints.empty() ? "Click where the road starts" : "Click the next point. Right click builds it, Ctrl+Z takes the last point back, Escape stops");
+}
+
+void EditorScene::showForest() {
+    showSize(forestSize);
+    ImGui::Checkbox("Remove them instead", &clearsForest);
+    showHint("Hold the mouse button. They only grow on grass, and not next to buildings");
+    if (clearsForest) return;
+    ImGui::SeparatorText("How many on 10 x 10 m");
+    if (ImGui::BeginChild("forest"))
+        for (ForestPart& part : forest)
+            ImGui::SliderFloat(nameOf(part.thing).c_str(), &part.amount, 0, 20, part.amount > 0 ? "%.1f" : "None", ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_Logarithmic);
+    ImGui::EndChild();
+}
+
+void EditorScene::showSavedBuildings() {
+    const glm::vec2 size = glm::abs(areaTo - areaFrom);
+    if (copied.empty() && size.x > 0 && size.y > 0) {
+        ImGui::Text("An area of %.0f x %.0f m, with all its floors", size.x, size.y);
+        ImGui::InputTextWithHint("##name", "Its name", areaName, sizeof(areaName));
+        const bool exists = std::find(buildingNames.begin(), buildingNames.end(), areaName) != buildingNames.end();
+        ImGui::BeginDisabled(!nameProblem(areaName).empty());
+        if (ImGui::Button(exists ? "Replace the saved one" : "Save this area")) saveArea();
+        ImGui::EndDisabled();
+        if (areaName[0] && !nameProblem(areaName).empty()) showHint(nameProblem(areaName).c_str());
+    } else if (copied.empty()) showHint("Drag over a building in the world to save it, or choose one here to place it");
+    else showHint("Click in the world to place it. R turns, right click stops");
+    ImGui::Checkbox("Remove trees and plants", &clearsWay);
+    if (ImGui::BeginChild("saved buildings"))
+        for (const std::string& name : buildingNames) {
+            if (!ImGui::Selectable(name.c_str(), copied == name)) continue;
+            const bool wasChosen = copied == name;
+            copied.clear();
+            if (wasChosen) continue;
+            try {
+                copiedThings.clear();
+                readBuilding(name, copiedThings);
+                looks.add(copiedThings, entt::null);
+                copied = name;
+                copyPlace.turns = 0;
+                news.clear();
+            } catch (const std::exception& error) {
+                news = name + ": " + error.what();
+            }
+        }
+    ImGui::EndChild();
 }
 
 void EditorScene::showSelected() {
@@ -308,11 +363,9 @@ void EditorScene::askToLeave() {
 
 // --- The keys and the mouse
 
-static std::set<Square> squaresNear(glm::vec3 place, float around) { // less than a square
-    std::set<Square> squares;
-    for (float x : {-around, around})
-        for (float z : {-around, around}) squares.insert(squareAt(place + glm::vec3(x, 0, z)));
-    return squares;
+static std::set<Square> squaresNear(glm::vec3 place, float around) {
+    const glm::vec2 middle(place.x, place.z);
+    return squaresBetween(middle - around, middle + around);
 }
 
 void EditorScene::useKeys(const Input& input) {
@@ -331,8 +384,12 @@ void EditorScene::useKeys(const Input& input) {
     if (input.wasPressed(Key::Escape) || input.wasPressed(Key::MouseRight)) {
         chosen.reset();
         ground.reset();
+        copied.clear();
+        areaFrom = areaTo;
+        marking = false;
         selected = entt::null;
     }
+    if (!copied.empty() && input.wasPressed(keyOf(Action::Turn))) ++copyPlace.turns;
     const std::optional<MapThing> thing = chosen ? chosen : thingOf(registry, selected);
     if (!thing) return;
     if (input.wasPressed(keyOf(Action::Turn))) {
@@ -377,34 +434,47 @@ void EditorScene::place(const Input& input) {
 }
 
 void EditorScene::paintGround(const Input& input) {
+    brush(input, brushSize, roundBrush, [&](glm::vec3 place) { paint(registry, {*ground, brushSize / 2, roundBrush}, place); });
+}
+
+void EditorScene::growForest(const Input& input) {
+    selected = entt::null; // or its window would be there and not the one of the forest
+    brush(input, forestSize, true, [&](glm::vec3 place) {
+        if (clearsForest) clearForest(registry, {place.x, place.z}, forestSize / 2);
+        else plantForest(registry, forest, {place.x, place.z}, forestSize / 2);
+    });
+}
+
+void EditorScene::brush(const Input& input, float size, bool round, const std::function<void(glm::vec3)>& use) {
     const MouseRay ray = mouseRay(registry, input);
     const glm::vec3 last = brushPlace;
     brushPlace = ray.at(-ray.ground.y / ray.toCamera.y); // on the ground, also when he looks at an upper floor
-    if (!roundBrush) brushPlace = glm::round(brushPlace * float(PaintedGround::perUnit)) / float(PaintedGround::perUnit); // whole tiles, so roads are straight
-    if (!ImGui::GetIO().WantCaptureMouse) drawBrush();
-    const float radius = brushSize / 2;
+    if (!round) brushPlace = glm::round(brushPlace * float(PaintedGround::perUnit)) / float(PaintedGround::perUnit); // whole tiles, so roads are straight
+    if (!ImGui::GetIO().WantCaptureMouse) drawBrush(size, round);
+    const float radius = size / 2;
     if (!input.isDown(Key::MouseLeft)) painting = false;
     if (!painting && !input.wasPressed(Key::MouseLeft)) return;
     if (!painting) remember(brushPlace, radius); // once for everything until he lets go
     const glm::vec3 from = painting ? last : brushPlace; // all the way from there, because a fast mouse jumps
+    if (painting && from == brushPlace) return;
     painting = true;
     news.clear();
     const int steps = std::max(int(glm::distance(from, brushPlace) / std::max(radius / 2, 0.25f)), 1);
     for (int i = 1; i <= steps; ++i) {
         const glm::vec3 place = glm::mix(from, brushPlace, float(i) / float(steps));
         rememberMore(place, radius);
-        paint(registry, {*ground, radius, roundBrush}, place);
+        use(place);
     }
 }
 
 // Its border, on top of the world and below the windows.
-void EditorScene::drawBrush() {
+void EditorScene::drawBrush(float size, bool round) {
     const Camera& view = registry.get<Camera>(camera);
     const glm::vec3 target = registry.get<Transform>(camera).position;
     std::vector<ImVec2> points;
-    const int corners = roundBrush ? 40 : 4;
+    const int corners = round ? 40 : 4;
     for (int i = 0; i < corners; ++i) {
-        const float turn = glm::two_pi<float>() * (float(i) + 0.5f) / float(corners), far = brushSize / 2 * (roundBrush ? 1 : glm::root_two<float>());
+        const float turn = glm::two_pi<float>() * (float(i) + 0.5f) / float(corners), far = size / 2 * (round ? 1 : glm::root_two<float>());
         const glm::vec2 pixel = view.windowAt(brushPlace + far * glm::vec3(glm::cos(turn), 0, glm::sin(turn)), windowSize, target);
         points.push_back({pixel.x, pixel.y});
     }
@@ -477,6 +547,60 @@ void EditorScene::buildRoad() {
         layRoad(registry, road, way);
         if (clearsWay) clearWay(registry, way, halfWidth(road));
         news.clear();
+    } catch (const std::exception& error) { // a file of the map with a mistake
+        news = error.what();
+    }
+}
+
+void EditorScene::markArea(const Input& input) {
+    selected = entt::null; // or its window would be there and not the list
+    const MouseRay ray = mouseRay(registry, input);
+    const glm::vec3 pointed = glm::round(ray.at(-ray.ground.y / ray.toCamera.y));
+    if (!input.isDown(Key::MouseLeft)) marking = false;
+    if (input.wasPressed(Key::MouseLeft)) {
+        areaFrom = {pointed.x, pointed.z};
+        marking = true;
+        news.clear();
+    }
+    if (marking) areaTo = glm::clamp(glm::vec2(pointed.x, pointed.z), areaFrom - largestSaved, areaFrom + largestSaved);
+    if (areaFrom == areaTo) return;
+    std::vector<ImVec2> corners;
+    for (glm::vec2 corner : {areaFrom, glm::vec2(areaTo.x, areaFrom.y), areaTo, glm::vec2(areaFrom.x, areaTo.y)}) {
+        const glm::vec2 pixel = registry.get<Camera>(camera).windowAt({corner.x, 0, corner.y}, windowSize, registry.get<Transform>(camera).position);
+        corners.push_back({pixel.x, pixel.y});
+    }
+    ImGui::GetBackgroundDrawList()->AddPolyline(corners.data(), 4, IM_COL32(255, 255, 255, 220), 2.0f, ImDrawFlags_Closed);
+}
+
+void EditorScene::saveArea() {
+    try {
+        const glm::vec2 middle = (areaFrom + areaTo) / 2.0f;
+        squares.loadAround({middle.x, 0, middle.y}, 0); // he can have moved away since. The next frame puts that away again
+        saveBuilding(registry, glm::min(areaFrom, areaTo), glm::max(areaFrom, areaTo), areaName);
+        buildingNames = savedBuildings();
+        news = std::string(areaName) + " is saved. Choose it in the list to place it.";
+        areaFrom = areaTo;
+        areaName[0] = 0;
+    } catch (const std::exception& error) {
+        news = std::string("It could not be saved. ") + error.what();
+    }
+}
+
+void EditorScene::placeCopy(const Input& input) {
+    selected = entt::null;
+    showsCopy = !ImGui::GetIO().WantCaptureMouse;
+    const MouseRay ray = mouseRay(registry, input);
+    const glm::vec3 pointed = glm::round(ray.at(-ray.ground.y / ray.toCamera.y));
+    copyPlace.middle = {int(pointed.x), int(pointed.z)};
+    problem = copyProblem(registry, copiedThings, copyPlace);
+    if (anywhere && glm::max(glm::abs(pointed.x), glm::abs(pointed.z)) < (mapSize - largestSaved) / 2) problem.clear();
+    if (!showsCopy || !input.wasPressed(Key::MouseLeft)) return;
+    news = problem;
+    if (!problem.empty()) return;
+    try {
+        squares.loadAround(pointed, 0);
+        remember(pointed, largestSaved / 2 + 1);
+        addCopy(registry, copiedThings, copyPlace, clearsWay);
     } catch (const std::exception& error) { // a file of the map with a mistake
         news = error.what();
     }
@@ -640,14 +764,29 @@ void EditorScene::save() {
 
 // --- Drawing
 
+static glm::vec4 ghostColor(bool fits) { return fits ? glm::vec4(0.45f, 0.90f, 0.45f, 0.6f) : glm::vec4(0.90f, 0.30f, 0.25f, 0.6f); }
+
+void EditorScene::drawCopy(Renderer& renderer) {
+    for (auto [entity, model, transform] : copiedThings.view<const Model, const Transform>().each()) {
+        const Transform there = placeInCopy(transform, copyPlace);
+        renderer.drawPreview(*model.mesh, there.position, there.angles, ghostColor(problem.empty()));
+    }
+    const glm::vec2 pixel = registry.get<Camera>(camera).windowAt({copyPlace.middle.x, 0, copyPlace.middle.y}, windowSize, registry.get<Transform>(camera).position);
+    drawTooltip(renderer.ui, Ui::toUi(pixel, windowSize), Ui::size(windowSize), {problem.empty() ? copied : problem});
+}
+
 void EditorScene::render(Renderer& renderer) {
     Scene::render(renderer);
     grass.render(renderer);
     drawLampLight(renderer, registry, time);
 
     const glm::ivec2 screen = Ui::size(windowSize);
+    if (!copied.empty()) {
+        if (showsCopy) drawCopy(renderer);
+        return;
+    }
     if (chosen && showsGhost) {
-        const glm::vec4 color = problem.empty() ? glm::vec4(0.45f, 0.90f, 0.45f, 0.6f) : glm::vec4(0.90f, 0.30f, 0.25f, 0.6f);
+        const glm::vec4 color = ghostColor(problem.empty());
         const Mesh* mesh = nullptr; // zombies have none, because they move
         if (chosen->kind == MapThing::OfBuilding) mesh = &looks.meshOf(BuildingId(chosen->type));
         if (chosen->kind == MapThing::OfItem) mesh = &looks.meshOf(ItemId(chosen->type));
