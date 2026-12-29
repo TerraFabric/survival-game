@@ -98,6 +98,7 @@ static void putEntity(Message& message, const entt::registry& registry, entt::en
     if (belongings) putList(message, belongings->items);
     putPart<Transform>(message, registry, entity);
     putGround(message, registry, entity);
+    putPart<RoadLine>(message, registry, entity);
 
     const Container* container = registry.try_get<Container>(entity);
     message.put(container != nullptr);
@@ -226,6 +227,8 @@ void WorldCopy::read(Message& message) {
             getPart<Transform>(message, registry, entity);
         }
         getGround(message, registry, entity);
+        getPart<RoadLine>(message, registry, entity);
+        if (RoadLine* line = registry.try_get<RoadLine>(entity)) line->length = line->length > 0 ? std::min(line->length, squareSize) : 0; // also when it is not a number
 
         if (message.get<bool>()) {
             Container container;

@@ -23,6 +23,7 @@ private:
         std::unique_ptr<Texture> ground;
         std::unique_ptr<Mesh> grass;
         std::vector<GroundId> tiles;    // what it was made from
+        std::vector<glm::vec4> lines;   // on the road
         std::vector<glm::vec4> covered; // where floors are, see makeGrass
     };
     std::map<std::pair<int, int>, Patch> patches; // by their place in x and z

@@ -2,6 +2,7 @@
 #include "squares.h"
 #include <engine/renderer/image.h>
 #include <entt/entt.hpp>
+#include <functional>
 #include <glm/glm.hpp>
 #include <string>
 #include <vector>
@@ -20,7 +21,7 @@ struct GroundType {
     int streaks;                   // how long a stroke of one color is, in pixels
     bool grass;                    // blades grow on it
     bool high;                     // and in some places high grass
-    bool soft;                     // a frayed border with other soft ones, and not a straight one like a road
+    bool soft;                     // a frayed border with other soft ones, and not a clean one like a road
 };
 
 // The place of a type in the list.
@@ -37,13 +38,22 @@ struct PaintedGround {
     std::vector<GroundId> tiles = std::vector<GroundId>(side * side);   // row by row, from the lowest x and z
 };
 
+// A component: a white stroke on the road. Its Transform is in the middle of it, and it goes along x when it isn't turned.
+struct RoadLine {
+    float length; // units
+};
+
 struct Brush {
     GroundId id;
     float radius; // units. For a square one, half of its side
     bool round;
 };
 void addGround(entt::registry& registry, Square square, PaintedGround ground);
-void paint(entt::registry& registry, const Brush& brush, glm::vec3 middle); // where the world is loaded
+void addRoadLine(entt::registry& registry, glm::vec3 position, float angle, float length);
+// Only where the world is loaded. The lines below the paint are gone.
+void paint(entt::registry& registry, const Brush& brush, glm::vec3 middle);
+// Any shape: it asks for each tile between two corners if it is in it, with its place in x and z and what is there now.
+void paintWhere(entt::registry& registry, GroundId id, glm::vec2 low, glm::vec2 high, const std::function<bool(glm::vec2, GroundId)>& isInside);
 
 GroundId groundAt(const entt::registry& registry, glm::vec3 position);
 glm::vec3 groundColor(const entt::registry& registry, glm::vec3 position);
@@ -53,5 +63,7 @@ struct GroundPiece {
     Image image;
     std::vector<GroundId> kinds; // of each pixel
 };
-std::vector<GroundId> tilesAround(const entt::registry& registry, glm::ivec2 corner, int size); // all that this piece depends on
-GroundPiece makePiece(const std::vector<GroundId>& tiles, glm::ivec2 corner, int size);
+// All that this piece depends on
+std::vector<GroundId> tilesAround(const entt::registry& registry, glm::ivec2 corner, int size);
+std::vector<glm::vec4> linesAround(const entt::registry& registry, glm::ivec2 corner, int size); // each from x and z to x and z
+GroundPiece makePiece(const std::vector<GroundId>& tiles, const std::vector<glm::vec4>& lines, glm::ivec2 corner, int size);

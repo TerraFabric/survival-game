@@ -161,7 +161,7 @@ static std::string groundText(const PaintedGround& ground) {
 
 // The things of one square, by kind.
 struct SquareLists {
-    Json props{Json::List}, trees{Json::List}, plants{Json::List}, buildings{Json::List}, blueprints{Json::List}, zombies{Json::List}, bodies{Json::List}, items{Json::List};
+    Json props{Json::List}, trees{Json::List}, plants{Json::List}, buildings{Json::List}, blueprints{Json::List}, zombies{Json::List}, bodies{Json::List}, items{Json::List}, lines{Json::List};
     std::string ground;
 };
 
@@ -266,6 +266,13 @@ SquareTexts writeSquares(const entt::registry& registry, const std::set<Square>&
     }
     for (auto [entity, ground, transform] : registry.view<const PaintedGround, const Transform>().each())
         if (SquareLists* there = listsAt(transform)) there->ground = groundText(ground);
+    for (auto [entity, line, transform] : registry.view<const RoadLine, const Transform>().each())
+        if (SquareLists* there = listsAt(transform)) {
+            Json json{Json::Object};
+            add(json, "place", placeJson(transform));
+            add(json, "length", number(line.length));
+            there->lines.values.push_back(json);
+        }
 
     SquareTexts texts;
     for (auto& [square, there] : lists) {
@@ -275,7 +282,7 @@ SquareTexts writeSquares(const entt::registry& registry, const std::set<Square>&
         if (days > 0) add(json, "days", number(days)); // not for the map, where time stands still
         const size_t nothing = json.names.size();
         for (auto [name, list] : {std::pair("props", &there.props), std::pair("trees", &there.trees), std::pair("plants", &there.plants), std::pair("buildings", &there.buildings),
-                                  std::pair("blueprints", &there.blueprints), std::pair("zombies", &there.zombies), std::pair("bodies", &there.bodies), std::pair("items", &there.items)})
+                                  std::pair("blueprints", &there.blueprints), std::pair("zombies", &there.zombies), std::pair("bodies", &there.bodies), std::pair("items", &there.items), std::pair("roadLines", &there.lines)})
             if (!list->values.empty()) add(json, name, std::move(*list));
         if (!there.ground.empty()) add(json, "ground", word(there.ground));
         texts[square] = json.names.size() == nothing ? "" : writeJson(json);
@@ -475,6 +482,10 @@ static void readThings(const Json& world, entt::registry& registry, float passed
         const Transform place = placeIn(json);
         if (name != std::end(propNames)) addProp(registry, Prop::Kind(name - std::begin(propNames)), place.position, place.angles.y);
     }
+    for (const Json& json : listIn(world, "roadLines")) {
+        const Transform place = placeIn(json);
+        addRoadLine(registry, place.position, place.angles.y, between(json, "length", 0, squareSize));
+    }
     for (const Json& json : listIn(world, "trees")) {
         const std::optional<TreeId> id = typeIn(json, findTree);
         if (!id) continue;
@@ -559,7 +570,7 @@ void readSquare(entt::registry& registry, Square square, const std::string& text
 void clearSquares(entt::registry& registry, const std::set<Square>& squares) {
     std::vector<entt::entity> gone;
     for (auto [entity, transform] : registry.view<const Transform>().each())
-        if (registry.any_of<Building, Blueprint, Item, Tree, Plant, Prop, Zombie, Corpse, PaintedGround>(entity) && squares.contains(squareAt(transform.position))) gone.push_back(entity);
+        if (registry.any_of<Building, Blueprint, Item, Tree, Plant, Prop, Zombie, Corpse, PaintedGround, RoadLine>(entity) && squares.contains(squareAt(transform.position))) gone.push_back(entity);
     for (entt::entity entity : gone) destroyWithContents(registry, entity);
 }
 

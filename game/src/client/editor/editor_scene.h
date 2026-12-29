@@ -1,5 +1,6 @@
 #pragma once
 #include "map_things.h"
+#include "roads.h"
 #include "client/network/connection.h"
 #include "client/player/mouse_use.h"
 #include "client/world/grass_field.h"
@@ -23,6 +24,7 @@ private:
     void showFile();
     void showList(); // of what can be placed
     void showGrounds(); // what he can paint with
+    void showRoad();
     void showSelected();
     void showContents(); // of a crate that is selected
     void askToLeave();
@@ -30,6 +32,8 @@ private:
     void place(const Input& input);  // what is chosen in the list
     void paintGround(const Input& input);
     void drawBrush();
+    void planRoad(const Input& input); // click its points, and then a right click builds it
+    void buildRoad();
     void select(const Input& input); // or, with nothing chosen, what is there already
     void drag(const Input& input);
     void turnSelected(float angle);
@@ -63,7 +67,7 @@ private:
     bool wantsToLeave = false;
 
     // What the window says
-    int kind = 0; // of the list, a MapThing::Kind, or the one after them for the ground
+    int kind = 0; // of the list, a MapThing::Kind, or one of the two after them, for the ground and for roads
     char search[64] = "";
     int count = 1; // of an item
     int storey = 0;
@@ -82,6 +86,11 @@ private:
     float brushSize = 4;            // units from side to side
     bool roundBrush = true;
     glm::vec3 brushPlace{0};
+
+    // A road
+    Road road;
+    bool curved = true, clearsWay = true;
+    std::vector<glm::vec2> roadPoints; // x and z
 
     // What is selected. While the mouse button is held, it can be dragged
     entt::entity selected = entt::null;

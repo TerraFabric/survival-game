@@ -17,7 +17,8 @@ make wounds and zombies, go anywhere, and set the time.
 
 A Debug build also has a map editor in the main menu, for the map that new worlds start with. Choose something in its window and click in the world to place it,
 or click something that is there to move, turn or remove it. The keys for walking move the camera, the wheel zooms, and the middle mouse button turns it.
-For the ground, choose the kind "Ground" and paint with the mouse button held. To get far, type a place and press "Go there". It saves to `assets/data/map/`. In worlds that exist, the change only shows where nobody has been yet.
+For the ground, choose the kind "Ground" and paint with the mouse button held.
+For a road, choose "Road", click its points, and build it with a right click. To get far, type a place and press "Go there". It saves to `assets/data/map/`. In worlds that exist, the change only shows where nobody has been yet.
 
 To play with friends, make a folder that runs without this project, and a zip of it to send:
 

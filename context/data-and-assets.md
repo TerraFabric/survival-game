@@ -53,7 +53,7 @@ The folder isn't there until someone saves in the editor. Then the game doesn't 
 
 **grounds.json** is what the ground can be made of. The first one is everywhere where the map says nothing else.
 - `colors` go from dark to light, `streaks` is how many pixels long one stroke of color is, and `specks` are single pixels. The picture itself is worked out in `shared/ground.cpp`, so it never repeats.
-- `grass`: blades grow on it. `high`: also high grass, in patches. `soft`: a frayed border with other soft ones. Without it, the border is straight, as for a road.
+- `grass`: blades grow on it. `high`: also high grass, in patches. `soft`: a frayed border with other soft ones. Without it, the border is clean, as for a road.
 
 **houses.json** has the houses of the first map. `at` is the corner with the lowest x and z, in whole units. Each storey is drawn with letters, and a tile is 2 x 2 units:
 - `-` and `|` are walls, `D` a wall with a door, `W` one with a window, `.` a tile of floor, `+` a corner, and a space is nothing, such as above stairs.

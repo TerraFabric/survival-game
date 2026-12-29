@@ -43,7 +43,8 @@ void GrassField::grow(const entt::registry& registry, const Camera& camera, glm:
     for (int z = first.second; z <= last.second; ++z)
         for (int x = first.first; x <= last.first; ++x)
             if (const auto patch = patches.find({x, z}); patch == patches.end() || patch->second.covered != floors[{x, z}]
-                || patch->second.tiles != tilesAround(registry, patchSize * glm::ivec2(x, z), patchSize)) wrong.push_back({x, z});
+                || patch->second.tiles != tilesAround(registry, patchSize * glm::ivec2(x, z), patchSize)
+                || patch->second.lines != linesAround(registry, patchSize * glm::ivec2(x, z), patchSize)) wrong.push_back({x, z});
     if (wrong.empty()) return;
     const Place here = placeAt({middle.x, middle.z});
     if (patches.contains(here)) { // only the closest
@@ -54,7 +55,8 @@ void GrassField::grow(const entt::registry& registry, const Camera& camera, glm:
         const glm::vec2 corner = cornerOf(place);
         Patch& patch = patches[place];
         patch.tiles = tilesAround(registry, glm::ivec2(corner), patchSize);
-        GroundPiece ground = makePiece(patch.tiles, glm::ivec2(corner), patchSize);
+        patch.lines = linesAround(registry, glm::ivec2(corner), patchSize);
+        GroundPiece ground = makePiece(patch.tiles, patch.lines, glm::ivec2(corner), patchSize);
         patch.covered = floors[place];
         const std::vector<Vertex> blades = makeGrass(ground, corner, patchSize, patch.covered);
         darkenBelowGrass(ground, corner, patchSize); // after the grass, which takes its colors from it

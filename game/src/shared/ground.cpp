@@ -5,6 +5,7 @@
 #include <engine/scene/components.h>
 #include <glm/gtc/noise.hpp>
 #include <stdexcept>
+#include <tuple>
 #include <utility>
 
 // --- The types
@@ -69,22 +70,44 @@ void addGround(entt::registry& registry, Square square, PaintedGround ground) {
     registry.emplace<PaintedGround>(entity, std::move(ground));
 }
 
+void addRoadLine(entt::registry& registry, glm::vec3 position, float angle, float length) {
+    const entt::entity entity = registry.create();
+    registry.emplace<Transform>(entity, position, glm::vec3(0, angle, 0));
+    registry.emplace<RoadLine>(entity, length);
+}
+
 void paint(entt::registry& registry, const Brush& brush, glm::vec3 middle) {
+    const glm::vec2 place(middle.x, middle.z);
+    paintWhere(registry, brush.id, place - brush.radius, place + brush.radius, [&](glm::vec2 tile, GroundId) {
+        const glm::vec2 away = glm::abs(tile - place);
+        return (brush.round ? glm::length(away) : glm::max(away.x, away.y)) <= brush.radius;
+    });
+}
+
+void paintWhere(entt::registry& registry, GroundId id, glm::vec2 low, glm::vec2 high, const std::function<bool(glm::vec2, GroundId)>& isInside) {
+    std::vector<entt::entity> covered;
+    for (auto [entity, line, transform] : registry.view<const RoadLine, const Transform>().each()) {
+        const glm::vec2 place(transform.position.x, transform.position.z);
+        if (glm::all(glm::greaterThanEqual(place, low)) && glm::all(glm::lessThanEqual(place, high)) && isInside(place, groundAt(registry, transform.position))) covered.push_back(entity);
+    }
+    registry.destroy(covered.begin(), covered.end());
+
     const LoadedSquares* loaded = registry.ctx().find<LoadedSquares>();
-    const glm::vec3 reach(brush.radius, 0, brush.radius);
-    const Square low = squareAt(middle - reach), high = squareAt(middle + reach);
-    for (int z = low.z; z <= high.z; ++z)
-        for (int x = low.x; x <= high.x; ++x) {
+    const glm::ivec2 lowTile = tileAt({low.x, 0, low.y}), highTile = tileAt({high.x, 0, high.y});
+    const Square first = squareAt({low.x, 0, low.y}), last = squareAt({high.x, 0, high.y});
+    const int edge = int(mapSize / squareSize) / 2; // the first square outside of the map
+    for (int z = std::max(first.z, -edge); z <= std::min(last.z, edge - 1); ++z)
+        for (int x = std::max(first.x, -edge); x <= std::min(last.x, edge - 1); ++x) {
             const Square square{x, z};
-            const int last = int(mapSize / squareSize) / 2; // the first one outside of the map
-            if (x < -last || z < -last || x >= last || z >= last || (loaded && !loaded->list.contains(square))) continue;
+            if (loaded && !loaded->list.contains(square)) continue;
             if (findGroundOf(registry, square) == entt::null) addGround(registry, square, {});
             PaintedGround& ground = registry.get<PaintedGround>(findGroundOf(registry, square));
-            for (int row = 0; row < PaintedGround::side; ++row)
-                for (int column = 0; column < PaintedGround::side; ++column) {
-                    const glm::vec2 away = (glm::vec2(firstTile(square) + glm::ivec2(column, row)) + 0.5f) / float(PaintedGround::perUnit) - glm::vec2(middle.x, middle.z);
-                    const float far = brush.round ? glm::length(away) : glm::max(glm::abs(away.x), glm::abs(away.y));
-                    if (far <= brush.radius) ground.tiles[size_t(row) * PaintedGround::side + column] = brush.id;
+            const glm::ivec2 start = firstTile(square);
+            const glm::ivec2 from = glm::max(lowTile - start, 0), to = glm::min(highTile - start, PaintedGround::side - 1);
+            for (int row = from.y; row <= to.y; ++row)
+                for (int column = from.x; column <= to.x; ++column) {
+                    GroundId& tile = ground.tiles[size_t(row) * PaintedGround::side + column];
+                    if (isInside((glm::vec2(start + glm::ivec2(column, row)) + 0.5f) / float(PaintedGround::perUnit), tile)) tile = id;
                 }
         }
 }
@@ -103,7 +126,7 @@ static unsigned mix(int x, int y, unsigned salt) { // looks random, but is alway
 static float part(unsigned value) { return float(value & 0xffff) / 65535; } // 0 to 1
 static int divide(int value, int by) { return value >= 0 ? value / by : -((by - 1 - value) / by); } // rounds down, also below 0
 
-// Which tile a pixel belongs to. With the borders frayed, it can be the one next to it.
+// Which tile a pixel belongs to. With the borders frayed, it can be one next to it, but not further away.
 static glm::ivec2 tileOf(glm::ivec2 pixel) { return {divide(pixel.x, pixelsPerUnit.x / PaintedGround::perUnit), divide(pixel.y * PaintedGround::perUnit, pixelsPerUnit.y)}; }
 static glm::ivec2 frayed(glm::ivec2 pixel) {
     const glm::ivec2 cell(12, 6); // pixels. Between their corners, it changes slowly
@@ -115,12 +138,34 @@ static glm::ivec2 frayed(glm::ivec2 pixel) {
     return pixel + glm::ivec2((stroke - 0.5f) * 14, (glm::mix(back, front, inside.y) - 0.5f) * 8);
 }
 
+// Hard kinds have clean borders in all directions, and not the steps of the tiles: the kind with the most weight around the pixel wins.
 template <typename TileKind> // a function that gives the kind of a tile
 static GroundId kindOf(glm::ivec2 pixel, TileKind kindOfTile) {
-    const GroundId own = kindOfTile(tileOf(pixel));
-    if (!typeOf(own).soft) return own;
-    const GroundId other = kindOfTile(tileOf(frayed(pixel)));
-    return typeOf(other).soft ? other : own;
+    const glm::ivec2 tile = tileOf(pixel);
+    const glm::vec2 inside = (glm::vec2(pixel) + 0.5f) * float(PaintedGround::perUnit) / glm::vec2(pixelsPerUnit) - glm::vec2(tile) - 0.5f; // -0.5 to 0.5, from its middle
+    const glm::vec2 weights[] = {0.5f * (0.5f - inside) * (0.5f - inside), 0.75f - inside * inside, 0.5f * (0.5f + inside) * (0.5f + inside)};
+    GroundId kinds[9];
+    float each[9]{}, soft = 0, mostSoft = 0; // each: of the kind of that tile, collected at the first tile that has it
+    GroundId softest{0};
+    int hardest = -1;
+    for (int i = 0; i < 9; ++i) {
+        const glm::ivec2 step(i % 3, i / 3);
+        kinds[i] = kindOfTile(tile + step - 1);
+        const int same = int(std::find(kinds, kinds + i, kinds[i]) - kinds);
+        each[same] += weights[step.x].x * weights[step.y].y;
+        if (typeOf(kinds[i]).soft) soft += weights[step.x].x * weights[step.y].y;
+    }
+    for (int i = 0; i < 9; ++i) {
+        const bool isSoft = typeOf(kinds[i]).soft;
+        if (isSoft && each[i] > mostSoft) {
+            mostSoft = each[i];
+            softest = kinds[i];
+        }
+        if (!isSoft && each[i] > 0 && (hardest < 0 || each[i] > each[hardest])) hardest = i;
+    }
+    if (hardest >= 0 && each[hardest] >= soft) return kinds[hardest];
+    if (const GroundId other = kindOfTile(tileOf(frayed(pixel))); typeOf(other).soft) return other;
+    return typeOf(kinds[4]).soft ? kinds[4] : softest;
 }
 
 static float brightness(glm::ivec2 pixel) { // changes slowly from place to place
@@ -173,23 +218,62 @@ std::vector<GroundId> tilesAround(const entt::registry& registry, glm::ivec2 cor
     return tiles;
 }
 
-GroundPiece makePiece(const std::vector<GroundId>& tiles, glm::ivec2 corner, int size) {
+std::vector<glm::vec4> linesAround(const entt::registry& registry, glm::ivec2 corner, int size) {
+    std::vector<glm::vec4> lines;
+    for (auto [entity, line, transform] : registry.view<const RoadLine, const Transform>().each()) {
+        const glm::vec2 middle(transform.position.x, transform.position.z);
+        const glm::vec2 half = line.length / 2 * glm::vec2(glm::cos(transform.angles.y), -glm::sin(transform.angles.y));
+        const glm::vec2 low = glm::min(middle - half, middle + half), high = glm::max(middle - half, middle + half), first(corner);
+        if (glm::all(glm::greaterThan(high + 1.0f, first)) && glm::all(glm::lessThan(low - 1.0f, first + float(size)))) lines.push_back({middle - half, middle + half});
+    }
+    std::sort(lines.begin(), lines.end(), [](glm::vec4 a, glm::vec4 b) { return std::tie(a.x, a.y, a.z, a.w) < std::tie(b.x, b.y, b.z, b.w); });
+    return lines;
+}
+
+// Worn off here and there, and only on hard ground.
+static void drawLine(GroundPiece& piece, glm::vec4 line, glm::ivec2 start) {
+    const glm::vec3 white(0.78f, 0.77f, 0.72f);
+    const float half = 0.11f; // units, to each side
+    const glm::vec2 from(line.x, line.y), along = glm::vec2(line.z, line.w) - from, scale(pixelsPerUnit);
+    const float length = glm::max(glm::length(along), 0.01f);
+    const glm::ivec2 size(piece.image.width, piece.image.height);
+    const glm::ivec2 low = glm::max(glm::ivec2(glm::floor((glm::min(from, from + along) - half) * scale)) - start, 0);
+    const glm::ivec2 high = glm::min(glm::ivec2(glm::ceil((glm::max(from, from + along) + half) * scale)) - start, size - 1);
+    for (int y = low.y; y <= high.y; ++y)
+        for (int x = low.x; x <= high.x; ++x) {
+            const glm::ivec2 pixel = start + glm::ivec2(x, y);
+            const glm::vec2 way = (glm::vec2(pixel) + 0.5f) / scale - from;
+            const float far = glm::dot(way, along) / length, side = (way.x * along.y - way.y * along.x) / length;
+            const size_t place = size_t(y) * size.x + x;
+            if (far < 0 || far > length || glm::abs(side) > half || typeOf(piece.kinds[place]).soft || mix(pixel.x, pixel.y, 30) % 9 == 0) continue;
+            piece.image.pixels[place] = glm::u8vec4(white * (0.9f + 0.1f * part(mix(pixel.x, pixel.y, 31))) * 255.0f, 255);
+        }
+}
+
+GroundPiece makePiece(const std::vector<GroundId>& tiles, const std::vector<glm::vec4>& lines, glm::ivec2 corner, int size) {
     const int side = size * PaintedGround::perUnit + 2 * around, step = 4; // pixels. The brightness is only worked out for every fourth one, to be faster
     const glm::ivec2 first = corner * PaintedGround::perUnit - around, start = corner * pixelsPerUnit;
-    const bool isPlain = std::all_of(tiles.begin(), tiles.end(), [&](GroundId id) { return id == tiles[0]; });
+    auto kindOfTile = [&](glm::ivec2 tile) { return tiles[size_t(tile.y - first.y) * side + (tile.x - first.x)]; };
+    std::vector<bool> isBorder(tiles.size()); // something else is next to it. All others are quick
+    for (int z = 1; z + 1 < side; ++z)
+        for (int x = 1; x + 1 < side; ++x)
+            for (int i = 0; i < 9; ++i)
+                if (tiles[size_t(z + i / 3 - 1) * side + x + i % 3 - 1] != tiles[size_t(z) * side + x]) isBorder[size_t(z) * side + x] = true;
+
     GroundPiece piece{Image(size * pixelsPerUnit.x, size * pixelsPerUnit.y)};
-    piece.kinds.assign(piece.image.pixels.size(), tiles[0]);
+    piece.kinds.resize(piece.image.pixels.size());
     std::vector<float> bright(size_t(piece.image.width / step + 1));
     for (int y = 0; y < piece.image.height; ++y) {
         if (y % step == 0)
             for (size_t i = 0; i < bright.size(); ++i) bright[i] = brightness(start + glm::ivec2(int(i) * step, y));
         for (int x = 0; x < piece.image.width; ++x) {
-            const glm::ivec2 pixel = start + glm::ivec2(x, y);
-            GroundId& kind = piece.kinds[size_t(y) * piece.image.width + x];
-            if (!isPlain)
-                kind = kindOf(pixel, [&](glm::ivec2 tile) { return tiles[size_t(tile.y - first.y) * side + (tile.x - first.x)]; });
-            piece.image.pixels[size_t(y) * piece.image.width + x] = glm::u8vec4(colorOf(kind, pixel, bright[x / step]) * 255.0f + 0.5f, 255);
+            const glm::ivec2 pixel = start + glm::ivec2(x, y), tile = tileOf(pixel);
+            const size_t place = size_t(y) * piece.image.width + x;
+            const GroundId kind = isBorder[size_t(tile.y - first.y) * side + (tile.x - first.x)] ? kindOf(pixel, kindOfTile) : kindOfTile(tile);
+            piece.kinds[place] = kind;
+            piece.image.pixels[place] = glm::u8vec4(colorOf(kind, pixel, bright[x / step]) * 255.0f + 0.5f, 255);
         }
     }
+    for (glm::vec4 line : lines) drawLine(piece, line, start);
     return piece;
 }
