@@ -1,5 +1,6 @@
 #include "engine/renderer/ui.h"
 #include "engine/renderer/image.h"
+#include "engine/renderer/texture.h"
 #include "font.h"
 #include "shader.h"
 #include <algorithm>
@@ -72,11 +73,12 @@ int Ui::textWidth(const std::string& text) {
     return width;
 }
 
-void Ui::add(Quad quad) {
+void Ui::add(Quad quad, unsigned int image) {
     quad.position.x = foldX + (quad.position.x - foldX) * foldPart;
     quad.size.x *= foldPart;
     quad.color = glm::vec4(glm::vec3(quad.color) * light, quad.color.a);
-    quads.push_back(quad);
+    if (groups.empty() || groups.back().texture != image) groups.push_back({image, {}});
+    groups.back().quads.push_back(quad);
 }
 
 void Ui::box(glm::ivec2 position, glm::ivec2 size, glm::vec4 color) {
@@ -85,6 +87,11 @@ void Ui::box(glm::ivec2 position, glm::ivec2 size, glm::vec4 color) {
 
 void Ui::picture(glm::ivec2 position, glm::ivec2 size, glm::ivec2 artPosition, glm::ivec2 artSize, glm::vec4 tint) {
     add({position, size, tint, artPosition, artSize});
+}
+
+void Ui::picture(glm::ivec2 position, const Texture& picture, int pixelSize) {
+    const glm::ivec2 size(picture.width, picture.height);
+    add({position, size * pixelSize, glm::vec4(1), {0, 0}, size}, picture.id);
 }
 
 void Ui::text(glm::ivec2 position, const std::string& text, glm::vec4 color) {
@@ -97,17 +104,19 @@ void Ui::text(glm::ivec2 position, const std::string& text, glm::vec4 color) {
 }
 
 void Ui::present(glm::ivec2 windowSize) {
-    if (quads.empty()) return;
+    if (groups.empty()) return;
     shader->set("pixel", 2.0f * float(scale(windowSize)) / glm::vec2(windowSize)); // the screen goes from -1 to 1, so 2 wide
     shader->use();
-    glNamedBufferData(quadBuffer, quads.size() * sizeof(Quad), quads.data(), GL_STREAM_DRAW);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, quadBuffer);
-    glBindTextureUnit(0, texture);
     glBindVertexArray(emptyVertexArray);
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, GLsizei(quads.size()));
+    for (const Group& group : groups) {
+        glNamedBufferData(quadBuffer, group.quads.size() * sizeof(Quad), group.quads.data(), GL_STREAM_DRAW); // a new piece of memory each time
+        glBindTextureUnit(0, group.texture ? group.texture : texture);
+        glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, GLsizei(group.quads.size()));
+    }
     glDisable(GL_BLEND);
-    quads.clear();
+    groups.clear();
 }

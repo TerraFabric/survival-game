@@ -223,6 +223,11 @@ This is a first version, to try how it feels. The numbers are only a start, and 
 - The options are in the main menu, and behind Escape while playing: graphics and keys. Audio comes when there is sound.
   While playing, they also have the button to leave the game, back to the main menu. It asks once more, because friends in your game have to stop too.
 
+**The map**
+- M opens a map on paper: roads, forests and the outlines of buildings, and where you are. The whole world is on it from the start.
+- It shows the world from before the outbreak. So what players build, and what was destroyed, isn't on it.
+- Friends are on it only while they are close.
+
 **Moving**
 - High grass slows everyone down, the higher the more. Paths and short grass don't.
   It grows in patches with a clear border: dense, dark, with pale seeds, and on darker ground, so you can see it from every angle.

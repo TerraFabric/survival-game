@@ -262,12 +262,15 @@ void WorldScene::updateInterface(const Input& input, float seconds) {
     if (clicked == Hud::Craft) craftScreen.toggle();
     if (clicked == Hud::Build) buildScreen.toggle();
     if (clicked == Hud::Body) healthScreen.toggle();
+    if (clicked == Hud::WorldMap) mapScreen.toggle();
     // From the front to the back
     const bool hadMenu = buildingMenu.isOpen() || healthScreen.hasMenu(); // also in the frame of the click that closes it
     bool covered = buildingMenu.isOpen() || optionsScreen.hasMouse();
     if (std::optional<Task> task = buildingMenu.update(registry, player, input)) send(*task);
     if (std::optional<Task> task = healthScreen.update(registry, player, input, covered)) send(*task);
     covered |= healthScreen.hasMouse();
+    mapScreen.update(registry, player, input, covered);
+    covered |= mapScreen.hasMouse();
     if (std::optional<Task> task = siteScreen.update(registry, player, input, covered)) send(*task);
     covered |= siteScreen.hasMouse();
     if (std::optional<BuildingId> building = buildScreen.update(registry, player, input, covered)) {
@@ -353,7 +356,7 @@ void WorldScene::render(Renderer& renderer) {
     } else if (player != entt::null) {
         drawBlueprintSigns(renderer.ui, registry, player, windowSize, time); // first, so the windows are in front
         drawNames(renderer);
-        hud.render(renderer.ui, {inventory.isOpen(), skillsScreen.isOpen(), craftScreen.isOpen(), buildScreen.isOpen(), healthScreen.isOpen()}, burden(registry, player), registry.try_get<Condition>(player));
+        hud.render(renderer.ui, {inventory.isOpen(), skillsScreen.isOpen(), craftScreen.isOpen(), buildScreen.isOpen(), healthScreen.isOpen(), mapScreen.isOpen()}, burden(registry, player), registry.try_get<Condition>(player));
         pointer.render(renderer, registry);
         placer.render(renderer, looks);
         itemPlacer.render(renderer, registry);
@@ -362,6 +365,7 @@ void WorldScene::render(Renderer& renderer) {
         craftScreen.render(renderer.ui, registry, player);
         buildScreen.render(renderer.ui, registry, player);
         siteScreen.render(renderer.ui, registry, player);
+        mapScreen.render(renderer.ui, registry, player);
         if (const Health* health = registry.try_get<Health>(player)) healthScreen.render(renderer.ui, *health);
         buildingMenu.render(renderer.ui);
         drawTaskBar(renderer.ui, registry, player, windowSize); // last, so no window hides it

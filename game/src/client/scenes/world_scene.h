@@ -11,6 +11,7 @@
 #include "client/inventory/inventory_screen.h"
 #include "client/inventory/item_placer.h"
 #include "client/inventory/world_pointer.h"
+#include "client/map/map_screen.h"
 #include "client/network/connection.h"
 #include "client/player/mouse_use.h"
 #include "client/skills/profession_screen.h"
@@ -66,6 +67,7 @@ private:
     InventoryScreen inventory;
     SkillsScreen skillsScreen;
     HealthScreen healthScreen;
+    MapScreen mapScreen;
     DeathScreen deathScreen;
     ProfessionScreen professionScreen;
     CraftScreen craftScreen;

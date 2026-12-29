@@ -5,6 +5,7 @@
 #include <vector>
 
 class Shader; // private to the engine
+class Texture;
 struct Image;
 
 // Draws flat boxes, pictures and text over the game. It works in UI pixels, counted from the top left corner.
@@ -38,6 +39,10 @@ public:
     // A negative number in artSize goes to the left or up from there, which mirrors it.
     void picture(glm::ivec2 position, glm::ivec2 size, glm::ivec2 artPosition, glm::ivec2 artSize, glm::vec4 tint = glm::vec4(1));
 
+    // A picture that is not part of the art, such as a map. Each of its pixels covers this many UI pixels to both sides.
+    // The texture has to exist until the frame is on the screen.
+    void picture(glm::ivec2 position, const Texture& texture, int pixelSize = 1);
+
     // Everything that is drawn after this gets narrower towards the vertical line at x, like a page that turns around it.
     // A part of 1 is the normal width, and 0 is seen from its side.
     void fold(float x, float part) { foldX = x, foldPart = part; }
@@ -54,13 +59,18 @@ private:
         glm::vec4 color;
         glm::vec2 imagePosition, imageSize;
     };
-    void add(Quad quad);
-    std::vector<Quad> quads;
+    // Quads that come after each other and use the same image. Each group is one draw call.
+    struct Group {
+        unsigned int texture; // 0 for the art
+        std::vector<Quad> quads;
+    };
+    void add(Quad quad, unsigned int image = 0);
+    std::vector<Group> groups;
     glm::vec3 light{1};
     float foldX = 0, foldPart = 1;
 
     std::unique_ptr<Shader> shader;
-    // The art, and the small font below it. One image for everything, so everything is one draw call.
+    // The art, and the small font below it. One image for almost everything, so that is one draw call.
     unsigned int texture = 0;
     int fontStart = 0; // the row where the font begins
     unsigned int quadBuffer = 0;

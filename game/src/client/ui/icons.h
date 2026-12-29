@@ -5,7 +5,7 @@
 class Ui;
 
 // Small pictures for the interface, from the art: "icon_<name>" for these, and for an item the "sprite" of its entry in items.json.
-enum class Icon { Backpack, Skills, Craft, Build, Hammer, Hands, Crate, Ground, Weight, Health };
+enum class Icon { Backpack, Skills, Craft, Build, Hammer, Hands, Crate, Ground, Weight, Health, Map };
 const int iconSize = 16, bigIconSize = 24; // UI pixels
 
 void drawIcon(Ui& ui, Icon icon, glm::ivec2 position, float solid = 1, bool big = false); // solid: 0 can't be seen

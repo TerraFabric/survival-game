@@ -8,7 +8,7 @@ class Input;
 // and signs at the right edge that tell how the player is doing.
 class Hud {
 public:
-    enum Button { Inventory, SkillList, Craft, Build, Body, buttonCount, NoButton }; // from the bottom to the top
+    enum Button { Inventory, SkillList, Craft, Build, Body, WorldMap, buttonCount, NoButton }; // from the bottom to the top
     Button update(const Input& input, const Condition* condition, float seconds); // which one was clicked. No condition before the server has sent it
     bool hasMouse() const;
     void render(Ui& ui, const bool (&isOpen)[buttonCount], float burden, const Condition* condition) const;

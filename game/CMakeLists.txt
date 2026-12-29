@@ -19,6 +19,8 @@ add_executable(game
     src/client/inventory/inventory_screen.cpp
     src/client/inventory/item_placer.cpp
     src/client/inventory/world_pointer.cpp
+    src/client/map/map_picture.cpp
+    src/client/map/map_screen.cpp
     src/client/network/connection.cpp
     src/client/network/player_id.cpp
     src/client/player/animation.cpp
