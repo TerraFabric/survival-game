@@ -1,7 +1,9 @@
 #pragma once
 #include "work.h"
+#include <glm/glm.hpp>
+#include <optional>
 
-// Trees and how they are chopped, in hits. The types come from assets/data/trees.json.
+// Trees and how they are chopped, in hits. The types come from assets/data/trees.json, and the model of each has its id as its name.
 
 struct TreeType {
     std::string id, name;
@@ -9,6 +11,7 @@ struct TreeType {
     int hits;                       // until it falls
     float seconds;                  // for one hit, at level 0 of the skill
     std::vector<Work::Part> drops;
+    std::optional<glm::vec3> leafColor; // of the ones that fly around. A dead tree has none
 
     SkillId skill;
     float hitExperience, felledExperience;

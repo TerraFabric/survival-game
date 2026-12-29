@@ -1,5 +1,6 @@
 #pragma once
 #include <engine/json.h>
+#include <glm/glm.hpp>
 #include <string>
 #include <vector>
 
@@ -24,6 +25,7 @@ public:
     int choice(const std::string& name, const std::vector<std::string>& choices); // which one of these it is
 
     Entry inside(const std::string& name);    // an object in this entry, to read in the same way
+    glm::vec3 color(const Json& value) const; // such as [0.27, 0.42, 0.30]
     Entry element(const Json& object) const;  // the same for one in a list of this entry
 
     void checkNames() const; // call it last: a name that nobody asked for is a typing mistake

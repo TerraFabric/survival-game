@@ -1,20 +1,36 @@
 #include "forest.h"
 #include "shared/building.h"
 #include "shared/components.h"
+#include "shared/data_file.h"
 #include "shared/ground.h"
 #include "shared/plants.h"
 #include "shared/squares.h"
 #include "shared/storeys.h"
 #include "shared/trees.h"
 #include <glm/gtc/constants.hpp>
+#include <stdexcept>
 
-std::vector<ForestPart> forestParts() {
-    std::vector<ForestPart> parts;
-    for (int i = 0; i < treeTypeCount(); ++i) parts.push_back({{MapThing::OfTree, i}, i == 0 ? 5.0f : 0.0f});
-    for (int i = 0; i < plantTypeCount(); ++i) parts.push_back({{MapThing::OfPlant, i}, 0.3f});
-    parts.push_back({{MapThing::OfProp, Prop::DarkBush}, 2});
-    parts.push_back({{MapThing::OfProp, Prop::Stump}, 0.2f});
-    return parts;
+std::vector<ForestType> readForests() {
+    struct Wild {
+        std::string id;
+        MapThing thing;
+    };
+    std::vector<Wild> all;
+    for (int i = 0; i < treeTypeCount(); ++i) all.push_back({typeOf(TreeId(i)).id, {MapThing::OfTree, i}});
+    for (int i = 0; i < plantTypeCount(); ++i) all.push_back({typeOf(PlantId(i)).id, {MapThing::OfPlant, i}});
+    all.push_back({"dark_bush", {MapThing::OfProp, Prop::DarkBush}});
+    all.push_back({"stump", {MapThing::OfProp, Prop::Stump}});
+
+    std::vector<ForestType> forests;
+    readDataFile("forests.json", [&](Entry& entry) {
+        ForestType forest{entry.text("name")};
+        Entry amounts = entry.inside("amounts");
+        for (const Wild& wild : all) forest.parts.push_back({wild.thing, amounts.has(wild.id) ? amounts.number(wild.id) : 0});
+        amounts.checkNames();
+        forests.push_back(forest);
+    });
+    if (forests.empty()) throw std::runtime_error("There is no forest in forests.json");
+    return forests;
 }
 
 // Always the same number from 0 to 1 for the same place.

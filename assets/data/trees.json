@@ -1,6 +1,6 @@
 {
   "tree": {
-    "name": "Tree",
+    "name": "Oak",
     "tools": ["cutting wood"],
     "hits": 10,
     "seconds": 1.4,
@@ -8,12 +8,127 @@
     "experience": { "hit": 2, "felled": 15 },
     "alsoTrains": { "skill": "strength", "hit": 3, "belowLevel": 3 },
     "drops": { "log": 3, "stick": 2 },
+    "leafColor": [0.27, 0.42, 0.30],
     "accidents": [
       { "wound": "scratch", "chance": 0.01, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
       { "wound": "cut", "chance": 0.003, "parts": ["shin_r", "shin_l", "foot_r", "foot_l"] }
     ],
     "fallsOn": {
       "length": 5.5,
+      "accidents": [
+        { "wound": "bruise", "chance": 1, "parts": ["chest", "belly", "upper_arm_r", "upper_arm_l"] },
+        { "wound": "fracture", "chance": 0.7, "parts": ["upper_arm_r", "upper_arm_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l", "shin_r", "shin_l"] },
+        { "wound": "deep_wound", "chance": 0.4, "parts": ["head", "chest", "thigh_r", "thigh_l"] }
+      ]
+    }
+  },
+  "pine": {
+    "name": "Pine",
+    "tools": ["cutting wood"],
+    "hits": 9,
+    "seconds": 1.4,
+    "skill": "woodcutting",
+    "experience": { "hit": 2, "felled": 14 },
+    "alsoTrains": { "skill": "strength", "hit": 3, "belowLevel": 3 },
+    "drops": { "log": 3, "stick": 1 },
+    "leafColor": [0.30, 0.41, 0.26],
+    "accidents": [
+      { "wound": "scratch", "chance": 0.01, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
+      { "wound": "cut", "chance": 0.003, "parts": ["shin_r", "shin_l", "foot_r", "foot_l"] }
+    ],
+    "fallsOn": {
+      "length": 6,
+      "accidents": [
+        { "wound": "bruise", "chance": 1, "parts": ["chest", "belly", "upper_arm_r", "upper_arm_l"] },
+        { "wound": "fracture", "chance": 0.7, "parts": ["upper_arm_r", "upper_arm_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l", "shin_r", "shin_l"] },
+        { "wound": "deep_wound", "chance": 0.4, "parts": ["head", "chest", "thigh_r", "thigh_l"] }
+      ]
+    }
+  },
+  "spruce": {
+    "name": "Spruce",
+    "tools": ["cutting wood"],
+    "hits": 8,
+    "seconds": 1.4,
+    "skill": "woodcutting",
+    "experience": { "hit": 2, "felled": 13 },
+    "alsoTrains": { "skill": "strength", "hit": 3, "belowLevel": 3 },
+    "drops": { "log": 2, "stick": 3 },
+    "leafColor": [0.16, 0.30, 0.27],
+    "accidents": [
+      { "wound": "scratch", "chance": 0.01, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
+      { "wound": "cut", "chance": 0.003, "parts": ["shin_r", "shin_l", "foot_r", "foot_l"] }
+    ],
+    "fallsOn": {
+      "length": 5.5,
+      "accidents": [
+        { "wound": "bruise", "chance": 1, "parts": ["chest", "belly", "upper_arm_r", "upper_arm_l"] },
+        { "wound": "fracture", "chance": 0.7, "parts": ["upper_arm_r", "upper_arm_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l", "shin_r", "shin_l"] },
+        { "wound": "deep_wound", "chance": 0.4, "parts": ["head", "chest", "thigh_r", "thigh_l"] }
+      ]
+    }
+  },
+  "birch": {
+    "name": "Birch",
+    "tools": ["cutting wood"],
+    "hits": 6,
+    "seconds": 1.4,
+    "skill": "woodcutting",
+    "experience": { "hit": 2, "felled": 10 },
+    "alsoTrains": { "skill": "strength", "hit": 3, "belowLevel": 3 },
+    "drops": { "log": 2, "stick": 2 },
+    "leafColor": [0.47, 0.58, 0.25],
+    "accidents": [
+      { "wound": "scratch", "chance": 0.01, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
+      { "wound": "cut", "chance": 0.003, "parts": ["shin_r", "shin_l", "foot_r", "foot_l"] }
+    ],
+    "fallsOn": {
+      "length": 5,
+      "accidents": [
+        { "wound": "bruise", "chance": 1, "parts": ["chest", "belly", "upper_arm_r", "upper_arm_l"] },
+        { "wound": "fracture", "chance": 0.7, "parts": ["upper_arm_r", "upper_arm_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l", "shin_r", "shin_l"] },
+        { "wound": "deep_wound", "chance": 0.4, "parts": ["head", "chest", "thigh_r", "thigh_l"] }
+      ]
+    }
+  },
+  "maple": {
+    "name": "Maple",
+    "tools": ["cutting wood"],
+    "hits": 10,
+    "seconds": 1.4,
+    "skill": "woodcutting",
+    "experience": { "hit": 2, "felled": 15 },
+    "alsoTrains": { "skill": "strength", "hit": 3, "belowLevel": 3 },
+    "drops": { "log": 3, "stick": 2 },
+    "leafColor": [0.61, 0.26, 0.15],
+    "accidents": [
+      { "wound": "scratch", "chance": 0.01, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
+      { "wound": "cut", "chance": 0.003, "parts": ["shin_r", "shin_l", "foot_r", "foot_l"] }
+    ],
+    "fallsOn": {
+      "length": 5,
+      "accidents": [
+        { "wound": "bruise", "chance": 1, "parts": ["chest", "belly", "upper_arm_r", "upper_arm_l"] },
+        { "wound": "fracture", "chance": 0.7, "parts": ["upper_arm_r", "upper_arm_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l", "shin_r", "shin_l"] },
+        { "wound": "deep_wound", "chance": 0.4, "parts": ["head", "chest", "thigh_r", "thigh_l"] }
+      ]
+    }
+  },
+  "dead_tree": {
+    "name": "Dead tree",
+    "tools": ["cutting wood"],
+    "hits": 5,
+    "seconds": 1.4,
+    "skill": "woodcutting",
+    "experience": { "hit": 2, "felled": 7 },
+    "alsoTrains": { "skill": "strength", "hit": 3, "belowLevel": 3 },
+    "drops": { "log": 1, "stick": 4 },
+    "accidents": [
+      { "wound": "scratch", "chance": 0.01, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
+      { "wound": "cut", "chance": 0.003, "parts": ["shin_r", "shin_l", "foot_r", "foot_l"] }
+    ],
+    "fallsOn": {
+      "length": 4.5,
       "accidents": [
         { "wound": "bruise", "chance": 1, "parts": ["chest", "belly", "upper_arm_r", "upper_arm_l"] },
         { "wound": "fracture", "chance": 0.7, "parts": ["upper_arm_r", "upper_arm_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l", "shin_r", "shin_l"] },

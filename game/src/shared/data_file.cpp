@@ -90,3 +90,15 @@ void Entry::checkNames() const {
         if (std::find(known.begin(), known.end(), json.names[i]) == known.end())
             fail("\"" + json.names[i] + "\" is not something it can have. Is it a typing mistake?", json.values[i].line);
 }
+
+glm::vec3 Entry::color(const Json& value) const {
+    const std::string problem = "a color is a list of 3 numbers from 0 to 1";
+    if (value.kind != Json::List || value.values.size() != 3) fail(problem, value.line);
+    glm::vec3 color;
+    for (int i = 0; i < 3; ++i) {
+        const Json& part = value.values[i];
+        if (part.kind != Json::Number || part.number < 0 || part.number > 1) fail(problem, part.line);
+        color[i] = float(part.number);
+    }
+    return color;
+}

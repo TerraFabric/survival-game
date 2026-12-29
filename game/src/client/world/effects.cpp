@@ -5,14 +5,12 @@
 #include <engine/scene/components.h>
 #include <random>
 
-const glm::vec3 treeLeaves(0.27f, 0.42f, 0.30f); // the color. Its model has it too, in tools/blender/shapes.py
-
 static glm::vec3 wayOf(float direction) { return {glm::sin(direction), 0, glm::cos(direction)}; }
 
-static Burst leaves(int count) {
+static Burst leavesOf(glm::vec3 color, int count) {
     Burst burst;
     burst.count = count;
-    burst.color = glm::vec4(treeLeaves * 1.15f, 1);
+    burst.color = glm::vec4(color * 1.15f, 1);
     burst.shades = 0.3f;
     burst.size = {2, 2};
     burst.seconds = 5;
@@ -23,12 +21,14 @@ static Burst leaves(int count) {
     return burst;
 }
 
-void treeIsHit(Particles& particles, glm::vec3 tree, float direction) {
-    Burst falling = leaves(12);
-    falling.position = tree + glm::vec3(0.1f, 2.9f, 0.2f); // in the crown
-    falling.positionSpread = {1.4f, 0.7f, 1.2f};
-    falling.velocitySpread = {0.8f, 0.5f, 0.8f};
-    particles.add(falling);
+void treeIsHit(Particles& particles, glm::vec3 tree, float direction, std::optional<glm::vec3> leaves) {
+    if (leaves) {
+        Burst falling = leavesOf(*leaves, 12);
+        falling.position = tree + glm::vec3(0.1f, 2.9f, 0.2f); // in the crown
+        falling.positionSpread = {1.4f, 0.7f, 1.2f};
+        falling.velocitySpread = {0.8f, 0.5f, 0.8f};
+        particles.add(falling);
+    }
 
     Burst chips;
     chips.count = 9;
@@ -42,14 +42,16 @@ void treeIsHit(Particles& particles, glm::vec3 tree, float direction) {
     particles.add(chips);
 }
 
-void treeLands(Particles& particles, glm::vec3 tree, float direction) {
+void treeLands(Particles& particles, glm::vec3 tree, float direction, std::optional<glm::vec3> leaves) {
     glm::vec3 crown = tree + wayOf(direction) * 3.2f;
-    Burst flying = leaves(70);
-    flying.position = crown + glm::vec3(0, 0.7f, 0);
-    flying.positionSpread = {1.3f, 0.5f, 1.3f};
-    flying.velocity = {0, 2.5f, 0};
-    flying.velocitySpread = {4, 1.5f, 4};
-    particles.add(flying);
+    if (leaves) {
+        Burst flying = leavesOf(*leaves, 70);
+        flying.position = crown + glm::vec3(0, 0.7f, 0);
+        flying.positionSpread = {1.3f, 0.5f, 1.3f};
+        flying.velocity = {0, 2.5f, 0};
+        flying.velocitySpread = {4, 1.5f, 4};
+        particles.add(flying);
+    }
 
     Burst dust;
     dust.count = 25;
@@ -86,6 +88,7 @@ struct GrassKicked {
 };
 
 void walkThroughGrass(Particles& particles, entt::registry& registry, float seconds) {
+    const glm::vec3 usual(0.27f, 0.42f, 0.30f); // the color, where the ground below isn't green
     const float perUnit = 9; // bits for each unit he walks through the highest grass
     for (auto [entity, player, transform] : registry.view<const Player, const Transform>(entt::exclude<Vault>).each()) {
         float deep = player.speed > 0 ? grassAt(registry, transform.position) : 0;
@@ -101,7 +104,7 @@ void walkThroughGrass(Particles& particles, entt::registry& registry, float seco
         bits.velocity = {0, 0.8f + 0.3f * player.speed, 0}; // higher when he runs
         bits.velocitySpread = {1, 0.5f, 1};
         glm::vec3 color = groundColor(registry, transform.position);
-        bits.color = glm::vec4((isGreen(color) ? color : treeLeaves) * 1.25f, 1);
+        bits.color = glm::vec4((isGreen(color) ? color : usual) * 1.25f, 1);
         bits.shades = 0.25f;
         bits.size = {1, 2};
         bits.seconds = 1.3f;

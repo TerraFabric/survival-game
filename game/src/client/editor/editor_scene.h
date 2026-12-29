@@ -104,7 +104,8 @@ private:
     bool curved = true, clearsWay = true;
     std::vector<glm::vec2> roadPoints; // x and z
 
-    std::vector<ForestPart> forest;
+    std::vector<ForestType> forests; // he can change their amounts until he leaves
+    int forest = 0;
     float forestSize = 20; // units, of the brush
     bool clearsForest = false;
 

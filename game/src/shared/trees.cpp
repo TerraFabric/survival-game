@@ -11,6 +11,7 @@ static TreeType readType(Entry& entry) {
     type.hits = entry.count("hits");
     type.seconds = entry.number("seconds");
     type.drops = readParts(entry, "drops");
+    if (entry.has("leafColor")) type.leafColor = entry.color(entry.get("leafColor", Json::List));
     type.skill = readSkill(entry);
 
     Entry experience = entry.inside("experience");

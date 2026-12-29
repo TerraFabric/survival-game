@@ -56,7 +56,7 @@ EditorScene::EditorScene(const GameOptions& options) : options(options), squares
     camera = registry.create();
     registry.emplace<Transform>(camera); // the point it looks at
     registry.emplace<Camera>(camera);
-    forest = forestParts();
+    forests = readForests();
     road.ground = findGround("asphalt");
     road.sidewalk = findGround("concrete");
     registry.emplace<Sun>(registry.create()); // no fog, to see the whole map
@@ -232,13 +232,18 @@ void EditorScene::showRoad() {
 }
 
 void EditorScene::showForest() {
+    if (ImGui::BeginCombo("Forest", forests[forest].name.c_str())) {
+        for (int i = 0; i < int(forests.size()); ++i)
+            if (ImGui::Selectable(forests[i].name.c_str(), forest == i)) forest = i;
+        ImGui::EndCombo();
+    }
     showSize(forestSize);
     ImGui::Checkbox("Remove them instead", &clearsForest);
     showHint("Hold the mouse button. They only grow on grass, and not next to buildings");
     if (clearsForest) return;
     ImGui::SeparatorText("How many on 10 x 10 m");
     if (ImGui::BeginChild("forest"))
-        for (ForestPart& part : forest)
+        for (ForestPart& part : forests[forest].parts)
             ImGui::SliderFloat(nameOf(part.thing).c_str(), &part.amount, 0, 20, part.amount > 0 ? "%.1f" : "None", ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_Logarithmic);
     ImGui::EndChild();
 }
@@ -441,7 +446,7 @@ void EditorScene::growForest(const Input& input) {
     selected = entt::null; // or its window would be there and not the one of the forest
     brush(input, forestSize, true, [&](glm::vec3 place) {
         if (clearsForest) clearForest(registry, {place.x, place.z}, forestSize / 2);
-        else plantForest(registry, forest, {place.x, place.z}, forestSize / 2);
+        else plantForest(registry, forests[forest].parts, {place.x, place.z}, forestSize / 2);
     });
 }
 

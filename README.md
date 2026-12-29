@@ -20,7 +20,7 @@ or click something that is there to move, turn or remove it. The keys for walkin
 For the ground, choose the kind "Ground" and paint with the mouse button held.
 For a road, choose "Road", click its points, and build it with a right click.
 For a building that you want more than once, choose "Saved buildings", drag over it and give it a name. Then choose it in the list and click where it goes.
-For trees and bushes, choose "Forest" and paint with the mouse button held. To get far, type a place and press "Go there". It saves to `assets/data/map/`. In worlds that exist, the change only shows where nobody has been yet.
+For trees and bushes, choose "Forest" and one of the forests, and paint with the mouse button held. To get far, type a place and press "Go there". It saves to `assets/data/map/`. In worlds that exist, the change only shows where nobody has been yet.
 
 To play with friends, make a folder that runs without this project, and a zip of it to send:
 

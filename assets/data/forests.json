@@ -1,0 +1,30 @@
+{
+  "mixed": {
+    "name": "Mixed forest",
+    "amounts": { "tree": 2.5, "birch": 1.2, "pine": 1.2, "maple": 0.4, "dead_tree": 0.1, "berry_bush": 0.3, "dark_bush": 2, "stump": 0.2 }
+  },
+  "oak": {
+    "name": "Oak forest",
+    "amounts": { "tree": 5, "dead_tree": 0.15, "berry_bush": 0.3, "dark_bush": 2, "stump": 0.2 }
+  },
+  "pine": {
+    "name": "Pine forest",
+    "amounts": { "pine": 5.5, "dead_tree": 0.15, "dark_bush": 0.5, "stump": 0.3 }
+  },
+  "spruce": {
+    "name": "Spruce forest",
+    "amounts": { "spruce": 8, "dead_tree": 0.3, "dark_bush": 0.3, "stump": 0.2 }
+  },
+  "birch": {
+    "name": "Birch forest",
+    "amounts": { "birch": 7, "spruce": 0.3, "berry_bush": 0.6, "dark_bush": 0.8, "stump": 0.1 }
+  },
+  "maple": {
+    "name": "Autumn forest",
+    "amounts": { "maple": 3.5, "birch": 1, "tree": 0.5, "dark_bush": 1, "stump": 0.2 }
+  },
+  "dead": {
+    "name": "Dead forest",
+    "amounts": { "dead_tree": 3.5, "stump": 1, "dark_bush": 0.3 }
+  }
+}

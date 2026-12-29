@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).parent))
-from shapes import ASSETS, Shape, add_object, beam, save, start_scene
+from shapes import ASSETS, Shape, add_object, beam, hash_of, save, start_scene
 
 HUB = Vector((0, -0.55, 4.9))  # where the wheel goes on the tower. The same as hub in client/world/windmill.cpp
 
@@ -136,26 +136,135 @@ def add_clump(shape, dice, middle, radius, kind, dark=0, leaves=22):
         shape.add_face(corners, shade(dice.choices((1, 2, 3, 4, 5), (3, 4, 4, 3, 1))[0] + light), True)
 
 
-def bark(p):
-    return ("trunk dark", "trunk", "trunk", "trunk light")[int((math.atan2(p.y, p.x) * 2.3 + p.z * 0.8) % 4)]
+def add_tier(shape, dice, middle, radius, height, kind):
+    """One layer of branches of a spruce: a cone with a ragged rim that hangs down, covered with needles. middle: of its rim."""
+    middle = Vector(middle)
+
+    def add(turn, far, up):  # far: 0 at the trunk, 1 at the rim
+        out = Vector((math.cos(turn), math.sin(turn), 0))
+        point = shape.add_point(middle + out * radius * far + Vector((0, 0, up)))
+        shape.normals[point] = (out + Vector((0, 0, 0.8))).normalized()
+        return point
+
+    count = 14
+    shift = dice.uniform(0, 1)
+    turns = [2 * math.pi * (i + shift) / count for i in range(count)]
+    rim = [add(turn, dice.uniform(.94, 1.06) if i % 2 else dice.uniform(.70, .80), 0 if i % 2 else .10) for i, turn in enumerate(turns)]
+    top = [add(turn, .12, height) for turn in turns]
+    below = [add(turn, .10, .16) for turn in turns]
+    for i in range(count):
+        shape.add_face((rim[i - 1], rim[i], top[i], top[i - 1]), f"{kind} {dice.choice((1, 2, 2))}", True)
+        shape.add_face((rim[i], rim[i - 1], below[i - 1], below[i]), f"{kind} 1", True)
+    for _ in range(int(radius * radius * 62) + 14):
+        turn, far = dice.uniform(0, 2 * math.pi), math.sqrt(dice.uniform(.03, 1.05))
+        up = height * (1 - far) + .05
+        long, wide = dice.uniform(.13, .24), dice.uniform(.05, .10) / radius
+        corners = [add(turn, far - long / radius * .5, up + .07), add(turn + wide / max(far, .3), far, up), add(turn, far + long / radius, up - .12), add(turn - wide / max(far, .3), far, up)]
+        place, sway = shape.points[corners[0]], dice.uniform(.4, 1.1)
+        for corner in corners:
+            shape.normals[corner] = shape.normals[corners[0]]
+            shape.wind[corner] = (sway, place.x, place.y)
+        shape.add_face(corners, f"{kind} {dice.choices((2, 3, 4, 5), (3, 4, 3, 1))[0]}", True)
 
 
-def branch(shape, path):
+def bark(p, kind="trunk"):
+    return (f"{kind} dark", kind, kind, f"{kind} light")[int((math.atan2(p.y, p.x) * 2.3 + p.z * 0.8) % 4)]
+
+
+def birch_bark(p):  # white, with short dark marks
+    mark = hash_of((round(p.z * 7), round(math.atan2(p.y, p.x) * 1.2), 1)) < (3.5 if p.z < .35 else 1.3)
+    return "birch trunk dark" if mark else "birch trunk light" if p.x > 0 else "birch trunk"
+
+
+def branch(shape, path, color=bark, sides=7):
     """path: (x, y, z, radius)."""
-    shape.add_tube([((x, y, z), (r, 0, 0), (0, r, 0)) for x, y, z, r in path], bark, 7)
+    shape.add_tube([((x, y, z), (r, 0, 0), (0, r, 0)) for x, y, z, r in path], color, sides)
 
 
-def tree():
+def add_roots(shape, color, size=1.0):
+    for turn in (20, 135, 250):
+        way = Vector((math.cos(math.radians(turn)), math.sin(math.radians(turn)), 0)) * size
+        shape.add_tube([(way * .10 + Vector((0, 0, .16)), (.09 * size, 0, 0), (0, .09 * size, 0)), (way * .34 + Vector((0, 0, .01)), (.045 * size, 0, 0), (0, .045 * size, 0))], color, 6)
+
+
+def tree():  # the oak
     shape, dice = Shape(), random.Random(5)
     branch(shape, [(0, 0, -.05, .27), (0, 0, .10, .215), (.02, 0, .45, .175), (.05, .02, 1.2, .160), (.12, .02, 2.0, .145), (.15, 0, 2.9, .10), (.12, 0, 3.6, .05)])
-    for turn in (20, 135, 250):  # the roots
-        way = Vector((math.cos(math.radians(turn)), math.sin(math.radians(turn)), 0))
-        shape.add_tube([(way * .10 + Vector((0, 0, .16)), (.09, 0, 0), (0, .09, 0)), (way * .34 + Vector((0, 0, .01)), (.045, 0, 0), (0, .045, 0))], bark, 6)
+    add_roots(shape, bark)
     branch(shape, [(.10, 0, 1.75, .09), (-.35, -.18, 2.25, .06), (-.75, -.35, 2.7, .035)])
     branch(shape, [(.12, 0, 1.95, .08), (.55, -.12, 2.35, .055), (.95, -.28, 2.75, .03)])
     for middle, radius, dark in (((.1, 0, 3.25), (1.40, 1.30, 1.05), 0), ((-.85, -.40, 2.72), (.90, .85, .68), 1), ((1.0, -.30, 2.78), (.85, .85, .68), 0),
                                  ((.15, .70, 2.75), (.95, .75, .70), 1), ((.18, .10, 4.25), (.85, .80, .75), 0), ((-.55, .15, 3.85), (.65, .65, .55), 0)):
         add_clump(shape, dice, middle, radius, "leaf", dark)
+    return shape
+
+
+def pine():
+    """A long bare trunk, with flat clumps of needles at the top."""
+    shape, dice, color = Shape(), random.Random(11), lambda p: bark(p, "pine trunk" if p.z > 1.1 else "trunk")
+    branch(shape, [(0, 0, -.05, .25), (0, 0, .12, .20), (.03, 0, 1.1, .165), (-.02, .02, 2.2, .145), (.06, .02, 3.4, .115), (.10, 0, 4.6, .075), (.08, 0, 5.5, .04)], color)
+    add_roots(shape, bark, .9)
+    branch(shape, [(.02, 0, 2.5, .035), (.32, -.10, 2.62, .025), (.50, -.16, 2.60, .012)], color, 5)  # a dry one
+    for middle, radius, dark in (((-.85, -.20, 3.75), (.80, .70, .34), 1), ((.95, -.05, 4.05), (.85, .75, .36), 0), ((.05, .60, 4.20), (.85, .65, .36), 1),
+                                 ((-.55, .05, 4.75), (.80, .75, .38), 0), ((.45, -.15, 5.15), (.78, .72, .38), 0), ((.02, .05, 5.70), (.58, .55, .36), 0)):
+        x, y, z = middle
+        branch(shape, [(.07, 0, z - .55, .06), (x * .5, y * .5, z - .28, .045), (x * .9, y * .9, z - .05, .02)], color, 5)
+        add_clump(shape, dice, middle, radius, "pine", dark, leaves=30)
+    return shape
+
+
+def spruce():
+    """A cone down to the ground."""
+    shape, dice = Shape(), random.Random(12)
+    branch(shape, [(0, 0, -.05, .23), (0, 0, .12, .18), (0, 0, 1.5, .14), (0, 0, 3.5, .08), (0, 0, 5.5, .03)])
+    add_roots(shape, bark, .85)
+    tiers = 8
+    for i in range(tiers):
+        up = i / (tiers - 1)
+        add_tier(shape, dice, (dice.uniform(-.05, .05), dice.uniform(-.05, .05), .55 + 4.55 * up ** .92), 1.42 - 1.12 * up, 1.15 - .40 * up, "spruce")
+    return shape
+
+
+def birch():
+    """Thin and white, with a light and narrow crown."""
+    shape, dice = Shape(), random.Random(13)
+    branch(shape, [(0, 0, -.05, .17), (0, 0, .10, .135)] + [(.05 * math.sin(z * 1.3), .02, z, .125 - .019 * z) for z in (.3, .5, .7, .9, 1.1, 1.3, 1.5, 1.7, 1.9, 2.1, 2.4, 2.7, 3.1, 3.6, 4.2, 4.9)], birch_bark, 8)
+    add_roots(shape, lambda p: "birch trunk dark", .6)
+    for path in ([(.04, 0, 2.0, .05), (.40, -.15, 2.5, .035), (.62, -.22, 3.0, .02)], [(.02, 0, 2.3, .05), (-.36, -.10, 2.8, .035), (-.55, -.12, 3.3, .02)]):
+        branch(shape, path, birch_bark, 6)
+    for middle, radius, dark in (((.55, -.20, 2.95), (.55, .50, .62), 0), ((-.50, -.12, 3.20), (.55, .50, .65), 0), ((.05, .38, 3.15), (.60, .48, .70), 1),
+                                 ((.10, -.05, 3.95), (.72, .66, .78), 0), ((-.05, .02, 4.90), (.48, .45, .68), 0)):
+        add_clump(shape, dice, middle, radius, "birch", dark, leaves=30)
+    return shape
+
+
+def maple():
+    """Wide and red."""
+    shape, dice = Shape(), random.Random(14)
+    branch(shape, [(0, 0, -.05, .25), (0, 0, .10, .20), (-.02, 0, .6, .165), (0, .02, 1.4, .150), (.03, .02, 2.2, .120), (0, 0, 3.2, .07), (0, 0, 3.9, .04)])
+    add_roots(shape, bark, .95)
+    for x, y in ((-.95, -.15), (.90, -.25), (.10, .70)):
+        branch(shape, [(0, 0, 1.45, .08), (x * .5, y * .5, 2.0, .06), (x, y, 2.6, .03)])
+    for middle, radius, dark in (((-1.0, -.15, 2.75), (.85, .80, .72), 1), ((.95, -.28, 2.80), (.90, .80, .72), 0), ((.10, .75, 2.90), (1.0, .72, .75), 1),
+                                 ((-.45, -.05, 3.65), (.95, .88, .80), 0), ((.55, .05, 3.75), (.88, .85, .75), 0), ((.05, .05, 4.40), (.72, .70, .58), 0)):
+        add_clump(shape, dice, middle, radius, "maple", dark)
+    return shape
+
+
+def dead_tree():
+    """Gray, without any leaves."""
+    shape, dice, color = Shape(), random.Random(15), lambda p: bark(p, "dead trunk")
+    branch(shape, [(0, 0, -.05, .26), (0, 0, .10, .20), (.03, 0, .7, .165), (-.03, .02, 1.5, .145), (.05, 0, 2.4, .11), (.16, .02, 3.2, .075), (.12, 0, 4.0, .045), (.22, 0, 4.6, .015)], color)
+    add_roots(shape, color)
+    for start, turn, long in ((1.5, 200, 1.35), (1.9, -25, 1.45), (2.3, 110, 1.15), (2.7, 165, 1.10), (3.0, -60, 1.0), (3.4, 25, .85), (3.6, 220, .70)):
+        out = Vector((math.cos(math.radians(turn)), math.sin(math.radians(turn)), 0))
+        side = Vector((-out.y, out.x, 0))
+        at = lambda far, up, beside=0: out * long * far + side * beside * long + Vector((.05, 0, start + up * long))
+        thick = .035 + .025 * long
+        knee, end = at(.5, .32, dice.uniform(-.08, .08)), at(1, .85, dice.uniform(-.15, .15))
+        branch(shape, [(*at(0, 0), thick), (*knee, thick * .7), (*end, .012)], color, 6)
+        for beside in (-.30, .28):
+            branch(shape, [(*knee, thick * .5), (*at(.85, .50 + dice.uniform(-.1, .15), beside), .010)], color, 5)
     return shape
 
 
@@ -165,9 +274,7 @@ def stump():
     for r, z, color in ((.165, .352, "wood"), (.115, .358, "wood dark"), (.095, .362, "wood"), (.040, .366, "wood dark")):  # the cut, with its rings
         shape.add_tube([((.02, 0, .33), (r, 0, 0), (0, r, 0)), ((.02, 0, z), (r, 0, 0), (0, r, 0))], [color], 9, smooth=False)
     shape.add_tube([((.15, .06, .33), (.05, .01, 0), (-.01, .02, 0)), ((.17, .07, .47), (.012, 0, 0), (0, .008, 0))], ["wood light"], 5, smooth=False)  # a splinter
-    for turn in (20, 135, 250):
-        way = Vector((math.cos(math.radians(turn)), math.sin(math.radians(turn)), 0))
-        shape.add_tube([(way * .10 + Vector((0, 0, .16)), (.09, 0, 0), (0, .09, 0)), (way * .34 + Vector((0, 0, .01)), (.045, 0, 0), (0, .045, 0))], bark, 6)
+    add_roots(shape, bark)
     return shape
 
 
@@ -205,6 +312,7 @@ def add_berries(shape, clumps):
 
 material = start_scene()
 for name, shape in {"windmill": windmill(), "windmill_wheel": windmill_wheel(), "tree": tree(), "stump": stump(),
-                    "bush": bush("bush"), "berry_bush": bush("bush", berries=True), "dark_bush": bush("dark")}.items():
+                    "bush": bush("bush"), "berry_bush": bush("bush", berries=True), "dark_bush": bush("dark"),
+                    "pine": pine(), "spruce": spruce(), "birch": birch(), "maple": maple(), "dead_tree": dead_tree()}.items():
     add_object(name, shape, material)
 save(ASSETS / "props" / "props.glb")

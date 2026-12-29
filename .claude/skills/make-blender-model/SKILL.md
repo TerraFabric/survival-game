@@ -41,3 +41,4 @@ Keep in mind:
 - A model from somewhere else can have its own textures. They have to be PNG images inside the `.glb`, and small ones are enough: 20 pixels for each unit.
 - It is seen from above, and a unit is only 18 pixels. Clear shapes and a few colors work better than small details.
 - A new prop also needs a line in `client/world/looks.cpp`, and a new clip needs code that plays it in `client/player/animation.cpp`.
+- A new tree only needs its id as the name of its model. Add it at the end of the list in `make_props.py`, so the others stay the same.

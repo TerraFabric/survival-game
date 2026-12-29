@@ -12,27 +12,16 @@
 
 static std::vector<GroundType> types; // in the order of the file
 
-static glm::vec3 readColor(Entry& entry, const Json& json) {
-    if (json.kind != Json::List || json.values.size() != 3) entry.fail("a color is a list of 3 numbers from 0 to 1", json.line);
-    glm::vec3 color;
-    for (int i = 0; i < 3; ++i) {
-        const Json& value = json.values[i];
-        if (value.kind != Json::Number || value.number < 0 || value.number > 1) entry.fail("a color is a list of 3 numbers from 0 to 1", json.line);
-        color[i] = float(value.number);
-    }
-    return color;
-}
-
 void loadGrounds() {
     types.clear();
     readDataFile("grounds.json", [](Entry& entry) {
         GroundType type{.id = entry.id, .name = entry.text("name")};
-        for (const Json& color : entry.get("colors", Json::List).values) type.colors.push_back(readColor(entry, color));
+        for (const Json& color : entry.get("colors", Json::List).values) type.colors.push_back(entry.color(color));
         if (type.colors.empty()) entry.fail("it needs at least one color");
         if (entry.has("specks"))
             for (const Json& json : entry.get("specks", Json::List).values) {
                 Entry speck = entry.element(json);
-                type.specks.push_back({readColor(speck, speck.get("color", Json::List)), speck.count("oneIn")});
+                type.specks.push_back({speck.color(speck.get("color", Json::List)), speck.count("oneIn")});
                 speck.checkNames();
             }
         type.streaks = entry.count("streaks");

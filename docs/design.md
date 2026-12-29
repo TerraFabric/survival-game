@@ -236,6 +236,7 @@ This is a first version, to try how it feels. The numbers are only a start, and 
 **Trees**
 - You chop a tree in hits, with a tool that cuts wood. The tree remembers the hits, and several players can chop the same one.
   Nothing shows how far it is: you judge that by your own hits.
+- There are oaks, pines, spruces, birches, maples and dead trees. They need a different number of hits and give different amounts of wood, but a log is a log.
 - It falls away from you, and leaves logs and a stump. A falling tree can break your bones, so don't stand where it falls.
 - Each level of woodcutting makes you faster. A stone axe takes twice as long as an axe, also for planks. The player takes the best tool in reach, unless he already holds one.
 
@@ -261,6 +262,7 @@ This is a first version, to try how it feels. The numbers are only a start, and 
 - The ground is painted in the editor: wild grass, lawn, dirt, mud, sand, gravel, asphalt, concrete and puddles. High grass only grows on wild grass.
 - Roads are painted along a straight or curved line, with sidewalks and a white line. At a crossing, the lines stop.
 - A whole building can be saved in the editor and placed again, turned in quarters, with everything in it. Forests are painted with a brush, and only grow on grass.
+  There are several kinds, such as pine, birch or dead forest, each with its own mix of trees.
   Wanted later: skyscrapers.
 - Some houses already stand in a new world, one of them with two floors. They are made of the same parts that players can build, so they can also be taken apart.
 - A house is built from walls, doors, windows, floors, stairs and roofs, up to 4 floors. You build on the floor where you stand.

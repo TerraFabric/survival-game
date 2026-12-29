@@ -67,7 +67,7 @@ void Looks::add(entt::registry& registry, entt::entity ownPlayer) {
         registry.emplace<Model>(entity, &meshOf(prop.kind), prop.kind != Prop::DarkBush); // plants have no edge lines
         if (prop.kind == Prop::Windmill) addBehavior<Windmill>(registry, entity, props.at("windmill_wheel"));
     }
-    for (auto [entity, someTree] : registry.view<Tree>(entt::exclude<Model>).each()) registry.emplace<Model>(entity, &props.at("tree"), false);
+    for (auto [entity, tree] : registry.view<Tree>(entt::exclude<Model>).each()) registry.emplace<Model>(entity, &meshOf(tree.id), false);
     for (auto [entity, plant] : registry.view<Plant>().each()) { // it changes when someone picks it, and when it is ripe again
         const PlantType& type = typeOf(plant.id);
         const Mesh& mesh = meshOf(plant.isRipe() ? type.ripeModel : type.pickedModel);

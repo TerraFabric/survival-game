@@ -21,7 +21,7 @@ void moveTrees(entt::registry& registry, Particles& particles, float seconds) {
         motion->sinceHit += seconds;
         if (motion->hits != tree.hits) {
             motion->sinceHit = 0;
-            treeIsHit(particles, transform.position, tree.direction);
+            treeIsHit(particles, transform.position, tree.direction, typeOf(tree.id).leafColor);
         }
         motion->hits = tree.hits;
 
@@ -29,7 +29,7 @@ void moveTrees(entt::registry& registry, Particles& particles, float seconds) {
         float lean = 0.05f * glm::sin(motion->sinceHit * 30) * glm::exp(-motion->sinceHit * 6);
         if (tree.falling) {
             const float lands = fallSeconds * 0.9f; // then it lies still for a moment
-            if (motion->falling < lands && motion->falling + seconds >= lands) treeLands(particles, transform.position, tree.direction);
+            if (motion->falling < lands && motion->falling + seconds >= lands) treeLands(particles, transform.position, tree.direction, typeOf(tree.id).leafColor);
             motion->falling += seconds;
             float done = glm::min(motion->falling / lands, 1.0f);
             lean += glm::radians(86.0f) * done * done * done;                    // slow at first, then faster and faster

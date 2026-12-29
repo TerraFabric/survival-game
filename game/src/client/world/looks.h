@@ -18,7 +18,7 @@ public:
     void add(entt::registry& registry, entt::entity ownPlayer);
     const Mesh& meshOf(BuildingId id) const { return buildings[int(id)]; }
     const Mesh& meshOf(ItemId id) const { return items[int(id)]; }
-    const Mesh& meshOf(TreeId) const { return props.at("tree"); }
+    const Mesh& meshOf(TreeId id) const { return meshOf(typeOf(id).id); }
     const Mesh& meshOf(PlantId id) const { return meshOf(typeOf(id).ripeModel); }
     const Mesh& meshOf(Prop::Kind kind) const;
 
