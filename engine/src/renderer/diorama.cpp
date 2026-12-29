@@ -69,7 +69,7 @@ void Diorama::begin(const DioramaView& newView, glm::vec3 background) {
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
     glViewport(0, 0, view.size.x, view.size.y);
     glBindSampler(0, smooth);
-    glEnable(GL_CULL_FACE); // or the back of a house can show through the edge of its roof
+    glEnable(GL_CULL_FACE); // or the back of a box can show through its edges
     glFrontFace(GL_CW);     // because of the upside down below
     // The first row of a picture is its top, but the graphics card starts at the bottom. So it is drawn upside down.
     shader->set("camera", glm::scale(glm::mat4(1), glm::vec3(1, -1, 1)) * view.matrix());

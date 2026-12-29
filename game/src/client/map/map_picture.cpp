@@ -43,10 +43,9 @@ MapPicture::Things MapPicture::read(Square square) {
         const BuildingType& type = typeOf(building.id);
         const glm::vec2 place(transform.position.x, transform.position.z);
         if (type.floor && transform.position.y < 0.5f) things.floors.push_back(place);
-        const bool isPartOfIt = type.floor || type.holdsUp || type.overhead; // and not a lamp next to it
-        things.signs.push_back({place, type.id, isPartOfIt ? transform.position.y + type.top : 0});
+        things.signs.push_back({place, type.id});
         if (const Container* container = registry.try_get<Container>(entity))
-            for (entt::entity item : container->items) things.signs.push_back({place, registry.get<Item>(item).type().id, 0});
+            for (entt::entity item : container->items) things.signs.push_back({place, registry.get<Item>(item).type().id});
     }
     return things;
 }
@@ -61,20 +60,8 @@ const MapPicture::Things& MapPicture::thingsOf(Square square) {
     }
 }
 
-// Two triangles that are seen from where the normal points. They go from the corner along both sides.
-static void addSide(std::vector<Vertex>& vertices, glm::vec3 corner, glm::vec3 a, glm::vec3 b, glm::vec3 normal, glm::vec3 color) {
-    const glm::vec2 corners[] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
-    const bool turned = glm::dot(glm::cross(a, b), normal) < 0;
-    for (int i : {0, 1, 2, 0, 2, 3}) {
-        const glm::vec2 part = corners[turned ? 3 - i : i];
-        Vertex vertex{corner + a * part.x + b * part.y, normal, color};
-        vertex.uv = part;
-        vertices.push_back(vertex);
-    }
-}
-
-// Floors that lie next to each other are one building. It becomes a block, as high as its highest part.
-std::vector<Vertex> MapPicture::makeHouses(Square square, const std::vector<const Things*>& all) {
+// Floors that lie next to each other are one building.
+void MapPicture::drawBuildings(Image& image, Square square, const std::vector<const Things*>& all) {
     using Place = std::pair<int, int>; // x and z
     auto key = [](glm::vec2 place) { return Place(int(glm::round(place.x)), int(glm::round(place.y))); };
     std::set<Place> left; // the floors that belong to no building yet
@@ -83,55 +70,44 @@ std::vector<Vertex> MapPicture::makeHouses(Square square, const std::vector<cons
         for (glm::vec2 floor : things->floors) left.insert(key(floor));
         for (const Sign& sign : things->signs) signs.emplace(key(sign.place), &sign);
     }
-    const Place ways[] = {{-2, 0}, {2, 0}, {0, -2}, {0, 2}};
-    const glm::vec3 corner = squareSize * glm::vec3(square.x, 0, square.z);
-    std::vector<Vertex> vertices;
     while (!left.empty()) {
         std::vector<Place> floors{*left.begin()};
         left.erase(left.begin());
         std::set<std::string> things;
-        float top = 0;
         for (size_t i = 0; i < floors.size(); ++i) { // it grows meanwhile
             const auto [x, z] = floors[i];
             for (int side = -1; side <= 1; ++side)
                 for (int front = -1; front <= 1; ++front) {
                     const auto [first, last] = signs.equal_range({x + side, z + front});
-                    for (auto sign = first; sign != last; ++sign) {
-                        things.insert(sign->second->id);
-                        top = glm::max(top, sign->second->top);
-                    }
+                    for (auto sign = first; sign != last; ++sign) things.insert(sign->second->id);
                 }
-            for (const auto& [side, front] : ways)
-                if (left.erase({x + side, z + front})) floors.push_back({x + side, z + front});
+            for (const Place next : {Place(x - 2, z), Place(x + 2, z), Place(x, z - 2), Place(x, z + 2)})
+                if (left.erase(next)) floors.push_back(next);
         }
-        const glm::vec3 color = mapBuildingWith(things).color;
-        const std::set<Place> building(floors.begin(), floors.end());
+        const glm::u8vec4 color = toPixel(mapBuildingWith(things).color);
         for (const auto& [x, z] : floors) {
-            if (squareAt(glm::vec3(x, 0, z)) != square) continue; // the square it is in draws it
-            const glm::vec3 middle = glm::vec3(x, top, z) - corner;
-            addSide(vertices, middle + glm::vec3(-1, 0, -1), {2, 0, 0}, {0, 0, 2}, {0, 1, 0}, color);
-            for (const auto& [side, front] : ways) { // only the walls on the outside
-                if (building.contains({x + side, z + front})) continue;
-                const glm::vec3 normal(side / 2, 0, front / 2), along(normal.z, 0, normal.x);
-                addSide(vertices, middle + normal - along, along * 2.0f, {0, -top, 0}, normal, color);
-            }
+            // A building can go on in the next square, which draws that part.
+            const glm::ivec2 middle = (glm::ivec2(x, z) - glm::ivec2(square.x, square.z) * int(squareSize)) * PaintedGround::perUnit;
+            const glm::ivec2 low = glm::max(middle - PaintedGround::perUnit, 0), high = glm::min(middle + PaintedGround::perUnit, sheetSide);
+            for (int row = low.y; row < high.y; ++row)
+                for (int column = low.x; column < high.x; ++column) image.pixels[size_t(row) * sheetSide + column] = color;
         }
     }
-    return vertices;
 }
 
 MapPicture::Drawn MapPicture::make(Square square) {
     const glm::vec2 corner = glm::vec2(square.x, square.z) * squareSize;
     const Things& ours = thingsOf(square);
     std::vector<const Things*> all; // also of the squares around it
-    size_t trees = 0;
+    size_t trees = 0, floors = 0;
     for (Square other : squaresAround(square)) {
         all.push_back(&thingsOf(other)); // a std::map never moves what is in it
         trees += all.back()->trees.size();
+        floors += all.back()->floors.size();
     }
-    if (ours.ground.empty() && ours.floors.empty() && trees == 0) return {square};
+    if (ours.ground.empty() && floors == 0 && trees == 0) return {square};
 
-    Drawn drawn{square, Image(sheetSide, sheetSide), makeHouses(square, all)};
+    Drawn drawn{square, Image(sheetSide, sheetSide)};
     std::vector<glm::u8vec4>& pixels = drawn.ground.pixels;
     std::fill(pixels.begin(), pixels.end(), toPixel(fieldColor));
     std::vector<int> near(pixels.size()); // trees, for each pixel
@@ -141,6 +117,7 @@ MapPicture::Drawn MapPicture::make(Square square) {
         if (near[i] >= treesOfForest) pixels[i] = toPixel(forestColor);
     for (size_t i = 0; i < ours.ground.size(); ++i)
         if (const std::optional<glm::vec3>& color = typeOf(ours.ground[i]).mapColor) pixels[i] = toPixel(*color);
+    drawBuildings(drawn.ground, square, all);
     return drawn;
 }
 
@@ -157,7 +134,11 @@ std::vector<MapPicture::Drawn> MapPicture::makeSome(const std::vector<Square>& s
 
 static std::vector<Vertex> flatSquare() {
     std::vector<Vertex> vertices;
-    addSide(vertices, glm::vec3(0), {squareSize, 0, 0}, {0, 0, squareSize}, {0, 1, 0}, glm::vec3(1));
+    for (glm::vec2 corner : {glm::vec2(0, 0), glm::vec2(0, 1), glm::vec2(1, 1), glm::vec2(0, 0), glm::vec2(1, 1), glm::vec2(1, 0)}) {
+        Vertex vertex{squareSize * glm::vec3(corner.x, 0, corner.y), {0, 1, 0}, glm::vec3(1)};
+        vertex.uv = corner;
+        vertices.push_back(vertex);
+    }
     return vertices;
 }
 MapPicture::MapPicture() : flat(flatSquare()) {}
@@ -166,9 +147,8 @@ void MapPicture::load(const DioramaView& view, const std::set<Square>& wanted) {
     if (drawing.valid()) {
         if (drawing.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
         for (const Drawn& drawn : drawing.get()) {
-            Sheet& sheet = sheets[drawn.square];
-            if (drawn.ground.width > 0) sheet.ground = std::make_unique<Texture>(drawn.ground, true);
-            if (!drawn.houses.empty()) sheet.houses = std::make_unique<Mesh>(drawn.houses);
+            std::unique_ptr<Texture>& sheet = sheets[drawn.square];
+            if (drawn.ground.width > 0) sheet = std::make_unique<Texture>(drawn.ground, true);
         }
     }
     std::vector<Square> missing;
@@ -196,10 +176,7 @@ const Texture& MapPicture::draw(const DioramaView& view) {
     diorama.begin(view, fieldColor);
     for (Square square : wanted) {
         const auto sheet = sheets.find(square);
-        if (sheet == sheets.end() || !sheet->second.ground) continue;
-        const glm::vec3 corner = squareSize * glm::vec3(square.x, 0, square.z);
-        diorama.draw(flat, corner, sheet->second.ground.get());
-        if (sheet->second.houses) diorama.draw(*sheet->second.houses, corner);
+        if (sheet != sheets.end() && sheet->second) diorama.draw(flat, squareSize * glm::vec3(square.x, 0, square.z), sheet->second.get());
     }
     return diorama.end();
 }

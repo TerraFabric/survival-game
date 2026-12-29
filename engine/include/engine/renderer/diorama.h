@@ -19,7 +19,7 @@ struct DioramaView {
     glm::mat4 matrix() const;                    // for places counted from the target
 };
 
-// Draws 3D shapes into a picture for the interface, such as a map with houses on it. It has nothing to do with the world that Renderer draws.
+// Draws 3D shapes into a picture for the interface, such as a map on a table. It has nothing to do with the world that Renderer draws.
 class Diorama {
 public:
     Diorama();

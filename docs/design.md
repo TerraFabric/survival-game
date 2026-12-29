@@ -225,7 +225,7 @@ This is a first version, to try how it feels. The numbers are only a start, and 
 
 **The map**
 - M opens a map with the look of the one in Project Zomboid: roads, forests, and buildings in the color of what they are, such as a home or a shop, and where you are.
-  We see it at an angle with perspective, so buildings stand up as high as they are. It turns with the camera, so up on the map is up on the screen. The whole world is on it from the start.
+  We see it at an angle with perspective, but everything on it is flat, also the buildings. It turns with the camera, so up on the map is up on the screen. The whole world is on it from the start.
 - It shows the world from before the outbreak. So what players build, and what was destroyed, isn't on it.
 - Friends are on it only while they are close.
 

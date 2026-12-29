@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-// Draws the map seen from above at an angle: forests, roads, and buildings that stand on it, in the color of what they are.
+// Draws the map like one on paper, seen at an angle: forests, roads, and buildings in the color of what they are.
 // It shows the world as the map editor saved it, for every new world. So nothing on it says what has happened since, or what players have built.
 // Reading the files takes long, so another thread does that, and only for the squares that someone looks at.
 class MapPicture {
@@ -24,17 +24,11 @@ private:
     struct Drawn {
         Square square;
         Image ground{0, 0}; // 0 pixels if the square is empty
-        std::vector<Vertex> houses;
-    };
-    struct Sheet {
-        std::unique_ptr<Texture> ground; // or null if the square is empty
-        std::unique_ptr<Mesh> houses;    // or null
     };
     // A thing that says what the building around it is.
     struct Sign {
         glm::vec2 place;
         std::string id;
-        float top; // how high the building is at least
     };
     struct Things {
         std::vector<GroundId> ground;  // tiles, or nothing if it was never painted
@@ -46,13 +40,13 @@ private:
     static Things read(Square square);
     const Things& thingsOf(Square square);
     Drawn make(Square square);
-    static std::vector<Vertex> makeHouses(Square square, const std::vector<const Things*>& all);
+    static void drawBuildings(Image& image, Square square, const std::vector<const Things*>& all);
     std::vector<Drawn> makeSome(const std::vector<Square>& squares); // as many of the first ones as fit in a moment
 
     void load(const DioramaView& view, const std::set<Square>& wanted);
 
     std::map<Square, Things> things; // only for the other thread. A house can stand in two squares, so drawing one needs those around it too
-    std::map<Square, Sheet> sheets;
+    std::map<Square, std::unique_ptr<Texture>> sheets; // null if the square is empty
     Mesh flat; // the ground of one square
     Diorama diorama;
     std::future<std::vector<Drawn>> drawing; // what the other thread is busy with. Closing the game waits for it, which is only a moment
