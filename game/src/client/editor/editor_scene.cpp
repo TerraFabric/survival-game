@@ -83,6 +83,7 @@ void EditorScene::update(const Input& input, float seconds) {
     else select(input);
 
     looks.add(registry, entt::null);
+    looks.showGlass(registry, particles);
     updateBehaviors(registry, particles, input, seconds);
     grass.grow(registry, registry.get<Camera>(camera), registry.get<Transform>(camera).position, windowSize);
     animateZombies(registry, particles, seconds);
@@ -93,7 +94,7 @@ void EditorScene::update(const Input& input, float seconds) {
     else updateParts(registry);
     hidBefore = hides;
     animate(registry, seconds);
-    burn(registry, particles, seconds);
+    burn(registry, particles, hour, seconds);
     shine(registry, hour);
     for (auto [entity, wind] : registry.view<Wind>().each()) particles.update(seconds, wind);
 }

@@ -73,6 +73,7 @@ COLORS = {
     "tile": (0.72, 0.70, 0.65), "tile dark": (0.50, 0.53, 0.53), "enamel": (0.84, 0.84, 0.80), "enamel dark": (0.68, 0.69, 0.68),
     "sofa": (0.40, 0.46, 0.38), "sofa dark": (0.31, 0.36, 0.31), "dumpster": (0.25, 0.40, 0.34), "dumpster dark": (0.18, 0.30, 0.27),
     "car red": (0.60, 0.22, 0.19), "car blue": (0.29, 0.40, 0.54), "car white": (0.76, 0.75, 0.71), "car glass": (0.20, 0.25, 0.30), "tire": (0.15, 0.14, 0.16),
+    "pane": (0.58, 0.74, 0.82), "pane light": (1.0, 1.0, 1.0), "lamp glass": (1.0, 0.95, 0.80),
 }
 SHADES = [0.93, 1.0, 1.0, 1.07]  # every triangle gets one of these, so a surface is not one flat color
 

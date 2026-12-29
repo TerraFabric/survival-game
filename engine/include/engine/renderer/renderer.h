@@ -43,6 +43,9 @@ public:
                   bool edgeLines = true, bool castsShadow = true, bool hidesCharacters = true,
                   bool facesCamera = false, const glm::mat4& inside = glm::mat4(1), float visibleTo = 1000);
 
+    // The same for glass: we see what is behind it.
+    void drawGlass(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, float visibleTo = 1000);
+
     // A shape with a skeleton. The matrices say how each bone moves, see AnimatedModel::matrices.
     // Without a list of parts, it draws all of them. With a silhouette, what is behind other things shows as a flat color.
     void drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles,
@@ -133,6 +136,7 @@ private:
     void sendLights();
     void drawSurfaces(const std::vector<Surface>& surfaces); // of the vertex array that is bound
     void drawAnimatedShapes(const Shader& shader, bool onlySilhouettes);
+    void drawPanes();
     void drawSilhouettes();
     void drawQuads();
     void drawOutlines();
@@ -152,6 +156,7 @@ private:
     Sight sight;
     glm::vec3 sightFrom{0};
     std::vector<Shape> shapes;
+    std::vector<Shape> panes; // of glass
     std::vector<Outline> outlines;
     std::vector<Preview> previews;
     std::vector<AnimatedShape> animatedShapes;

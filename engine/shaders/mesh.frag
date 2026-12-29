@@ -11,6 +11,7 @@ uniform vec3 lightColors[16];
 uniform float lightCount;
 uniform float edgeLines; // 1 or 0
 uniform float visibleTo; // the height in the world where it is cut off
+uniform float solid = 1.0; // less for glass, which we see through
 uniform vec3 tint = vec3(1.0); // these three are only set for shapes with a skeleton, see ShownPart
 uniform float dirt = 0.0;
 uniform float blood = 0.0;
@@ -71,7 +72,7 @@ void main() {
     vec3 own = surfaceColor * texture(image, uv).rgb * tint;
     if (isStained(dirt, 0.0)) own = mix(own, vec3(0.25, 0.18, 0.11), 0.6);
     if (isStained(blood, 5.0)) own = mix(own, vec3(0.36, 0.05, 0.05), 0.85);
-    color = vec4(own * light, 1.0);
+    color = vec4(own * light, solid);
     normalOut = vec4(normal * 0.5 + 0.5, edgeLines); // -1 to 1 becomes 0 to 1, so it fits in a texture
     if (visibleTo < 900.0 && !gl_FrontFacing) { // we look into something that is cut off: make it look solid
         color = vec4(0.09, 0.07, 0.06, 1.0);

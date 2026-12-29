@@ -108,6 +108,7 @@ C++ and OpenGL engine, in 3D with a pixelated look.
 - A torch burns for 10 minutes, and is gone then. A lantern burns for 40 minutes on one bottle of oil, and leaves the empty bottle. The oil is made from berries.
 - A campfire is built from 4 stones and 2 logs, and first burns for 30 minutes. A log, plank, stick or rag keeps it going. When it is out, it stays and can be lit again with new fuel.
 - A furnace always glows.
+- Street lamps go on by themselves when it gets dark, and off in the morning. The power still works for now.
 - Close to a light, the dark causes no stress.
 - Lighting one uses up a match. With an open fire in reach, such as a campfire or a burning torch, it needs none.
 - These lights make no shadows for now.
@@ -273,6 +274,9 @@ This is a first version, to try how it feels. The numbers are only a start, and 
   What holds something up can't be taken apart.
 - Doors open and close with a click or a key, for everyone. Who walks somewhere automatically opens the doors on the way. There are no locks yet.
 - You can jump through a window. He climbs over the sill with his head down, which takes a bit longer than jumping over a fence. Falling down one floor hurts, and can break a leg.
+- The windows of the city have glass. You can see through it, and so can zombies, but nobody can hit or grab through it until it breaks.
+  It breaks when someone jumps through it or hits it. Jumping and bare hands can cut or scratch the hands and forearms, a weapon keeps them safe.
+  Broken glass stays broken. The wooden window that players build has none.
 - Inside a house, its roof and the floors above you are hidden, and the walls between you and the camera are cut off low. You don't see what is upstairs.
 - There is no grass below a floor.
 

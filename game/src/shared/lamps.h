@@ -5,14 +5,15 @@
 #include <string>
 #include <vector>
 
-// Everything that gives light: a torch, a lantern, a campfire, and a furnace that always glows.
+// Everything that gives light: a torch, a lantern, a campfire, a furnace that always glows, and a street lamp.
 // It is the "light" of an item or a building in its data file.
 
 struct LampType {
     glm::vec3 color{1};
     float radius = 0;  // units
     glm::vec3 at{0};   // where the light comes from, in the space of its model
-    float minutes = 0; // how long it burns when it is full. 0 if it always burns
+    float minutes = 0; // how long it burns when it is full. 0 if it needs no fuel, and always burns
+    bool atNight = false; // it goes on by itself when it gets dark, and off in the morning. Only without minutes
 
     struct Fuel {
         std::string item; // its id
@@ -58,4 +59,5 @@ float lightAt(const entt::registry& registry, glm::vec3 position); // from all o
 
 void setLight(entt::registry& registry, entt::entity player, entt::entity lamp, bool on); // lighting uses up a match, unless there is a flame in reach
 void addFuel(entt::registry& registry, entt::entity player, entt::entity lamp, int fuel); // from what he carries
+void switchLamps(entt::registry& registry, float hour); // the ones that go on at night. The server and the client both do it, so nobody has to tell
 bool burnLamps(entt::registry& registry, float seconds); // the server does it every tick. True if one went out

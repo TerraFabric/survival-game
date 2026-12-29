@@ -67,6 +67,22 @@ void treeLands(Particles& particles, glm::vec3 tree, float direction, std::optio
     particles.add(dust);
 }
 
+void glassBreaks(Particles& particles, const Transform& wall, const Block& glass) {
+    const float c = glm::abs(glm::cos(wall.angles.y)), s = glm::abs(glm::sin(wall.angles.y));
+    Burst pieces;
+    pieces.count = int(45 * glass.size.x * glass.size.y);
+    pieces.position = wall.position + glm::vec3(0, glass.center.y, 0);
+    pieces.positionSpread = {c * glass.size.x / 2, glass.size.y / 2, s * glass.size.x / 2};
+    pieces.velocity = {0, 0.5f, 0};
+    pieces.velocitySpread = {0.5f + 1.3f * s, 0.8f, 0.5f + 1.3f * c}; // mostly to both sides of the wall
+    pieces.color = {0.80f, 0.92f, 0.96f, 0.9f};
+    pieces.shades = 0.25f;
+    pieces.size = {2, 2};
+    pieces.seconds = 2.5f;
+    pieces.gravity = 9;
+    particles.add(pieces);
+}
+
 void bleeds(Particles& particles, glm::vec3 feet, float direction) {
     Burst drops;
     drops.count = 14;

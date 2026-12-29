@@ -630,7 +630,7 @@ def street_lamp():
     shape.add_tube([((0, 0, z), (radius, 0, 0), (0, radius, 0)) for z, radius in ((0, .14), (.30, .13), (.34, .075), (4.6, .055))], ["iron", "iron", "metal dark"], 8)
     beam(shape, (0, 0, 4.5), (0, -1.1, 4.85), .08, "metal dark", wide=.08)
     shape.add_box((0, -1.25, 4.86), (.26, .60, .12), "metal dark")
-    shape.add_box((0, -1.27, 4.79), (.20, .48, .04), "glass")
+    shape.add_box((0, -1.27, 4.72), (.32, .66, .19), "lamp glass")  # deep, or we would not see it from above
     return shape
 
 
@@ -662,12 +662,48 @@ def car(color):
     return shape
 
 
+def pane(opening):
+    """The game draws this one see-through. The stripes are the sky in it."""
+    left, right, low, high = opening
+    wide, tall = right - left, high - low
+    shape = Shape()
+    shape.add_box(((left + right) / 2, 0, (low + high) / 2), (wide, .02, tall), "pane")
+    for at, thick in ((-.16, .13), (.02, .05)):
+        shape.add_box(((left + right) / 2 + at * wide, 0, (low + high) / 2 + .1 * tall), (thick, .03, tall * .55), "pane light", turned(y=28))
+    return shape
+
+
+def broken_pane(opening):
+    """What is left at the edges."""
+    left, right, low, high = opening
+    shape = Shape()
+    dice = random.Random(52)
+
+    def piece(a, b, tip):  # both sides, because the game only shows the one that faces us
+        for y, corners in ((-.01, (a, b, tip)), (.01, (b, a, tip))):
+            shape.add_face([shape.add_point((x, y, z)) for x, z in corners], "pane light", False)
+
+    for z, way in ((low, 1), (high, -1)):
+        x = left
+        while x < right - .05:
+            end = min(x + dice.uniform(.10, .24), right)
+            piece(*((x, z), (end, z))[::way], (dice.uniform(x, end), z + way * dice.uniform(.08, .42)))
+            x = end
+    for x, way in ((left, -1), (right, 1)):
+        z = low
+        while z < high - .05:
+            end = min(z + dice.uniform(.12, .28), high)
+            piece(*((x, z), (x, end))[::way], (x - way * dice.uniform(.05, .26), dice.uniform(z, end)))
+            z = end
+    return shape
+
+
 city = {"tile_floor": tile_floor(), "pillar": pillar(), "shelf": shelf(), "fridge": fridge(), "wardrobe": wardrobe(), "counter": counter(), "table": table(),
         "chair": chair(), "sofa": sofa(), "toilet": toilet(), "dumpster": dumpster(), "bench": bench(), "street_lamp": street_lamp(),
         "car_red": car("car red"), "car_blue": car("car blue"), "car_white": car("car white"),
-        "shop_window": city_wall(bricks, "concrete dark", "iron", SHOP_WINDOW)}
+        "shop_window": city_wall(bricks, "concrete dark", "iron", SHOP_WINDOW), "shop_window_glass": pane(SHOP_WINDOW), "shop_window_broken": broken_pane(SHOP_WINDOW)}
 for name, fill, top, frame in (("brick", bricks, "concrete dark", "sail"), ("painted", siding, "trim", "trim"), ("concrete", slabs, "concrete dark", "metal dark")):
-    city |= {name + "_wall": city_wall(fill, top, frame), name + "_door": city_wall(fill, top, frame, DOOR), name + "_door_leaf": door_leaf(), name + "_window": city_wall(fill, top, frame, WINDOW)}
+    city |= {name + "_wall": city_wall(fill, top, frame), name + "_door": city_wall(fill, top, frame, DOOR), name + "_door_leaf": door_leaf(), name + "_window": city_wall(fill, top, frame, WINDOW), name + "_window_glass": pane(WINDOW), name + "_window_broken": broken_pane(WINDOW)}
 
 material = start_scene()
 for name, shape in {

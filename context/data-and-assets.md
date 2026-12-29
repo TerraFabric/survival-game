@@ -43,6 +43,7 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - Buildings also have `shape`, and maybe `materials`. They can also have `collider` (width and depth), `vaultable`, `jumpAccidents` (for who jumps over it), `holds`, `station`, `bed` (someone can sleep in it), `sharpens` (as for an item), `washes` (seconds to wash clothes at it) and `light`.
 
 For houses, buildings can also have:
+- `glass`: `at` and `size` of the pane in a window. It needs two more models, `<id>_glass` and `<id>_broken`. `glassAccidents`: for who breaks it with the body.
 - `floor`: players stand on it. `stairs`: up to the next floor, from its front (+z) to its back. `fallAccidents`: for who falls off it.
 - `holdsUp`: floors and roofs can lie on it. `overhead`: it goes on top of the walls, one floor above who builds it.
 - `blocks`: what is in the way, as boxes with `at` and `size`. Without it, it is one box as large as the `collider` and as high as the `shape`.
@@ -66,6 +67,7 @@ Leave at least 4 units between two houses, or the game takes them for one when i
 **`light`**, of an item or a building:
 - `color`, `radius` (units) and `at`: where the light comes from, in the space of the model.
 - `minutes`: how long it burns when it is full, in real minutes. A new one is full. Without `minutes` it always burns, such as the furnace.
+- `atNight`: it goes on and off by itself with the dark, such as a street lamp. Not together with `minutes`.
 - `fuel`: `{ "log": 10 }`, items and the minutes that each adds. Without fuel, an item is gone when it has burned up. `leaves` is the item that stays of a fuel, such as an empty bottle.
 - `fire`: how wide its open flames are. They also make sparks and smoke. Leave it out for something behind glass.
 - `hangs`: a hand holds it by its top, and not at its `grip`.

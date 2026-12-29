@@ -1,6 +1,7 @@
 #include "looks.h"
 #include "client/player/player_outfit.h"
 #include "door_leaf.h"
+#include "effects.h"
 #include "person_look.h"
 #include "windmill.h"
 #include "shared/zombies.h"
@@ -47,6 +48,13 @@ Looks::Looks() {
     for (int i = 0; i < buildingTypeCount(); ++i)
         if (const std::optional<Block>& door = typeOf(BuildingId(i)).door) // its model starts at the hinge
             leaves.try_emplace(i, modelOf(typeOf(BuildingId(i)).id + "_leaf", {{{door->size.x / 2, door->center.y, 0}, door->size, {0.5f, 0.36f, 0.23f}}}, buildingModels));
+    for (int i = 0; i < buildingTypeCount(); ++i)
+        if (const std::optional<Block>& pane = typeOf(BuildingId(i)).glass) {
+            const std::string& id = typeOf(BuildingId(i)).id;
+            const Box box{pane->center, pane->size, {0.62f, 0.76f, 0.82f}}, rest{pane->center - glm::vec3(0, 0.45f * pane->size.y, 0), pane->size * glm::vec3(1, 0.1f, 1), box.color};
+            wholeGlass.try_emplace(i, modelOf(id + "_glass", {box}, buildingModels));
+            brokenGlass.try_emplace(i, modelOf(id + "_broken", {rest}, buildingModels));
+        }
 }
 
 const Mesh& Looks::meshOf(const std::string& prop) const {
@@ -59,6 +67,14 @@ const Mesh& Looks::meshOf(Prop::Kind kind) const {
     case Prop::Windmill: return props.at("windmill");
     case Prop::Stump: return props.at("stump");
     default: return props.at("dark_bush");
+    }
+}
+
+void Looks::showGlass(entt::registry& registry, Particles& particles) {
+    for (auto [entity, pane, building, model, transform] : registry.view<const Glass, const Building, Model, const Transform>().each()) {
+        const Mesh& whole = wholeGlass.at(int(building.id));
+        if (pane.broken && model.glass == &whole) glassBreaks(particles, transform, *typeOf(building.id).glass);
+        model.glass = pane.broken ? &brokenGlass.at(int(building.id)) : &whole;
     }
 }
 

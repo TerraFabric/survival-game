@@ -194,6 +194,7 @@ void WorldScene::update(const Input& input, float seconds) {
         const Input forGame = choosingKey || debugWindow.usedClick() ? input.withoutKeys() : field ? input.withoutKeyboard() : input;
 
         looks.add(registry, player); // first, because the server can have sent something new
+        looks.showGlass(registry, particles);
         const Input forWorld = isChoosing() ? forGame.withoutKeys() : forGame;
         updateBehaviors(registry, particles, forWorld, seconds); // our player, the camera, and special things such as a windmill
         showOtherPlayers(registry, seconds);
@@ -206,7 +207,7 @@ void WorldScene::update(const Input& input, float seconds) {
         moveTrees(registry, particles, seconds);
         walkThroughGrass(particles, registry, seconds);
         animate(registry, seconds);
-        burn(registry, particles, seconds);
+        burn(registry, particles, hourOf(days), seconds);
         shine(registry, hourOf(days));
         asleep = glm::mix(asleep, isAsleep(registry, player) ? 1.0f : 0.0f, 1 - glm::exp(-3 * seconds));
     }

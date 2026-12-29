@@ -24,6 +24,8 @@ struct BuildingType : Work {
     bool holdsUp = false;  // floors and roofs can lie on it
     bool overhead = false; // goes on top of the walls, one storey above who builds it
     std::optional<Block> door; // the part that opens, when it is closed. It turns around its left side
+    std::optional<Block> glass; // in the opening of a window. Nobody can hit or grab through it until it breaks
+    std::vector<Accident> glassAccidents; // for who breaks it with his hands or his body
     std::vector<Accident> fallAccidents; // for who falls off it, one storey deep
     std::vector<Block> blocks, closed;   // what is in the way, and the same with a closed door
     float top = 0; // the height of its shape
@@ -52,6 +54,11 @@ struct Building {
 // On a building with a door in it.
 struct Door {
     bool open = false;
+};
+
+// On a building with glass in it.
+struct Glass {
+    bool broken = false; // for good
 };
 
 // The plan of a building. It has a Collider that blocks nobody, until it is built and becomes the real thing.

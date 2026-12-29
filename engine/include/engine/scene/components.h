@@ -23,6 +23,7 @@ struct Model {
     bool hidesCharacters = true; // off for grass, or the feet in it would show as a silhouette
     float visibleTo = 1000;      // cut off above this height in the world, such as a wall in front of someone. It still casts its whole shadow
     bool facesCamera = false;    // for flat things such as blades of grass: each turns to the camera, around its windPoint
+    const Mesh* glass = nullptr; // a part of it that we can see through. It has no shadow
 };
 
 // Instead of a Model, for something that isn't really there yet. See Renderer::drawPreview.

@@ -15,9 +15,11 @@ void Scene::render(Renderer& renderer) {
     for (auto [entity, transform, sight] : registry.view<Transform, Sight>().each())
         renderer.setSight(sight, transform.position);
 
-    for (auto [entity, transform, model] : registry.view<Transform, Model>().each())
+    for (auto [entity, transform, model] : registry.view<Transform, Model>().each()) {
         renderer.drawMesh(*model.mesh, transform.position, transform.angles, model.edgeLines, model.castsShadow,
                           model.hidesCharacters, model.facesCamera, glm::mat4(1), model.visibleTo);
+        if (model.glass) renderer.drawGlass(*model.glass, transform.position, transform.angles, model.visibleTo);
+    }
     for (auto [entity, transform, preview] : registry.view<Transform, Preview>().each())
         renderer.drawPreview(*preview.mesh, transform.position, transform.angles, preview.color);
     for (auto [entity, own, animator] : registry.view<Transform, Animator>().each()) {

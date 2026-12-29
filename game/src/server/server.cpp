@@ -364,6 +364,11 @@ void Server::tick() {
             const std::optional<Vault> jump = vault ? std::optional(*vault) : std::nullopt;
             if (command.automatic && command.walk != glm::vec2(0)) openDoorAhead(client.player, command.walk);
             stepPlayer(registry, client.player, command);
+            if (const Vault* begun = registry.try_get<Vault>(client.player); begun && !jump) // straight through the glass, if there is any
+                if (const entt::entity over = jumpedOver(registry, *begun); over != entt::null && registry.all_of<Glass>(over) && !registry.get<Glass>(over).broken) {
+                    breakGlass(registry, client.player, over, true);
+                    changed = true;
+                }
             checkFall(client);
             newLevels |= hit(client);
             if (jump && !registry.all_of<Vault>(client.player)) riskJump(registry, client.player, *jump);
@@ -386,6 +391,7 @@ void Server::tick() {
     moveZombies(registry); // the same
     changed |= riseBodies(registry, tickSeconds);
     changed |= growPlants(registry, seconds);
+    switchLamps(registry, hourOf(days));
     changed |= burnLamps(registry, seconds);
     if (changed) sendWorld();
     // Twice per second is enough for a bar that fills up. But a new level can change his speed, and his own game has to know that at once.

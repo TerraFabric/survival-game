@@ -1,5 +1,6 @@
 #include "lamps.h"
 #include "building.h"
+#include "day.h"
 #include "items.h"
 #include "work.h"
 #include <algorithm>
@@ -35,6 +36,8 @@ LampType readLamp(Entry entry) {
     if (entry.has("leaves")) type.leaves = entry.text("leaves");
     if (entry.has("fire")) type.fire = entry.number("fire");
     type.hangs = entry.yes("hangs");
+    type.atNight = entry.yes("atNight");
+    if (type.atNight && type.minutes > 0) entry.fail("something with \"atNight\" can't have \"minutes\"");
     entry.checkNames();
     return type;
 }
@@ -44,7 +47,7 @@ void checkLamp(const LampType& type) {
     if (!type.leaves.empty()) findItem(type.leaves);
 }
 
-Lamp newLamp(const LampType& type) { return {type.minutes * 60, type.minutes == 0}; }
+Lamp newLamp(const LampType& type) { return {type.minutes * 60, type.minutes == 0 && !type.atNight}; }
 
 // --- Questions
 
@@ -135,6 +138,12 @@ void addFuel(entt::registry& registry, entt::entity player, entt::entity entity,
     Lamp& lamp = registry.get<Lamp>(entity);
     lamp.left = std::min(lamp.left + fuel.minutes * 60, type.minutes * 60);
     if (!type.leaves.empty()) store(registry, player, addItem(registry, findItem(type.leaves), 1));
+}
+
+void switchLamps(entt::registry& registry, float hour) {
+    const bool night = darkness(hour) > 0.5f;
+    for (auto [entity, lamp] : registry.view<Lamp>().each())
+        if (const LampType* type = lampTypeOf(registry, entity); type && type->atNight) lamp.on = night;
 }
 
 bool burnLamps(entt::registry& registry, float seconds) {

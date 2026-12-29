@@ -157,6 +157,10 @@ void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, 
     shapes.push_back({&mesh, model * inside, edgeLines, castsShadow, hidesCharacters, facesCamera, visibleTo, !seen});
 }
 
+void Renderer::drawGlass(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, float visibleTo) {
+    if (isOnScreen(position, mesh.radius)) panes.push_back({&mesh, placeInWorld(position, angles), false, false, false, false, visibleTo});
+}
+
 void Renderer::drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles,
                             const std::vector<ShownPart>& parts, bool silhouette) {
     const float radius = 3; // of a person, with what he holds
@@ -283,7 +287,8 @@ void Renderer::present(int windowWidth, int windowHeight) {
     drawShapes(*meshShader, [](const Shape& shape) { return !shape.hidesCharacters && !shape.onlyShadow; });
     drawAnimatedShapes(*skinnedShader, false);
     drawQuads();
-    drawPreviews(); // these two last, because we can see the rest through them
+    drawPanes();
+    drawPreviews(); // these last, because we can see the rest through them
     drawDots();
     shapes.clear();
     animatedShapes.clear();
@@ -393,6 +398,28 @@ void Renderer::drawSilhouettes() {
     glColorMaski(1, true, true, true, true);
     glDepthMask(true);
     glDepthFunc(GL_LESS);
+}
+
+// They don't hide anything, so their order doesn't matter much. No edge lines either: those of what is behind them stay.
+void Renderer::drawPanes() {
+    if (panes.empty()) return;
+    glColorMaski(1, false, false, false, false);
+    glDepthMask(false);
+    glEnable(GL_CULL_FACE); // only the side that we look at, or it would count twice
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    meshShader->set("solid", 0.35f);
+    const Shape* before = nullptr;
+    for (const Shape& pane : panes) {
+        drawShape(*meshShader, pane, before);
+        before = &pane;
+    }
+    meshShader->set("solid", 1.0f);
+    panes.clear();
+    glDisable(GL_BLEND);
+    glDisable(GL_CULL_FACE);
+    glDepthMask(true);
+    glColorMaski(1, true, true, true, true);
 }
 
 void Renderer::drawPreviews() {

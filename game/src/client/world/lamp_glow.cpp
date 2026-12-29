@@ -74,7 +74,8 @@ static void addFlames(Particles& particles, Flames& flames, glm::vec3 position, 
     particles.add(smoke);
 }
 
-void burn(entt::registry& registry, Particles& particles, float seconds) {
+void burn(entt::registry& registry, Particles& particles, float hour, float seconds) {
+    switchLamps(registry, hour);
     const float passed = seconds * (isEveryoneAsleep(registry) ? sleepSpeed : 1);
     for (const Burning& burning : burningLamps(registry)) {
         const LampType& type = *lampTypeOf(registry, burning.lamp);
@@ -94,7 +95,7 @@ static float flicker(entt::entity lamp, float time) {
 void drawLampLight(Renderer& renderer, const entt::registry& registry, float time) {
     for (const Burning& burning : burningLamps(registry)) {
         const LampType& type = *lampTypeOf(registry, burning.lamp);
-        const float weaker = (type.fire > 0 ? 0.10f : 0.03f) * flicker(burning.lamp, time); // behind glass it burns calmly
+        const float weaker = (type.fire > 0 ? 0.10f : type.atNight ? 0 : 0.03f) * flicker(burning.lamp, time); // behind glass it burns calmly, and electric light not at all
         renderer.drawLight(placeOf(registry, burning), type.color * (1 - weaker), type.radius * (1 - 0.5f * weaker));
     }
 }

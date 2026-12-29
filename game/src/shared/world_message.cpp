@@ -71,6 +71,7 @@ static void putEntity(Message& message, const entt::registry& registry, entt::en
     putPart<Durability>(message, registry, entity);
     putPart<Clothing>(message, registry, entity);
     putPart<Door>(message, registry, entity);
+    putPart<Glass>(message, registry, entity);
     putPart<Zombie>(message, registry, entity);
     putPart<Appearance>(message, registry, entity);
     message.put(registry.all_of<Vaultable>(entity));
@@ -189,6 +190,7 @@ void WorldCopy::read(Message& message) {
             if (!registry.all_of<Item>(entity) || !registry.get<Item>(entity).type().garment) registry.remove<Clothing>(entity);
         }
         getPart<Door>(message, registry, entity);
+        getPart<Glass>(message, registry, entity);
         if (registry.all_of<Building>(entity)) setBlocks(registry, entity);
         getPart<Zombie>(message, registry, entity);
         if (Zombie* zombie = registry.try_get<Zombie>(entity))

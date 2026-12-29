@@ -83,6 +83,8 @@ static BuildingType readType(Entry& entry) {
     type.overhead = entry.yes("overhead");
     type.fallAccidents = readAccidents(entry, "fallAccidents");
     readBlocks(entry, type);
+    if (entry.has("glass")) type.glass = readBlock(entry, entry.get("glass", Json::Object));
+    type.glassAccidents = readAccidents(entry, "glassAccidents");
     if (entry.has("light")) type.light = readLamp(entry.inside("light"));
     if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
     if (entry.has("station")) type.station = entry.text("station");
@@ -243,6 +245,7 @@ static void makeReal(entt::registry& registry, entt::entity entity, BuildingId i
     registry.emplace_or_replace<Collider>(entity, type.collider);
     if (type.vaultable) registry.emplace<Vaultable>(entity);
     if (type.door) registry.emplace<Door>(entity);
+    if (type.glass) registry.emplace<Glass>(entity);
     setBlocks(registry, entity);
     if (type.light) registry.emplace<Lamp>(entity, newLamp(*type.light));
     if (type.holds > 0) registry.emplace<Container>(entity, type.name, type.holds, type.largestInside);

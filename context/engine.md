@@ -24,6 +24,7 @@ The draw functions only make a list. `Renderer::present` draws it:
 
 1. The shadow map, from the sun.
 2. Meshes, ground, sprites and particles into a **small picture**: colors, normals and depth.
+   Glass (`Model::glass`) comes after them, half see-through. It writes no depth, so it gets no edge lines of its own.
 3. `finish.frag` adds the edge lines, the fog, and the fog over what the player can't see.
 4. `enlarge.frag` makes it as large as the window. Every pixel becomes a whole block: that is the pixelated look.
 5. The interface comes last, at the window's own size.

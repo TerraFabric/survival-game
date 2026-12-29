@@ -29,7 +29,8 @@ static const Mesh* meshOf(const entt::registry& registry, entt::entity entity) {
 
 // Does it do something for the player, besides standing there?
 static bool isForUse(const entt::registry& registry, entt::entity building, const BuildingType& type) {
-    return type.bed || type.sharpens || !type.station.empty() || registry.any_of<Container, Door, Lamp>(building);
+    const bool canBeLit = type.light && type.light->minutes > 0;
+    return canBeLit || type.bed || type.sharpens || !type.station.empty() || registry.any_of<Container, Door>(building);
 }
 
 entt::entity findUnderMouse(const entt::registry& registry, const Input& input, bool isBuilding) {

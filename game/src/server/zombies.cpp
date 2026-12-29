@@ -110,7 +110,7 @@ static bool canSee(const entt::registry& registry, entt::entity entity, entt::en
     const float far = farOnGround(own.position, there);
     if (far > typeOf(registry.get<Zombie>(entity).id).sees || glm::abs(there.y - own.position.y) > 1.5f) return false;
     const bool inFront = glm::dot(there - own.position, facing(own)) > 0.2f * far; // about 80 degrees to each side
-    return (far < close || isAfterHim || inFront) && !isSomethingBetween(registry, own.position, there);
+    return (far < close || isAfterHim || inFront) && !isSomethingBetween(registry, own.position, there, true);
 }
 
 static void look(const entt::registry& registry, entt::entity entity, ZombieMind& mind) {

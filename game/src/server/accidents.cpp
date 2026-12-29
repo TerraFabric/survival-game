@@ -24,14 +24,18 @@ void riskAccident(entt::registry& registry, entt::entity player, const std::vect
     }
 }
 
-void riskJump(entt::registry& registry, entt::entity player, const Vault& jump) {
+entt::entity jumpedOver(const entt::registry& registry, const Vault& jump) {
     const glm::vec3 middle = (jump.from + jump.to) / 2.0f;
-    const BuildingType* over = nullptr;
+    entt::entity over = entt::null;
     float closest = 3; // units. A fence is long, and he can jump over its end
-    for (auto [entity, building, transform] : registry.view<Building, Vaultable, Transform>().each())
+    for (auto [entity, building, transform] : registry.view<const Building, const Vaultable, const Transform>().each())
         if (const float distance = glm::distance(transform.position, middle); distance < closest) {
             closest = distance;
-            over = &typeOf(building.id);
+            over = entity;
         }
-    if (over) riskAccident(registry, player, over->jumpAccidents);
+    return over;
+}
+
+void riskJump(entt::registry& registry, entt::entity player, const Vault& jump) {
+    if (const entt::entity over = jumpedOver(registry, jump); over != entt::null) riskAccident(registry, player, typeOf(registry.get<Building>(over).id).jumpAccidents);
 }

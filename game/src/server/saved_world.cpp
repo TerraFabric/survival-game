@@ -211,7 +211,8 @@ SquareTexts writeSquares(const entt::registry& registry, const std::set<Square>&
             for (entt::entity item : container->items) inside.push_back(saveItem(registry, item));
             add(json, "inside", itemsJson(inside));
         }
-        if (const Lamp* lamp = registry.try_get<Lamp>(entity)) add(json, "lamp", lampJson(*lamp));
+        if (const Lamp* lamp = registry.try_get<Lamp>(entity); lamp && typeOf(building.id).light->minutes > 0) add(json, "lamp", lampJson(*lamp));
+        if (const Glass* glass = registry.try_get<Glass>(entity); glass && glass->broken) add(json, "broken", yes(true));
         if (const Door* door = registry.try_get<Door>(entity); door && door->open) add(json, "open", yes(true));
         there->buildings.values.push_back(json);
     }
@@ -507,6 +508,7 @@ static void readThings(const Json& world, entt::registry& registry, float passed
         const entt::entity building = id ? addBuilding(registry, *id, place.position, place.angles.y) : entt::entity(entt::null);
         if (id && registry.all_of<Lamp>(building) && typeOf(*id).light->minutes > 0)
             if (const std::optional<Lamp> lamp = burnOn(lampIn(json))) registry.replace<Lamp>(building, *lamp);
+        if (id && registry.all_of<Glass>(building)) registry.get<Glass>(building).broken = yesIn(json, "broken");
         if (id && registry.all_of<Door>(building)) setDoor(registry, building, yesIn(json, "open"));
         for (const SavedItem& saved : itemsIn(json, "inside")) {
             const entt::entity item = restoreItem(registry, saved);
