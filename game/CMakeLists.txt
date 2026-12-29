@@ -87,6 +87,7 @@ add_executable(game
     src/shared/day.cpp
     src/shared/data_file.cpp
     src/shared/grass.cpp
+    src/shared/ground.cpp
     src/shared/health.cpp
     src/shared/items.cpp
     src/shared/knowledge.cpp

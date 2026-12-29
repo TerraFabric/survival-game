@@ -4,6 +4,7 @@
 #include "components.h"
 #include "items.h"
 #include "building.h"
+#include "ground.h"
 #include "lamps.h"
 #include "plants.h"
 #include "trees.h"
@@ -32,6 +33,30 @@ static void getPart(Message& message, entt::registry& registry, entt::entity ent
 static void putList(Message& message, const std::vector<entt::entity>& list) {
     message.put(int(list.size()));
     for (entt::entity entity : list) message.put(entity);
+}
+
+// Large pieces of ground are the same, so it says how many tiles of each kind follow each other.
+static void putGround(Message& message, const entt::registry& registry, entt::entity entity) {
+    const PaintedGround* ground = registry.try_get<PaintedGround>(entity);
+    message.put(ground != nullptr);
+    if (!ground) return;
+    for (size_t start = 0, end = 0; start < ground->tiles.size(); start = end) {
+        while (end < ground->tiles.size() && ground->tiles[end] == ground->tiles[start]) ++end;
+        message.put(ground->tiles[start]);
+        message.put(int(end - start));
+    }
+}
+
+static void getGround(Message& message, entt::registry& registry, entt::entity entity) {
+    if (!message.get<bool>()) return;
+    PaintedGround ground;
+    for (size_t place = 0; place < ground.tiles.size() && !message.broken();) {
+        const GroundId id = message.get<GroundId>();
+        const size_t end = place + size_t(std::clamp(message.get<int>(), 1, int(ground.tiles.size() - place)));
+        std::fill(ground.tiles.begin() + place, ground.tiles.begin() + end, int(id) < groundTypeCount() ? id : GroundId(0));
+        place = end;
+    }
+    registry.emplace_or_replace<PaintedGround>(entity, std::move(ground));
 }
 
 static void putEntity(Message& message, const entt::registry& registry, entt::entity entity) {
@@ -72,6 +97,7 @@ static void putEntity(Message& message, const entt::registry& registry, entt::en
     message.put(belongings != nullptr);
     if (belongings) putList(message, belongings->items);
     putPart<Transform>(message, registry, entity);
+    putGround(message, registry, entity);
 
     const Container* container = registry.try_get<Container>(entity);
     message.put(container != nullptr);
@@ -199,6 +225,7 @@ void WorldCopy::read(Message& message) {
         } else {
             getPart<Transform>(message, registry, entity);
         }
+        getGround(message, registry, entity);
 
         if (message.get<bool>()) {
             Container container;

@@ -3,6 +3,7 @@
 #include "saved_world.h"
 #include "zombies.h"
 #include "shared/components.h"
+#include "shared/ground.h"
 #include "shared/items.h"
 #include "shared/building.h"
 #include "shared/placing.h"
@@ -12,7 +13,9 @@
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
 #include <cstdio>
+#include <iterator>
 #include <random>
+#include <set>
 #include <vector>
 
 static const float firstMapSize = 64; // units
@@ -108,7 +111,21 @@ static void addScrap(entt::registry& registry) {
     }
 }
 
+// A path from the left to the right, with puddles.
+static void addPath(entt::registry& registry) {
+    const glm::vec2 places[] = {{-32, 20.8f}, {-28, 18.5f}, {-24, 15.9f}, {-20, 14.1f}, {-16, 12.7f}, {-12, 10}, {-8, 6.8f}, {-4, 4.1f}, {0, 2.7f}, {4, 1.2f}, {8, -1.4f},
+                                {12, -4.4f}, {16, -6.6f}, {20, -7.9f}, {24, -9.9f}, {28, -13.1f}, {32, -15.6f}}; // x and z
+    for (size_t i = 0; i + 1 < std::size(places); ++i)
+        for (float along = 0; along < 1; along += 0.05f) {
+            const glm::vec2 middle = glm::mix(places[i], places[i + 1], along);
+            paint(registry, {findGround("dirt"), 1.2f, true}, {middle.x, 0, middle.y});
+        }
+    for (glm::vec3 puddle : {glm::vec3(-9.5f, 0, 7.9f), glm::vec3(3.2f, 0, 1.4f), glm::vec3(8, 0, -1.6f)})
+        for (float side : {-0.4f, 0.0f, 0.4f}) paint(registry, {findGround("puddle"), 0.4f, true}, puddle + glm::vec3(side, 0, 0));
+}
+
 static void buildFirstMap(entt::registry& registry) {
+    addPath(registry);
     addProp(registry, Prop::Windmill, {-4.5f, 0, -3.0f}, 0.35f);
 
     // Along the front of the path, with a gap to walk through.
@@ -217,9 +234,11 @@ static void buildFirstMap(entt::registry& registry) {
 
 const SquareTexts& firstMap() {
     static const SquareTexts texts = [] {
+        const std::set<Square> middle{{-1, -1}, {0, -1}, {-1, 0}, {0, 0}};
         entt::registry registry;
+        registry.ctx().emplace<LoadedSquares>(middle);
         buildFirstMap(registry);
-        return writeSquares(registry, {{-1, -1}, {0, -1}, {-1, 0}, {0, 0}}, 0);
+        return writeSquares(registry, middle, 0);
     }();
     return texts;
 }

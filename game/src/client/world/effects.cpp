@@ -1,6 +1,7 @@
 #include "effects.h"
 #include "shared/components.h"
 #include "shared/grass.h"
+#include "shared/ground.h"
 #include <engine/scene/components.h>
 #include <random>
 
@@ -87,7 +88,7 @@ struct GrassKicked {
 void walkThroughGrass(Particles& particles, entt::registry& registry, float seconds) {
     const float perUnit = 9; // bits for each unit he walks through the highest grass
     for (auto [entity, player, transform] : registry.view<const Player, const Transform>(entt::exclude<Vault>).each()) {
-        float deep = player.speed > 0 ? grassAt(transform.position) : 0;
+        float deep = player.speed > 0 ? grassAt(registry, transform.position) : 0;
         if (deep == 0) continue;
         GrassKicked& kicked = registry.get_or_emplace<GrassKicked>(entity);
         kicked.bits += perUnit * deep * player.speed * seconds;
@@ -99,7 +100,7 @@ void walkThroughGrass(Particles& particles, entt::registry& registry, float seco
         bits.positionSpread = {0.3f, 0.15f, 0.3f};
         bits.velocity = {0, 0.8f + 0.3f * player.speed, 0}; // higher when he runs
         bits.velocitySpread = {1, 0.5f, 1};
-        glm::vec3 color = groundColor(transform.position);
+        glm::vec3 color = groundColor(registry, transform.position);
         bits.color = glm::vec4((isGreen(color) ? color : treeLeaves) * 1.25f, 1);
         bits.shades = 0.25f;
         bits.size = {1, 2};

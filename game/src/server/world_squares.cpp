@@ -18,7 +18,7 @@ void WorldSquares::load(Square square, double days) {
     if (isLoaded(square)) return;
     const auto found = away.find(square);
     try {
-        readSquare(registry, found != away.end() ? found->second : mapSquare(square), days);
+        readSquare(registry, square, found != away.end() ? found->second : mapSquare(square), days);
     } catch (const std::exception& error) {
         clearSquares(registry, {square}); // what came before the mistake
         throw std::runtime_error("Square " + std::to_string(square.x) + "_" + std::to_string(square.z) + (found != away.end() ? " of the world: " : " of the map: ") + error.what());

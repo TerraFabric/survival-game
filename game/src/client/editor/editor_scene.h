@@ -5,6 +5,7 @@
 #include "client/world/grass_field.h"
 #include "client/world/looks.h"
 #include "server/world_squares.h"
+#include "shared/ground.h"
 #include <engine/scene/scene.h>
 #include <string>
 #include <vector>
@@ -21,19 +22,23 @@ private:
     void showWindow();
     void showFile();
     void showList(); // of what can be placed
+    void showGrounds(); // what he can paint with
     void showSelected();
     void showContents(); // of a crate that is selected
     void askToLeave();
     void useKeys(const Input& input);
     void place(const Input& input);  // what is chosen in the list
+    void paintGround(const Input& input);
+    void drawBrush();
     void select(const Input& input); // or, with nothing chosen, what is there already
     void drag(const Input& input);
     void turnSelected(float angle);
     void removeSelected();
 
     void updateSquares();
-    void remember(glm::vec3 place);     // before each change, for undo: what is around it
-    void rememberMore(glm::vec3 place); // when the same change also reaches another place
+    // Before each change, for undo: what is around it. The usual distance is more than the largest building.
+    void remember(glm::vec3 place, float around = 8);
+    void rememberMore(glm::vec3 place, float around = 8); // when the same change also reaches another place
     void remember(const std::set<Square>& squares);
     void forget(); // when nothing changed after all
     void undo();
@@ -58,7 +63,7 @@ private:
     bool wantsToLeave = false;
 
     // What the window says
-    int kind = 0; // of the list, a MapThing::Kind
+    int kind = 0; // of the list, a MapThing::Kind, or the one after them for the ground
     char search[64] = "";
     int count = 1; // of an item
     int storey = 0;
@@ -71,6 +76,12 @@ private:
     Transform ghost; // where it would go
     std::string problem;
     bool showsGhost = false, painting = false;
+
+    // Painting the ground. It uses painting too
+    std::optional<GroundId> ground; // with this
+    float brushSize = 4;            // units from side to side
+    bool roundBrush = true;
+    glm::vec3 brushPlace{0};
 
     // What is selected. While the mouse button is held, it can be dragged
     entt::entity selected = entt::null;

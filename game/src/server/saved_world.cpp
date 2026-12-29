@@ -5,6 +5,7 @@
 #include "shared/building.h"
 #include "shared/components.h"
 #include "shared/day.h"
+#include "shared/ground.h"
 #include "shared/items.h"
 #include "shared/lamps.h"
 #include "shared/message.h"
@@ -19,6 +20,7 @@
 #include <exception>
 #include <iterator>
 #include <optional>
+#include <sstream>
 #include <stdexcept>
 
 // Raise it when an older game could no longer understand the file, and keep reading the older ones.
@@ -146,9 +148,21 @@ static Json playerJson(const std::string& id, const SavedPlayer& player) {
     return json;
 }
 
+// Such as "grass 500 dirt 12": how many tiles of each kind follow each other. Empty if it is all of the usual kind.
+static std::string groundText(const PaintedGround& ground) {
+    std::string text;
+    if (std::all_of(ground.tiles.begin(), ground.tiles.end(), [](GroundId id) { return id == GroundId(0); })) return text;
+    for (size_t start = 0, end = 0; start < ground.tiles.size(); start = end) {
+        while (end < ground.tiles.size() && ground.tiles[end] == ground.tiles[start]) ++end;
+        text += (text.empty() ? "" : " ") + typeOf(ground.tiles[start]).id + " " + std::to_string(end - start);
+    }
+    return text;
+}
+
 // The things of one square, by kind.
 struct SquareLists {
     Json props{Json::List}, trees{Json::List}, plants{Json::List}, buildings{Json::List}, blueprints{Json::List}, zombies{Json::List}, bodies{Json::List}, items{Json::List};
+    std::string ground;
 };
 
 SquareTexts writeSquares(const entt::registry& registry, const std::set<Square>& squares, double days) {
@@ -250,6 +264,8 @@ SquareTexts writeSquares(const entt::registry& registry, const std::set<Square>&
         add(json, "place", placeJson(transform));
         there->items.values.push_back(json);
     }
+    for (auto [entity, ground, transform] : registry.view<const PaintedGround, const Transform>().each())
+        if (SquareLists* there = listsAt(transform)) there->ground = groundText(ground);
 
     SquareTexts texts;
     for (auto& [square, there] : lists) {
@@ -261,6 +277,7 @@ SquareTexts writeSquares(const entt::registry& registry, const std::set<Square>&
         for (auto [name, list] : {std::pair("props", &there.props), std::pair("trees", &there.trees), std::pair("plants", &there.plants), std::pair("buildings", &there.buildings),
                                   std::pair("blueprints", &there.blueprints), std::pair("zombies", &there.zombies), std::pair("bodies", &there.bodies), std::pair("items", &there.items)})
             if (!list->values.empty()) add(json, name, std::move(*list));
+        if (!there.ground.empty()) add(json, "ground", word(there.ground));
         texts[square] = json.names.size() == nothing ? "" : writeJson(json);
     }
     return texts;
@@ -430,7 +447,23 @@ static void checkVersion(const Json& json) {
     if (version > fileVersion) throw std::runtime_error("it was saved by a newer version of the game");
 }
 
-// Everything but the players. Passed: the seconds since it was written.
+static PaintedGround readGround(const std::string& text) {
+    PaintedGround ground;
+    std::istringstream words(text);
+    std::string id;
+    long long count = 0;
+    for (size_t place = 0; place < ground.tiles.size() && words >> id >> count;) {
+        const size_t end = place + size_t(std::clamp(count, 1ll, (long long)(ground.tiles.size() - place)));
+        GroundId kind{0}; // for one that no longer exists
+        for (int i = 0; i < groundTypeCount(); ++i)
+            if (typeOf(GroundId(i)).id == id) kind = GroundId(i);
+        std::fill(ground.tiles.begin() + place, ground.tiles.begin() + end, kind);
+        place = end;
+    }
+    return ground;
+}
+
+// Everything but the players and the ground. Passed: the seconds since it was written.
 static void readThings(const Json& world, entt::registry& registry, float passed) {
     // It burned on, but not all the way: the next tick puts it out, and knows what is left of it then.
     auto burnOn = [&](std::optional<Lamp> lamp) {
@@ -506,10 +539,11 @@ static void readThings(const Json& world, entt::registry& registry, float passed
         }
 }
 
-void readSquare(entt::registry& registry, const std::string& text, double days) {
+void readSquare(entt::registry& registry, Square square, const std::string& text, double days) {
     if (text.empty()) return;
     const Json json = parseJson(text);
     checkVersion(json);
+    if (const std::string ground = wordIn(json, "ground"); !ground.empty()) addGround(registry, square, readGround(ground));
     const float passed = float(std::clamp(days - numberIn(json, "days", days), 0.0, 1e4) * minutesPerDay * 60);
     const float oldHeight = storeyHeightIn(json);
     if (oldHeight == storeyHeight) return readThings(json, registry, passed);
@@ -525,7 +559,7 @@ void readSquare(entt::registry& registry, const std::string& text, double days) 
 void clearSquares(entt::registry& registry, const std::set<Square>& squares) {
     std::vector<entt::entity> gone;
     for (auto [entity, transform] : registry.view<const Transform>().each())
-        if (registry.any_of<Building, Blueprint, Item, Tree, Plant, Prop, Zombie, Corpse>(entity) && squares.contains(squareAt(transform.position))) gone.push_back(entity);
+        if (registry.any_of<Building, Blueprint, Item, Tree, Plant, Prop, Zombie, Corpse, PaintedGround>(entity) && squares.contains(squareAt(transform.position))) gone.push_back(entity);
     for (entt::entity entity : gone) destroyWithContents(registry, entity);
 }
 

@@ -4,6 +4,7 @@
 #include "client/settings/settings.h"
 #include "client/ui/art.h"
 #include "server/world_files.h"
+#include "shared/ground.h"
 #include "shared/health.h"
 #include "shared/items.h"
 #include "shared/needs.h"
@@ -70,6 +71,7 @@ int main(int count, char** words) {
         loadProfessions();
         loadTrees();
         loadPlants();
+        loadGrounds();
         loadBuildings();
         loadRecipes();
         loadKnowledge(); // last, because it uses the others

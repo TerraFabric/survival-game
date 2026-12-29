@@ -15,7 +15,7 @@ using SquareTexts = std::map<Square, std::string>; // what is in each square, wi
 // Exactly these squares. An empty one has an empty text. The others remember when it was, in days.
 SquareTexts writeSquares(const entt::registry& registry, const std::set<Square>& squares, double days);
 // Adds what is in the text. What happened there since it was written is made up for. Throws if the text is broken, with the line. An empty text is an empty square.
-void readSquare(entt::registry& registry, const std::string& text, double days);
+void readSquare(entt::registry& registry, Square square, const std::string& text, double days);
 void clearSquares(entt::registry& registry, const std::set<Square>& squares); // everything but the players
 
 // A saved world. Its squares stay text, because most of them are not needed now.

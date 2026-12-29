@@ -24,7 +24,8 @@ Functions about the world that the server uses to decide and the client uses to 
 | `combat` | the `Attack` of a player who swings a weapon. It is part of `stepPlayer`, so it is predicted. What it hits is only decided on the server |
 | `zombies` | the kinds of zombies from `zombies.json`, and the component `Zombie`. Its clothes and things are in its `Belongings`. A dead one keeps it, and is also a `Corpse` with a `Container` |
 | `player`, `movement`, `vault`, `path` | walking. `stepPlayer` has to give the same result on server and client |
-| `placing`, `grass`, `shape`, `components` | putting items down, the ground and high grass, boxes from data files, the other components |
+| `ground`, `grass` | the kinds of ground, the `PaintedGround` of each square, what is where and how it looks, and high grass |
+| `placing`, `shape`, `components` | putting items down, boxes from data files, the other components |
 | `squares` | the squares of the map, and which ones are loaded. See [architecture.md](architecture.md) |
 | `commands` | what a player can ask for: `Command`, `Task`, `ItemAction`, `BuildAction` |
 | `message`, `world_message` | how it is packed for the network |

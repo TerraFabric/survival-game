@@ -1,7 +1,7 @@
 #include "grass_field.h"
 #include "grass.h"
 #include "shared/building.h"
-#include "shared/grass.h"
+#include "shared/ground.h"
 #include <algorithm>
 #include <engine/scene/components.h>
 
@@ -39,10 +39,11 @@ void GrassField::grow(const entt::registry& registry, const Camera& camera, glm:
     }
     for (auto& [place, list] : floors) std::sort(list.begin(), list.end(), [](glm::vec4 a, glm::vec4 b) { return a.x != b.x ? a.x < b.x : a.y < b.y; });
 
-    std::vector<Place> wrong; // missing, or from before the floors changed
+    std::vector<Place> wrong; // missing, or from before something changed
     for (int z = first.second; z <= last.second; ++z)
         for (int x = first.first; x <= last.first; ++x)
-            if (const auto patch = patches.find({x, z}); patch == patches.end() || patch->second.covered != floors[{x, z}]) wrong.push_back({x, z});
+            if (const auto patch = patches.find({x, z}); patch == patches.end() || patch->second.covered != floors[{x, z}]
+                || patch->second.tiles != tilesAround(registry, patchSize * glm::ivec2(x, z), patchSize)) wrong.push_back({x, z});
     if (wrong.empty()) return;
     const Place here = placeAt({middle.x, middle.z});
     if (patches.contains(here)) { // only the closest
@@ -51,11 +52,13 @@ void GrassField::grow(const entt::registry& registry, const Camera& camera, glm:
     }
     for (Place place : wrong) {
         const glm::vec2 corner = cornerOf(place);
-        const Image ground = groundPiece(glm::ivec2(corner), patchSize);
         Patch& patch = patches[place];
+        patch.tiles = tilesAround(registry, glm::ivec2(corner), patchSize);
+        GroundPiece ground = makePiece(patch.tiles, glm::ivec2(corner), patchSize);
         patch.covered = floors[place];
-        if (!patch.ground) patch.ground = std::make_unique<Texture>(paintGround(ground, corner, patchSize));
         const std::vector<Vertex> blades = makeGrass(ground, corner, patchSize, patch.covered);
+        darkenBelowGrass(ground, corner, patchSize); // after the grass, which takes its colors from it
+        patch.ground = std::make_unique<Texture>(ground.image);
         patch.grass = blades.empty() ? nullptr : std::make_unique<Mesh>(blades);
     }
 }

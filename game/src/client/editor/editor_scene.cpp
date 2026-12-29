@@ -68,7 +68,8 @@ void EditorScene::update(const Input& input, float seconds) {
     showWindow();
     if (wantsToLeave) return askToLeave();
     useKeys(input);
-    if (chosen) place(input);
+    if (ground) paintGround(input);
+    else if (chosen) place(input);
     else select(input);
 
     looks.add(registry, entt::null);
@@ -147,9 +148,13 @@ void EditorScene::showFile() {
 }
 
 void EditorScene::showList() {
-    static const char* const kindNames[] = {"Buildings", "Items", "Trees", "Plants", "Other", "Zombies"}; // in the order of MapThing::Kind
+    static const char* const kindNames[] = {"Buildings", "Items", "Trees", "Plants", "Other", "Zombies", "Ground"}; // in the order of MapThing::Kind
     ImGui::SeparatorText("Place something");
-    if (ImGui::Combo("Kind", &kind, kindNames, MapThing::kinds)) chosen.reset(); // it is no longer in the list
+    if (ImGui::Combo("Kind", &kind, kindNames, IM_ARRAYSIZE(kindNames))) { // what was chosen is no longer in the list
+        chosen.reset();
+        ground.reset();
+    }
+    if (kind == MapThing::kinds) return showGrounds();
     ImGui::InputTextWithHint("##search", "Search", search, sizeof(search));
     if (kind == MapThing::OfItem) {
         ImGui::SliderInt("How many", &count, 1, 100);
@@ -167,6 +172,24 @@ void EditorScene::showList() {
                 if (isChosen) chosen.reset();
                 else chosen = thing;
             }
+        }
+    ImGui::EndChild();
+}
+
+void EditorScene::showGrounds() {
+    ImGui::SliderFloat("Size", &brushSize, 0.5f, 40, "%.1f m", ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_Logarithmic);
+    ImGui::Checkbox("Round", &roundBrush);
+    showHint(ground ? "Hold the mouse button to paint. Right click stops" : "Choose one to paint with");
+    if (ImGui::BeginChild("grounds"))
+        for (int i = 0; i < groundTypeCount(); ++i) {
+            const GroundType& type = typeOf(GroundId(i));
+            const glm::vec3 color = type.colors[type.colors.size() / 2];
+            ImGui::ColorButton(("##color" + type.id).c_str(), {color.r, color.g, color.b, 1}, ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoDragDrop, {14, 14});
+            ImGui::SameLine();
+            const bool isChosen = ground == GroundId(i);
+            if (!ImGui::Selectable((type.name + "##" + type.id).c_str(), isChosen)) continue;
+            if (isChosen) ground.reset();
+            else ground = GroundId(i);
         }
     ImGui::EndChild();
 }
@@ -269,6 +292,7 @@ void EditorScene::useKeys(const Input& input) {
     if (dragging) return;
     if (input.wasPressed(Key::Escape) || input.wasPressed(Key::MouseRight)) {
         chosen.reset();
+        ground.reset();
         selected = entt::null;
     }
     const std::optional<MapThing> thing = chosen ? chosen : thingOf(registry, selected);
@@ -312,6 +336,41 @@ void EditorScene::place(const Input& input) {
         static std::minstd_rand random(std::random_device{}());
         angle = std::uniform_real_distribution<float>(0, glm::two_pi<float>())(random);
     }
+}
+
+void EditorScene::paintGround(const Input& input) {
+    const MouseRay ray = mouseRay(registry, input);
+    const glm::vec3 last = brushPlace;
+    brushPlace = ray.at(-ray.ground.y / ray.toCamera.y); // on the ground, also when he looks at an upper floor
+    if (!roundBrush) brushPlace = glm::round(brushPlace * float(PaintedGround::perUnit)) / float(PaintedGround::perUnit); // whole tiles, so roads are straight
+    if (!ImGui::GetIO().WantCaptureMouse) drawBrush();
+    const float radius = brushSize / 2;
+    if (!input.isDown(Key::MouseLeft)) painting = false;
+    if (!painting && !input.wasPressed(Key::MouseLeft)) return;
+    if (!painting) remember(brushPlace, radius); // once for everything until he lets go
+    const glm::vec3 from = painting ? last : brushPlace; // all the way from there, because a fast mouse jumps
+    painting = true;
+    news.clear();
+    const int steps = std::max(int(glm::distance(from, brushPlace) / std::max(radius / 2, 0.25f)), 1);
+    for (int i = 1; i <= steps; ++i) {
+        const glm::vec3 place = glm::mix(from, brushPlace, float(i) / float(steps));
+        rememberMore(place, radius);
+        paint(registry, {*ground, radius, roundBrush}, place);
+    }
+}
+
+// Its border, on top of the world and below the windows.
+void EditorScene::drawBrush() {
+    const Camera& view = registry.get<Camera>(camera);
+    const glm::vec3 target = registry.get<Transform>(camera).position;
+    std::vector<ImVec2> points;
+    const int corners = roundBrush ? 40 : 4;
+    for (int i = 0; i < corners; ++i) {
+        const float turn = glm::two_pi<float>() * (float(i) + 0.5f) / float(corners), far = brushSize / 2 * (roundBrush ? 1 : glm::root_two<float>());
+        const glm::vec2 pixel = view.windowAt(brushPlace + far * glm::vec3(glm::cos(turn), 0, glm::sin(turn)), windowSize, target);
+        points.push_back({pixel.x, pixel.y});
+    }
+    ImGui::GetBackgroundDrawList()->AddPolyline(points.data(), corners, IM_COL32(255, 255, 255, 200), 2.0f, ImDrawFlags_Closed);
 }
 
 void EditorScene::select(const Input& input) {
@@ -408,15 +467,14 @@ void EditorScene::updateSquares() {
     }
 }
 
-static std::set<Square> squaresNear(glm::vec3 place) {
-    const float near = 8; // units. More than the largest building
+static std::set<Square> squaresNear(glm::vec3 place, float around) { // less than a square
     std::set<Square> squares;
-    for (float x : {-near, near})
-        for (float z : {-near, near}) squares.insert(squareAt(place + glm::vec3(x, 0, z)));
+    for (float x : {-around, around})
+        for (float z : {-around, around}) squares.insert(squareAt(place + glm::vec3(x, 0, z)));
     return squares;
 }
 
-void EditorScene::remember(glm::vec3 place) { remember(squaresNear(place)); }
+void EditorScene::remember(glm::vec3 place, float around) { remember(squaresNear(place, around)); }
 
 void EditorScene::remember(const std::set<Square>& changing) {
     const size_t most = 50;
@@ -428,8 +486,8 @@ void EditorScene::remember(const std::set<Square>& changing) {
     saved = false;
 }
 
-void EditorScene::rememberMore(glm::vec3 place) {
-    for (Square square : squaresNear(place)) {
+void EditorScene::rememberMore(glm::vec3 place, float around) {
+    for (Square square : squaresNear(place, around)) {
         if (!before.back().contains(square)) before.back()[square] = squares.textOf(square, 0);
         touched.insert(square);
     }

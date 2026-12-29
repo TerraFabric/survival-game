@@ -4,7 +4,7 @@
 
 // Where the game's files are. A Debug build reads them straight from the project folder, so a change needs no copying.
 // A Release build looks next to the .exe, so the folder works on any computer.
-std::string assetPath(const std::string& name);  // such as "ground.png"
+std::string assetPath(const std::string& name);  // such as "props/props.glb"
 std::string shaderPath(const std::string& name);
 
 // In a folder of this user, for what the game has to remember. It is not in the game's own folder.

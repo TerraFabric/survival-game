@@ -16,31 +16,37 @@ static void addUpright(std::vector<Vertex>& vertices, glm::vec3 corner, float wi
 // How high the grass is at every pixel of the ground, but only worked out once for each square of 4 by 4 of them, to start faster.
 class HighGrassMap {
 public:
-    HighGrassMap(const Image& ground, glm::vec2 corner, float size) : columns(ground.width / cell + 1) {
+    HighGrassMap(const GroundPiece& piece, glm::vec2 corner, float size) : piece(piece), columns(piece.image.width / cell + 1) {
+        const Image& ground = piece.image;
         for (int y = 0; y < ground.height; y += cell)
             for (int x = 0; x < columns * cell; x += cell)
                 heights.push_back(highGrass({corner.x + float(x) / ground.width * size, 0, corner.y + float(y) / ground.height * size}));
     }
-    float at(int x, int y) const { return heights[y / cell * columns + x / cell]; }
+    float at(int x, int y) const {
+        const float height = heights[y / cell * columns + x / cell];
+        return height > 0 && typeOf(piece.kinds[size_t(y) * piece.image.width + x]).high ? height : 0;
+    }
 
 private:
     static const int cell = 4;
+    const GroundPiece& piece;
     int columns;
     std::vector<float> heights;
 };
 
-Image paintGround(Image ground, glm::vec2 corner, float size) {
-    const HighGrassMap high(ground, corner, size);
+void darkenBelowGrass(GroundPiece& piece, glm::vec2 corner, float size) {
+    Image& ground = piece.image;
+    const HighGrassMap high(piece, corner, size);
     for (int y = 0; y < ground.height; ++y)
         for (int x = 0; x < ground.width; ++x) {
             if (high.at(x, y) == 0 || !isGreen(ground.color(x, y))) continue;
             glm::u8vec4& pixel = ground.pixels[y * ground.width + x];
             pixel = glm::u8vec4(glm::vec3(pixel) * glm::vec3(0.55f, 0.65f, 0.60f), pixel.a);
         }
-    return ground;
 }
 
-std::vector<Vertex> makeGrass(const Image& ground, glm::vec2 corner, float size, const std::vector<glm::vec4>& covered) {
+std::vector<Vertex> makeGrass(const GroundPiece& piece, glm::vec2 corner, float size, const std::vector<glm::vec4>& covered) {
+    const Image& ground = piece.image;
     // Which pixels of the ground are covered, so we don't have to go through the list for every blade.
     std::vector<bool> hidden(size_t(ground.width) * ground.height);
     const glm::vec2 pixels = glm::vec2(ground.width, ground.height) / size;
@@ -62,14 +68,14 @@ std::vector<Vertex> makeGrass(const Image& ground, glm::vec2 corner, float size,
     float pixelY = pixelX / glm::cos(Camera().pitch); // the camera's tilt makes upright things look shorter
 
     const glm::vec3 highColor(0.20f, 0.37f, 0.17f), highTip(0.40f, 0.56f, 0.24f), seeds(0.80f, 0.74f, 0.40f);
-    const HighGrassMap high(ground, corner, size);
+    const HighGrassMap high(piece, corner, size);
     std::vector<Vertex> vertices;
     for (int y = 0; y < ground.height; ++y)
         for (int x = 0; x < ground.width; ++x) {
             const float deep = high.at(x, y);
             if ((deep > 0 ? oneInHigh(random) : oneIn(random)) != 0) continue;
             glm::vec3 color = ground.color(x, y);
-            if (!isGreen(color)) continue;
+            if (!typeOf(piece.kinds[size_t(y) * ground.width + x]).grass || !isGreen(color)) continue;
 
             glm::vec3 root(x * pixelX, 0, (y + 1) * pixelZ);
             int height = 2 + extra(random) + int(deep * 11); // in pixels
