@@ -47,6 +47,8 @@ static glm::ivec2 addStorey(const House& house, const Entry& entry, const std::v
             const char* const wall = letter == (alongX ? '-' : '|') ? "wall" : letter == 'D' ? "door" : letter == 'W' ? "window" : nullptr;
             if (!wall) entry.fail(std::string("a wall can't be ") + letter + " here");
             house.add(wall, at, alongX ? 0 : 1, storey);
+            if (letter == 'D') house.add("wooden_door", at, alongX ? 0 : 1, storey);
+            if (letter == 'W') house.add("glass_window", at, alongX ? 0 : 1, storey);
         }
     }
     return size;

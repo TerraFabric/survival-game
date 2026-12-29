@@ -148,6 +148,7 @@
     {"type": "flat_roof", "place": [20, 2.8, 13, 0]},
     {"type": "flat_roof", "place": [18, 2.8, 13, 0]},
     {"type": "door", "place": [20, 0, 16, 0]},
+    {"type": "wooden_door", "place": [20, 0, 16, 0]},
     {"type": "wall", "place": [18, 0, 16, 0]},
     {"type": "wall", "place": [21, 0, 15, 1.5707964]},
     {"type": "floor", "place": [20, 0, 15, 0]},

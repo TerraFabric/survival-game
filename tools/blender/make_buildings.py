@@ -675,13 +675,14 @@ def pane(opening):
 
 
 def casing(opening, color):
-    """The boards around a window, on both sides of the wall that it is in."""
+    """The boards around a window or a door, on both sides of the wall that it is in."""
     left, right, low, high = opening
     middle, shape = (left + right) / 2, Shape()
     for x in (left - .03, right + .03):
         shape.add_box((x, 0, (low + high) / 2), (.06, WALL_DEEP + .07, high - low), color)
     shape.add_box((middle, 0, high + .035), (right - left + .16, WALL_DEEP + .08, .07), color)
-    shape.add_box((middle, 0, low - .03), (right - left + .20, WALL_DEEP + .14, .06), color)
+    if low > 0:  # a door has none below it
+        shape.add_box((middle, 0, low - .03), (right - left + .20, WALL_DEEP + .14, .06), color)
     return shape
 
 
@@ -729,11 +730,12 @@ city = {"tile_floor": tile_floor(), "pillar": pillar(), "shelf": shelf(), "fridg
         "shop_window": city_wall(bricks, "concrete dark", "iron", SHOP_WINDOW),
         "shop_glass": casing(SHOP_WINDOW, "iron"), "shop_glass_glass": pane(SHOP_WINDOW), "shop_glass_broken": broken_pane(SHOP_WINDOW)}
 for name, fill, top, frame in (("brick", bricks, "concrete dark", "sail"), ("painted", siding, "trim", "trim"), ("concrete", slabs, "concrete dark", "metal dark")):
-    city |= {name + "_wall": city_wall(fill, top, frame), name + "_door": city_wall(fill, top, frame, DOOR), name + "_door_leaf": door_leaf(), name + "_window": city_wall(fill, top, frame, WINDOW)}
+    city |= {name + "_wall": city_wall(fill, top, frame), name + "_door": city_wall(fill, top, frame, DOOR), name + "_window": city_wall(fill, top, frame, WINDOW)}
 
 material = start_scene()
 for name, shape in {
-    "fence": fence(), "wall": wall(), "door": door(), "door_leaf": door_leaf(), "window": window(),
+    "fence": fence(), "wall": wall(), "door": door(), "window": window(),
+    "wooden_door": casing(DOOR, "board light"), "wooden_door_leaf": door_leaf(),
     "glass_window": casing(WINDOW, "sail"), "glass_window_leaf": sash(OPENING_WINDOW, "sail"), "glass_window_glass": pane(OPENING_WINDOW), "glass_window_broken": broken_pane(OPENING_WINDOW),
     "floor": floor(), "stairs": stairs(), "roof": roof(), "gable": gable(), "flat_roof": flat_roof(),
     "crate": crate(), "workbench": workbench(), "furnace": furnace(), "anvil": anvil(), "grindstone": grindstone(), "well": well(), "bed": bed(), "campfire": campfire(), **city,

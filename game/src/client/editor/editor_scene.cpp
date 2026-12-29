@@ -423,7 +423,7 @@ void EditorScene::place(const Input& input) {
     const PointedSurface surface = isItem ? surfaceAt(registry, ray) : PointedSurface{ray.ground, true};
     ghost = placeOf(registry, *chosen, {surface.position, {0, angle, 0}}, onGrid);
     if (chosen->kind == MapThing::OfBuilding) { // a roof is higher than the floor we look at, so another place is under the mouse
-        const std::optional<Block>& pane = typeOf(BuildingId(chosen->type)).glass; // and a window is in the wall
+        const Block* pane = paneOf(typeOf(BuildingId(chosen->type))); // and a window is in the wall
         glm::vec3 there = ray.at((ghost.position.y + (pane ? pane->center.y : 0) - ray.ground.y) / ray.toCamera.y);
         there.y = ray.ground.y;
         ghost = placeOf(registry, *chosen, {there, {0, angle, 0}}, onGrid);

@@ -108,6 +108,8 @@ void loadBuildings() {
 int buildingTypeCount() { return int(types.size()); }
 const BuildingType& typeOf(BuildingId id) { return types[int(id)]; }
 
+const Block* paneOf(const BuildingType& type) { return type.door ? &*type.door : type.glass ? &*type.glass : nullptr; }
+
 BuildingId findBuilding(const std::string& id) {
     for (int i = 0; i < buildingTypeCount(); ++i)
         if (types[i].id == id) return BuildingId(i);
@@ -273,8 +275,7 @@ std::string openProblem(const entt::registry& registry, entt::entity player, ent
 }
 
 bool isSomeoneInOpening(const entt::registry& registry, entt::entity thing) {
-    const BuildingType& type = typeOf(registry.get<Building>(thing).id);
-    const Block& leaf = type.door ? *type.door : *type.glass;
+    const Block& leaf = *paneOf(typeOf(registry.get<Building>(thing).id));
     const Transform& place = registry.get<Transform>(thing);
     for (auto [player, component, collider, transform] : registry.view<const Player, const Collider, const Transform>().each())
         if (!component.dead && glm::abs(transform.position.y - place.position.y) < storeyHeight / 2

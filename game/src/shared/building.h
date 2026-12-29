@@ -47,6 +47,7 @@ enum class BuildingId : int {};
 void loadBuildings(); // after the items and skills. Throws if there is a mistake in the file
 int buildingTypeCount();
 const BuildingType& typeOf(BuildingId id);
+const Block* paneOf(const BuildingType& type); // the door or the glass of a window, when it is closed. Null for everything else
 BuildingId findBuilding(const std::string& id); // throws if there is no such type
 
 // --- Components
