@@ -33,6 +33,8 @@ struct BuildingType : Work {
     std::vector<Accident> brokenAccidents; // for who jumps through what is left of it
     std::vector<Accident> fallAccidents; // for who falls off it, one storey deep
     std::vector<Block> blocks, closed;   // what is in the way, and the same with a closed door
+    std::vector<Block> climbable;        // the same without what is below its opening, for who climbs through it
+    int strength = 0; // how often zombies have to knock on its door or glass until it breaks. 0 if they never can
     float top = 0; // the height of its shape
 
     bool bed = false;    // someone can sleep in it, with his head at its -z end
@@ -69,6 +71,11 @@ struct Glass {
     bool isInTheWay() const { return !broken && !open; }
 };
 
+// On a door or window that zombies can break.
+struct Strength {
+    int left; // knocks
+};
+
 // The plan of a building. It has a Collider that blocks nobody, until it is built and becomes the real thing.
 struct Blueprint {
     BuildingId id;
@@ -92,6 +99,8 @@ std::string placeProblem(const entt::registry& registry, BuildingId id, const Tr
 bool canOpen(const entt::registry& registry, entt::entity thing); // also when it is open already
 bool isOpen(const entt::registry& registry, entt::entity thing);
 std::string openProblem(const entt::registry& registry, entt::entity player, entt::entity thing); // the same for closing it
+entt::entity closedAt(const entt::registry& registry, glm::vec3 place); // the closed door or whole glass at this place, or null
+bool isWeak(const entt::registry& registry, entt::entity thing); // a door or window that zombies have half broken
 bool isSomeoneInOpening(const entt::registry& registry, entt::entity thing); // then it can't close
 bool isComplete(const Blueprint& blueprint); // has all materials
 // Which material he can add next: its place in the type's list. Nothing if all are there, or none is in reach.

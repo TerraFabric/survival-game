@@ -1,5 +1,7 @@
 #include "zombie_motion.h"
+#include "door_leaf.h"
 #include "effects.h"
+#include "shared/building.h"
 #include "shared/components.h"
 #include "shared/squares.h"
 #include <engine/animation/animator.h>
@@ -12,6 +14,9 @@ struct ZombieMotion {
     float angle;
     int hits;     // that we have seen
     float fallen; // seconds since it died
+    entt::entity knocksOn = entt::null; // the door or window in front of it, during an attack
+    glm::vec3 door{0};                  // where that is
+    bool landed = false;                // this attack
 };
 
 void setState(entt::registry& registry, entt::entity entity, const ZombieState& state) {
@@ -23,6 +28,25 @@ void setState(entt::registry& registry, entt::entity entity, const ZombieState& 
     zombie.doing = state.doing;
     zombie.time = state.time;
     zombie.speed = state.speed;
+}
+
+// Shows what an attack does to a door or window. The server only tells when it breaks.
+static void showKnock(entt::registry& registry, Particles& particles, const Zombie& zombie, const Transform& transform, ZombieMotion& motion) {
+    if (zombie.doing != Zombie::Attack || zombie.time < zombieAttackLands * typeOf(zombie.id).seconds) {
+        motion.landed = false;
+        motion.knocksOn = entt::null;
+        if (zombie.doing != Zombie::Attack) return;
+        const glm::vec3 front(glm::sin(transform.angles.y), 0, glm::cos(transform.angles.y));
+        for (float far = 0; far < 0.8f && motion.knocksOn == entt::null; far += 0.1f) motion.knocksOn = closedAt(registry, transform.position + far * front);
+        if (motion.knocksOn != entt::null) motion.door = registry.get<Transform>(motion.knocksOn).position;
+        return;
+    }
+    if (motion.knocksOn == entt::null) return;
+    const bool isGone = !registry.valid(motion.knocksOn);
+    if (isGone || (!motion.landed && registry.all_of<Door>(motion.knocksOn))) doorIsHit(particles, motion.door, isGone);
+    if (!isGone && !motion.landed) registry.emplace_or_replace<Shaking>(motion.knocksOn);
+    motion.landed = true;
+    if (isGone) motion.knocksOn = entt::null;
 }
 
 static void follow(Animator& animator, const char* clip, float part) { // the server decides how long it takes
@@ -48,6 +72,7 @@ void animateZombies(entt::registry& registry, Particles& particles, float second
         motion.hits = zombie.hits;
 
         zombie.time += seconds; // goes on until the server says it again
+        if (!isDead && !animator.hidden) showKnock(registry, particles, zombie, transform, motion);
         if (isDead) {
             motion.fallen += seconds;
             animator.play("Zombie_Fall", 0, 0.12f);
@@ -56,6 +81,8 @@ void animateZombies(entt::registry& registry, Particles& particles, float second
             follow(animator, "Zombie_Attack", zombie.time / typeOf(zombie.id).seconds);
         } else if (zombie.doing == Zombie::Stagger) {
             follow(animator, "Zombie_Hit", zombie.time / staggerSeconds);
+        } else if (zombie.doing == Zombie::Climb) {
+            follow(animator, "Vault_Window", zombie.time / climbSeconds);
         } else if (zombie.doing == Zombie::Rise) {
             follow(animator, "Zombie_Fall", 1 - zombie.time / riseSeconds); // the other way around
         } else if (zombie.doing == Zombie::Walk) {

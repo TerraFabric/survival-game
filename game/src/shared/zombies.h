@@ -27,7 +27,7 @@ ZombieId findZombie(const std::string& id); // throws if there is none
 
 // On every zombie, and it stays on the body of a dead one. That is also a Corpse.
 struct Zombie {
-    enum Doing { Stand, Walk, Attack, Stagger, Rise }; // Rise: it was a body until now, and gets up
+    enum Doing { Stand, Walk, Attack, Stagger, Rise, Climb }; // Rise: it was a body until now, and gets up. Climb: through a window
     ZombieId id;
     float health = 0;
     int hits = 0; // that it ever got, so a client notices a new one
@@ -43,6 +43,7 @@ struct Belongings {
 const float zombieAttackLands = 0.5f; // the part of its attack where it hits, as in its clip
 const float staggerSeconds = 0.6f;    // after a hit
 const float riseSeconds = 2.5f;
+const float climbSeconds = 2.5f;      // a lot slower than a player
 
 // Everything that changes when a zombie moves. The server sends it 20 times per second.
 struct ZombieState {

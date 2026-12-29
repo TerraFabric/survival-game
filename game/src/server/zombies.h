@@ -16,7 +16,7 @@ struct Rising {
 };
 bool riseBodies(entt::registry& registry, float seconds); // every tick. True if one got up
 
-void moveZombies(entt::registry& registry); // every tick. They can hurt players
+bool moveZombies(entt::registry& registry); // every tick. They can hurt players. True if they broke something, or nearly
 bool isInDanger(const entt::registry& registry, entt::entity player); // a zombie close by is after him
 
 // Pushes it away from the player, in units. True if it died: then it is a body that lies there.

@@ -1,4 +1,5 @@
 #include "building.h"
+#include "zombies.h"
 #include "components.h"
 #include "placing.h"
 #include "storeys.h"
@@ -84,6 +85,9 @@ static BuildingType readType(Entry& entry) {
     type.fallAccidents = readAccidents(entry, "fallAccidents");
     readBlocks(entry, type);
     if (entry.has("opening")) type.opening = entry.text("opening");
+    type.climbable = type.blocks;
+    if (type.vaultable && !type.opening.empty()) std::erase_if(type.climbable, [](const Block& block) { return block.center.y + block.size.y / 2 < storeyHeight / 2; });
+    if (entry.has("strength")) type.strength = entry.count("strength");
     if (entry.has("fits")) type.fits = entry.text("fits");
     if (entry.has("glassItem")) type.glassItem = findItem(entry.text("glassItem"));
     if (entry.has("glass")) type.glass = readBlock(entry, entry.get("glass", Json::Object));
@@ -274,12 +278,33 @@ std::string openProblem(const entt::registry& registry, entt::entity player, ent
     return isInReach(registry, player, thing) ? "" : "Too far away";
 }
 
+entt::entity closedAt(const entt::registry& registry, glm::vec3 place) {
+    for (entt::entity entity : thingsNear(registry, place, 0)) {
+        const Door* door = registry.try_get<Door>(entity);
+        const Glass* glass = registry.try_get<Glass>(entity);
+        if (!(door && !door->open) && !(glass && glass->isInTheWay())) continue;
+        const Transform& there = registry.get<Transform>(entity);
+        if (glm::abs(there.position.y - place.y) < 1 && distanceTo(place, there, registry.get<Collider>(entity)) <= 0) return entity;
+    }
+    return entt::null;
+}
+
+bool isWeak(const entt::registry& registry, entt::entity thing) {
+    const Strength* strength = registry.try_get<Strength>(thing);
+    const Glass* glass = registry.try_get<Glass>(thing);
+    return strength && !(glass && glass->broken) && 2 * strength->left <= typeOf(registry.get<Building>(thing).id).strength;
+}
+
 bool isSomeoneInOpening(const entt::registry& registry, entt::entity thing) {
     const Block& leaf = *paneOf(typeOf(registry.get<Building>(thing).id));
     const Transform& place = registry.get<Transform>(thing);
+    auto isInIt = [&](const Transform& transform, const Collider& collider) {
+        return glm::abs(transform.position.y - place.position.y) < storeyHeight / 2 && overlap(transform, collider, place, Collider{.halfSize = {leaf.size.x / 2, leaf.size.z / 2}});
+    };
     for (auto [player, component, collider, transform] : registry.view<const Player, const Collider, const Transform>().each())
-        if (!component.dead && glm::abs(transform.position.y - place.position.y) < storeyHeight / 2
-            && overlap(transform, collider, place, Collider{.halfSize = {leaf.size.x / 2, leaf.size.z / 2}})) return true;
+        if (!component.dead && isInIt(transform, collider)) return true;
+    for (auto [zombie, component, collider, transform] : registry.view<const Zombie, const Collider, const Transform>(entt::exclude<Corpse>).each())
+        if (isInIt(transform, collider)) return true;
     return false;
 }
 
@@ -316,6 +341,7 @@ static void makeReal(entt::registry& registry, entt::entity entity, BuildingId i
     if (type.vaultable) registry.emplace<Vaultable>(entity);
     if (type.door) registry.emplace<Door>(entity);
     if (type.glass) registry.emplace<Glass>(entity);
+    if (type.strength > 0) registry.emplace<Strength>(entity, type.strength);
     setBlocks(registry, entity);
     if (type.light) registry.emplace<Lamp>(entity, newLamp(*type.light));
     if (type.holds > 0) registry.emplace<Container>(entity, type.name, type.holds, type.largestInside);

@@ -163,7 +163,10 @@ This is a first version, to try how it feels. The numbers are only a start, and 
 
 **Zombies**
 - There is one kind so far, slow, and one of it in a new world. Later they come in hordes.
-- It sees who is in front of it, and notices who is very close. It walks around what is in the way, but can't open or break doors yet. It forgets who is gone for a while.
+- It sees who is in front of it, and notices who is very close. It walks around what is in the way. It forgets who is gone for a while.
+- It can't open doors. It knocks on a closed door or window that is in its way until that breaks, and climbs in through windows, slowly.
+  Alone it needs about 8 seconds for a window, 13 for the window of a shop and 40 for a door. Several do it faster together. It gives up a minute after it last saw you.
+  Doors shake and lose splinters, and the mouse tells when one won't hold much longer. Nothing is left of a broken door. To mend a damaged one, take it apart and build a new one.
 - Its attack can scratch, bruise, cut or bite, or miss. A bite makes you sick for good, as in Zomboid: nothing helps, and you die after about two days. Only bites do that.
   You only notice it when you start to feel queasy.
 - Who dies while he has that sickness, of whatever cause, gets up again half a minute later as a zombie, with his own looks, clothes and everything he carried. To get it back, someone has to kill him again.

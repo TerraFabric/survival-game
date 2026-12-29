@@ -157,6 +157,7 @@ void WorldPointer::render(Renderer& renderer, const entt::registry& registry) co
         for (const std::string& text : conditionTexts(registry, pointed)) lines.push_back(text);
         for (const std::string& text : clothingTexts(registry, pointed)) lines.push_back(text);
     }
+    if (isWeak(registry, pointed)) lines.push_back("It won't hold much longer");
     if (canOpen(registry, pointed)) lines.push_back(std::string(isOpen(registry, pointed) ? "Click to close the " : "Click to open the ") + (registry.all_of<Door>(pointed) ? "door" : "window"));
     if (item) lines.push_back("Right click to take or place it");
     else lines.push_back("Right click for what you can do");

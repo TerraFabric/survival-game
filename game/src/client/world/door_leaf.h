@@ -3,6 +3,11 @@
 
 class Mesh;
 
+// On a door or window that someone knocks on.
+struct Shaking {
+    float left = 0.3f; // seconds
+};
+
 // On a building with a door or a window that opens: shows the part that opens, and turns it.
 class DoorLeaf : public Behavior {
 public:

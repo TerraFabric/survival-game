@@ -214,6 +214,7 @@ SquareTexts writeSquares(const entt::registry& registry, const std::set<Square>&
         if (const Lamp* lamp = registry.try_get<Lamp>(entity); lamp && typeOf(building.id).light->minutes > 0) add(json, "lamp", lampJson(*lamp));
         if (const Glass* glass = registry.try_get<Glass>(entity); glass && glass->broken) add(json, "broken", yes(true));
         if (isOpen(registry, entity)) add(json, "open", yes(true));
+        if (const Strength* strength = registry.try_get<Strength>(entity); strength && strength->left > 0 && strength->left < typeOf(building.id).strength) add(json, "strength", number(strength->left));
         there->buildings.values.push_back(json);
     }
     for (auto [entity, blueprint, transform] : registry.view<const Blueprint, const Transform>().each()) {
@@ -510,6 +511,7 @@ static void readThings(const Json& world, entt::registry& registry, float passed
             if (const std::optional<Lamp> lamp = burnOn(lampIn(json))) registry.replace<Lamp>(building, *lamp);
         if (id && registry.all_of<Glass>(building)) registry.get<Glass>(building).broken = yesIn(json, "broken");
         if (id && canOpen(registry, building)) setOpen(registry, building, yesIn(json, "open"));
+        if (id && registry.all_of<Strength>(building) && json.find("strength")) registry.get<Strength>(building).left = int(between(json, "strength", 1, float(typeOf(*id).strength)));
         for (const SavedItem& saved : itemsIn(json, "inside")) {
             const entt::entity item = restoreItem(registry, saved);
             if (id && registry.all_of<Container>(building)) registry.get<Container>(building).items.push_back(item);

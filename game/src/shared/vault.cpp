@@ -46,18 +46,23 @@ void startVault(entt::registry& registry, entt::entity player) {
     }
 }
 
+float secondsOf(const Vault& vault) { return vault.low ? 1.10f : 0.73f; }
+
+glm::vec3 placeIn(const Vault& vault) {
+    // In seconds: when he starts to move, and when he is on the other side. The clips Vault and Vault_Window in
+    // make_survivor.py are made for exactly this and secondsOf, or his hands and feet would slide.
+    const float leaves = vault.low ? 0.12f : 0.04f, lands = vault.low ? 0.90f : 0.62f;
+    float amount = glm::clamp((vault.time - leaves) / (lands - leaves), 0.0f, 1.0f);
+    amount = glm::mix(amount, glm::smoothstep(0.0f, 1.0f, amount), 0.5f); // a bit slower at the start and the end
+    glm::vec3 position = glm::mix(vault.from, vault.to, amount);
+    position.y += 0.25f * 4 * amount * (1 - amount); // the clip lifts him too, this is a bit extra
+    return position;
+}
+
 void vault(entt::registry& registry, entt::entity player, float seconds) {
     Vault* vault = registry.try_get<Vault>(player);
     if (!vault) return;
-    // In seconds: when he starts to move, when he is on the other side, and when he can walk again. The clips Vault and Vault_Window in
-    // make_survivor.py are made for exactly this, or his hands and feet would slide.
-    const float leaves = vault->low ? 0.12f : 0.04f, lands = vault->low ? 0.90f : 0.62f, end = vault->low ? 1.10f : 0.73f;
     vault->time += seconds;
-
-    glm::vec3& position = registry.get<Transform>(player).position;
-    float amount = glm::clamp((vault->time - leaves) / (lands - leaves), 0.0f, 1.0f);
-    amount = glm::mix(amount, glm::smoothstep(0.0f, 1.0f, amount), 0.5f); // a bit slower at the start and the end
-    position = glm::mix(vault->from, vault->to, amount);
-    position.y += 0.25f * 4 * amount * (1 - amount); // the clip lifts him too, this is a bit extra
-    if (vault->time >= end) registry.remove<Vault>(player);
+    registry.get<Transform>(player).position = placeIn(*vault);
+    if (vault->time >= secondsOf(*vault)) registry.remove<Vault>(player);
 }

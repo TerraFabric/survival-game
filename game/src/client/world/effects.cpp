@@ -83,6 +83,21 @@ void glassBreaks(Particles& particles, const Transform& wall, const Block& glass
     particles.add(pieces);
 }
 
+void doorIsHit(Particles& particles, glm::vec3 door, bool breaks) {
+    Burst splinters;
+    splinters.count = breaks ? 60 : 6;
+    splinters.position = door + glm::vec3(0, 1.3f, 0);
+    splinters.positionSpread = {0.4f, breaks ? 1.1f : 0.3f, 0.4f};
+    splinters.velocity = {0, 0.8f, 0};
+    splinters.velocitySpread = {1.3f, 0.9f, 1.3f};
+    splinters.color = {0.50f, 0.36f, 0.23f, 1};
+    splinters.shades = 0.2f;
+    splinters.size = {breaks ? 3 : 2, 1};
+    splinters.seconds = breaks ? 2.5f : 1.2f;
+    splinters.gravity = 9;
+    particles.add(splinters);
+}
+
 void bleeds(Particles& particles, glm::vec3 feet, float direction) {
     Burst drops;
     drops.count = 14;

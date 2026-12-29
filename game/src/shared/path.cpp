@@ -20,6 +20,7 @@ struct Cell {
     float cost = std::numeric_limits<float>::infinity(); // units to walk from the start, as far as we know
     int from = -1;                                       // the cell before it on that way
     float height = 0;                                    // of the floor or the earth there
+    float slows = 0;                                     // what a step onto it costs more, as if it was this much longer
     bool done = false;
     enum { Unknown, Open, Blocked } state = Unknown;
 };
@@ -64,12 +65,19 @@ static std::vector<Column> lookAtMap(const entt::registry& registry, float radiu
 static float further(float onGround, float upAndDown) { return onGround + 2 * glm::max(glm::abs(upAndDown) - 1, 0.0f); }
 
 // For someone who looks for a way, doors are open. He opens them when he gets there.
+// For who climbs, there is also nothing below the windows.
 class OpenDoors {
 public:
-    explicit OpenDoors(entt::registry& registry) : registry(registry) {
+    OpenDoors(entt::registry& registry, bool climbs) : registry(registry) {
         for (auto [entity, building, door, blocks] : registry.view<const Building, const Door, Blocks>().each()) blocks.list = &typeOf(building.id).blocks;
+        if (!climbs) return;
+        for (auto [entity, building, blocks] : registry.view<const Building, const Vaultable, Blocks>().each()) {
+            blocks.list = &typeOf(building.id).climbable;
+            walls.push_back(entity);
+        }
     }
     ~OpenDoors() {
+        for (entt::entity wall : walls) setBlocks(registry, wall);
         for (auto [entity, door] : registry.view<const Door>().each()) setBlocks(registry, entity);
     }
     OpenDoors(const OpenDoors&) = delete;
@@ -77,11 +85,12 @@ public:
 
 private:
     entt::registry& registry;
+    std::vector<entt::entity> walls;
 };
 
 // Away says how far a point is from the goal, and he has to stay at least that far from it.
 template <typename Away>
-static std::optional<std::vector<glm::vec3>> search(entt::registry& registry, entt::entity walker, Away away, float least) {
+static std::optional<std::vector<glm::vec3>> search(entt::registry& registry, entt::entity walker, Away away, float least, bool climbs) {
     const float close = 1;         // units. This close is best
     const float most = reach - 0.4f; // but if something is around it, this is still fine
     const int mostCells = 20000;   // then give up, or it takes too long
@@ -90,11 +99,27 @@ static std::optional<std::vector<glm::vec3>> search(entt::registry& registry, en
     auto tooFar = [&](glm::vec3 point) { return away(point) < least ? 1000.0f : away(point); }; // too close is no good either
     if (tooFar(position) <= close) return std::vector<glm::vec3>();
 
-    const OpenDoors doors(registry);
+    const OpenDoors doors(registry, climbs);
     const float radius = registry.get<Collider>(walker).radius;
     const glm::ivec2 middleCell(glm::round(glm::vec2(position.x, position.z) / cellSize));
     const std::vector<Column> columns = lookAtMap(registry, radius, middleCell);
     std::vector<Cell> cells(all);
+    // It takes a zombie a while to climb or to break something. In units that it could walk in that time.
+    auto slowsAt = [&](const Column& column, glm::vec3 point) {
+        const float climbing = 1.5f, glass = 4, door = 10;
+        float most = 0;
+        for (entt::entity entity : column.solid) {
+            const Transform& place = registry.get<Transform>(entity);
+            const Building* building = registry.try_get<Building>(entity);
+            if (!building || glm::abs(place.position.y - point.y) > 1 || distanceTo(point, place, registry.get<Collider>(entity)) > radius) continue;
+            const Door* isDoor = registry.try_get<Door>(entity);
+            const Glass* isGlass = registry.try_get<Glass>(entity);
+            if (isDoor && !isDoor->open) most = glm::max(most, door);
+            else if (isGlass && isGlass->isInTheWay()) most = glm::max(most, glass);
+            else if (registry.all_of<Vaultable>(entity) && !typeOf(building->id).opening.empty()) most = glm::max(most, climbing);
+        }
+        return most;
+    };
     // The cell he gets to with a step from this height, or -1 if he can't stand there.
     auto stepTo = [&](int x, int z, float height) {
         if (x < 0 || z < 0 || x >= side || z >= side) return -1;
@@ -109,6 +134,7 @@ static std::optional<std::vector<glm::vec3>> search(entt::registry& registry, en
             cell.height = point.y;
             const bool blocked = std::any_of(column.solid.begin(), column.solid.end(), [&](entt::entity other) { return touches(registry, point, radius, other); });
             cell.state = clampToMap(point) == point && !blocked ? Cell::Open : Cell::Blocked;
+            if (climbs && !blocked) cell.slows = slowsAt(column, point);
         }
         return cell.state == Cell::Open ? number : -1;
     };
@@ -140,7 +166,7 @@ static std::optional<std::vector<glm::vec3>> search(entt::registry& registry, en
                 const int other = stepTo(x + dx, z + dz, height);
                 if (other < 0) continue;
                 if (dx != 0 && dz != 0 && (stepTo(x + dx, z, height) < 0 || stepTo(x, z + dz, height) < 0)) continue; // don't cut a corner
-                float cost = cells[now].cost + cellSize * glm::length(glm::vec2(dx, dz));
+                float cost = cells[now].cost + cellSize * glm::length(glm::vec2(dx, dz)) + cells[other].slows;
                 if (cost >= cells[other].cost) continue;
                 cells[other].cost = cost;
                 cells[other].from = now;
@@ -155,8 +181,8 @@ static std::optional<std::vector<glm::vec3>> search(entt::registry& registry, en
     return path;
 }
 
-std::optional<std::vector<glm::vec3>> findPath(entt::registry& registry, entt::entity walker, glm::vec3 place) {
-    return search(registry, walker, [&](glm::vec3 point) { return further(glm::length(glm::vec2(point.x - place.x, point.z - place.z)), point.y - place.y); }, 0);
+std::optional<std::vector<glm::vec3>> findPath(entt::registry& registry, entt::entity walker, glm::vec3 place, bool climbs) {
+    return search(registry, walker, [&](glm::vec3 point) { return further(glm::length(glm::vec2(point.x - place.x, point.z - place.z)), point.y - place.y); }, 0, climbs);
 }
 
 std::optional<std::vector<glm::vec3>> findPathTo(entt::registry& registry, entt::entity walker, entt::entity thing) {
@@ -167,5 +193,5 @@ std::optional<std::vector<glm::vec3>> findPathTo(entt::registry& registry, entt:
     const Blueprint* blueprint = registry.try_get<Blueprint>(thing);
     const bool inTheWay = blueprint && !typeOf(blueprint->id).floor && !typeOf(blueprint->id).overhead;
     float least = inTheWay ? registry.get<Collider>(walker).radius + 0.1f : 0;
-    return search(registry, walker, [&](glm::vec3 point) { return further(distanceTo(point, transform, shape), point.y - height); }, least);
+    return search(registry, walker, [&](glm::vec3 point) { return further(distanceTo(point, transform, shape), point.y - height); }, least, false);
 }

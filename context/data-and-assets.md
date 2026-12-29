@@ -46,6 +46,7 @@ For houses, buildings can also have:
 - `opening`: the kind of hole in a wall, such as `"door"` or `"window"`, and `fits`: goes only into a wall with that `opening`, at the same place. `snapToOpening` puts it there.
 - `glass`: `at` and `size` of the pane in a window. `glassItem` is the material that is lost when it breaks. It needs two more models, `<id>_glass` and `<id>_broken`. `glassAccidents`: for who breaks it with the body.
   `brokenAccidents`: for who jumps through it after that. `glassOpens`: it opens like a door. Then `<id>_leaf` is the frame that turns, and all three models start at the hinge.
+- `strength`: how often zombies have to knock on its door or glass until it breaks. Without it they never can.
 - `floor`: players stand on it. `stairs`: up to the next floor, from its front (+z) to its back. `fallAccidents`: for who falls off it.
 - `holdsUp`: floors and roofs can lie on it. `overhead`: it goes on top of the walls, one floor above who builds it.
 - `blocks`: what is in the way, as boxes with `at` and `size`. Without it, it is one box as large as the `collider` and as high as the `shape`.

@@ -384,7 +384,7 @@ void Server::tick() {
         if (passBody(client, seconds)) client.newSkills = newLevels = changed = true; // it also changes how much he can carry
     }
     changed |= moveFallingTrees(registry); // it can hurt someone. The next tick notices that
-    moveZombies(registry); // the same
+    changed |= moveZombies(registry); // the same
     changed |= riseBodies(registry, tickSeconds);
     changed |= growPlants(registry, seconds);
     switchLamps(registry, hourOf(days));

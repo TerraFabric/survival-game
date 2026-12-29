@@ -2,6 +2,7 @@
 #include "accidents.h"
 #include "combat.h"
 #include "debug_actions.h"
+#include "shared/building.h"
 #include "shared/clothes.h"
 #include "shared/components.h"
 #include "shared/items.h"
@@ -9,8 +10,10 @@
 #include "shared/path.h"
 #include "shared/professions.h"
 #include "shared/squares.h"
+#include "shared/vault.h"
 #include <algorithm>
 #include <engine/physics/collider.h>
+#include <engine/physics/near.h>
 #include <glm/gtc/constants.hpp>
 #include <utility>
 
@@ -24,6 +27,8 @@ struct ZombieMind {
     float untilLook = 0;            // it looks around only a few times per second
     float untilPath = 0;            // and looks for a way only now and then, because that takes long
     std::vector<glm::vec3> path;    // around what is in the way. Empty when it can walk straight there
+    entt::entity knocksOn = entt::null; // the door or window that is in its way
+    Vault climb;                    // through a window, while it does that
     float untilStroll = 3;          // when nobody is there, it walks a bit now and then
     glm::vec3 strollTo{0};
     bool strolls = false;
@@ -114,8 +119,10 @@ static bool canSee(const entt::registry& registry, entt::entity entity, entt::en
 }
 
 static void look(const entt::registry& registry, entt::entity entity, ZombieMind& mind) {
-    const float forgets = 10; // seconds after it last saw him
+    const float forgets = registry.valid(mind.knocksOn) ? 60.0f : 10.0f; // seconds after it last saw him
+    const float follows = 2; // for this long it still guesses where he went, such as behind a door
     if (!isPrey(registry, mind.prey) || mind.sinceSeen > forgets) mind.prey = entt::null;
+    if (mind.prey != entt::null && mind.sinceSeen < follows) mind.lastSeen = registry.get<Transform>(mind.prey).position;
     entt::entity seen = entt::null;
     float closest = 1000;
     for (auto [player, component, transform] : registry.view<const Player, const Transform>().each()) {
@@ -158,9 +165,67 @@ static void walkTo(entt::registry& registry, entt::entity entity, Zombie& zombie
     transform.position += front * zombie.speed * tickSeconds;
 }
 
-// Straight to the prey, or around what is in the way. It can't open doors, so it stays in front of a closed one.
+// What it gets to very soon on its way: a closed door or whole glass, or else a wall with an opening to climb through. Or null.
+static entt::entity obstacleAhead(const entt::registry& registry, glm::vec3 feet, const ZombieMind& mind, glm::vec3 goal) {
+    const float reach = 0.6f, step = 0.1f; // units
+    glm::vec3 place = feet;
+    size_t next = 0;
+    for (float far = 0; far < reach; far += step) {
+        glm::vec3 to = next < mind.path.size() ? mind.path[next] : goal;
+        if (farOnGround(place, to) < step && ++next <= mind.path.size()) to = next < mind.path.size() ? mind.path[next] : goal;
+        const float left = farOnGround(place, to);
+        if (left > 0.01f) place += glm::min(step / left, 1.0f) * glm::vec3(to.x - place.x, 0, to.z - place.z);
+        if (const entt::entity closed = closedAt(registry, place); closed != entt::null) return closed;
+        for (entt::entity entity : thingsNear(registry, place, 0)) {
+            const Building* wall = registry.try_get<Building>(entity);
+            if (!wall || !registry.all_of<Vaultable>(entity) || typeOf(wall->id).opening.empty()) continue;
+            const Transform& there = registry.get<Transform>(entity);
+            const float half = 0.5f; // units from the middle of the opening. Next to it is only wall
+            if (glm::abs(there.position.y - feet.y) < 1 && farOnGround(there.position, place) < half && distanceTo(place, there, registry.get<Collider>(entity)) <= 0) return entity;
+        }
+    }
+    return entt::null;
+}
+
+static void startClimb(entt::registry& registry, entt::entity entity, Zombie& zombie, ZombieMind& mind, entt::entity wall) {
+    const Transform& there = registry.get<Transform>(wall);
+    const glm::vec3 feet = registry.get<Transform>(entity).position;
+    glm::vec3 across(glm::sin(there.angles.y), 0, glm::cos(there.angles.y));
+    if (glm::dot(feet - there.position, across) > 0) across = -across; // to the other side
+    glm::vec3 to = there.position + across * (registry.get<Collider>(wall).halfSize.y + radius + 0.1f);
+    to.y = feet.y;
+    if (!isFree(registry, entity, to)) return setDoing(zombie, Zombie::Stand); // it waits until there is room
+    mind.climb = {feet, to, 0, true};
+    setDoing(zombie, Zombie::Climb);
+}
+
+static void climb(entt::registry& registry, entt::entity entity, Zombie& zombie, ZombieMind& mind) {
+    Transform& transform = registry.get<Transform>(entity);
+    mind.climb.time = zombie.time / climbSeconds * secondsOf(mind.climb);
+    turnTo(transform, mind.climb.to, 6);
+    transform.position = placeIn(mind.climb);
+    if (zombie.time < climbSeconds) return;
+    mind.untilPath = 0; // from here it can be another way
+    setDoing(zombie, Zombie::Stand);
+}
+
+// True if the players have to know: it broke, or it begins to look weak.
+static bool knock(entt::registry& registry, ZombieMind& mind) {
+    Strength& strength = registry.get<Strength>(mind.knocksOn);
+    const bool wasWeak = isWeak(registry, mind.knocksOn);
+    if (--strength.left > 0) return isWeak(registry, mind.knocksOn) != wasWeak;
+    if (Glass* glass = registry.try_get<Glass>(mind.knocksOn)) glass->broken = true;
+    else registry.destroy(mind.knocksOn); // nothing is left of a door
+    mind.knocksOn = entt::null;
+    mind.untilPath = 0;
+    mind.sinceSeen = glm::min(mind.sinceSeen, 3.0f); // now it wants to look inside
+    return true;
+}
+
+// Straight to the prey, or around what is in the way. It knocks on closed doors and windows until they break, and climbs through windows.
 static void follow(entt::registry& registry, entt::entity entity, Zombie& zombie, ZombieMind& mind) {
     const glm::vec3 feet = registry.get<Transform>(entity).position;
+    const float there = 0.3f; // units. This close it has reached a place
     const bool seesHim = mind.sinceSeen < 0.5f;
     const glm::vec3 goal = seesHim ? registry.get<Transform>(mind.prey).position : mind.lastSeen;
     mind.untilPath -= tickSeconds;
@@ -172,11 +237,16 @@ static void follow(entt::registry& registry, entt::entity entity, Zombie& zombie
         const float far = farOnGround(feet, goal);
         for (float along = 0.3f; along < far && straight; along += 0.3f) straight = isFree(registry, entity, glm::mix(feet, goal, along / far));
         if (!straight)
-            if (std::optional<std::vector<glm::vec3>> path = findPath(registry, entity, goal)) mind.path = std::move(*path);
+            if (std::optional<std::vector<glm::vec3>> path = findPath(registry, entity, goal, true)) mind.path = std::move(*path);
     }
-    while (!mind.path.empty() && farOnGround(feet, mind.path.front()) < 0.25f) mind.path.erase(mind.path.begin());
+    while (!mind.path.empty() && farOnGround(feet, mind.path.front()) <= there) mind.path.erase(mind.path.begin());
+    const entt::entity obstacle = obstacleAhead(registry, feet, mind, goal);
+    const bool isClosed = obstacle != entt::null && registry.any_of<Door, Glass>(obstacle);
+    mind.knocksOn = isClosed && registry.all_of<Strength>(obstacle) ? obstacle : entt::entity(entt::null);
+    if (mind.knocksOn != entt::null) return setDoing(zombie, Zombie::Attack);
+    if (obstacle != entt::null && !isClosed) return startClimb(registry, entity, zombie, mind, obstacle);
     const glm::vec3 next = mind.path.empty() ? goal : mind.path.front();
-    if (farOnGround(feet, next) > 0.3f) walkTo(registry, entity, zombie, next, typeOf(zombie.id).speed);
+    if (farOnGround(feet, next) > there) walkTo(registry, entity, zombie, next, typeOf(zombie.id).speed);
     else setDoing(zombie, Zombie::Stand); // he was here
 }
 
@@ -198,22 +268,28 @@ static bool canGrab(const entt::registry& registry, entt::entity entity, entt::e
     return farOnGround(own, there) < reach && glm::abs(own.y - there.y) < 1 && !isSomethingBetween(registry, own, there);
 }
 
-static void attack(entt::registry& registry, entt::entity entity, Zombie& zombie, const ZombieMind& mind) {
+// True if the players have to know what it did to a door or window.
+static bool attack(entt::registry& registry, entt::entity entity, Zombie& zombie, ZombieMind& mind) {
     const float further = 0.2f; // units. A small step back is not enough to get away
     const ZombieType& type = typeOf(zombie.id);
     const float lands = zombieAttackLands * type.seconds;
     Transform& transform = registry.get<Transform>(entity);
-    const bool hasPrey = isPrey(registry, mind.prey);
+    const bool knocks = registry.valid(mind.knocksOn), hasPrey = !knocks && isPrey(registry, mind.prey);
+    bool changed = false;
+    if (knocks && zombie.time < lands) turnTo(transform, registry.get<Transform>(mind.knocksOn).position, 3);
     if (hasPrey && zombie.time < lands) turnTo(transform, registry.get<Transform>(mind.prey).position, 1.5f);
     const bool landsNow = zombie.time < lands && zombie.time + tickSeconds >= lands;
+    if (landsNow && knocks && !isOpen(registry, mind.knocksOn) && registry.all_of<Strength>(mind.knocksOn)) changed = knock(registry, mind);
     if (landsNow && hasPrey && canGrab(registry, entity, mind.prey, type.reach + further)) {
         const glm::vec3 way = registry.get<Transform>(mind.prey).position - transform.position;
         if (glm::dot(way, facing(transform)) > 0) riskAccident(registry, mind.prey, type.attack);
     }
     if (zombie.time + tickSeconds >= type.seconds) setDoing(zombie, Zombie::Stand);
+    return changed;
 }
 
-void moveZombies(entt::registry& registry) {
+bool moveZombies(entt::registry& registry) {
+    bool changed = false;
     for (auto [entity, zombie, mind, transform] : registry.view<Zombie, ZombieMind, Transform>().each()) {
         if (!isAllLoadedAround(registry, transform.position)) continue; // it waits, or it would walk through walls that aren't there yet
         zombie.speed = 0;
@@ -226,14 +302,21 @@ void moveZombies(entt::registry& registry) {
         }
         if (zombie.doing == Zombie::Stagger && zombie.time < staggerSeconds) continue;
         if (zombie.doing == Zombie::Rise && zombie.time < riseSeconds) continue;
-        if (zombie.doing == Zombie::Attack) attack(registry, entity, zombie, mind);
+        if (zombie.doing == Zombie::Climb) {
+            climb(registry, entity, zombie, mind);
+            continue; // nothing is in its way there
+        }
+        if (zombie.doing == Zombie::Attack) changed |= attack(registry, entity, zombie, mind);
         else if (!isPrey(registry, mind.prey)) stroll(registry, entity, zombie, mind);
-        else if (canGrab(registry, entity, mind.prey, typeOf(zombie.id).reach)) setDoing(zombie, Zombie::Attack);
-        else follow(registry, entity, zombie, mind);
+        else if (canGrab(registry, entity, mind.prey, typeOf(zombie.id).reach)) {
+            mind.knocksOn = entt::null;
+            setDoing(zombie, Zombie::Attack);
+        } else follow(registry, entity, zombie, mind);
         collide(registry, entity);
         keepOnMap(registry, entity);
         findFooting(registry, entity, tickSeconds);
     }
+    return changed;
 }
 
 bool hurtZombie(entt::registry& registry, entt::entity entity, entt::entity player, float damage, float push) {
