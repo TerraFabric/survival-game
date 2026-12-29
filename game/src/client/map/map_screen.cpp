@@ -1,4 +1,5 @@
 #include "map_screen.h"
+#include "map_buildings.h"
 #include "client/settings/settings.h"
 #include "client/ui/work_details.h"
 #include "shared/components.h"
@@ -62,6 +63,22 @@ void MapScreen::update(const entt::registry& registry, entt::entity player, cons
     shownZoom = zoom;
 }
 
+// What the colors mean, in the lower left corner of the map.
+void MapScreen::drawLegend(Ui& ui) const {
+    const int line = 13, edge = 5, count = int(mapBuildings().size());
+    int width = 0;
+    for (const MapBuilding& kind : mapBuildings()) width = std::max(width, Ui::textWidth(kind.name));
+    const glm::ivec2 size(width + 2 * edge + 14, count * line + 2 * edge - 3);
+    const glm::ivec2 corner(area().position.x + 6, area().position.y + area().size.y - size.y - 6);
+    ui.box(corner - 1, size + 2, softInk);
+    ui.box(corner, size, paperColor);
+    for (int i = 0; i < count; ++i) {
+        const glm::ivec2 place = corner + edge + glm::ivec2(0, i * line);
+        ui.box(place, {9, 9}, glm::vec4(mapBuildings()[i].color, 1));
+        ui.text(place + glm::ivec2(14, 1), mapBuildings()[i].name, ink);
+    }
+}
+
 // A dot with a line to where he looks.
 void MapScreen::drawPerson(Ui& ui, const Transform& transform, glm::vec4 color, const std::string& name) const {
     const glm::vec2 place(transform.position.x, transform.position.z);
@@ -84,9 +101,10 @@ void MapScreen::render(Ui& ui, const entt::registry& registry, entt::entity play
     ui.picture(map.position, *shown);
 
     // The lines of the paper go through the middle of the world, so they move with the map.
+    const glm::vec4 lineColor(glm::vec3(softInk), 0.18f);
     const glm::ivec2 first = ((-corner() % boxSize) + boxSize) % boxSize;
-    for (int x = first.x; x < map.size.x; x += boxSize) ui.box(map.position + glm::ivec2(x, 0), {1, map.size.y}, ruleColor);
-    for (int y = first.y; y < map.size.y; y += boxSize) ui.box(map.position + glm::ivec2(0, y), {map.size.x, 1}, ruleColor);
+    for (int x = first.x; x < map.size.x; x += boxSize) ui.box(map.position + glm::ivec2(x, 0), {1, map.size.y}, lineColor);
+    for (int y = first.y; y < map.size.y; y += boxSize) ui.box(map.position + glm::ivec2(0, y), {map.size.x, 1}, lineColor);
     ui.box(map.position - 1, {map.size.x + 2, 1}, softInk);
     ui.box(map.position + glm::ivec2(-1, map.size.y), {map.size.x + 2, 1}, softInk);
     ui.box(map.position + glm::ivec2(-1, 0), {1, map.size.y}, softInk);
@@ -95,6 +113,8 @@ void MapScreen::render(Ui& ui, const entt::registry& registry, entt::entity play
     for (auto [entity, transform, someone] : registry.view<const Transform, const Player>().each())
         if (entity != player && !someone.dead) drawPerson(ui, transform, greenInk, someone.name);
     drawPerson(ui, registry.get<Transform>(player), redInk, ""); // last, so he is in front
+
+    drawLegend(ui);
 
     const int metres = int(boxSize * MapPicture::unitsPerPixel(zoom));
     ui.text({map.position.x + 3, findButton().position.y + 6}, "A box is " + std::to_string(metres) + " m wide. Drag to look around, wheel to zoom", softInk);

@@ -1,23 +1,28 @@
 #include "map_picture.h"
-#include "client/ui/style.h"
+#include "map_buildings.h"
 #include "server/map.h"
 #include "server/saved_world.h"
 #include "shared/building.h"
 #include "shared/ground.h"
+#include "shared/items.h"
 #include "shared/trees.h"
 #include <algorithm>
 #include <chrono>
 #include <engine/scene/components.h>
 #include <exception>
-#include <iterator>
+#include <set>
+#include <utility>
 
 static const int sheetSide = PaintedGround::side; // pixels at the closest zoom: one for each tile of the ground
 static const float pixelsPerUnit = PaintedGround::perUnit;
 
-static glm::u8vec4 toPixel(glm::vec3 color) { return glm::u8vec4(color * 255.0f + 0.5f, 255); }
-static void tint(glm::u8vec4& pixel, glm::vec3 color, float part) { pixel = toPixel(glm::mix(glm::vec3(pixel) / 255.0f, color, part)); }
+static const glm::vec3 fieldColor(0.86f, 0.84f, 0.75f), forestColor(0.74f, 0.77f, 0.64f);
+static const float amongTrees = 9; // units
+static const int treesOfForest = 7; // so many that close make a place a forest. A few trees in a garden are not on the map
 
-void MapPicture::fill(Image& image, glm::vec2 corner, const Mark& mark) {
+static glm::u8vec4 toPixel(glm::vec3 color) { return glm::u8vec4(color * 255.0f + 0.5f, 255); }
+
+void MapPicture::fill(Image& image, glm::vec2 corner, const Mark& mark, glm::vec3 color) {
     const glm::vec2 half = glm::max(mark.half, 0.5f / pixelsPerUnit); // at least one pixel wide
     // A bit to the side, or something thin that lies exactly between two pixels would get both or none.
     const glm::vec2 middle = mark.middle - corner - 0.25f / pixelsPerUnit;
@@ -29,8 +34,17 @@ void MapPicture::fill(Image& image, glm::vec2 corner, const Mark& mark) {
         for (int x = low.x; x <= high.x; ++x) {
             const glm::vec2 way = (glm::vec2(x, y) + 0.5f) / pixelsPerUnit - middle;
             const glm::vec2 away = glm::abs(glm::vec2(glm::dot(way, right), glm::dot(way, front))) / half;
-            if (mark.round ? glm::length(away) <= 1 : glm::max(away.x, away.y) <= 1) tint(image.pixels[size_t(y) * sheetSide + x], mark.color, mark.part);
+            if (glm::max(away.x, away.y) <= 1) image.pixels[size_t(y) * sheetSide + x] = toPixel(color);
         }
+}
+
+// Adds one for each pixel that is close to this tree.
+static void countTree(std::vector<int>& near, glm::vec2 tree) {
+    const glm::ivec2 low = glm::max(glm::ivec2(glm::floor((tree - amongTrees) * pixelsPerUnit)), 0);
+    const glm::ivec2 high = glm::min(glm::ivec2(glm::ceil((tree + amongTrees) * pixelsPerUnit)), sheetSide - 1);
+    for (int y = low.y; y <= high.y; ++y)
+        for (int x = low.x; x <= high.x; ++x)
+            if (glm::distance((glm::vec2(x, y) + 0.5f) / pixelsPerUnit, tree) < amongTrees) ++near[size_t(y) * sheetSide + x];
 }
 
 static Image halfAsLarge(const Image& image) {
@@ -48,21 +62,17 @@ static Image halfAsLarge(const Image& image) {
 MapPicture::Things MapPicture::read(Square square) {
     entt::registry registry;
     readSquare(registry, square, mapSquare(square), 0);
-    const glm::vec3 paper(paperColor);
     Things things;
     for (auto [entity, ground] : registry.view<const PaintedGround>().each()) things.ground = ground.tiles;
-
-    auto mark = [&](int layer, const Transform& transform, glm::vec2 half, bool round, glm::vec3 color, float part) {
-        things.layers[layer].push_back({{transform.position.x, transform.position.z}, half, transform.angles.y, round, color, part});
-    };
     for (auto [entity, tree, transform] : registry.view<const Tree, const Transform>().each())
-        mark(0, transform, glm::vec2(1.7f), true, typeOf(tree.id).leafColor.value_or(glm::vec3(softInk)), 0.4f);
+        things.trees.push_back({transform.position.x, transform.position.z});
     for (auto [entity, building, transform] : registry.view<const Building, const Transform>().each()) {
-        if (transform.position.y > 0.5f) continue; // only the ground floor
         const BuildingType& type = typeOf(building.id);
-        if (type.floor) mark(1, transform, type.collider.halfSize, false, glm::mix(paper, glm::vec3(redInk), 0.45f), 1);
-        else if (type.holdsUp) mark(3, transform, type.collider.halfSize, false, ink, 1);
-        else if (type.vaultable) mark(2, transform, type.collider.halfSize, false, softInk, 0.7f);
+        const glm::vec2 place(transform.position.x, transform.position.z);
+        if (type.floor && transform.position.y < 0.5f) things.floors.push_back({place, type.collider.halfSize, transform.angles.y});
+        things.signs.push_back({place, type.id});
+        if (const Container* container = registry.try_get<Container>(entity))
+            for (entt::entity item : container->items) things.signs.push_back({place, registry.get<Item>(item).type().id});
     }
     return things;
 }
@@ -77,28 +87,58 @@ const MapPicture::Things& MapPicture::thingsOf(Square square) {
     }
 }
 
+// Floors that lie next to each other are one building.
+void MapPicture::drawBuildings(Image& image, glm::vec2 corner, const std::vector<const Things*>& all) {
+    std::map<std::pair<int, int>, const Mark*> left; // the floors that belong to no building yet, by their middle
+    std::multimap<std::pair<int, int>, const Sign*> signs;
+    auto key = [](glm::vec2 place) { return std::pair(int(glm::round(place.x)), int(glm::round(place.y))); };
+    for (const Things* things : all) {
+        for (const Mark& floor : things->floors) left[key(floor.middle)] = &floor;
+        for (const Sign& sign : things->signs) signs.emplace(key(sign.place), &sign);
+    }
+    while (!left.empty()) {
+        std::vector<const Mark*> floors{left.begin()->second};
+        left.erase(left.begin());
+        std::set<std::string> things;
+        for (size_t i = 0; i < floors.size(); ++i) { // it grows meanwhile
+            const auto [x, z] = key(floors[i]->middle);
+            for (int side = -1; side <= 1; ++side)
+                for (int front = -1; front <= 1; ++front) {
+                    const auto [first, last] = signs.equal_range({x + side, z + front});
+                    for (auto sign = first; sign != last; ++sign) things.insert(sign->second->id);
+                }
+            for (const std::pair<int, int> next : {std::pair(x - 2, z), std::pair(x + 2, z), std::pair(x, z - 2), std::pair(x, z + 2)})
+                if (const auto found = left.find(next); found != left.end()) {
+                    floors.push_back(found->second);
+                    left.erase(found);
+                }
+        }
+        const glm::vec3 color = mapBuildingWith(things).color;
+        for (const Mark* floor : floors) fill(image, corner, *floor, color);
+    }
+}
+
 MapPicture::Sheet MapPicture::draw(Square square) {
     const glm::vec2 corner = glm::vec2(square.x, square.z) * squareSize;
-    const glm::vec3 paper(paperColor);
     const Things& ours = thingsOf(square);
     bool isEmpty = ours.ground.empty();
     std::vector<const Things*> all; // also of the squares around it
     for (Square other : squaresAround(square)) {
         all.push_back(&thingsOf(other)); // a std::map never moves what is in it
-        for (const std::vector<Mark>& layer : all.back()->layers) isEmpty &= layer.empty();
+        isEmpty &= all.back()->trees.empty() && all.back()->floors.empty();
     }
     if (isEmpty) return {};
 
     Image image(sheetSide, sheetSide);
-    std::fill(image.pixels.begin(), image.pixels.end(), toPixel(paper));
+    std::fill(image.pixels.begin(), image.pixels.end(), toPixel(fieldColor));
+    std::vector<int> near(image.pixels.size()); // trees, for each pixel
+    for (const Things* some : all)
+        for (glm::vec2 tree : some->trees) countTree(near, tree - corner);
+    for (size_t i = 0; i < near.size(); ++i)
+        if (near[i] >= treesOfForest) image.pixels[i] = toPixel(forestColor);
     for (size_t i = 0; i < ours.ground.size(); ++i)
-        if (const GroundId id = ours.ground[i]; id != GroundId(0)) { // the first kind is everywhere, so it stays paper
-            const std::vector<glm::vec3>& colors = typeOf(id).colors;
-            image.pixels[i] = toPixel(glm::mix(paper, colors[colors.size() / 2], 0.6f));
-        }
-    for (size_t layer = 0; layer < std::size(ours.layers); ++layer)
-        for (const Things* some : all)
-            for (const Mark& mark : some->layers[layer]) fill(image, corner, mark);
+        if (const std::optional<glm::vec3>& color = typeOf(ours.ground[i]).mapColor) image.pixels[i] = toPixel(*color);
+    drawBuildings(image, corner, all);
 
     Sheet sheet{std::move(image)};
     while (int(sheet.size()) < zoomSteps) sheet.push_back(halfAsLarge(sheet.back()));
@@ -140,7 +180,7 @@ bool MapPicture::load(glm::vec2 low, glm::vec2 high) {
 
 Image MapPicture::cut(glm::ivec2 corner, glm::ivec2 size, int zoom) const {
     Image image(size.x, size.y);
-    std::fill(image.pixels.begin(), image.pixels.end(), toPixel(glm::vec3(paperColor)));
+    std::fill(image.pixels.begin(), image.pixels.end(), toPixel(fieldColor));
     const int side = sheetSide >> zoom;
     for (const auto& [square, sheet] : sheets) {
         if (sheet.empty()) continue;

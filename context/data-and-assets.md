@@ -58,7 +58,11 @@ The first city in map/ was laid out by a program that isn't in the repo, because
 
 **grounds.json** is what the ground can be made of. The first one is everywhere where the map says nothing else.
 - `colors` go from dark to light, `streaks` is how many pixels long one stroke of color is, and `specks` are single pixels. The picture itself is worked out in `shared/ground.cpp`, so it never repeats.
+- `mapColor`: its color on the map on M. Without it, it isn't on there.
 - `grass`: blades grow on it. `high`: also high grass, in patches. `soft`: a frayed border with other soft ones. Without it, the border is clean, as for a road.
+
+**map_buildings.json** has the kinds of buildings that get their own color on the map on M. The first one fits whose `has` is all in the building: ids of buildings and items, also in its shelves.
+So a new building from the editor gets its color by itself. The last kind is for everything else.
 
 **houses.json** has the houses of the first map, which is only used by "Start from" in the editor now. `at` is the corner with the lowest x and z, in whole units. Each storey is drawn with letters, and a tile is 2 x 2 units:
 - `-` and `|` are walls, `D` a wall with a door in it, `W` one with a window, `.` a tile of floor, `+` a corner, and a space is nothing, such as above stairs.

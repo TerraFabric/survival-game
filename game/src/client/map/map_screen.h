@@ -21,6 +21,7 @@ private:
     Rect area() const; // of the map in the window
     Rect findButton() const;
     glm::ivec2 corner() const; // the top left one of what it shows, in pixels from the middle of the world
+    void drawLegend(Ui& ui) const;
     void drawPerson(Ui& ui, const Transform& transform, glm::vec4 color, const std::string& name) const;
 
     Panel panel{{60, 30}}; // next to the buttons

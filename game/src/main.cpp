@@ -1,3 +1,4 @@
+#include "client/map/map_buildings.h"
 #include "client/network/player_id.h"
 #include "client/scenes/menu_scene.h"
 #include "client/scenes/world_scene.h"
@@ -73,6 +74,7 @@ int main(int count, char** words) {
         loadPlants();
         loadGrounds();
         loadBuildings();
+        loadMapBuildings();
         loadRecipes();
         loadKnowledge(); // last, because it uses the others
         gameVersion(); // now, because it depends on the data files that were just read

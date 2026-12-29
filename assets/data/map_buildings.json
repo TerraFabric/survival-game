@@ -1,0 +1,8 @@
+{
+  "restaurant": { "name": "Restaurant", "color": [0.96, 0.86, 0.30], "has": ["shop_glass", "table"] },
+  "shop": { "name": "Shop", "color": [0.70, 0.79, 0.35], "has": ["shop_glass"] },
+  "police": { "name": "Police", "color": [0.56, 0.46, 0.86], "has": ["police_shirt"] },
+  "medical": { "name": "Medical", "color": [0.90, 0.50, 0.60], "has": ["suture_kit", "tile_floor"] },
+  "home": { "name": "Home", "color": [0.82, 0.60, 0.40], "has": ["bed"] },
+  "storage": { "name": "Storage", "color": [0.36, 0.35, 0.35] }
+}

@@ -24,6 +24,7 @@ void loadGrounds() {
                 type.specks.push_back({speck.color(speck.get("color", Json::List)), speck.count("oneIn")});
                 speck.checkNames();
             }
+        if (entry.has("mapColor")) type.mapColor = entry.color(entry.get("mapColor", Json::List));
         type.streaks = entry.count("streaks");
         type.grass = entry.yes("grass");
         type.high = entry.yes("high");

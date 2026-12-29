@@ -4,6 +4,7 @@
 #include <entt/entt.hpp>
 #include <functional>
 #include <glm/glm.hpp>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -18,6 +19,7 @@ struct GroundType {
     std::string id, name;
     std::vector<glm::vec3> colors; // from dark to light. The ones in the middle are used the most
     std::vector<Speck> specks;     // single pixels
+    std::optional<glm::vec3> mapColor; // on the map on paper, if it is on it
     int streaks;                   // how long a stroke of one color is, in pixels
     bool grass;                    // blades grow on it
     bool high;                     // and in some places high grass

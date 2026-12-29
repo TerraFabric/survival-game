@@ -4,10 +4,11 @@
 #include <engine/renderer/image.h>
 #include <future>
 #include <map>
+#include <string>
 #include <utility>
 #include <vector>
 
-// Draws the map like one on paper: ground, forests and the outlines of buildings. It shows the world as the map editor saved it, for every new world.
+// Draws the map like one on paper: forests, roads, and buildings in the color of what they are. It shows the world as the map editor saved it, for every new world.
 // So nothing on it says what has happened since, or what players have built.
 // Reading the files takes long, so another thread does that, and only for the squares that someone looks at.
 class MapPicture {
@@ -24,20 +25,25 @@ public:
 private:
     using Sheet = std::vector<Image>; // one square for each zoom, or nothing if the square is empty
     using Sheets = std::vector<std::pair<Square, Sheet>>;
-    // Something on the ground that gets a color: a box, or the circle in it.
+    // A floor on the ground.
     struct Mark {
         glm::vec2 middle, half; // x and z
         float angle;
-        bool round;
-        glm::vec3 color;
-        float part; // how much of the color, from 0 to 1
+    };
+    // A thing that says what the building around it is.
+    struct Sign {
+        glm::vec2 place;
+        std::string id;
     };
     struct Things {
         std::vector<GroundId> ground; // tiles, or nothing if it was never painted
-        std::vector<Mark> layers[4];  // each is drawn over the one before: trees, floors, fences and walls
+        std::vector<glm::vec2> trees;
+        std::vector<Mark> floors;
+        std::vector<Sign> signs; // on all storeys
     };
     static Things read(Square square);
-    static void fill(Image& image, glm::vec2 corner, const Mark& mark);
+    static void fill(Image& image, glm::vec2 corner, const Mark& mark, glm::vec3 color);
+    static void drawBuildings(Image& image, glm::vec2 corner, const std::vector<const Things*>& all);
     // These run on the other thread.
     const Things& thingsOf(Square square);
     Sheet draw(Square square);
