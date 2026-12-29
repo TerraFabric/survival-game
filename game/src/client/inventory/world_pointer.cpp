@@ -30,6 +30,8 @@ static const Mesh* meshOf(const entt::registry& registry, entt::entity entity) {
 // Does it do something for the player, besides standing there?
 static bool isForUse(const entt::registry& registry, entt::entity building, const BuildingType& type) {
     const bool canBeLit = type.light && type.light->minutes > 0;
+    const Glass* glass = registry.try_get<Glass>(building);
+    if (glass && !glass->broken) return true;
     return canBeLit || type.bed || type.sharpens || !type.station.empty() || registry.any_of<Container, Door>(building);
 }
 
@@ -109,7 +111,7 @@ std::optional<Task> WorldPointer::update(const entt::registry& registry, entt::e
         inventory.say(problem);
         return {};
     }
-    if (left && registry.all_of<Door>(pointed)) return Task{Task::Door, !registry.get<Door>(pointed).open, pointed}; // he walks there first
+    if (left && canOpen(registry, pointed)) return Task{Task::Open, !isOpen(registry, pointed), pointed}; // he walks there first
     if (right && isItem) inventory.showMenu(registry, player, pointed);
     else if (right && !registry.all_of<Corpse>(pointed)) buildingMenu.show(pointed, mouse);
     else if (!opensSomething(registry, pointed)) return {}; // a fence only has its right click menu
@@ -155,7 +157,7 @@ void WorldPointer::render(Renderer& renderer, const entt::registry& registry) co
         for (const std::string& text : conditionTexts(registry, pointed)) lines.push_back(text);
         for (const std::string& text : clothingTexts(registry, pointed)) lines.push_back(text);
     }
-    if (const Door* door = registry.try_get<Door>(pointed)) lines.push_back(door->open ? "Click to close the door" : "Click to open the door");
+    if (canOpen(registry, pointed)) lines.push_back(std::string(isOpen(registry, pointed) ? "Click to close the " : "Click to open the ") + (registry.all_of<Door>(pointed) ? "door" : "window"));
     if (item) lines.push_back("Right click to take or place it");
     else lines.push_back("Right click for what you can do");
     drawTooltip(renderer.ui, mouse, screen, lines);

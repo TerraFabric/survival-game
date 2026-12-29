@@ -118,9 +118,9 @@ bool Server::receive(int number, Message message) {
     if ((dead || choosing) && (kind == MessageKind::Task || kind == MessageKind::Build || kind == MessageKind::Item || kind == MessageKind::Debug)) return true; // sent before he knew that he has to wait
     if (kind == MessageKind::Task) {
         Task task = message.get<Task>();
-        if (!message.isAllRead() || task.kind < Task::None || task.kind > Task::Door) return false;
+        if (!message.isAllRead() || task.kind < Task::None || task.kind > Task::Open) return false;
         if (task.kind == Task::Craft && (task.recipe < 0 || task.recipe >= int(allRecipes().size()))) return false;
-        if (task.kind == Task::Door && moveDoorNow(client, task)) return true;
+        if (task.kind == Task::Open && openNow(client, task)) return true;
         if (task.kind == Task::None) tasksOf(client).stopAll();
         else tasksOf(client).add(task);
         return true;
@@ -200,11 +200,11 @@ void Server::build(entt::entity player, const BuildAction& action) {
     changed = true;
 }
 
-// A door doesn't have to wait for him to stand still, so he can open one while he runs away.
-bool Server::moveDoorNow(const Client& client, const Task& task) {
-    if (!registry.valid(task.target) || !registry.all_of<Door, Building, Transform>(task.target)) return false;
-    if (!doorProblem(registry, client.player, task.target).empty() || (!task.recipe && isSomeoneInDoor(registry, task.target))) return false;
-    setDoor(registry, task.target, task.recipe != 0);
+// A door or window doesn't have to wait for him to stand still, so he can open one while he runs away.
+bool Server::openNow(const Client& client, const Task& task) {
+    if (!registry.valid(task.target) || !registry.all_of<Building, Transform>(task.target) || !canOpen(registry, task.target)) return false;
+    if (!openProblem(registry, client.player, task.target).empty() || (!task.recipe && isSomeoneInOpening(registry, task.target))) return false;
+    setOpen(registry, task.target, task.recipe != 0);
     changed = true;
     return true;
 }
@@ -215,7 +215,7 @@ void Server::openDoorAhead(entt::entity player, glm::vec2 way) {
         const glm::vec3 there = transform.position - feet;
         if (door.open || glm::abs(there.y) > 1 || glm::length(glm::vec2(there.x, there.z)) > 1) continue;
         if (glm::dot(glm::vec2(there.x, there.z), way) <= 0) continue; // behind him
-        setDoor(registry, entity, true);
+        setOpen(registry, entity, true);
         changed = true;
         return; // the list has changed
     }
@@ -364,11 +364,7 @@ void Server::tick() {
             const std::optional<Vault> jump = vault ? std::optional(*vault) : std::nullopt;
             if (command.automatic && command.walk != glm::vec2(0)) openDoorAhead(client.player, command.walk);
             stepPlayer(registry, client.player, command);
-            if (const Vault* begun = registry.try_get<Vault>(client.player); begun && !jump) // straight through the glass, if there is any
-                if (const entt::entity over = jumpedOver(registry, *begun); over != entt::null && registry.all_of<Glass>(over) && !registry.get<Glass>(over).broken) {
-                    breakGlass(registry, client.player, over, true);
-                    changed = true;
-                }
+            if (const Vault* begun = registry.try_get<Vault>(client.player); begun && !jump) changed |= jumpThroughGlass(registry, client.player, *begun);
             checkFall(client);
             newLevels |= hit(client);
             if (jump && !registry.all_of<Vault>(client.player)) riskJump(registry, client.player, *jump);

@@ -468,9 +468,13 @@
       { "wound": "scratch", "chance": 0.04, "parts": ["hand_r", "hand_l", "thigh_r", "thigh_l"] }
     ],
     "glass": { "at": [0, 1.55, 0], "size": [1, 1.3, 0.02] },
+    "glassOpens": true,
     "glassAccidents": [
       { "wound": "cut", "chance": 0.25, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
       { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] }
+    ],
+    "brokenAccidents": [
+      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l"] }
     ],
     "collider": [2, 0.24],
     "blocks": [
@@ -543,9 +547,13 @@
       { "wound": "scratch", "chance": 0.04, "parts": ["hand_r", "hand_l", "thigh_r", "thigh_l"] }
     ],
     "glass": { "at": [0, 1.55, 0], "size": [1, 1.3, 0.02] },
+    "glassOpens": true,
     "glassAccidents": [
       { "wound": "cut", "chance": 0.25, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
       { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] }
+    ],
+    "brokenAccidents": [
+      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l"] }
     ],
     "collider": [2, 0.24],
     "blocks": [
@@ -618,9 +626,13 @@
       { "wound": "scratch", "chance": 0.04, "parts": ["hand_r", "hand_l", "thigh_r", "thigh_l"] }
     ],
     "glass": { "at": [0, 1.55, 0], "size": [1, 1.3, 0.02] },
+    "glassOpens": true,
     "glassAccidents": [
       { "wound": "cut", "chance": 0.25, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
       { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] }
+    ],
+    "brokenAccidents": [
+      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l"] }
     ],
     "collider": [2, 0.24],
     "blocks": [
@@ -656,6 +668,9 @@
     "glassAccidents": [
       { "wound": "cut", "chance": 0.25, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
       { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] }
+    ],
+    "brokenAccidents": [
+      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l"] }
     ],
     "collider": [2, 0.24],
     "blocks": [

@@ -71,6 +71,7 @@ static WorkClip clipFor(const entt::registry& registry, entt::entity player, con
     };
     if (task.grabbing != entt::null) return taking(task.grabbing);
     switch (task.kind) {
+    case Task::BreakGlass:
     case Task::Chop: return {"Slash", 0.45f};
     case Task::Sharpen:
     case Task::Repair:

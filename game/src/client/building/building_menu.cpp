@@ -115,8 +115,12 @@ void BuildingMenu::makeLines(const entt::registry& registry, entt::entity player
     if (type.washes > 0) menu.lines.push_back(washLines(registry, player, isFar));
     if (type.sharpens) menu.lines.push_back(sharpenLines(registry, player, usable, isFar));
     if (registry.all_of<Container>(target) || !type.station.empty()) menu.lines.push_back(line("Open", {Task::Approach, 0, target}, ""));
-    if (const Door* door = registry.try_get<Door>(target))
-        menu.lines.push_back(line(door->open ? "Close the door" : "Open the door", {Task::Door, !door->open, target}, isFar ? "" : doorProblem(registry, player, target)));
+    if (canOpen(registry, target)) {
+        const bool open = !::isOpen(registry, target);
+        menu.lines.push_back(line(std::string(open ? "Open" : "Close") + (type.door ? " the door" : " the window"), {Task::Open, open, target}, isFar ? "" : openProblem(registry, player, target)));
+    }
+    if (const Glass* glass = registry.try_get<Glass>(target); glass && glass->isInTheWay())
+        menu.lines.push_back(line("Break the glass", {Task::BreakGlass, 0, target}, "", {"Bare hands can get cut, a weapon keeps them safe"}));
     addLampLines(registry, player, usable, isFar);
     if (type.bed) menu.lines.push_back(line("Sleep", {Task::Sleep, 0, target}, isFar ? "" : sleepProblem(registry, player, target), {"Until you are no longer tired", "Time goes by quickly when everyone sleeps"}));
     std::vector<Work::Part> back;

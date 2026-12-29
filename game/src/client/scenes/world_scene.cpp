@@ -41,13 +41,13 @@ WorldScene::WorldScene(const GameOptions& options) : options(options), connectio
     registry.emplace<Wind>(registry.create());
 }
 
-void WorldScene::openClosestDoor() {
+void WorldScene::openClosest() {
     entt::entity closest = entt::null;
     const glm::vec3 feet = registry.get<Transform>(player).position;
-    auto far = [&](entt::entity door) { return glm::distance(registry.get<Transform>(door).position, feet); };
-    for (auto [entity, door, transform] : registry.view<const Door, const Transform>().each())
-        if (isInReach(registry, player, entity) && (closest == entt::null || far(entity) < far(closest))) closest = entity;
-    if (closest != entt::null) send(Task{Task::Door, !registry.get<Door>(closest).open, closest});
+    auto far = [&](entt::entity thing) { return glm::distance(registry.get<Transform>(thing).position, feet); };
+    for (auto [entity, building, transform] : registry.view<const Building, const Transform>().each())
+        if (canOpen(registry, entity) && isInReach(registry, player, entity) && (closest == entt::null || far(entity) < far(closest))) closest = entity;
+    if (closest != entt::null) send(Task{Task::Open, !isOpen(registry, closest), closest});
 }
 
 void WorldScene::read(Message message) {
@@ -255,7 +255,7 @@ void WorldScene::updateInterface(const Input& input, float seconds) {
         return;
     }
     registry.remove<TryOn>(player);
-    if (input.wasPressed(keyOf(Action::OpenDoor))) openClosestDoor();
+    if (input.wasPressed(keyOf(Action::OpenDoor))) openClosest();
     Hud::Button clicked = hud.update(input, registry.try_get<Condition>(player), seconds);
     if (clicked == Hud::Inventory) inventory.toggle();
     if (clicked == Hud::SkillList) skillsScreen.toggle();

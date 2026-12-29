@@ -43,7 +43,7 @@ private:
     void send(const DebugAction& action);
     bool isChoosing() const; // a profession, before he can play
     SearchField* typingIn(); // the one that gets the keys now, or null
-    void openClosestDoor();
+    void openClosest(); // door or window
     void drawNames(Renderer& renderer) const;
     std::vector<std::string> leaveWarning() const; // what the player loses by leaving
 

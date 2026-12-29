@@ -84,7 +84,9 @@ static BuildingType readType(Entry& entry) {
     type.fallAccidents = readAccidents(entry, "fallAccidents");
     readBlocks(entry, type);
     if (entry.has("glass")) type.glass = readBlock(entry, entry.get("glass", Json::Object));
+    type.glassOpens = entry.yes("glassOpens");
     type.glassAccidents = readAccidents(entry, "glassAccidents");
+    type.brokenAccidents = readAccidents(entry, "brokenAccidents");
     if (entry.has("light")) type.light = readLamp(entry.inside("light"));
     if (entry.has("holds")) readHolds(entry, type.holds, type.largestInside);
     if (entry.has("station")) type.station = entry.text("station");
@@ -210,13 +212,26 @@ std::string takeApartProblem(const entt::registry& registry, entt::entity player
     return "";
 }
 
-std::string doorProblem(const entt::registry& registry, entt::entity player, entt::entity door) {
-    return isInReach(registry, player, door) ? "" : "Too far away";
+bool canOpen(const entt::registry& registry, entt::entity thing) {
+    if (registry.all_of<Door>(thing)) return true;
+    const Glass* glass = registry.try_get<Glass>(thing);
+    return glass && !glass->broken && typeOf(registry.get<Building>(thing).id).glassOpens;
 }
 
-bool isSomeoneInDoor(const entt::registry& registry, entt::entity door) {
-    const Block& leaf = *typeOf(registry.get<Building>(door).id).door;
-    const Transform& place = registry.get<Transform>(door);
+bool isOpen(const entt::registry& registry, entt::entity thing) {
+    const Door* door = registry.try_get<Door>(thing);
+    const Glass* glass = registry.try_get<Glass>(thing);
+    return (door && door->open) || (glass && glass->open);
+}
+
+std::string openProblem(const entt::registry& registry, entt::entity player, entt::entity thing) {
+    return isInReach(registry, player, thing) ? "" : "Too far away";
+}
+
+bool isSomeoneInOpening(const entt::registry& registry, entt::entity thing) {
+    const BuildingType& type = typeOf(registry.get<Building>(thing).id);
+    const Block& leaf = type.door ? *type.door : *type.glass;
+    const Transform& place = registry.get<Transform>(thing);
     for (auto [player, component, collider, transform] : registry.view<const Player, const Collider, const Transform>().each())
         if (!component.dead && glm::abs(transform.position.y - place.position.y) < storeyHeight / 2
             && overlap(transform, collider, place, Collider{.halfSize = {leaf.size.x / 2, leaf.size.z / 2}})) return true;
@@ -233,9 +248,10 @@ void setBlocks(entt::registry& registry, entt::entity entity) {
     registry.emplace_or_replace<Blocks>(entity, door && !door->open ? &type.closed : &type.blocks);
 }
 
-void setDoor(entt::registry& registry, entt::entity door, bool open) {
-    registry.get<Door>(door).open = open;
-    setBlocks(registry, door);
+void setOpen(entt::registry& registry, entt::entity thing, bool open) {
+    if (Door* door = registry.try_get<Door>(thing)) door->open = open;
+    else registry.get<Glass>(thing).open = open;
+    setBlocks(registry, thing);
 }
 
 // Gives it everything that a finished building of its type has.

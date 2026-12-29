@@ -1,6 +1,8 @@
 #include "player_action.h"
 #include "server/accidents.h"
+#include "server/combat.h"
 #include "shared/building.h"
+#include "shared/combat.h"
 #include "shared/items.h"
 
 // What the actions here do to a blueprint or a building.
@@ -91,21 +93,41 @@ class TakeApart : public PlayerAction {
     }
 };
 
-class MoveDoor : public PlayerAction {
-    bool isThere(const entt::registry& registry, const Doing& doing) const override { return stillHas<Door, Building>(registry, doing.task.target); }
+// Opens or closes a door or a window.
+class OpenOrClose : public PlayerAction {
+    bool isThere(const entt::registry& registry, const Doing& doing) const override { return stillHas<Building>(registry, doing.task.target) && canOpen(registry, doing.task.target); }
     std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>&) const override {
-        return doorProblem(registry, doing.player, doing.task.target);
+        return openProblem(registry, doing.player, doing.task.target);
     }
-    bool isBlocked(const entt::registry& registry, const Doing& doing) const override { return !doing.task.recipe && isSomeoneInDoor(registry, doing.task.target); }
+    bool isBlocked(const entt::registry& registry, const Doing& doing) const override { return !doing.task.recipe && isSomeoneInOpening(registry, doing.task.target); }
     float seconds(const entt::registry&, const Doing&) const override { return 0; }
     Outcome finish(entt::registry& registry, const Doing& doing) const override {
-        setDoor(registry, doing.task.target, doing.task.recipe != 0);
+        setOpen(registry, doing.task.target, doing.task.recipe != 0);
         return {};
     }
 };
 
-const PlayerAction& doorAction() {
-    static const MoveDoor action;
+// With what he has in his hands, or with his bare hands.
+class BreakGlass : public PlayerAction {
+    bool isThere(const entt::registry& registry, const Doing& doing) const override {
+        return stillHas<Building, Glass>(registry, doing.task.target) && registry.get<Glass>(doing.task.target).isInTheWay();
+    }
+    std::string problem(const entt::registry& registry, const Doing& doing, const std::vector<entt::entity>&) const override {
+        return isInReach(registry, doing.player, doing.task.target) ? "" : "Too far away";
+    }
+    float seconds(const entt::registry&, const Doing&) const override { return 0.5f; }
+    Outcome finish(entt::registry& registry, const Doing& doing) const override {
+        breakGlass(registry, doing.player, doing.task.target, weaponInHands(registry, doing.player) == entt::null);
+        return {};
+    }
+};
+
+const PlayerAction& openAction() {
+    static const OpenOrClose action;
+    return action;
+}
+const PlayerAction& breakGlassAction() {
+    static const BreakGlass action;
     return action;
 }
 const PlayerAction& buildAction() {

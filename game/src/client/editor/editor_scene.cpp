@@ -305,11 +305,18 @@ void EditorScene::showSelected() {
     ImGui::SameLine();
     if (ImGui::Button("Remove")) return removeSelected();
 
-    if (const Door* door = registry.try_get<Door>(selected)) {
-        bool open = door->open;
+    if (canOpen(registry, selected)) {
+        bool open = isOpen(registry, selected);
         if (ImGui::Checkbox("Open", &open)) {
             remember(position);
-            setDoor(registry, selected, open);
+            setOpen(registry, selected, open);
+        }
+    }
+    if (registry.all_of<Glass>(selected)) {
+        bool broken = registry.get<Glass>(selected).broken;
+        if (ImGui::Checkbox("Broken glass", &broken)) {
+            remember(position);
+            registry.get<Glass>(selected) = {.broken = broken};
         }
     }
     if (const Item* item = registry.try_get<Item>(selected); item && item->type().stacks()) {

@@ -28,7 +28,7 @@ bool isSomethingBetween(const entt::registry& registry, glm::vec3 feet, glm::vec
         const glm::vec3 closest = glm::mix(feet, otherFeet, along) - transform.position;
         if (glm::length(glm::vec2(closest.x, closest.z)) > size) continue;
         const Glass* glass = registry.try_get<Glass>(entity);
-        const bool isPane = glass && !glass->broken && !seesThroughGlass; // then all of the wall is in the way
+        const bool isPane = glass && glass->isInTheWay() && !seesThroughGlass; // then all of the wall is in the way
         for (float far = 0; far <= length; far += step) {
             const glm::vec3 place = glm::mix(feet, otherFeet, far / glm::max(length, step));
             if (touches(registry, place, 0.02f, entity, low, high) || (isPane && isAtGlass(place, transform, collider))) return true;
@@ -69,13 +69,25 @@ static entt::entity glassInFront(const entt::registry& registry, entt::entity pl
     const glm::vec3 front(glm::sin(own.angles.y), 0, glm::cos(own.angles.y));
     for (float far = 0; far <= reach; far += step)
         for (entt::entity entity : thingsNear(registry, own.position + far * front, 0))
-            if (const Glass* glass = registry.try_get<Glass>(entity); glass && !glass->broken && isAtGlass(own.position + far * front, registry.get<Transform>(entity), registry.get<Collider>(entity))) return entity;
+            if (const Glass* glass = registry.try_get<Glass>(entity); glass && glass->isInTheWay() && isAtGlass(own.position + far * front, registry.get<Transform>(entity), registry.get<Collider>(entity))) return entity;
     return entt::null;
 }
 
 void breakGlass(entt::registry& registry, entt::entity player, entt::entity window, bool withBody) {
     registry.get<Glass>(window).broken = true;
     if (withBody) riskAccident(registry, player, typeOf(registry.get<Building>(window).id).glassAccidents);
+}
+
+bool jumpThroughGlass(entt::registry& registry, entt::entity player, const Vault& jump) {
+    const entt::entity over = jumpedOver(registry, jump);
+    const Glass* glass = over == entt::null ? nullptr : registry.try_get<Glass>(over);
+    if (!glass || glass->open) return false;
+    if (glass->broken) {
+        riskAccident(registry, player, typeOf(registry.get<Building>(over).id).brokenAccidents);
+        return false;
+    }
+    breakGlass(registry, player, over, true);
+    return true;
 }
 
 Outcome landAttack(entt::registry& registry, entt::entity player) {

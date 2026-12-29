@@ -1,5 +1,6 @@
 #include "looks.h"
 #include "client/player/player_outfit.h"
+#include "cutaway.h"
 #include "door_leaf.h"
 #include "effects.h"
 #include "person_look.h"
@@ -51,9 +52,11 @@ Looks::Looks() {
     for (int i = 0; i < buildingTypeCount(); ++i)
         if (const std::optional<Block>& pane = typeOf(BuildingId(i)).glass) {
             const std::string& id = typeOf(BuildingId(i)).id;
-            const Box box{pane->center, pane->size, {0.62f, 0.76f, 0.82f}}, rest{pane->center - glm::vec3(0, 0.45f * pane->size.y, 0), pane->size * glm::vec3(1, 0.1f, 1), box.color};
+            const bool opens = typeOf(BuildingId(i)).glassOpens; // then its models start at the hinge, like a door
+            const Box box{opens ? glm::vec3(pane->size.x / 2, pane->center.y, 0) : pane->center, pane->size, {0.62f, 0.76f, 0.82f}}, rest{box.center - glm::vec3(0, 0.45f * pane->size.y, 0), pane->size * glm::vec3(1, 0.1f, 1), box.color};
             wholeGlass.try_emplace(i, modelOf(id + "_glass", {box}, buildingModels));
             brokenGlass.try_emplace(i, modelOf(id + "_broken", {rest}, buildingModels));
+            if (opens) leaves.try_emplace(i, modelOf(id + "_leaf", {}, buildingModels)); // the frame around the glass
         }
 }
 
@@ -71,11 +74,17 @@ const Mesh& Looks::meshOf(Prop::Kind kind) const {
 }
 
 void Looks::showGlass(entt::registry& registry, Particles& particles) {
-    for (auto [entity, pane, building, model, transform] : registry.view<const Glass, const Building, Model, const Transform>().each()) {
-        const Mesh& whole = wholeGlass.at(int(building.id));
-        if (pane.broken && model.glass == &whole) glassBreaks(particles, transform, *typeOf(building.id).glass);
-        model.glass = pane.broken ? &brokenGlass.at(int(building.id)) : &whole;
-    }
+    auto show = [&](entt::entity window, Model& model) {
+        const Glass& glass = registry.get<Glass>(window);
+        const BuildingId id = registry.get<Building>(window).id;
+        const Mesh& whole = wholeGlass.at(int(id));
+        if (glass.broken && model.glass == &whole) glassBreaks(particles, registry.get<Transform>(window), *typeOf(id).glass);
+        model.glass = glass.broken ? &brokenGlass.at(int(id)) : &whole;
+    };
+    for (auto [entity, glass, building, model] : registry.view<const Glass, const Building, Model>().each())
+        if (!typeOf(building.id).glassOpens) show(entity, model);
+    for (auto [entity, part, model] : registry.view<const PartOf, Model>().each()) // the glass turns with its frame
+        if (registry.valid(part.whole) && registry.all_of<Glass>(part.whole)) show(part.whole, model);
 }
 
 void Looks::add(entt::registry& registry, entt::entity ownPlayer) {
@@ -94,7 +103,7 @@ void Looks::add(entt::registry& registry, entt::entity ownPlayer) {
         registry.remove<Preview>(entity); // it was a blueprint until now
         const BuildingType& type = typeOf(building.id);
         registry.emplace<Model>(entity, &meshOf(building.id), !type.floor && !type.overhead); // or there would be a line between every two tiles
-        if (type.door) addBehavior<DoorLeaf>(registry, entity, leaves.at(int(building.id)));
+        if (type.door || type.glassOpens) addBehavior<DoorLeaf>(registry, entity, leaves.at(int(building.id)));
     }
     // Blue, and stronger when all materials are there.
     for (auto [entity, blueprint] : registry.view<Blueprint>().each())

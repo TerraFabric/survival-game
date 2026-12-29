@@ -33,6 +33,7 @@ static std::string stepName(const entt::registry& registry, const Task& task) {
     if (task.kind == Task::Wash) return "Washing";
     if (task.kind == Task::Chop) return "Chopping";
     if (task.kind == Task::Deliver) return "Adding materials";
+    if (task.kind == Task::BreakGlass) return "Breaking the glass";
     if (task.kind == Task::TakeApart) return "Taking it apart";
     bool waiting = registry.valid(task.target) && registry.all_of<Blueprint>(task.target) && isSomeoneInside(registry, task.target);
     return waiting ? "Someone is in the way" : "Building";

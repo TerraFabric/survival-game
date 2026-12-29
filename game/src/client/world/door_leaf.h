@@ -3,7 +3,7 @@
 
 class Mesh;
 
-// On a building with a door in it: shows the part that opens, and turns it.
+// On a building with a door or a window that opens: shows the part that opens, and turns it.
 class DoorLeaf : public Behavior {
 public:
     explicit DoorLeaf(const Mesh& mesh) : mesh(mesh) {}

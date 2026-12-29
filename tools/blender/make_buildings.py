@@ -477,6 +477,7 @@ def city_wall(fill, top, frame, opening=None):
 
 
 DOOR, WINDOW, SHOP_WINDOW = (-.6, .6, 0, 2.6), (-.5, .5, .9, 2.2), (-.85, .85, .5, 2.4)
+OPENING_WINDOW = (0, 1, .9, 2.2)  # the part of a window that opens. It turns around x = 0
 
 
 def pillar():
@@ -673,6 +674,19 @@ def pane(opening):
     return shape
 
 
+def sash(opening, color):
+    """The frame around glass that opens."""
+    left, right, low, high = opening
+    shape = Shape()
+    for x in (left + .035, right - .035):
+        shape.add_box((x, 0, (low + high) / 2), (.07, .06, high - low), color)
+    for z in (low + .035, high - .035):
+        shape.add_box(((left + right) / 2, 0, z), (right - left - .14, .058, .07), color)
+    for side in (-1, 1):
+        shape.add_box((right - .035, side * .045, (low + high) / 2), (.03, .03, .16), "metal")  # the handle
+    return shape
+
+
 def broken_pane(opening):
     """What is left at the edges."""
     left, right, low, high = opening
@@ -703,7 +717,8 @@ city = {"tile_floor": tile_floor(), "pillar": pillar(), "shelf": shelf(), "fridg
         "car_red": car("car red"), "car_blue": car("car blue"), "car_white": car("car white"),
         "shop_window": city_wall(bricks, "concrete dark", "iron", SHOP_WINDOW), "shop_window_glass": pane(SHOP_WINDOW), "shop_window_broken": broken_pane(SHOP_WINDOW)}
 for name, fill, top, frame in (("brick", bricks, "concrete dark", "sail"), ("painted", siding, "trim", "trim"), ("concrete", slabs, "concrete dark", "metal dark")):
-    city |= {name + "_wall": city_wall(fill, top, frame), name + "_door": city_wall(fill, top, frame, DOOR), name + "_door_leaf": door_leaf(), name + "_window": city_wall(fill, top, frame, WINDOW), name + "_window_glass": pane(WINDOW), name + "_window_broken": broken_pane(WINDOW)}
+    city |= {name + "_wall": city_wall(fill, top, frame), name + "_door": city_wall(fill, top, frame, DOOR), name + "_door_leaf": door_leaf(), name + "_window": city_wall(fill, top, frame, WINDOW),
+             name + "_window_leaf": sash(OPENING_WINDOW, frame), name + "_window_glass": pane(OPENING_WINDOW), name + "_window_broken": broken_pane(OPENING_WINDOW)}
 
 material = start_scene()
 for name, shape in {

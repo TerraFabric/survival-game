@@ -16,7 +16,8 @@ const PlayerAction& actionOf(const Task& task) {
     case Task::Sleep: return sleepAction();
     case Task::Light: return lightAction();
     case Task::Fuel: return fuelAction();
-    case Task::Door: return doorAction();
+    case Task::Open: return openAction();
+    case Task::BreakGlass: return breakGlassAction();
     case Task::Treat: return treatAction();
     case Task::TakeOff: return takeOffAction();
     case Task::Sharpen: return sharpenAction();
