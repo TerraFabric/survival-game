@@ -3,7 +3,7 @@
 There are two parts, built with CMake:
 
 - `engine/` is a static library. It opens the window, draws, plays animations, reads files and sends bytes. It knows nothing about this game.
-- `game/` is `game.exe`. It uses the engine as an API: only the headers in `engine/include/engine`.
+- `game/` builds `game.exe` on Windows and `game` on Linux. It uses the engine as an API: only the headers in `engine/include/engine`.
 
 ```
 engine/include/engine/   the API          game/src/shared/   the rules, used by server and client

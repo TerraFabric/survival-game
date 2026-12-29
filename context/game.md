@@ -51,7 +51,8 @@ Patterns you will meet:
 - `debug_actions` does what the debug window asks for. `Server::receive` only takes it from the player who runs the world.
 - `host` lets players in: version, password, at most 8.
 
-Each world is a file in `%APPDATA%\Survival game\worlds`, and its name is the name of the world: see `world_files`. A new component that belongs to the world has to be written and read in `saved_world.cpp`, or it is lost when
+Each world has a file named after it in the player's `worlds` folder. See `world_files` and [README.md](../README.md) for the paths.
+A new component that belongs to the world has to be written and read in `saved_world.cpp`, or it is lost when
 the game closes. What is missing in an older file gets a usual value. A change to the map only shows where nobody has been yet, and one to `firstMorning` only in a new world. There is an `assets/data/map`, so `map.cpp` and `houses.json` only matter for "Start from the first map" in the editor.
 
 ## `client/`
@@ -76,5 +77,5 @@ the game closes. What is missing in an older file gets a usual value. A change t
 
 ## The player ID
 
-`%APPDATA%\Survival game` has a random ID that lets a player get their things back from a host. Anyone who has it can join as that player.
+The game keeps a random ID in the user folder. It lets a player get their things back from a host. Anyone who has it can join as that player.
 Never log it, show it, send it to other clients or commit it. The file of a world has the IDs of everyone who played in it, so the same goes for that file.

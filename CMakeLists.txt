@@ -1,13 +1,20 @@
 cmake_minimum_required(VERSION 3.25)
 
-# Use the vcpkg that comes with Visual Studio. It downloads what vcpkg.json lists.
-if(NOT CMAKE_TOOLCHAIN_FILE)
-    file(GLOB CMAKE_TOOLCHAIN_FILE "$ENV{ProgramFiles}/Microsoft Visual Studio/*/*/VC/vcpkg/scripts/buildsystems/vcpkg.cmake")
+if(CMAKE_HOST_WIN32)
+    # Use the vcpkg that comes with Visual Studio.
+    if(NOT CMAKE_TOOLCHAIN_FILE)
+        file(GLOB CMAKE_TOOLCHAIN_FILE "$ENV{ProgramFiles}/Microsoft Visual Studio/*/*/VC/vcpkg/scripts/buildsystems/vcpkg.cmake")
+    endif()
+    set(VCPKG_TARGET_TRIPLET x64-windows-static-md) # libraries go inside the .exe, no DLLs
 endif()
-set(VCPKG_TARGET_TRIPLET x64-windows-static-md) # libraries go inside the .exe, no DLLs
 
 project(survival_game LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
+
+# Debug reads assets and shaders from the project folder.
+if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
+endif()
 
 # Compile several files at the same time, one for each core. Without this, Visual Studio does them one by one.
 if(MSVC)

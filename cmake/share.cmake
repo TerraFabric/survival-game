@@ -1,5 +1,4 @@
-# Makes a folder that runs on any PC with Windows 10 or later, and a zip of it to send:
-#   cmake --build build --config Release --target share
+# Package a Release build for the current platform. See README.md.
 set(SHARE_FOLDER "${CMAKE_SOURCE_DIR}/share")
 
 install(TARGETS game CONFIGURATIONS Release RUNTIME DESTINATION .)
@@ -9,10 +8,12 @@ install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/" DESTINATION assets
     PATTERN "target-look.png" EXCLUDE PATTERN "main-menu-*.png" EXCLUDE) # these two only show how it should look
 install(FILES "${CMAKE_SOURCE_DIR}/cmake/how to play.txt" DESTINATION .)
 
-# Microsoft's C++ libraries, or every friend would have to install them.
-set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION .)
-set(CMAKE_INSTALL_UCRT_LIBRARIES FALSE) # these come with Windows
-include(InstallRequiredSystemLibraries)
+if(MSVC)
+    # Microsoft's C++ libraries, or every friend would have to install them.
+    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION .)
+    set(CMAKE_INSTALL_UCRT_LIBRARIES FALSE) # these come with Windows
+    include(InstallRequiredSystemLibraries)
+endif()
 
 # The licenses ask us to include them.
 foreach(library sdl3 glad entt glm cgltf enet imgui)
