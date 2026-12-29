@@ -4,12 +4,13 @@
 #include "client/player/mouse_use.h"
 #include "client/world/grass_field.h"
 #include "client/world/looks.h"
+#include "server/world_squares.h"
 #include <engine/scene/scene.h>
 #include <string>
 #include <vector>
 
 // The map editor, only in a Debug build: put things on the map that new worlds start with, and save it. Its window is made with ImGui.
-// Nobody plays here and there is no server. What can be done with the map is in map_things.
+// Nobody plays here and there is no server. Only the squares around the camera are loaded. What can be done with the map is in map_things.
 class EditorScene : public Scene {
 public:
     explicit EditorScene(const GameOptions& options); // for the menu, when it goes back there. Throws if the file of the map is broken
@@ -30,14 +31,20 @@ private:
     void turnSelected(float angle);
     void removeSelected();
 
-    void remember(); // before each change, for undo
-    void forget();   // when nothing changed after all
+    void updateSquares();
+    void remember(glm::vec3 place);     // before each change, for undo: what is around it
+    void rememberMore(glm::vec3 place); // when the same change also reaches another place
+    void remember(const std::set<Square>& squares);
+    void forget(); // when nothing changed after all
     void undo();
-    void change(const std::string& map); // to all of another map
+    void startFrom(const SquareTexts& map); // instead of the whole map that is there
     void save();
 
     GameOptions options;
+    WorldSquares squares;
     entt::entity camera = entt::null;
+    glm::ivec2 goTo{0}; // the place he typed
+    glm::vec3 lastPlace{0}; // of the camera, where everything could be loaded
     MouseUse mouseUse; // ImGui already keeps its part of the mouse, so this stays empty
     Looks looks;
     GrassField grass;
@@ -45,7 +52,8 @@ private:
     float time = 0; // seconds
     std::string news; // what went wrong, or that it was saved
 
-    std::vector<std::string> before; // the map before each change, the newest last
+    std::vector<SquareTexts> before; // the squares that each change touched, as they were. The newest is the last
+    std::set<Square> touched;        // since it was saved
     bool saved = true, wasSaved = true; // wasSaved: before the last change
     bool wantsToLeave = false;
 

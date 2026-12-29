@@ -8,13 +8,16 @@
 #include "shared/tool_care.h"
 #include <algorithm>
 #include <engine/physics/collider.h>
+#include <engine/physics/near.h>
 #include <engine/scene/components.h>
 
 bool isSomethingBetween(const entt::registry& registry, glm::vec3 feet, glm::vec3 otherFeet) {
     const float step = 0.15f, low = 1.0f, high = 1.4f; // units. Only what is between these heights is in the way
     const float length = glm::distance(feet, otherFeet);
-    for (auto [entity, transform, collider] : registry.view<const Transform, const Collider>().each()) {
-        if (!collider.solid || collider.moves) continue;
+    for (entt::entity entity : thingsNear(registry, glm::mix(feet, otherFeet, 0.5f), length / 2)) {
+        const Transform& transform = registry.get<Transform>(entity);
+        const Collider& collider = registry.get<Collider>(entity);
+        if (!collider.solid) continue;
         const float size = collider.halfSize.x + collider.halfSize.y + collider.radius;
         const float along = length > 0 ? glm::clamp(glm::dot(transform.position - feet, otherFeet - feet) / (length * length), 0.0f, 1.0f) : 0;
         const glm::vec3 closest = glm::mix(feet, otherFeet, along) - transform.position;

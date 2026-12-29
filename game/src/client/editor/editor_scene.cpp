@@ -10,11 +10,11 @@
 #include "client/world/zombie_motion.h"
 #include "server/map.h"
 #include "shared/items.h"
+#include "shared/movement.h"
 #include "shared/placing.h"
 #include "shared/storeys.h"
 #include <algorithm>
 #include <engine/animation/animator.h>
-#include <engine/files.h>
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/scene_manager.h>
@@ -48,8 +48,8 @@ private:
     }
 };
 
-EditorScene::EditorScene(const GameOptions& options) : options(options) {
-    buildMap(registry);
+EditorScene::EditorScene(const GameOptions& options) : options(options), squares(registry) {
+    squares.loadAround({0, 0, 0}, 0); // the time stands still here
     camera = registry.create();
     registry.emplace<Transform>(camera); // the point it looks at
     registry.emplace<Camera>(camera);
@@ -64,6 +64,7 @@ void EditorScene::update(const Input& input, float seconds) {
     for (auto [entity, wind] : registry.view<Wind>().each()) wind.time += seconds;
     registry.get<Transform>(camera).position.y = storeyHeight * float(storey);
 
+    updateSquares();
     showWindow();
     if (wantsToLeave) return askToLeave();
     useKeys(input);
@@ -71,8 +72,8 @@ void EditorScene::update(const Input& input, float seconds) {
     else select(input);
 
     looks.add(registry, entt::null);
-    if (!input.isDown(Key::MouseLeft)) grass.grow(registry); // takes a moment, so not while he paints floors
     updateBehaviors(registry, particles, input, seconds);
+    grass.grow(registry, registry.get<Camera>(camera), registry.get<Transform>(camera).position, windowSize);
     animateZombies(registry, particles, seconds);
     // What goes on top of the walls is one storey higher, so it has to be visible while he places it.
     const bool placesAbove = chosen && chosen->kind == MapThing::OfBuilding && typeOf(BuildingId(chosen->type)).overhead;
@@ -104,6 +105,13 @@ void EditorScene::showWindow() {
         ImGui::Checkbox("Low walls", &lowWalls);
         ImGui::SliderFloat("Hour", &hour, 0, 23.9f, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SetItemTooltip("Only to see how it looks. It is not saved");
+        glm::vec3& middle = registry.get<Transform>(camera).position;
+        ImGui::Text("You are at %.0f, %.0f", middle.x, middle.z);
+        ImGui::SetItemTooltip("In meters. The map goes from -10240 to 10240, and 0, 0 is its middle");
+        ImGui::SetNextItemWidth(150);
+        ImGui::InputInt2("##place", &goTo.x);
+        ImGui::SameLine();
+        if (ImGui::Button("Go there")) middle = clampToMap({goTo.x, middle.y, goTo.y});
 
         ImGui::SeparatorText("Placing and moving");
         ImGui::Checkbox("On the grid", &onGrid);
@@ -118,7 +126,7 @@ void EditorScene::showWindow() {
 
 void EditorScene::showFile() {
     if (ImGui::Button("Save")) save();
-    ImGui::SetItemTooltip("Ctrl+S. New worlds start with it, and the ones that exist don't change");
+    ImGui::SetItemTooltip("Ctrl+S. New worlds start with it. The ones that exist only get it where nobody has been yet");
     ImGui::SameLine();
     ImGui::BeginDisabled(before.empty());
     if (ImGui::Button("Undo")) undo();
@@ -129,20 +137,9 @@ void EditorScene::showFile() {
     ImGui::SameLine();
     if (ImGui::Button("Leave")) wantsToLeave = true;
     if (ImGui::BeginPopup("start")) { // all of these can be undone
-        entt::registry other;
-        if (ImGui::MenuItem("The saved map", nullptr, false, fileExists(mapFile()))) {
-            try {
-                buildMap(other);
-                change(writeMap(other));
-            } catch (const std::exception& error) {
-                news = error.what();
-            }
-        }
-        if (ImGui::MenuItem("The first map")) {
-            buildFirstMap(other);
-            change(writeMap(other));
-        }
-        if (ImGui::MenuItem("Nothing, an empty field")) change(writeMap(other));
+        if (ImGui::MenuItem("The saved map", nullptr, false, hasSavedMap())) startFrom(readMap());
+        if (ImGui::MenuItem("The first map")) startFrom(firstMap());
+        if (ImGui::MenuItem("Nothing, an empty field")) startFrom({});
         ImGui::EndPopup();
     }
     showHint(saved ? "Everything is saved" : "There are changes that are not saved");
@@ -196,14 +193,14 @@ void EditorScene::showSelected() {
     if (const Door* door = registry.try_get<Door>(selected)) {
         bool open = door->open;
         if (ImGui::Checkbox("Open", &open)) {
-            remember();
+            remember(position);
             setDoor(registry, selected, open);
         }
     }
     if (const Item* item = registry.try_get<Item>(selected); item && item->type().stacks()) {
         int wanted = item->count;
         if (ImGui::InputInt("How many", &wanted) && wanted >= 1 && wanted <= 1000) {
-            remember();
+            remember(position);
             registry.get<Item>(selected).count = wanted;
         }
     }
@@ -220,8 +217,9 @@ void EditorScene::showContents() {
             if (ImGui::Selectable((nameOf(registry.get<Item>(item)) + "##" + std::to_string(int(entt::to_integral(item)))).c_str())) out = item;
     ImGui::EndChild();
     showHint("Click one to take it out, or one below to put it in.");
+    const glm::vec3 position = registry.get<Transform>(selected).position;
     if (out != entt::null) {
-        remember();
+        remember(position);
         removeThing(registry, out);
     }
 
@@ -233,7 +231,7 @@ void EditorScene::showContents() {
         for (int i = 0; i < itemTypeCount(); ++i) {
             const std::string& name = typeOf(ItemId(i)).name;
             if (!filter.PassFilter(name.c_str()) || !ImGui::Selectable((name + "##" + std::to_string(i)).c_str())) continue;
-            remember();
+            remember(position);
             news = putInContainer(registry, selected, i, count);
             if (!news.empty()) forget();
         }
@@ -305,7 +303,8 @@ void EditorScene::place(const Input& input) {
         if (pressed) news = problem;
         return;
     }
-    if (!painting) remember(); // once for everything until he lets go
+    if (!painting) remember(ghost.position); // once for everything until he lets go
+    rememberMore(ghost.position);
     painting = true;
     news.clear();
     addThing(registry, *chosen, ghost, count);
@@ -344,7 +343,7 @@ void EditorScene::drag(const Input& input) {
     }
     const float least = 6; // window pixels. Less is only a click
     if (!dragging && input.isDown(Key::MouseLeft) && glm::distance(input.mouse(), pressedAt) > least) {
-        remember();
+        remember(dragStart.position);
         dragging = true;
     }
     if (dragging) {
@@ -360,12 +359,13 @@ void EditorScene::drag(const Input& input) {
             if (thing->kind == MapThing::OfBuilding && typeOf(BuildingId(thing->type)).overhead) wanted.position.y -= storeyHeight; // it goes one up again
         }
         const Transform place = placeOf(registry, *thing, wanted, onGrid);
-        registry.get<Transform>(selected) = place;
+        rememberMore(place.position);
+        registry.replace<Transform>(selected, place);
         problem = onTop ? moveProblem(registry, selected, anywhere) : "Point at the top of something";
     }
     if (input.isDown(Key::MouseLeft)) return;
     if (dragging && !problem.empty()) { // back to where it was
-        registry.get<Transform>(selected) = dragStart;
+        registry.replace<Transform>(selected, dragStart);
         forget();
         news = problem;
     } else if (dragging) {
@@ -377,30 +377,62 @@ void EditorScene::drag(const Input& input) {
 }
 
 void EditorScene::turnSelected(float turn) {
-    remember();
-    Transform& transform = registry.get<Transform>(selected);
-    const Transform old = transform;
-    transform.angles.y += turn;
+    remember(registry.get<Transform>(selected).position);
+    const Transform old = registry.get<Transform>(selected);
+    registry.replace<Transform>(selected, old.position, old.angles + glm::vec3(0, turn, 0));
     news = moveProblem(registry, selected, anywhere);
     if (news.empty()) return letItemsFall(registry);
-    registry.get<Transform>(selected) = old;
+    registry.replace<Transform>(selected, old);
     forget();
 }
 
 void EditorScene::removeSelected() {
-    remember();
+    remember(registry.get<Transform>(selected).position);
     removeThing(registry, selected);
     selected = entt::null;
 }
 
 // --- Changes
 
-void EditorScene::remember() {
+void EditorScene::updateSquares() {
+    glm::vec3& place = registry.get<Transform>(camera).position;
+    try {
+        std::set<Square> wanted = squaresAround(squareAt(place));
+        for (Square square : squaresAround(squareAt(lastPlace))) // the ones before stay a bit longer, so going along a border doesn't load them again and again
+            if (holding || farBetween(square, squareAt(place)) <= 2) wanted.insert(square); // and while he drags something, it has to be able to go back
+        squares.keepOnly(wanted, 0);
+        if (!holding && farBetween(squareAt(place), squareAt(lastPlace)) > 1) lastPlace = place;
+    } catch (const std::exception& error) { // a file with a mistake
+        news = error.what();
+        place = lastPlace;
+    }
+}
+
+static std::set<Square> squaresNear(glm::vec3 place) {
+    const float near = 8; // units. More than the largest building
+    std::set<Square> squares;
+    for (float x : {-near, near})
+        for (float z : {-near, near}) squares.insert(squareAt(place + glm::vec3(x, 0, z)));
+    return squares;
+}
+
+void EditorScene::remember(glm::vec3 place) { remember(squaresNear(place)); }
+
+void EditorScene::remember(const std::set<Square>& changing) {
     const size_t most = 50;
-    before.push_back(writeMap(registry));
+    before.emplace_back();
+    for (Square square : changing) before.back()[square] = squares.textOf(square, 0);
     if (before.size() > most) before.erase(before.begin());
+    touched.insert(changing.begin(), changing.end());
     wasSaved = saved;
     saved = false;
+}
+
+void EditorScene::rememberMore(glm::vec3 place) {
+    for (Square square : squaresNear(place)) {
+        if (!before.back().contains(square)) before.back()[square] = squares.textOf(square, 0);
+        touched.insert(square);
+    }
 }
 
 void EditorScene::forget() {
@@ -410,23 +442,35 @@ void EditorScene::forget() {
 
 void EditorScene::undo() {
     if (before.empty()) return;
-    readMap(registry, before.back());
+    for (const auto& [square, text] : before.back()) {
+        squares.replace(square, text, 0);
+        touched.insert(square);
+    }
     before.pop_back();
     selected = entt::null; // everything is new
     saved = false;
     news.clear();
 }
 
-void EditorScene::change(const std::string& map) {
-    remember();
-    readMap(registry, map);
+void EditorScene::startFrom(const SquareTexts& map) {
+    std::set<Square> changing = touched;
+    for (const auto& [square, text] : readMap()) changing.insert(square);
+    for (const auto& [square, text] : map) changing.insert(square);
+    remember(changing);
+    for (Square square : changing) {
+        const auto found = map.find(square);
+        squares.replace(square, found == map.end() ? "" : found->second, 0);
+    }
     selected = entt::null;
     news.clear();
 }
 
 void EditorScene::save() {
     try {
-        writeFile(mapFile(), writeMap(registry));
+        SquareTexts texts;
+        for (Square square : touched) texts[square] = squares.textOf(square, 0);
+        saveMap(texts);
+        touched.clear();
         saved = true;
         news = "Saved. Start a new world to play on it.";
     } catch (const std::exception& error) {

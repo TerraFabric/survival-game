@@ -15,6 +15,8 @@ std::vector<std::string> filesIn(const std::string& folder, const std::string& e
 
 bool fileExists(const std::string& path);
 void writeFile(const std::string& path, const std::string& text); // instead of what was in it. Throws if that is not possible
+void removeFile(const std::string& path); // throws if it is still there after that
+void makeFolder(const std::string& path); // also the ones around it. Fine if it is already there. Throws too
 void moveFile(const std::string& from, const std::string& to);        // instead of what was there. Throws too
 std::string readFile(const std::string& path); // all of it. Throws if it isn't there
 void showError(const std::string& text);       // in a small window, for when the game can't go on

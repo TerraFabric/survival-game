@@ -108,7 +108,9 @@ void Renderer::resizePicture(glm::ivec2 size) {
 
 void Renderer::setCamera(const Camera& newCamera, glm::vec3 newTarget) {
     camera = newCamera;
-    target = newTarget;
+    const float step = 64; // units
+    if (glm::length(glm::vec2(newTarget.x - origin.x, newTarget.z - origin.z)) > step) origin = step * glm::round(glm::vec3(newTarget.x, 0, newTarget.z) / step);
+    target = newTarget - origin;
 }
 
 void Renderer::setSun(const Sun& newSun) { sun = newSun; }
@@ -119,12 +121,12 @@ void Renderer::setWind(const Wind& newWind) { wind = newWind; }
 
 void Renderer::setSight(const Sight& newSight, glm::vec3 position) {
     sight = newSight;
-    sightFrom = position;
+    sightFrom = position - origin;
 }
 
 // From a shape's own space to the world: turn it, then move it to a whole pixel.
-static glm::mat4 placeInWorld(const Camera& camera, glm::vec3 position, glm::vec3 angles) {
-    glm::mat4 model = glm::translate(glm::mat4(1), camera.snap(position));
+glm::mat4 Renderer::placeInWorld(glm::vec3 position, glm::vec3 angles) const {
+    glm::mat4 model = glm::translate(glm::mat4(1), camera.snap(position - origin));
     model = glm::rotate(model, angles.y, glm::vec3(0, 1, 0));
     model = glm::rotate(model, angles.x, glm::vec3(1, 0, 0));
     return glm::rotate(model, angles.z, glm::vec3(0, 0, 1));
@@ -132,22 +134,24 @@ static glm::mat4 placeInWorld(const Camera& camera, glm::vec3 position, glm::vec
 
 void Renderer::drawMesh(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, bool edgeLines, bool castsShadow,
                         bool hidesCharacters, bool facesCamera, const glm::mat4& inside, float visibleTo) {
-    shapes.push_back({&mesh, placeInWorld(camera, position, angles) * inside, edgeLines, castsShadow, hidesCharacters, facesCamera, visibleTo});
+    // What always faces the camera already has its corners on whole pixels.
+    const glm::mat4 model = facesCamera ? glm::translate(glm::mat4(1), position - origin) : placeInWorld(position, angles);
+    shapes.push_back({&mesh, model * inside, edgeLines, castsShadow, hidesCharacters, facesCamera, visibleTo});
 }
 
 void Renderer::drawAnimated(const AnimatedModel& model, const std::vector<glm::mat4>& matrices, glm::vec3 position, glm::vec3 angles,
                             const std::vector<ShownPart>& parts, bool silhouette) {
-    animatedShapes.push_back({model.vertexArray, parts, placeInWorld(camera, position, angles), matrices, silhouette});
+    animatedShapes.push_back({model.vertexArray, parts, placeInWorld(position, angles), matrices, silhouette});
     if (parts.empty())
         for (const ModelPart& part : model.parts) animatedShapes.back().parts.push_back({&part});
 }
 
 void Renderer::drawOutline(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, float strength) {
-    outlines.push_back({{&mesh, placeInWorld(camera, position, angles), false, false, false}, strength});
+    outlines.push_back({{&mesh, placeInWorld(position, angles), false, false, false}, strength});
 }
 
 void Renderer::drawPreview(const Mesh& mesh, glm::vec3 position, glm::vec3 angles, glm::vec4 color) {
-    previews.push_back({{&mesh, placeInWorld(camera, position, angles), false, false, false}, color});
+    previews.push_back({{&mesh, placeInWorld(position, angles), false, false, false}, color});
 }
 
 void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
@@ -158,7 +162,7 @@ void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
     float left = (texture.width / 2) / camera.pixelsPerUnit; // whole pixels, also for odd widths
 
     Quad quad;
-    quad.corner = camera.snap(position) + camera.right() * -left + glm::vec3(0, h, 0);
+    quad.corner = camera.snap(position - origin) + camera.right() * -left + glm::vec3(0, h, 0);
     quad.right = camera.right() * w;
     quad.down = {0, -h, 0};
     addQuad(texture, quad);
@@ -166,20 +170,17 @@ void Renderer::drawSprite(const Texture& texture, glm::vec3 position) {
 
 void Renderer::drawParticles(const Particles& particles) {
     for (const Particles::Particle& particle : particles.list)
-        dots.push_back({glm::vec4(particle.position, 1), glm::vec4(glm::vec3(particle.color), particle.color.a * particle.solid),
+        dots.push_back({glm::vec4(particle.position - origin, 1), glm::vec4(glm::vec3(particle.color), particle.color.a * particle.solid),
                         glm::vec4(particle.size, particle.glows ? 1 : 0, 0)});
 }
 
-void Renderer::drawLight(glm::vec3 position, glm::vec3 color, float radius) { lights.push_back({position, color, radius}); }
+void Renderer::drawLight(glm::vec3 position, glm::vec3 color, float radius) { lights.push_back({position - origin, color, radius}); }
 
-void Renderer::drawGround(const Texture& texture, float size) {
-    const int times = 5; // two on each side. Every second one is mirrored, so the one in the middle is not
-    const float whole = size * times;
+void Renderer::drawGround(const Texture& texture, glm::vec3 corner, float size) {
     Quad quad;
-    quad.corner = {-whole / 2, 0, -whole / 2};
-    quad.right = {whole, 0, 0};
-    quad.down = {0, 0, whole};
-    quad.repeatX = quad.repeatY = times;
+    quad.corner = corner - origin;
+    quad.right = {size, 0, 0};
+    quad.down = {0, 0, size};
     addQuad(texture, quad);
 }
 
@@ -224,6 +225,7 @@ void Renderer::present(int windowWidth, int windowHeight) {
     for (const Shader* shader : {shadowShader.get(), meshShader.get(), markShader.get(), previewShader.get()}) { // all, so shadows and outlines sway too
         shader->set("windStrength", wind.strength);
         shader->set("windTime", wind.time);
+        shader->set("origin", glm::vec2(origin.x, origin.z));
         shader->set("pixel", 1 / camera.pixelsPerUnit);
         shader->set("pixelDown", 1 / camera.pixelsPerUnit / glm::sin(camera.pitch));
         shader->set("cameraRight", glm::vec2(camera.right().x, camera.right().z));

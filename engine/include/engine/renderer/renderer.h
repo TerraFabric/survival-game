@@ -62,9 +62,8 @@ public:
     // Only the ones closest to the camera's target count, see mostLights.
     void drawLight(glm::vec3 position, glm::vec3 color, float radius);
 
-    // Flat ground. The image covers a square of this size around the middle of the world,
-    // and outside of it, it goes on as in a mirror, so there is no visible border.
-    void drawGround(const Texture& texture, float size);
+    // A flat square of ground. The corner is the one with the lowest x and z.
+    void drawGround(const Texture& texture, glm::vec3 corner, float size);
 
     Ui ui; // boxes and text over the game
 
@@ -122,6 +121,7 @@ private:
         glm::vec4 position, color, size;
     };
 
+    glm::mat4 placeInWorld(glm::vec3 position, glm::vec3 angles) const;
     void addQuad(const Texture& texture, const Quad& quad);
     void drawShape(const Shader& shader, const Shape& shape);
     void sendLights();
@@ -135,6 +135,9 @@ private:
     void resizePicture(glm::ivec2 size);
 
     Camera camera;
+    // Far from the middle of the world, a float is no longer exact enough for whole pixels. So everything that is drawn
+    // is moved to around this place first, which stays close to the camera. All positions below are seen from here.
+    glm::vec3 origin{0};
     glm::vec3 target{0}; // what the camera follows, always in the middle of the screen
     Sun sun;
     Fog fog;

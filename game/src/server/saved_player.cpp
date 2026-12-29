@@ -51,12 +51,6 @@ SavedPlayer savePlayer(const entt::registry& registry, entt::entity player) {
     return saved;
 }
 
-static void destroyWithContents(entt::registry& registry, entt::entity entity) {
-    if (const Container* container = registry.try_get<Container>(entity))
-        for (entt::entity item : std::vector(container->items)) destroyWithContents(registry, item);
-    registry.destroy(entity);
-}
-
 void removePlayer(entt::registry& registry, entt::entity player) {
     for (entt::entity container : std::vector(registry.get<Carrier>(player).containers)) destroyWithContents(registry, container);
     registry.destroy(player);

@@ -3,7 +3,6 @@
 #include "combat.h"
 #include "debug_actions.h"
 #include "falling_trees.h"
-#include "map.h"
 #include "zombies.h"
 #include "shared/building.h"
 #include "shared/clothes.h"
@@ -21,21 +20,20 @@
 #include "shared/player.h"
 #include "shared/professions.h"
 #include "shared/trees.h"
-#include "shared/world_message.h"
 #include <algorithm>
 #include <cmath>
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
+#include <utility>
 
-Server::Server(const std::string& file) {
-    if (file.empty()) buildMap(registry);
-    else readWorldFile(file, registry, days, people);
-}
+Server::Server(const std::string& file) : Server(file.empty() ? SavedWorld{.days = firstMorning} : readWorldFile(file)) {}
+
+Server::Server(SavedWorld world) : squares(registry, std::move(world.squares)), people(std::move(world.people)), days(world.days) {}
 
 std::string Server::save() const {
-    People everyone = people;
-    for (const auto& [number, client] : clients) everyone[client.id] = savePlayer(registry, client.player);
-    return writeWorldFile(registry, days, everyone);
+    SavedWorld world{days, people, squares.allTexts(days)};
+    for (const auto& [number, client] : clients) world.people[client.id] = savePlayer(registry, client.player);
+    return writeWorldFile(world);
 }
 
 // --- Coming and going
@@ -56,6 +54,7 @@ std::optional<Goodbye> Server::join(int client, const std::string& id, bool runs
         int number = int(people.size()) + 1;
         people[id] = newPlayer(number);
     }
+    squares.loadAround(people[id].position, days); // first, because he looks for a free place there
     clients[client] = {.player = restorePlayer(registry, people[id]), .id = id, .runsWorld = runsWorld};
     registry.emplace<PlayerTasks>(clients[client].player, registry, clients[client].player);
     changed = true;
@@ -97,6 +96,7 @@ bool Server::receive(int number, Message message) {
     if (kind == MessageKind::Again) {
         if (!message.isAllRead()) return false;
         if (!dead) return true; // a second click
+        squares.loadAround(newPlayer(0).position, days);
         startAgain(registry, client.player);
         client.newSkills = changed = true;
         sendSkills(); // at once, so he can choose a profession before he sees the world
@@ -151,6 +151,8 @@ bool Server::receive(int number, Message message) {
 }
 
 void Server::debug(Client& client, const DebugAction& action) {
+    if (action.kind == DebugAction::GoTo) squares.loadAround(clampToMap(action.position), days);
+    if (action.kind == DebugAction::AddZombie && !isAllLoadedAround(registry, clampToMap(action.position))) return;
     if (action.kind == DebugAction::SetHour) days = std::floor(days) + action.amount / 24;
     else carryOut(registry, client.player, action);
     if (action.kind == DebugAction::GoTo) {
@@ -248,6 +250,28 @@ void Server::send(const Client& client, const Message& message) {
 
 // --- Moving the world
 
+// Around each player it is always loaded. He keeps a square a bit longer, so walking along a border doesn't load it again and again.
+void Server::updateSquares() {
+    std::set<Square> wanted;
+    for (auto& [number, client] : clients) {
+        const Square here = squareAt(registry.get<Transform>(client.player).position);
+        const std::set<Square> before = client.squares;
+        std::erase_if(client.squares, [&](Square square) { return farBetween(square, here) > 2; });
+        client.squares.merge(squaresAround(here));
+        changed |= client.squares != before;
+        wanted.insert(client.squares.begin(), client.squares.end());
+    }
+    squares.keepOnly(wanted, days);
+    // Someone who walks to another square can come into sight, or go out of it.
+    for (auto [entity, transform] : registry.view<const Transform>(entt::exclude<Corpse>).each()) {
+        if (!registry.any_of<Player, Zombie>(entity)) continue;
+        const Square now = squareAt(transform.position);
+        if (const Square* before = registry.try_get<Square>(entity); before && *before == now) continue;
+        registry.emplace_or_replace<Square>(entity, now);
+        changed = true;
+    }
+}
+
 Situation Server::situationOf(const Client& client) {
     const Player& player = registry.get<Player>(client.player);
     const Task* task = registry.try_get<Task>(client.player);
@@ -320,6 +344,7 @@ bool Server::passBody(Client& client, float seconds) {
 }
 
 void Server::tick() {
+    updateSquares();
     // A night takes long, so it goes by quickly when nobody is awake to notice.
     const float seconds = tickSeconds * (isEveryoneAsleep(registry) ? sleepSpeed : 1);
     days += seconds / (minutesPerDay * 60);
@@ -420,36 +445,42 @@ void Server::sendSkills() {
 }
 
 void Server::sendWorld() {
-    for (const auto& [number, client] : clients) {
+    writer.update(registry);
+    for (auto& [number, client] : clients) {
         Message message(MessageKind::World);
         message.put(client.player); // which one is you
-        writeWorld(message, registry);
+        writer.write(message, registry, client.player, client.squares, client.known);
         letters.push_back({number, message, true});
     }
     changed = false;
 }
 
 void Server::sendMoves() {
-    Message message(MessageKind::Moves);
-    message.put(days);
-    message.put(int(clients.size()));
-    for (const auto& [number, client] : clients) {
-        message.put(client.player);
-        message.put(client.lastDone);
-        message.put(client.time);
-        message.put(stateOf(registry, client.player));
-        const Task* task = registry.try_get<Task>(client.player);
-        Task shown = task ? *task : Task{};
-        shown.waiting = tasksOf(client).waiting();
-        message.put(shown);
+    for (const auto& [number, receiver] : clients) {
+        Message message(MessageKind::Moves);
+        message.put(days);
+        for (const auto& [other, client] : clients) {
+            if (!receiver.known.contains(client.player)) continue; // too far away
+            message.put(true); // here comes another one
+            message.put(client.player);
+            message.put(client.lastDone);
+            message.put(client.time);
+            message.put(stateOf(registry, client.player));
+            const Task* task = registry.try_get<Task>(client.player);
+            Task shown = task ? *task : Task{};
+            shown.waiting = tasksOf(client).waiting();
+            message.put(shown);
+        }
+        message.put(false);
+        for (auto [entity, zombie, transform] : registry.view<Zombie, Transform>(entt::exclude<Corpse>).each()) {
+            if (!receiver.known.contains(entity)) continue;
+            message.put(true);
+            message.put(entity);
+            message.put(stateOf(zombie, transform));
+        }
+        message.put(false);
+        letters.push_back({number, message, false});
     }
-    for (auto [entity, zombie, transform] : registry.view<Zombie, Transform>(entt::exclude<Corpse>).each()) {
-        message.put(true); // here comes another one
-        message.put(entity);
-        message.put(stateOf(zombie, transform));
-    }
-    message.put(false);
-    for (const auto& [number, client] : clients) letters.push_back({number, message, false});
 }
 
 std::vector<Server::Letter> Server::takeLetters() { return std::exchange(letters, {}); }

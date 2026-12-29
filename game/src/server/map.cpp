@@ -11,9 +11,11 @@
 #include <engine/files.h>
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
-#include <exception>
+#include <cstdio>
 #include <random>
-#include <stdexcept>
+#include <vector>
+
+static const float firstMapSize = 64; // units
 
 entt::entity addProp(entt::registry& registry, Prop::Kind kind, glm::vec3 position, float angle) {
     entt::entity entity = registry.create();
@@ -41,7 +43,7 @@ entt::entity addPlant(entt::registry& registry, PlantId id, glm::vec3 position, 
 // Between the trees, so there is a reason to go there. Also the same places every time.
 static void addForestBushes(entt::registry& registry) {
     std::mt19937 random(7);
-    std::uniform_real_distribution<float> anywhere(-mapSize / 2 + 3, mapSize / 2 - 3), angle(0, 6.28f);
+    std::uniform_real_distribution<float> anywhere(-firstMapSize / 2 + 3, firstMapSize / 2 - 3), angle(0, 6.28f);
     std::vector<glm::vec3> taken;
     for (auto [entity, tree, transform] : registry.view<Tree, Transform>().each()) taken.push_back(transform.position);
     int left = 10;
@@ -59,11 +61,11 @@ static void addForestBushes(entt::registry& registry) {
 // Around the middle of the map, which stays open. The same places every time.
 static void addForest(entt::registry& registry) {
     std::mt19937 random(3);
-    std::uniform_real_distribution<float> anywhere(-mapSize / 2 + 2, mapSize / 2 - 2), angle(0, 6.28f);
+    std::uniform_real_distribution<float> anywhere(-firstMapSize / 2 + 2, firstMapSize / 2 - 2), angle(0, 6.28f);
     std::vector<glm::vec3> places;
     for (int tries = 0; tries < 300 && places.size() < 40; ++tries) {
         glm::vec3 place(anywhere(random), 0, anywhere(random));
-        bool good = glm::length(place) > 17 && place.z > -mapSize / 2 + 5 && !isCloseToHouse(registry, place, 4.5f); // players can't get closer to the back edge
+        bool good = glm::length(place) > 17 && place.z > -firstMapSize / 2 + 5 && !isCloseToHouse(registry, place, 4.5f); // players can't get closer to the back edge
         for (glm::vec3 other : places) good &= glm::distance(place, other) > 3.5f;
         if (!good) continue;
         places.push_back(place);
@@ -74,7 +76,7 @@ static void addForest(entt::registry& registry) {
 // Sticks under the trees and stones between them, for the first tools. Also the same places every time.
 static void addForestFloor(entt::registry& registry) {
     std::mt19937 random(11);
-    std::uniform_real_distribution<float> anywhere(-mapSize / 2 + 3, mapSize / 2 - 3), angle(0, 6.28f), away(0.7f, 2.0f);
+    std::uniform_real_distribution<float> anywhere(-firstMapSize / 2 + 3, firstMapSize / 2 - 3), angle(0, 6.28f), away(0.7f, 2.0f);
     std::vector<glm::vec3> trees;
     for (auto [entity, tree, transform] : registry.view<Tree, Transform>().each()) trees.push_back(transform.position);
     for (glm::vec3 tree : trees) {
@@ -96,7 +98,7 @@ static void addForestFloor(entt::registry& registry) {
 // What was thrown out around the houses. Also the same places every time.
 static void addScrap(entt::registry& registry) {
     std::mt19937 random(5);
-    std::uniform_real_distribution<float> anywhere(-mapSize / 2 + 3, mapSize / 2 - 3), angle(0, 6.28f);
+    std::uniform_real_distribution<float> anywhere(-firstMapSize / 2 + 3, firstMapSize / 2 - 3), angle(0, 6.28f);
     int left = 32;
     for (int tries = 0; tries < 2000 && left > 0; ++tries) {
         const glm::vec3 place(anywhere(random), 0, anywhere(random));
@@ -106,20 +108,7 @@ static void addScrap(entt::registry& registry) {
     }
 }
 
-std::string mapFile() { return assetPath("data/map.json"); }
-
-void buildMap(entt::registry& registry) {
-    if (!fileExists(mapFile())) return buildFirstMap(registry);
-    double days = 0; // these two are only for saved worlds
-    People people;
-    try {
-        readWorldFile(readFile(mapFile()), registry, days, people);
-    } catch (const std::exception& error) {
-        throw std::runtime_error(std::string("assets/data/map.json: ") + error.what());
-    }
-}
-
-void buildFirstMap(entt::registry& registry) {
+static void buildFirstMap(entt::registry& registry) {
     addProp(registry, Prop::Windmill, {-4.5f, 0, -3.0f}, 0.35f);
 
     // Along the front of the path, with a gap to walk through.
@@ -224,4 +213,55 @@ void buildFirstMap(entt::registry& registry) {
     addBuilding(registry, findBuilding("well"), {1.0f, 0, -4.4f}); // to fill bottles
     addBuilding(registry, findBuilding("bed"), {-5.4f, 0, 0.6f}, 0.2f);
     addBuilding(registry, findBuilding("campfire"), {-1.5f, 0, -2.6f});
+}
+
+const SquareTexts& firstMap() {
+    static const SquareTexts texts = [] {
+        entt::registry registry;
+        buildFirstMap(registry);
+        return writeSquares(registry, {{-1, -1}, {0, -1}, {-1, 0}, {0, 0}}, 0);
+    }();
+    return texts;
+}
+
+// --- The files of the map editor
+
+static const std::string ending = ".json";
+static std::string mapFolder() { return assetPath("data/map/"); }
+static std::string fileName(Square square) { return std::to_string(square.x) + "_" + std::to_string(square.z) + ending; }
+static std::string markFile() { return mapFolder() + "saved.txt"; } // or an empty map would look like none
+
+bool hasSavedMap() { return fileExists(markFile()); }
+
+std::string mapSquare(Square square) {
+    const std::string file = mapFolder() + fileName(square);
+    if (hasSavedMap()) return fileExists(file) ? readFile(file) : "";
+    const auto found = firstMap().find(square);
+    return found == firstMap().end() ? "" : found->second;
+}
+
+static std::vector<Square> savedSquares() {
+    std::vector<Square> squares;
+    for (const std::string& name : filesIn(mapFolder(), ending))
+        if (Square square{}; std::sscanf(name.c_str(), "%d_%d", &square.x, &square.z) == 2 && name == fileName(square)) squares.push_back(square);
+    return squares;
+}
+
+SquareTexts readMap() {
+    if (!hasSavedMap()) return firstMap();
+    SquareTexts texts;
+    for (Square square : savedSquares()) texts[square] = readFile(mapFolder() + fileName(square));
+    return texts;
+}
+
+void saveMap(const SquareTexts& changed) {
+    makeFolder(mapFolder());
+    SquareTexts all = changed;
+    if (!hasSavedMap()) all.insert(firstMap().begin(), firstMap().end()); // the rest of it, or it would be gone
+    for (const auto& [square, text] : all) {
+        const std::string file = mapFolder() + fileName(square);
+        if (!text.empty()) writeFile(file, text);
+        else if (fileExists(file)) removeFile(file);
+    }
+    writeFile(markFile(), "The map is made with the map editor. Each file is a square of 64 x 64 units, named after its place.\n");
 }

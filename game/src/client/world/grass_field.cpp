@@ -1,33 +1,70 @@
 #include "grass_field.h"
 #include "grass.h"
 #include "shared/building.h"
-#include "shared/components.h"
 #include "shared/grass.h"
 #include <algorithm>
 #include <engine/scene/components.h>
 
-GrassField::GrassField() : ground(paintGround(groundImage(), mapSize)) {}
+static const int patchSize = 16; // units
 
-void GrassField::grow(entt::registry& registry) {
-    std::vector<glm::vec4> now;
+using Place = std::pair<int, int>;
+static Place placeAt(glm::vec2 position) { return {int(glm::floor(position.x / patchSize)), int(glm::floor(position.y / patchSize))}; }
+static glm::vec2 cornerOf(Place place) { return glm::vec2(place.first, place.second) * float(patchSize); }
+
+void GrassField::grow(const entt::registry& registry, const Camera& camera, glm::vec3 target, glm::ivec2 windowSize) {
+    // What the screen shows of the ground, and a bit more, for grass that is as high as the edge of the screen.
+    const float more = 2; // units
+    const glm::vec3 middle = target - camera.back() * (target.y / camera.back().y); // on the ground, also when we look at an upper floor
+    glm::vec2 low(middle.x, middle.z), high = low;
+    for (int x : {0, windowSize.x})
+        for (int y : {0, windowSize.y}) {
+            const glm::vec3 corner = camera.groundAt({x, y}, windowSize, middle);
+            low = glm::min(low, glm::vec2(corner.x, corner.z) - more);
+            high = glm::max(high, glm::vec2(corner.x, corner.z) + more);
+        }
+    const Place first = placeAt(low), last = placeAt(high);
+    std::erase_if(patches, [&](const auto& pair) { // one further is kept, for when we go back
+        return pair.first.first < first.first - 1 || pair.first.first > last.first + 1 || pair.first.second < first.second - 1 || pair.first.second > last.second + 1;
+    });
+
+    std::map<Place, std::vector<glm::vec4>> floors;
     for (auto [entity, transform, building] : registry.view<const Transform, const Building>().each()) {
         const BuildingType& type = typeOf(building.id);
         if (!type.floor || transform.position.y > 0.5f) continue;
         const float half = glm::max(type.collider.halfSize.x, type.collider.halfSize.y); // floors are squares
-        now.push_back({transform.position.x - half, transform.position.z - half, transform.position.x + half, transform.position.z + half});
+        const glm::vec2 from = glm::vec2(transform.position.x, transform.position.z) - half, to = from + 2 * half;
+        const Place start = placeAt(from), end = placeAt(to);
+        for (int z = start.second; z <= end.second; ++z)
+            for (int x = start.first; x <= end.first; ++x) floors[{x, z}].push_back({from, to});
     }
-    std::sort(now.begin(), now.end(), [](glm::vec4 a, glm::vec4 b) { return a.x != b.x ? a.x < b.x : a.y < b.y; });
-    if (grass && now == covered) return;
-    covered = now;
-    grass = std::make_unique<Mesh>(makeGrass(groundImage(), mapSize, covered));
-    if (field == entt::null) {
-        field = registry.create();
-        registry.emplace<Transform>(field);
+    for (auto& [place, list] : floors) std::sort(list.begin(), list.end(), [](glm::vec4 a, glm::vec4 b) { return a.x != b.x ? a.x < b.x : a.y < b.y; });
+
+    std::vector<Place> wrong; // missing, or from before the floors changed
+    for (int z = first.second; z <= last.second; ++z)
+        for (int x = first.first; x <= last.first; ++x)
+            if (const auto patch = patches.find({x, z}); patch == patches.end() || patch->second.covered != floors[{x, z}]) wrong.push_back({x, z});
+    if (wrong.empty()) return;
+    const Place here = placeAt({middle.x, middle.z});
+    if (patches.contains(here)) { // only the closest
+        auto far = [&](Place place) { return glm::distance(cornerOf(place) + patchSize / 2.0f, glm::vec2(middle.x, middle.z)); };
+        wrong = {*std::min_element(wrong.begin(), wrong.end(), [&](Place a, Place b) { return far(a) < far(b); })};
     }
-    // No edge lines. Thousands of tiny shadows would only be noise. The feet in it are no silhouette.
-    Model blades{grass.get(), false, false, false};
-    blades.facesCamera = true;
-    registry.emplace_or_replace<Model>(field, blades);
+    for (Place place : wrong) {
+        const glm::vec2 corner = cornerOf(place);
+        const Image ground = groundPiece(glm::ivec2(corner), patchSize);
+        Patch& patch = patches[place];
+        patch.covered = floors[place];
+        if (!patch.ground) patch.ground = std::make_unique<Texture>(paintGround(ground, corner, patchSize));
+        const std::vector<Vertex> blades = makeGrass(ground, corner, patchSize, patch.covered);
+        patch.grass = blades.empty() ? nullptr : std::make_unique<Mesh>(blades);
+    }
 }
 
-void GrassField::render(Renderer& renderer) const { renderer.drawGround(ground, mapSize); }
+void GrassField::render(Renderer& renderer) const {
+    for (const auto& [place, patch] : patches) {
+        const glm::vec3 corner(cornerOf(place).x, 0, cornerOf(place).y);
+        renderer.drawGround(*patch.ground, corner, patchSize);
+        // No edge lines. Thousands of tiny shadows would only be noise. The feet in it are no silhouette.
+        if (patch.grass) renderer.drawMesh(*patch.grass, corner, {}, false, false, false, true);
+    }
+}

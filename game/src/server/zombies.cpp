@@ -8,6 +8,7 @@
 #include "shared/movement.h"
 #include "shared/path.h"
 #include "shared/professions.h"
+#include "shared/squares.h"
 #include <algorithm>
 #include <engine/physics/collider.h>
 #include <glm/gtc/constants.hpp>
@@ -214,6 +215,7 @@ static void attack(entt::registry& registry, entt::entity entity, Zombie& zombie
 
 void moveZombies(entt::registry& registry) {
     for (auto [entity, zombie, mind, transform] : registry.view<Zombie, ZombieMind, Transform>().each()) {
+        if (!isAllLoadedAround(registry, transform.position)) continue; // it waits, or it would walk through walls that aren't there yet
         zombie.speed = 0;
         zombie.time += tickSeconds;
         mind.sinceSeen += tickSeconds;

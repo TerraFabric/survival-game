@@ -48,8 +48,8 @@ For houses, buildings can also have:
 - `blocks`: what is in the way, as boxes with `at` and `size`. Without it, it is one box as large as the `collider` and as high as the `shape`.
 - `door`: one more such box, which is only there while the door is closed. Its model is called `<id>_leaf`, and starts at the hinge, on the left.
 
-**map.json** is the map that new worlds start with, written like a saved world. Change it with the map editor, in the main menu of a Debug build, and not by hand.
-It isn't there until someone saves in the editor. Then the game doesn't need houses.json for new worlds anymore. What no longer exists in the other data files is left out of the map.
+**map/** is the map that new worlds start with: a file for each square of 64 x 64 units with something on it, such as `-1_0.json`, written like a saved world. Change it with the map editor, in the main menu of a Debug build, and not by hand.
+The folder isn't there until someone saves in the editor. Then the game doesn't need houses.json for new worlds anymore. What no longer exists in the other data files is left out of the map.
 
 **houses.json** has the houses of the first map. `at` is the corner with the lowest x and z, in whole units. Each storey is drawn with letters, and a tile is 2 x 2 units:
 - `-` and `|` are walls, `D` a wall with a door, `W` one with a window, `.` a tile of floor, `+` a corner, and a space is nothing, such as above stairs.
@@ -142,5 +142,5 @@ The older pictures were made outside this repo. New pictures of items are drawn 
 
 ## Other files
 
-`assets/ground.png` is the ground of the whole map. High grass and the speed of walking come from its colors, see `shared/grass.cpp`.
+`assets/ground.png` is the ground, 64 x 64 units. The map is larger, so for now it goes on as in a mirror, again and again. High grass and the speed of walking come from its colors, see `shared/grass.cpp`.
 Something from elsewhere needs a license that allows it, and that license next to it.

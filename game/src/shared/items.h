@@ -177,4 +177,5 @@ void drop(entt::registry& registry, entt::entity carrier, entt::entity item); //
 void store(entt::registry& registry, entt::entity carrier, entt::entity item); // in what he carries, and drops what doesn't fit
 void splitStack(entt::registry& registry, entt::entity carrier, entt::entity item, int count); // this many become a stack of their own, right below it
 void joinStacks(entt::registry& registry, entt::entity item); // with the stacks beside it
+void destroyWithContents(entt::registry& registry, entt::entity entity); // a thing, a zombie or a body, with everything in it
 void removeSome(entt::registry& registry, entt::entity item, int count); // they are gone, and with the last one the item too

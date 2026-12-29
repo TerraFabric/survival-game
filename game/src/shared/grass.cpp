@@ -1,19 +1,34 @@
 #include "grass.h"
-#include "components.h"
 #include <engine/files.h>
 #include <glm/gtc/noise.hpp>
 
-const Image& groundImage() {
+static const int pictureSize = 64; // units
+
+static const Image& groundImage() {
     static const Image image{assetPath("ground.png")};
     return image;
 }
 
+static int mirrored(int pixel, int size) {
+    const int place = ((pixel % (2 * size)) + 2 * size) % (2 * size); // also for numbers below 0
+    return place < size ? place : 2 * size - 1 - place;
+}
+
 glm::vec3 groundColor(glm::vec3 position) {
     const Image& image = groundImage();
-    glm::vec2 place = glm::vec2(position.x, position.z) / mapSize + 0.5f; // 0 to 1
-    glm::ivec2 size(image.width, image.height);
-    glm::ivec2 pixel = glm::clamp(glm::ivec2(glm::floor(place * glm::vec2(size))), glm::ivec2(0), size - 1);
-    return image.color(pixel.x, pixel.y);
+    const glm::vec2 size(image.width, image.height);
+    const glm::ivec2 pixel(glm::floor((glm::vec2(position.x, position.z) / float(pictureSize) + 0.5f) * size));
+    return image.color(mirrored(pixel.x, image.width), mirrored(pixel.y, image.height));
+}
+
+Image groundPiece(glm::ivec2 place, int size) {
+    const Image& image = groundImage();
+    const glm::ivec2 perUnit = glm::ivec2(image.width, image.height) / pictureSize, corner = (place + pictureSize / 2) * perUnit;
+    Image piece(size * perUnit.x, size * perUnit.y);
+    for (int y = 0; y < piece.height; ++y)
+        for (int x = 0; x < piece.width; ++x)
+            piece.pixels[size_t(y) * piece.width + x] = image.pixels[size_t(mirrored(corner.y + y, image.height)) * image.width + mirrored(corner.x + x, image.width)];
+    return piece;
 }
 
 bool isGreen(glm::vec3 color) { return color.g > color.r && color.g > color.b; }

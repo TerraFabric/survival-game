@@ -2,7 +2,9 @@
 #include "shared/building.h"
 #include "shared/components.h"
 #include <engine/animation/animator.h>
+#include <engine/physics/near.h>
 #include <engine/scene/components.h>
+#include <set>
 #include <vector>
 
 static const float everything = 1000, nothing = -1000;
@@ -10,7 +12,6 @@ static const float everything = 1000, nothing = -1000;
 struct HousePiece {
     entt::entity entity;
     glm::vec3 position;
-    bool found = false;
 };
 
 static bool isPartOfHouse(const BuildingType& type) { return type.floor || type.stairs || type.holdsUp || type.overhead; }
@@ -20,24 +21,25 @@ static float distanceOnGround(glm::vec3 a, glm::vec3 b) { return glm::length(glm
 // All that belongs to the house he is in: what is above or below him, what touches that, and so on. Empty when he is outside.
 static std::vector<HousePiece> houseAround(const entt::registry& registry, glm::vec3 feet) {
     const float touching = 3.3f; // units between the middles of two pieces
-    std::vector<HousePiece> all;
-    std::vector<size_t> found;
-    for (auto [entity, transform, building] : registry.view<const Transform, const Building>().each()) {
-        const BuildingType& type = typeOf(building.id);
-        if (!isPartOfHouse(type)) continue;
-        all.push_back({entity, transform.position});
-        if (type.holdsUp || distanceTo(feet, transform, type.collider) > 0) continue; // next to a wall is not inside
-        all.back().found = true;
-        found.push_back(all.size() - 1);
+    std::vector<HousePiece> found;
+    std::set<entt::entity> known;
+    auto add = [&](entt::entity entity, bool isStart, glm::vec3 from) {
+        const Building* building = registry.try_get<Building>(entity);
+        if (!building || known.contains(entity)) return;
+        const BuildingType& type = typeOf(building->id);
+        const Transform& transform = registry.get<Transform>(entity);
+        if (!isPartOfHouse(type)) return;
+        if (isStart ? type.holdsUp || distanceTo(from, transform, type.collider) > 0 // next to a wall is not inside
+                    : distanceOnGround(from, transform.position) >= touching) return;
+        known.insert(entity);
+        found.push_back({entity, transform.position});
+    };
+    for (entt::entity entity : thingsNear(registry, feet, 0)) add(entity, true, feet);
+    for (size_t i = 0; i < found.size(); ++i) { // the list grows while we go through it
+        const glm::vec3 from = found[i].position; // a copy, because the list moves when it grows
+        for (entt::entity entity : thingsNear(registry, from, touching)) add(entity, false, from);
     }
-    for (size_t i = 0; i < found.size(); ++i) // the list grows while we go through it
-        for (size_t other = 0; other < all.size(); ++other)
-            if (!all[other].found && distanceOnGround(all[found[i]].position, all[other].position) < touching) {
-                all[other].found = true;
-                found.push_back(other);
-            }
-    std::erase_if(all, [](const HousePiece& piece) { return !piece.found; });
-    return all;
+    return found;
 }
 
 // Does this wall stand between him and the camera?

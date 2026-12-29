@@ -8,7 +8,7 @@ The API is in `engine/include/engine`, and its headers explain each function. Th
 | `scene/` | `Scene`, `SceneManager`, the basic components, `Behavior` |
 | `renderer/` | `Renderer`, `Mesh`, `Texture`, `Image`, `Camera`, `Sun`, `Fog`, `Wind`, `Sight`, `Particles`, `Ui` |
 | `animation/` | `AnimatedModel` (a `.glb` with bones and clips), `Animator`, `Attached` (something that follows a bone) |
-| `physics/` | `Collider`: boxes and circles seen from above. `Blocks` gives one a height, holes or steps, such as a wall with a door in it |
+| `physics/` | `Collider`: boxes and circles seen from above. `Blocks` gives one a height, holes or steps, such as a wall with a door in it. `near.h` finds what is around a place. Move such a thing with `registry.replace<Transform>`, or it is still found at its old place |
 | `platform/` | `Input`. Inside the engine also the window, and `DebugUi`, which connects Dear ImGui to it |
 | `network/` | `Network`: messages over UDP, with ENet |
 

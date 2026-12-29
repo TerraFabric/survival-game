@@ -1,12 +1,13 @@
 #pragma once
 #include "player_tasks.h"
-#include "saved_world.h"
+#include "world_squares.h"
 #include "shared/commands.h"
 #include "shared/day.h"
 #include "shared/items.h"
 #include "shared/message.h"
 #include "shared/needs.h"
 #include "shared/skills.h"
+#include "shared/world_message.h"
 #include <deque>
 #include <entt/entt.hpp>
 #include <map>
@@ -14,6 +15,7 @@
 #include <vector>
 
 // Runs the world, and decides what happens. It has its own registry, that nobody else can see.
+// Only the squares around the players are in there. The rest of the world waits as text, see WorldSquares.
 // Everything goes in and out as messages, so it makes no difference whether a client is on this computer.
 // What a player does that takes time is in his PlayerTasks.
 class Server {
@@ -48,6 +50,8 @@ private:
         entt::entity player;
         std::string id;
         bool runsWorld = false;
+        std::set<Square> squares;   // around him. These are loaded, and he knows what is in them
+        WorldWriter::Known known{}; // what he has of it
         std::deque<Numbered> waiting; // commands that are not carried out yet
         unsigned lastReceived = 0, lastDone = 0;
         bool newSkills = true; // or what he knows, or his needs, since we last told him
@@ -60,6 +64,8 @@ private:
         float allowed = 0; // seconds that he may still move, so nobody gets faster by sending more commands
     };
 
+    explicit Server(SavedWorld world);
+    void updateSquares();
     void debug(Client& client, const DebugAction& action);
     bool receiveCommands(Client& client, Message& message);
     bool gain(Client& client, SkillId skill, float experience); // true if he reached a new level
@@ -80,6 +86,8 @@ private:
     void sendMoves();
 
     entt::registry registry;
+    WorldSquares squares;
+    WorldWriter writer;
     std::map<int, Client> clients;
     People people; // as they were when they last left
     std::vector<Letter> letters;

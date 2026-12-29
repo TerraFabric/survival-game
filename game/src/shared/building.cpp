@@ -3,6 +3,7 @@
 #include "placing.h"
 #include "storeys.h"
 #include <algorithm>
+#include <engine/physics/near.h>
 #include <limits>
 #include <glm/gtc/constants.hpp>
 #include <stdexcept>
@@ -136,15 +137,15 @@ std::string placeProblem(const entt::registry& registry, BuildingId id, const Tr
 
     shape.halfSize = glm::max(shape.halfSize - 0.15f, 0.0f); // a bit smaller, so two fences can share a corner
     const glm::vec2 own = heightsOf(typeOf(id), place.position.y);
-    for (auto [entity, transform, collider] : registry.view<const Transform, const Collider>().each()) {
-        if (collider.moves) continue;
+    for (entt::entity entity : thingsNear(registry, place.position, reach.x + reach.y)) {
+        const Transform& transform = registry.get<Transform>(entity);
         const Building* building = registry.try_get<Building>(entity);
         const Blueprint* blueprint = registry.try_get<Blueprint>(entity);
         if (building || blueprint) { // trees and the like take up all heights
             const glm::vec2 other = heightsOf(typeOf(building ? building->id : blueprint->id), transform.position.y);
             if (own.x >= other.y || other.x >= own.y) continue;
         }
-        Collider otherShape = collider;
+        Collider otherShape = registry.get<Collider>(entity);
         otherShape.halfSize = glm::max(otherShape.halfSize - 0.05f, 0.0f); // for rounding
         if (overlap(place, shape, transform, otherShape)) return "Something is in the way";
     }

@@ -10,7 +10,7 @@ enum class MessageKind : unsigned char {
     Hello,    // to the server, first of all: version, password and ID. The version always has to stay the first
     Commands, // to the server: how the player moves
     Item,     // to the server: an ItemAction
-    World,    // to a client: everything there is, when something changed
+    World,    // to a client: what is new, different or gone around him, when something changed
     Skills,   // to a client: his own profession and skills, the recipes and buildings he knows, his needs, such as hunger, and his health
     Moves,    // to a client: where the players and zombies are and what they are doing, every tick
     Task,     // to the server: a Task to start, or none to stop. Reading starts with an ItemAction
@@ -46,6 +46,7 @@ public:
         const std::byte* start = reinterpret_cast<const std::byte*>(&value);
         bytes.insert(bytes.end(), start, start + sizeof(Value));
     }
+    void putBytes(const Bytes& more, size_t from) { bytes.insert(bytes.end(), more.begin() + from, more.end()); } // what another message has after that place
     void putText(const std::string& text) {
         put(int(text.size()));
         for (char letter : text) put(letter);

@@ -1,10 +1,8 @@
 #include "map_things.h"
 #include "client/world/cutaway.h"
 #include "server/map.h"
-#include "server/saved_world.h"
 #include "server/zombies.h"
 #include "shared/building.h"
-#include "shared/day.h"
 #include "shared/items.h"
 #include "shared/placing.h"
 #include "shared/storeys.h"
@@ -98,15 +96,6 @@ entt::entity addThing(entt::registry& registry, MapThing thing, const Transform&
     return item;
 }
 
-static void destroyWithContents(entt::registry& registry, entt::entity entity) {
-    std::vector<entt::entity> inside; // a copy, because the container goes too
-    if (const Container* container = registry.try_get<Container>(entity)) inside = container->items;
-    if (const Belongings* belongings = registry.try_get<Belongings>(entity)) inside.insert(inside.end(), belongings->items.begin(), belongings->items.end());
-    registry.destroy(entity);
-    for (entt::entity item : inside)
-        if (registry.valid(item)) destroyWithContents(registry, item);
-}
-
 void removeThing(entt::registry& registry, entt::entity entity) {
     for (auto [other, container] : registry.view<Container>().each()) std::erase(container.items, entity); // if it is in one
     destroyWithContents(registry, entity);
@@ -127,22 +116,6 @@ std::string putInContainer(entt::registry& registry, entt::entity container, int
     std::vector<entt::entity>& list = registry.get<Container>(container).items;
     list.insert(list.end(), items.begin(), items.end());
     return "";
-}
-
-std::string writeMap(const entt::registry& registry) { return writeWorldFile(registry, firstMorning, {}); }
-
-void clearMap(entt::registry& registry) {
-    std::vector<entt::entity> all;
-    for (entt::entity entity : registry.view<entt::entity>())
-        if (registry.any_of<Building, Blueprint, Item, Tree, Plant, Prop, Zombie, Corpse, PartOf>(entity)) all.push_back(entity);
-    registry.destroy(all.begin(), all.end());
-}
-
-void readMap(entt::registry& registry, const std::string& text) {
-    clearMap(registry);
-    double days = 0; // only for saved worlds, as are the people
-    People people;
-    readWorldFile(text, registry, days, people);
 }
 
 void showStorey(entt::registry& registry, int storey, bool hideAbove, bool lowWalls) {

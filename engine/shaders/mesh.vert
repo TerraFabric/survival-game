@@ -10,6 +10,7 @@ uniform mat4 model;  // from the shape's own space to the world: turn it, then m
 uniform mat4 camera; // from the world to the screen, or to the shadow map
 uniform float windStrength;
 uniform float windTime;
+uniform vec2 origin; // the wind has to know where in the whole world this is, see renderer.h
 uniform float pixel;     // the size of one pixel, in units
 uniform float pixelDown; // the same on the ground from the top to the bottom of the screen, which looks shorter
 uniform vec2 cameraRight; // on the ground, x and z: what is right and what is down on the screen
@@ -36,7 +37,7 @@ void main() {
         worldPosition.xz += (position.x - windPoint.x) * cameraRight;
     }
     if (sway > 0.0) {
-        vec2 place = (model * vec4(windPoint.x, 0.0, windPoint.y, 1.0)).xz;
+        vec2 place = (model * vec4(windPoint.x, 0.0, windPoint.y, 1.0)).xz + origin;
         // The wind blows towards x. Whole pixels on the screen keep it sharp.
         vec2 push = windAt(place) * windStrength * sway * pixel * vec2(cameraRight.x, cameraDown.x);
         worldPosition.xz += round(push.x / pixel) * pixel * cameraRight + round(push.y / pixelDown) * pixelDown * cameraDown;

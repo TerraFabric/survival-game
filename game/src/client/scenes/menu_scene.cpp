@@ -30,11 +30,12 @@ MenuScene::MenuScene(const GameOptions& options, const std::string& problem) : o
     const std::string played = options.world;
     turnTo(options.mode); // back where he was, because something there may have to be different
     turned = 1;
-    this->problem = problem;
-    const auto old = std::find(worlds.begin(), worlds.end(), played);
-    if (options.mode == GameOptions::JoinGame) return;
-    chooseWorld(old == worlds.end() ? -1 : int(old - worlds.begin()));
-    if (old == worlds.end()) this->options.world = played; // it didn't even begin
+    if (options.mode != GameOptions::JoinGame) {
+        const auto old = std::find(worlds.begin(), worlds.end(), played);
+        chooseWorld(old == worlds.end() ? -1 : int(old - worlds.begin()));
+        if (old == worlds.end()) this->options.world = played; // it didn't even begin
+    }
+    this->problem = problem; // last, because choosing a world clears it
 }
 
 std::vector<int> MenuScene::fields() const {

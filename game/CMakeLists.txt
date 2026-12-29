@@ -77,6 +77,7 @@ add_executable(game
     src/server/saved_world.cpp
     src/server/server.cpp
     src/server/world_files.cpp
+    src/server/world_squares.cpp
     src/server/zombies.cpp
     src/shared/appearance.cpp
     src/shared/building.cpp
@@ -99,6 +100,7 @@ add_executable(game
     src/shared/professions.cpp
     src/shared/shape.cpp
     src/shared/skills.cpp
+    src/shared/squares.cpp
     src/shared/storeys.cpp
     src/shared/tool_care.cpp
     src/shared/trees.cpp

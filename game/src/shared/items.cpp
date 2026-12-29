@@ -4,6 +4,7 @@
 #include "storeys.h"
 #include "components.h"
 #include "data_file.h"
+#include "zombies.h"
 #include <algorithm>
 #include <cmath>
 #include <engine/physics/collider.h>
@@ -266,6 +267,15 @@ static void takeAway(entt::registry& registry, entt::entity item) {
     for (auto [entity, container] : registry.view<Container>().each()) std::erase(container.items, item);
     for (auto [entity, carrier] : registry.view<Carrier>().each()) std::erase(carrier.containers, item);
     registry.remove<Transform>(item);
+}
+
+void destroyWithContents(entt::registry& registry, entt::entity entity) {
+    std::vector<entt::entity> inside; // a copy, because the container goes too
+    if (const Container* container = registry.try_get<Container>(entity)) inside = container->items;
+    if (const Belongings* belongings = registry.try_get<Belongings>(entity)) inside.insert(inside.end(), belongings->items.begin(), belongings->items.end());
+    registry.destroy(entity);
+    for (entt::entity item : inside)
+        if (registry.valid(item)) destroyWithContents(registry, item);
 }
 
 void removeSome(entt::registry& registry, entt::entity item, int count) {

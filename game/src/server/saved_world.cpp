@@ -4,6 +4,7 @@
 #include "zombies.h"
 #include "shared/building.h"
 #include "shared/components.h"
+#include "shared/day.h"
 #include "shared/items.h"
 #include "shared/lamps.h"
 #include "shared/message.h"
@@ -21,7 +22,7 @@
 #include <stdexcept>
 
 // Raise it when an older game could no longer understand the file, and keep reading the older ones.
-static const int fileVersion = 2;
+static const int fileVersion = 3;
 
 static const char* const propNames[] = {"windmill", "stump", "dark_bush"}; // in the order of Prop::Kind
 
@@ -145,31 +146,49 @@ static Json playerJson(const std::string& id, const SavedPlayer& player) {
     return json;
 }
 
-std::string writeWorldFile(const entt::registry& registry, double days, const People& people) {
-    Json props{Json::List}, trees{Json::List}, plants{Json::List}, buildings{Json::List}, blueprints{Json::List}, zombies{Json::List}, bodies{Json::List}, items{Json::List}, players{Json::List};
+// The things of one square, by kind.
+struct SquareLists {
+    Json props{Json::List}, trees{Json::List}, plants{Json::List}, buildings{Json::List}, blueprints{Json::List}, zombies{Json::List}, bodies{Json::List}, items{Json::List};
+};
+
+SquareTexts writeSquares(const entt::registry& registry, const std::set<Square>& squares, double days) {
+    std::map<Square, SquareLists> lists;
+    for (Square square : squares) lists[square];
+    auto listsAt = [&](const Transform& transform) { // null for another square
+        const auto found = lists.find(squareAt(transform.position));
+        return found == lists.end() ? nullptr : &found->second;
+    };
     for (auto [entity, prop, transform] : registry.view<const Prop, const Transform>().each()) {
+        SquareLists* there = listsAt(transform);
+        if (!there) continue;
         Json json{Json::Object};
         add(json, "type", word(propNames[prop.kind]));
         add(json, "place", placeJson(transform));
-        props.values.push_back(json);
+        there->props.values.push_back(json);
     }
     for (auto [entity, tree, transform] : registry.view<const Tree, const Transform>().each()) {
+        SquareLists* there = listsAt(transform);
+        if (!there) continue;
         Json json{Json::Object};
         add(json, "type", word(typeOf(tree.id).id));
         add(json, "place", placeJson(transform));
         add(json, "hits", number(tree.hits));
         add(json, "direction", number(tree.direction));
         if (tree.falling) add(json, "falling", yes(true));
-        trees.values.push_back(json);
+        there->trees.values.push_back(json);
     }
     for (auto [entity, plant, transform] : registry.view<const Plant, const Transform>().each()) {
+        SquareLists* there = listsAt(transform);
+        if (!there) continue;
         Json json{Json::Object};
         add(json, "type", word(typeOf(plant.id).id));
         add(json, "place", placeJson(transform));
         add(json, "left", number(std::max(plant.left, 0.0f)));
-        plants.values.push_back(json);
+        there->plants.values.push_back(json);
     }
     for (auto [entity, building, transform] : registry.view<const Building, const Transform>().each()) {
+        SquareLists* there = listsAt(transform);
+        if (!there) continue;
         Json json{Json::Object};
         add(json, "type", word(typeOf(building.id).id));
         add(json, "place", placeJson(transform));
@@ -180,9 +199,11 @@ std::string writeWorldFile(const entt::registry& registry, double days, const Pe
         }
         if (const Lamp* lamp = registry.try_get<Lamp>(entity)) add(json, "lamp", lampJson(*lamp));
         if (const Door* door = registry.try_get<Door>(entity); door && door->open) add(json, "open", yes(true));
-        buildings.values.push_back(json);
+        there->buildings.values.push_back(json);
     }
     for (auto [entity, blueprint, transform] : registry.view<const Blueprint, const Transform>().each()) {
+        SquareLists* there = listsAt(transform);
+        if (!there) continue;
         const std::vector<Work::Part>& materials = typeOf(blueprint.id).materials;
         Json json{Json::Object}, delivered{Json::Object};
         for (size_t i = 0; i < materials.size(); ++i) add(delivered, typeOf(materials[i].item).id, number(blueprint.delivered[i]));
@@ -190,9 +211,11 @@ std::string writeWorldFile(const entt::registry& registry, double days, const Pe
         add(json, "place", placeJson(transform));
         add(json, "builder", number(blueprint.builder));
         add(json, "delivered", delivered);
-        blueprints.values.push_back(json);
+        there->blueprints.values.push_back(json);
     }
     for (auto [entity, zombie, transform] : registry.view<const Zombie, const Transform>(entt::exclude<Corpse>).each()) {
+        SquareLists* there = listsAt(transform);
+        if (!there) continue;
         Json json{Json::Object};
         add(json, "type", word(typeOf(zombie.id).id));
         add(json, "place", placeJson(transform));
@@ -201,9 +224,11 @@ std::string writeWorldFile(const entt::registry& registry, double days, const Pe
         for (entt::entity item : registry.get<Belongings>(entity).items) has.push_back(saveItem(registry, item));
         add(json, "inside", itemsJson(has));
         add(json, "look", lookJson(registry.get<Appearance>(entity)));
-        zombies.values.push_back(json);
+        there->zombies.values.push_back(json);
     }
     for (auto [entity, container, transform] : registry.view<const Corpse, const Container, const Transform>().each()) {
+        SquareLists* there = listsAt(transform);
+        if (!there) continue;
         Json json{Json::Object};
         std::vector<SavedItem> inside;
         for (entt::entity item : container.items) inside.push_back(saveItem(registry, item));
@@ -216,29 +241,48 @@ std::string writeWorldFile(const entt::registry& registry, double days, const Pe
             add(json, "turnsInto", word(typeOf(rising->id).id));
             add(json, "left", number(std::max(rising->left, 0.0f)));
         }
-        bodies.values.push_back(json);
+        there->bodies.values.push_back(json);
     }
     for (auto [entity, item, transform] : registry.view<const Item, const Transform>().each()) {
+        SquareLists* there = listsAt(transform);
+        if (!there) continue;
         Json json = itemJson(saveItem(registry, entity));
         add(json, "place", placeJson(transform));
-        items.values.push_back(json);
+        there->items.values.push_back(json);
     }
-    for (const auto& [id, player] : people) players.values.push_back(playerJson(id, player));
 
-    Json world{Json::Object};
-    add(world, "version", number(fileVersion));
-    add(world, "storeyHeight", number(storeyHeight));
-    add(world, "days", number(days));
-    add(world, "props", props);
-    add(world, "trees", trees);
-    add(world, "plants", plants);
-    add(world, "buildings", buildings);
-    add(world, "blueprints", blueprints);
-    add(world, "zombies", zombies);
-    add(world, "bodies", bodies);
-    add(world, "items", items);
-    add(world, "players", players);
-    return writeJson(world);
+    SquareTexts texts;
+    for (auto& [square, there] : lists) {
+        Json json{Json::Object};
+        add(json, "version", number(fileVersion));
+        add(json, "storeyHeight", number(storeyHeight));
+        if (days > 0) add(json, "days", number(days)); // not for the map, where time stands still
+        const size_t nothing = json.names.size();
+        for (auto [name, list] : {std::pair("props", &there.props), std::pair("trees", &there.trees), std::pair("plants", &there.plants), std::pair("buildings", &there.buildings),
+                                  std::pair("blueprints", &there.blueprints), std::pair("zombies", &there.zombies), std::pair("bodies", &there.bodies), std::pair("items", &there.items)})
+            if (!list->values.empty()) add(json, name, std::move(*list));
+        texts[square] = json.names.size() == nothing ? "" : writeJson(json);
+    }
+    return texts;
+}
+
+std::string writeWorldFile(const SavedWorld& world) {
+    Json squares{Json::List}, players{Json::List};
+    for (const auto& [square, text] : world.squares) {
+        Json json{Json::Object};
+        add(json, "x", number(square.x));
+        add(json, "z", number(square.z));
+        add(json, "text", word(text)); // as it is, so opening and saving a large world is quick
+        squares.values.push_back(json);
+    }
+    for (const auto& [id, player] : world.people) players.values.push_back(playerJson(id, player));
+    Json json{Json::Object};
+    add(json, "version", number(fileVersion));
+    add(json, "storeyHeight", number(storeyHeight));
+    add(json, "days", number(world.days));
+    add(json, "squares", squares);
+    add(json, "players", players);
+    return writeJson(json);
 }
 
 // --- Reading. What is missing or of another kind gets a usual value, because it can come from an older game.
@@ -358,14 +402,18 @@ static SavedPlayer readPlayer(const Json& json) {
     return player;
 }
 
-// For a world from when floors were closer together, or further apart: brings each upper floor to its new height, with all that is on it.
-static void moveStoreys(entt::registry& registry, People& people, float oldHeight) {
-    auto move = [&](glm::vec3& position) {
-        const float storey = glm::floor((position.y + 0.1f) / oldHeight); // a bit more, for what lies on top of a wall
-        position.y = glm::max(position.y + storey * (storeyHeight - oldHeight), 0.0f);
-    };
-    for (auto [entity, transform] : registry.view<Transform>().each()) move(transform.position);
-    for (auto& [id, player] : people) move(player.position);
+// How high the storeys were when it was written. 2.4 is from before it was saved.
+static float storeyHeightIn(const Json& json) { return float(std::clamp(numberIn(json, "storeyHeight", 2.4), 1.0, 10.0)); }
+
+// The new height of a place, for a world from when floors were closer together, or further apart.
+static float movedHeight(float height, float oldHeight) {
+    const float storey = glm::floor((height + 0.1f) / oldHeight); // a bit more, for what lies on top of a wall
+    return glm::max(height + storey * (storeyHeight - oldHeight), 0.0f);
+}
+
+// Brings each upper floor to its new height, with all that is on it.
+static void moveStoreys(entt::registry& registry, float oldHeight) {
+    for (auto [entity, transform] : registry.view<Transform>().each()) transform.position.y = movedHeight(transform.position.y, oldHeight);
 
     // Stairs changed below what is on them. Lift that a bit too high, and then let it fall.
     auto lift = [&](glm::vec3& position) {
@@ -373,17 +421,22 @@ static void moveStoreys(entt::registry& registry, People& people, float oldHeigh
     };
     for (auto [entity, item, transform] : registry.view<const Item, Transform>().each()) lift(transform.position);
     for (auto [entity, transform] : registry.view<const Corpse, Transform>().each()) lift(transform.position);
-    for (auto& [id, player] : people) lift(player.position);
     letItemsFall(registry);
 }
 
-void readWorldFile(const std::string& text, entt::registry& registry, double& days, People& people) {
-    const Json world = parseJson(text);
-    const double version = numberIn(world, "version");
+static void checkVersion(const Json& json) {
+    const double version = numberIn(json, "version");
     if (version < 1) throw std::runtime_error("it is not a saved world");
     if (version > fileVersion) throw std::runtime_error("it was saved by a newer version of the game");
-    days = std::clamp(numberIn(world, "days", days), 0.0, 1e6);
+}
 
+// Everything but the players. Passed: the seconds since it was written.
+static void readThings(const Json& world, entt::registry& registry, float passed) {
+    // It burned on, but not all the way: the next tick puts it out, and knows what is left of it then.
+    auto burnOn = [&](std::optional<Lamp> lamp) {
+        if (lamp && lamp->on) lamp->left = std::max(lamp->left - passed, 0.01f);
+        return lamp;
+    };
     for (const Json& json : listIn(world, "props")) {
         const auto name = std::find(std::begin(propNames), std::end(propNames), wordIn(json, "type"));
         const Transform place = placeIn(json);
@@ -402,14 +455,14 @@ void readWorldFile(const std::string& text, entt::registry& registry, double& da
     for (const Json& json : listIn(world, "plants"))
         if (const std::optional<PlantId> id = typeIn(json, findPlant)) {
             const Transform place = placeIn(json);
-            registry.get<Plant>(addPlant(registry, *id, place.position, place.angles.y)).left = between(json, "left", 0, 1e6f);
+            registry.get<Plant>(addPlant(registry, *id, place.position, place.angles.y)).left = std::max(between(json, "left", 0, 1e6f) - passed, 0.0f);
         }
     for (const Json& json : listIn(world, "buildings")) {
         const std::optional<BuildingId> id = typeIn(json, findBuilding);
         const Transform place = placeIn(json);
         const entt::entity building = id ? addBuilding(registry, *id, place.position, place.angles.y) : entt::entity(entt::null);
         if (id && registry.all_of<Lamp>(building) && typeOf(*id).light->minutes > 0)
-            if (const std::optional<Lamp> lamp = lampIn(json)) registry.replace<Lamp>(building, *lamp);
+            if (const std::optional<Lamp> lamp = burnOn(lampIn(json))) registry.replace<Lamp>(building, *lamp);
         if (id && registry.all_of<Door>(building)) setDoor(registry, building, yesIn(json, "open"));
         for (const SavedItem& saved : itemsIn(json, "inside")) {
             const entt::entity item = restoreItem(registry, saved);
@@ -443,16 +496,60 @@ void readWorldFile(const std::string& text, entt::registry& registry, double& da
         }
         const entt::entity body = addCorpse(registry, placeIn(json), wordIn(json, "name"), lookIn(json), inside);
         for (int i = 0; i < zombieTypeCount(); ++i)
-            if (typeOf(ZombieId(i)).id == wordIn(json, "turnsInto")) registry.emplace<Rising>(body, ZombieId(i), between(json, "left", 0, 1000));
+            if (typeOf(ZombieId(i)).id == wordIn(json, "turnsInto")) registry.emplace<Rising>(body, ZombieId(i), between(json, "left", 0, 1000) - passed);
     }
     for (const Json& json : listIn(world, "items"))
-        if (const std::optional<SavedItem> saved = readItem(json)) {
+        if (std::optional<SavedItem> saved = readItem(json)) {
+            saved->lamp = burnOn(saved->lamp);
             const Transform place = placeIn(json);
             putOnGround(registry, restoreItem(registry, *saved), place.position, place.angles.y);
         }
-    for (const Json& json : listIn(world, "players"))
-        if (const std::string id = wordIn(json, "id"); isPlayerId(id)) people[id] = readPlayer(json);
+}
 
-    const float oldHeight = float(std::clamp(numberIn(world, "storeyHeight", 2.4), 1.0, 10.0)); // 2.4 is from before it was saved
-    if (oldHeight != storeyHeight) moveStoreys(registry, people, oldHeight);
+void readSquare(entt::registry& registry, const std::string& text, double days) {
+    if (text.empty()) return;
+    const Json json = parseJson(text);
+    checkVersion(json);
+    const float passed = float(std::clamp(days - numberIn(json, "days", days), 0.0, 1e4) * minutesPerDay * 60);
+    const float oldHeight = storeyHeightIn(json);
+    if (oldHeight == storeyHeight) return readThings(json, registry, passed);
+    // Somewhere else first, because it moves everything that is there.
+    entt::registry old;
+    readThings(json, old, passed);
+    moveStoreys(old, oldHeight);
+    std::set<Square> squares;
+    for (auto [entity, transform] : old.view<const Transform>().each()) squares.insert(squareAt(transform.position));
+    for (const auto& [square, moved] : writeSquares(old, squares, days)) readThings(parseJson(moved), registry, 0);
+}
+
+void clearSquares(entt::registry& registry, const std::set<Square>& squares) {
+    std::vector<entt::entity> gone;
+    for (auto [entity, transform] : registry.view<const Transform>().each())
+        if (registry.any_of<Building, Blueprint, Item, Tree, Plant, Prop, Zombie, Corpse>(entity) && squares.contains(squareAt(transform.position))) gone.push_back(entity);
+    for (entt::entity entity : gone) destroyWithContents(registry, entity);
+}
+
+SavedWorld readWorldFile(const std::string& text) {
+    const Json json = parseJson(text);
+    checkVersion(json);
+    SavedWorld world;
+    world.days = std::clamp(numberIn(json, "days", firstMorning), 0.0, 1e6);
+    const float oldHeight = storeyHeightIn(json);
+    for (const Json& one : listIn(json, "players"))
+        if (const std::string id = wordIn(one, "id"); isPlayerId(id)) {
+            world.people[id] = readPlayer(one);
+            if (oldHeight != storeyHeight) world.people[id].position.y = movedHeight(world.people[id].position.y, oldHeight);
+        }
+    if (json.find("squares")) {
+        for (const Json& one : listIn(json, "squares")) world.squares[{int(numberIn(one, "x")), int(numberIn(one, "z"))}] = wordIn(one, "text");
+        return world;
+    }
+    // From before there were squares: the whole world was 64 units wide, so it is in the four around the middle.
+    entt::registry all;
+    readThings(json, all, 0);
+    if (oldHeight != storeyHeight) moveStoreys(all, oldHeight);
+    std::set<Square> squares{{-1, -1}, {0, -1}, {-1, 0}, {0, 0}};
+    for (auto [entity, transform] : all.view<const Transform>().each()) squares.insert(squareAt(transform.position));
+    world.squares = writeSquares(all, squares, world.days);
+    return world;
 }

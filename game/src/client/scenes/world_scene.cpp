@@ -23,6 +23,7 @@
 #include "shared/professions.h"
 #include <engine/animation/animator.h>
 #include <engine/physics/collider.h>
+#include <engine/physics/near.h>
 #include <engine/platform/input.h>
 #include <engine/renderer/renderer.h>
 #include <engine/scene/behavior.h>
@@ -30,6 +31,7 @@
 #include <engine/scene/scene_manager.h>
 
 WorldScene::WorldScene(const GameOptions& options) : options(options), connection(options) {
+    sortByPlace(registry);
     camera = registry.create();
     registry.emplace<Transform>(camera); // the point it looks at
     registry.emplace<Camera>(camera);
@@ -53,7 +55,6 @@ void WorldScene::read(Message message) {
     if (kind == MessageKind::World) {
         entt::entity us = message.get<entt::entity>();
         copy.read(message);
-        grass.grow(registry);
         player = copy.find(us);
         if (player != entt::null && !findBehavior<PlayerMovement>(registry, player)) { // the first time
             addBehavior<PlayerLook>(registry, player, mouseUse);
@@ -69,7 +70,7 @@ void WorldScene::read(Message message) {
         if (player != entt::null && thing != entt::null) pointer.open(registry, player, thing, inventory, craftScreen, siteScreen);
     } else if (kind == MessageKind::Moves) {
         if (double now = message.get<double>(); std::isfinite(now)) days = now;
-        for (int left = message.get<int>(); left > 0; --left) {
+        while (message.get<bool>()) {
             entt::entity entity = copy.find(message.get<entt::entity>());
             unsigned lastDone = message.get<unsigned>();
             double time = message.get<double>();
@@ -199,6 +200,7 @@ void WorldScene::update(const Input& input, float seconds) {
         animatePlayers(registry, seconds);
         animateZombies(registry, particles, seconds);
         cutAway(registry, player);
+        grass.grow(registry, registry.get<Camera>(camera), registry.get<Transform>(camera).position, windowSize);
         updateInterface(forGame, seconds); // after the camera has moved, because it asks what is under the mouse
 
         moveTrees(registry, particles, seconds);

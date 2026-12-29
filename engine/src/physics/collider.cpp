@@ -1,4 +1,5 @@
 #include "engine/physics/collider.h"
+#include "engine/physics/near.h"
 #include "engine/scene/components.h"
 
 // Turns a direction on the ground, the same way as Transform::angles.y does.
@@ -54,16 +55,17 @@ void collide(entt::registry& registry, entt::entity mover) {
     glm::vec3& position = registry.get<Transform>(mover).position;
     float radius = registry.get<Collider>(mover).radius;
     // More than once, because leaving one thing can push us into the next, as in a corner.
+    const std::vector<entt::entity> others = thingsNear(registry, position, radius + 2); // a bit further, because it can be pushed there
     for (int i = 0; i < 3; ++i)
-        for (auto [other, transform, collider] : registry.view<Transform, Collider>().each())
-            if (other != mover && collider.solid && !collider.moves)
-                position += pushOut(registry, position, radius, stepHeight, bodyHeight, other, transform, collider);
+        for (entt::entity other : others)
+            if (const Collider& collider = registry.get<Collider>(other); other != mover && collider.solid)
+                position += pushOut(registry, position, radius, stepHeight, bodyHeight, other, registry.get<Transform>(other), collider);
 }
 
 bool isFree(entt::registry& registry, entt::entity entity, glm::vec3 position, float from, float to) {
     float radius = registry.get<Collider>(entity).radius;
-    for (auto [other, transform, collider] : registry.view<Transform, Collider>().each())
-        if (other != entity && collider.solid && !collider.moves && touches(registry, position, radius, other, from, to)) return false;
+    for (entt::entity other : thingsNear(registry, position, radius))
+        if (other != entity && registry.get<Collider>(other).solid && touches(registry, position, radius, other, from, to)) return false;
     return true;
 }
 

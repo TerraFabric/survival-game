@@ -6,12 +6,13 @@
 #include "storeys.h"
 #include <algorithm>
 #include <engine/physics/collider.h>
+#include <engine/physics/near.h>
 #include <engine/scene/components.h>
 #include <limits>
 #include <queue>
 
 static const float cellSize = 0.5f; // units
-static const int middle = int(mapSize / cellSize / 2), side = 2 * middle + 1; // cells
+static const int middle = 64, side = 2 * middle + 1; // cells. The grid has the walker in its middle, so it goes 32 units to each side
 static const int oneStorey = side * side, all = oneStorey * (mostStoreys + 1); // the cells of each storey come after those of the one below it
 
 // What we know about one cell of the grid.
@@ -26,9 +27,10 @@ struct Cell {
 // The number of a storey for the grid. Stairs belong to the one below, up to their very top.
 static int layerOf(float height) { return glm::clamp(int((height + 0.1f) / storeyHeight), 0, mostStoreys); }
 
-static glm::vec3 positionOf(int cell, float height) {
+// Start: the place of the cell in the middle, in cells from the middle of the map.
+static glm::vec3 positionOf(int cell, float height, glm::ivec2 start) {
     cell %= oneStorey;
-    return {float(cell % side - middle) * cellSize, height, float(cell / side - middle) * cellSize};
+    return {float(start.x + cell % side - middle) * cellSize, height, float(start.y + cell / side - middle) * cellSize};
 }
 
 // What is at each place of the grid, seen from above. Found once for each search, because asking everything on the map for every cell takes far too long.
@@ -37,20 +39,22 @@ struct Column {
     std::vector<entt::entity> solid; // what could be in his way here
 };
 
-static std::vector<Column> lookAtMap(const entt::registry& registry, float radius) {
+static std::vector<Column> lookAtMap(const entt::registry& registry, float radius, glm::ivec2 start) {
     std::vector<Column> columns(oneStorey);
     auto forEachAround = [&](glm::vec3 place, float far, auto call) {
-        const glm::ivec2 low = glm::max(glm::ivec2(glm::floor(glm::vec2(place.x - far, place.z - far) / cellSize)) + middle, 0);
-        const glm::ivec2 high = glm::min(glm::ivec2(glm::ceil(glm::vec2(place.x + far, place.z + far) / cellSize)) + middle, side - 1);
+        const glm::ivec2 low = glm::max(glm::ivec2(glm::floor(glm::vec2(place.x - far, place.z - far) / cellSize)) - start + middle, 0);
+        const glm::ivec2 high = glm::min(glm::ivec2(glm::ceil(glm::vec2(place.x + far, place.z + far) / cellSize)) - start + middle, side - 1);
         for (int z = low.y; z <= high.y; ++z)
             for (int x = low.x; x <= high.x; ++x) call(z * side + x);
     };
-    for (auto [entity, transform, collider] : registry.view<const Transform, const Collider>().each()) {
+    for (entt::entity entity : thingsNear(registry, positionOf(middle * side + middle, 0, start), middle * cellSize + radius)) {
+        const Transform& transform = registry.get<Transform>(entity);
+        const Collider& collider = registry.get<Collider>(entity);
         const float far = collider.halfSize.x + collider.halfSize.y + collider.radius;
-        if (collider.solid && !collider.moves) forEachAround(transform.position, far + radius, [&](int cell) { columns[cell].solid.push_back(entity); });
+        if (collider.solid) forEachAround(transform.position, far + radius, [&](int cell) { columns[cell].solid.push_back(entity); });
         if (const Building* building = registry.try_get<Building>(entity); building && (typeOf(building->id).floor || typeOf(building->id).stairs))
             forEachAround(transform.position, far, [&](int cell) {
-                if (const std::optional<float> top = topAt(transform, typeOf(building->id), positionOf(cell, 0))) columns[cell].tops.push_back(*top);
+                if (const std::optional<float> top = topAt(transform, typeOf(building->id), positionOf(cell, 0, start))) columns[cell].tops.push_back(*top);
             });
     }
     return columns;
@@ -88,13 +92,14 @@ static std::optional<std::vector<glm::vec3>> search(entt::registry& registry, en
 
     const OpenDoors doors(registry);
     const float radius = registry.get<Collider>(walker).radius;
-    const std::vector<Column> columns = lookAtMap(registry, radius);
+    const glm::ivec2 middleCell(glm::round(glm::vec2(position.x, position.z) / cellSize));
+    const std::vector<Column> columns = lookAtMap(registry, radius, middleCell);
     std::vector<Cell> cells(all);
     // The cell he gets to with a step from this height, or -1 if he can't stand there.
     auto stepTo = [&](int x, int z, float height) {
         if (x < 0 || z < 0 || x >= side || z >= side) return -1;
         const Column& column = columns[z * side + x];
-        glm::vec3 point = positionOf(z * side + x, 0); // on the highest thing that he can step on, as in groundUnder
+        glm::vec3 point = positionOf(z * side + x, 0, middleCell); // on the highest thing that he can step on, as in groundUnder
         for (float top : column.tops)
             if (top <= height + stepHeight) point.y = glm::max(point.y, top);
         if (point.y < height - stepHeight) return -1; // he would fall
@@ -111,14 +116,13 @@ static std::optional<std::vector<glm::vec3>> search(entt::registry& registry, en
     // Always continue at the cell with the shortest way through it: what we walked so far, plus at least a straight line to the goal.
     using Next = std::pair<float, int>; // that length, and the cell
     std::priority_queue<Next, std::vector<Next>, std::greater<Next>> open;
-    glm::ivec2 first = glm::clamp(glm::ivec2(glm::round(glm::vec2(position.x, position.z) / cellSize)) + middle, 0, side - 1);
-    const int start = layerOf(position.y) * oneStorey + first.y * side + first.x;
+    const int start = layerOf(position.y) * oneStorey + middle * side + middle;
     cells[start].cost = 0;
     cells[start].height = position.y;
     open.push({0.0f, start});
 
     int best = start; // the best to stop at
-    auto placeOf = [&](int cell) { return positionOf(cell, cells[cell].height); };
+    auto placeOf = [&](int cell) { return positionOf(cell, cells[cell].height, middleCell); };
     for (int looked = 0; !open.empty() && looked < mostCells;) {
         int now = open.top().second;
         open.pop();

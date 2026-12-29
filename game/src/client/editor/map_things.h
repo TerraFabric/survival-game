@@ -29,10 +29,5 @@ void removeThing(entt::registry& registry, entt::entity entity); // with everyth
 
 std::string putInContainer(entt::registry& registry, entt::entity container, int itemType, int count); // returns why it doesn't fit, or an empty text
 
-// The whole map as text, and back. Also to undo a change.
-std::string writeMap(const entt::registry& registry);
-void clearMap(entt::registry& registry); // only what is on the map
-void readMap(entt::registry& registry, const std::string& text); // instead of what is there
-
 // Hides what is above this storey, and cuts off its walls, to see what is inside.
 void showStorey(entt::registry& registry, int storey, bool hideAbove, bool lowWalls);

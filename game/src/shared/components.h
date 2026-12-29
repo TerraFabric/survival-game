@@ -5,7 +5,7 @@
 // What the rules know about the world. How it looks is up to the client, so nothing here is about drawing.
 // Transform comes from the engine.
 
-constexpr float mapSize = 64;           // units, around the middle of the world
+constexpr float mapSize = 20480;        // units, around the middle of the world. Only a part of it is in memory, see squares.h
 constexpr float tickSeconds = 1 / 20.0f; // the server moves the world forward in steps of this long
 
 // Something that belongs to the map and can't be built. The client picks a shape for each kind.

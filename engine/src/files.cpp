@@ -49,6 +49,14 @@ void writeFile(const std::string& path, const std::string& text) {
     if (!SDL_SaveFile(path.c_str(), text.data(), text.size())) throw std::runtime_error("Could not write " + path);
 }
 
+void removeFile(const std::string& path) {
+    if (!SDL_RemovePath(path.c_str())) throw std::runtime_error("Could not remove " + path);
+}
+
+void makeFolder(const std::string& path) {
+    if (!SDL_CreateDirectory(path.c_str())) throw std::runtime_error("Could not make the folder " + path);
+}
+
 void moveFile(const std::string& from, const std::string& to) {
     if (!SDL_RenamePath(from.c_str(), to.c_str())) throw std::runtime_error("Could not write " + to);
 }

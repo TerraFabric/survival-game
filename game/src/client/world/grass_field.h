@@ -1,21 +1,27 @@
 #pragma once
+#include <engine/renderer/camera.h>
 #include <engine/renderer/mesh.h>
 #include <engine/renderer/renderer.h>
 #include <engine/renderer/texture.h>
 #include <entt/entt.hpp>
+#include <map>
 #include <memory>
+#include <utility>
 #include <vector>
 
-// The ground of the whole map, and the grass on it.
+// The ground and the grass on it, in patches. Only the ones on the screen exist.
 class GrassField {
 public:
-    GrassField();
-    void grow(entt::registry& registry); // again, if the floors have changed. No grass grows below them
-    void render(Renderer& renderer) const; // only the ground. The grass is an entity
+    // Every frame, after the camera has moved. A patch that comes into sight is made, and also one where the floors have changed: no grass grows below them.
+    // That takes a moment, so it is only one each time, unless there is nothing to see yet.
+    void grow(const entt::registry& registry, const Camera& camera, glm::vec3 target, glm::ivec2 windowSize);
+    void render(Renderer& renderer) const;
 
 private:
-    Texture ground;
-    entt::entity field = entt::null; // has the grass
-    std::vector<glm::vec4> covered;  // where floors are, see makeGrass
-    std::unique_ptr<Mesh> grass;     // made again when that changes
+    struct Patch {
+        std::unique_ptr<Texture> ground;
+        std::unique_ptr<Mesh> grass;
+        std::vector<glm::vec4> covered; // where floors are, see makeGrass
+    };
+    std::map<std::pair<int, int>, Patch> patches; // by their place in x and z
 };

@@ -21,11 +21,16 @@ Connection::Connection(const GameOptions& options) : options(options) {
 }
 
 void Connection::update(float seconds) {
+    if (ended) return;
     if (host) {
-        host->update(seconds);
+        try {
+            host->update(seconds);
+        } catch (const std::exception& error) { // such as a file of the map with a mistake
+            ended = true;
+            text = error.what();
+        }
         return;
     }
-    if (ended) return;
     for (NetworkEvent& event : network->poll()) {
         if (event.kind == NetworkEvent::Connected) {
             connected = true;

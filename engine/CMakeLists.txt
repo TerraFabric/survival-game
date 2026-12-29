@@ -17,6 +17,7 @@ add_library(engine STATIC
     src/animation/animator.cpp
     src/network/network.cpp
     src/physics/collider.cpp
+    src/physics/near.cpp
     src/platform/debug_ui.cpp
     src/platform/input.cpp
     src/platform/window.cpp

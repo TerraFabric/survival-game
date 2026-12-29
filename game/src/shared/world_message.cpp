@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <engine/physics/collider.h>
 #include <engine/scene/components.h>
-#include <unordered_set>
+#include <utility>
 
 // Writing and reading are next to each other, because they have to match.
 
@@ -34,59 +34,94 @@ static void putList(Message& message, const std::vector<entt::entity>& list) {
     for (entt::entity entity : list) message.put(entity);
 }
 
-void writeWorld(Message& message, entt::registry& registry) {
-    for (auto [entity] : registry.storage<entt::entity>().each()) {
-        message.put(true); // here comes another one
-        message.put(entity);
-        putPart<Prop>(message, registry, entity);
-        putPart<Building>(message, registry, entity);
-        putPart<Tree>(message, registry, entity);
-        putPart<Plant>(message, registry, entity);
-        putPart<Collider>(message, registry, entity);
-        putPart<Item>(message, registry, entity);
-        putPart<Wearable>(message, registry, entity);
-        putPart<Lamp>(message, registry, entity);
-        putPart<Durability>(message, registry, entity);
-        putPart<Clothing>(message, registry, entity);
-        putPart<Door>(message, registry, entity);
-        putPart<Zombie>(message, registry, entity);
-        putPart<Appearance>(message, registry, entity);
-        message.put(registry.all_of<Vaultable>(entity));
-        message.put(registry.all_of<Corpse>(entity));
+static void putEntity(Message& message, const entt::registry& registry, entt::entity entity) {
+    putPart<Prop>(message, registry, entity);
+    putPart<Building>(message, registry, entity);
+    putPart<Tree>(message, registry, entity);
+    putPart<Plant>(message, registry, entity);
+    putPart<Collider>(message, registry, entity);
+    putPart<Item>(message, registry, entity);
+    putPart<Wearable>(message, registry, entity);
+    putPart<Lamp>(message, registry, entity);
+    putPart<Durability>(message, registry, entity);
+    putPart<Clothing>(message, registry, entity);
+    putPart<Door>(message, registry, entity);
+    putPart<Zombie>(message, registry, entity);
+    putPart<Appearance>(message, registry, entity);
+    message.put(registry.all_of<Vaultable>(entity));
+    message.put(registry.all_of<Corpse>(entity));
 
-        const Blueprint* blueprint = registry.try_get<Blueprint>(entity);
-        message.put(blueprint != nullptr);
-        if (blueprint) {
-            message.put(blueprint->id);
-            message.put(blueprint->builder);
-            for (int count : blueprint->delivered) message.put(count); // as many as its type has materials
-        }
-
-        const Player* player = registry.try_get<Player>(entity);
-        message.put(player != nullptr);
-        if (player) {
-            message.putText(player->name);
-            message.put(player->number);
-            message.put(registry.get<Carrier>(entity).strength);
-            message.put(registry.get<Carrier>(entity).fitness);
-            putList(message, registry.get<Carrier>(entity).containers);
-        }
-        const Belongings* belongings = registry.try_get<Belongings>(entity);
-        message.put(belongings != nullptr);
-        if (belongings) putList(message, belongings->items);
-        putPart<Transform>(message, registry, entity);
-
-        const Container* container = registry.try_get<Container>(entity);
-        message.put(container != nullptr);
-        if (container) {
-            message.putText(container->name);
-            message.put(container->maxWeight);
-            message.put(container->largest);
-            message.put(container->hands);
-            putList(message, container->items);
-        }
+    const Blueprint* blueprint = registry.try_get<Blueprint>(entity);
+    message.put(blueprint != nullptr);
+    if (blueprint) {
+        message.put(blueprint->id);
+        message.put(blueprint->builder);
+        for (int count : blueprint->delivered) message.put(count); // as many as its type has materials
     }
+
+    const Player* player = registry.try_get<Player>(entity);
+    message.put(player != nullptr);
+    if (player) {
+        message.putText(player->name);
+        message.put(player->number);
+        message.put(registry.get<Carrier>(entity).strength);
+        message.put(registry.get<Carrier>(entity).fitness);
+        putList(message, registry.get<Carrier>(entity).containers);
+    }
+    const Belongings* belongings = registry.try_get<Belongings>(entity);
+    message.put(belongings != nullptr);
+    if (belongings) putList(message, belongings->items);
+    putPart<Transform>(message, registry, entity);
+
+    const Container* container = registry.try_get<Container>(entity);
+    message.put(container != nullptr);
+    if (container) {
+        message.putText(container->name);
+        message.put(container->maxWeight);
+        message.put(container->largest);
+        message.put(container->hands);
+        putList(message, container->items);
+    }
+}
+
+void WorldWriter::update(const entt::registry& registry) {
+    for (entt::entity entity : registry.view<entt::entity>()) {
+        Message message(MessageKind::World);
+        putEntity(message, registry, entity);
+        Entry& entry = entries[entity];
+        if (entry.bytes == message.data()) continue;
+        entry.bytes = message.data();
+        entry.version = ++newest;
+    }
+    std::erase_if(entries, [&](const auto& pair) { return !registry.valid(pair.first); });
+}
+
+void WorldWriter::write(Message& message, const entt::registry& registry, entt::entity player, const std::set<Square>& squares, Known& known) const {
+    Known now;
+    auto put = [&](auto& self, entt::entity entity) -> void { // also everything in it
+        const Entry& entry = entries.at(entity);
+        now[entity] = entry.version;
+        if (const auto old = known.find(entity); old == known.end() || old->second != entry.version) {
+            message.put(true); // here comes another one
+            message.put(entity);
+            message.putBytes(entry.bytes, sizeof(MessageKind));
+        }
+        if (const Container* container = registry.try_get<Container>(entity))
+            for (entt::entity item : container->items) self(self, item);
+        if (const Belongings* belongings = registry.try_get<Belongings>(entity))
+            for (entt::entity item : belongings->items) self(self, item);
+        if (const Carrier* carrier = registry.try_get<Carrier>(entity))
+            for (entt::entity item : carrier->containers) self(self, item);
+    };
+    for (auto [entity, transform] : registry.view<const Transform>().each())
+        if (entity == player || squares.contains(squareAt(transform.position))) put(put, entity);
     message.put(false);
+
+    std::vector<entt::entity> gone; // or too far away now
+    for (const auto& [entity, version] : known)
+        if (!now.contains(entity)) gone.push_back(entity);
+    putList(message, gone);
+    known = std::move(now);
 }
 
 // A strange host must not make us read outside of the list.
@@ -99,11 +134,8 @@ void WorldCopy::read(Message& message) {
         return list;
     };
 
-    std::unordered_set<entt::entity> there;
     while (message.get<bool>()) {
-        entt::entity serverId = message.get<entt::entity>();
-        entt::entity entity = findOrMake(serverId);
-        there.insert(serverId);
+        entt::entity entity = findOrMake(message.get<entt::entity>());
         getPart<Prop>(message, registry, entity);
         getPart<Building>(message, registry, entity);
         if (Building* building = registry.try_get<Building>(entity)) building->id = checked(building->id);
@@ -179,12 +211,12 @@ void WorldCopy::read(Message& message) {
         }
     }
 
-    // What the server no longer has is gone.
-    std::erase_if(ours, [&](const auto& pair) {
-        if (there.contains(pair.first)) return false;
-        registry.destroy(pair.second);
-        return true;
-    });
+    // What is gone, or too far away now.
+    for (int left = message.get<int>(); left > 0 && !message.broken(); --left)
+        if (const auto found = ours.find(message.get<entt::entity>()); found != ours.end()) {
+            registry.destroy(found->second);
+            ours.erase(found);
+        }
 }
 
 entt::entity WorldCopy::find(entt::entity serverId) const {

@@ -45,9 +45,18 @@ client registry (WorldScene)                     server registry (Server)
 - `Server::tick` runs 20 times per second (`tickSeconds`).
 - An entity has **different numbers** in the two registries. On the client, `ServerId` says which one it is on the server. `WorldScene::send`
   translates before sending, and `WorldCopy::find` translates back.
-- **World** has every entity, and goes to everyone when `Server::changed` is true. So set `changed` when you change something other than where players are.
-- **Moves** has the position and current `Task` of each player, and where each living zombie is and what it does, every tick. It may get lost.
+- **World** has what is new, different or gone around a player, and is made when `Server::changed` is true. So set `changed` when you change something other than where players are.
+- **Moves** has the position and current `Task` of each player, and where each living zombie is and what it does, every tick. Only of those that the receiver knows. It may get lost.
 - **Skills** has a player's own profession, skills and known recipes, only for that player.
+
+### Squares
+
+The map is 20 x 20 km (`mapSize`), cut into squares of 64 x 64 units: `shared/squares.h`. Only the ones around the players are in the registry of the server.
+The others are text in `WorldSquares`, and when one is loaded again, it makes up for the time that passed.
+- A thing belongs to the square where its `Transform` is, and what is inside of it goes along.
+- **Never expect that all of the world is there.** What walks or falls has to wait at the edge: ask `isAllLoadedAround`.
+- Look for things around a place with `thingsNear` (`engine/physics/near.h`), and not by going over everything. A town has thousands of walls.
+- Far from the middle, a float has steps of a millimeter. So calculate with the difference of two places, not with large numbers.
 
 ### Walking
 
