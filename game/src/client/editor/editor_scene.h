@@ -49,6 +49,7 @@ private:
     void select(const Input& input); // or, with nothing chosen, what is there already
     void drag(const Input& input);
     void turnSelected(float angle);
+    void moveSelected(const Transform& place); // with the window in it, if it is a wall
     void removeSelected();
 
     void updateSquares();

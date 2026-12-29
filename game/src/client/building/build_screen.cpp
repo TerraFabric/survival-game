@@ -92,6 +92,7 @@ void BuildScreen::render(Ui& ui, const entt::registry& registry, entt::entity pl
     const int width = detailWidth - 8;
     WorkDetails details(ui, place, width, button().position.y - 13);
     details.title(type.name);
+    if (!type.fits.empty()) details.line({}, "Goes into an opening in a wall", "", ink);
     if (type.vaultable) details.line({}, "You can jump over it", "", ink);
     if (type.holds > 0) details.line({}, std::format("Holds {:g} kg", type.holds), "", ink);
     if (!type.station.empty()) details.line({}, "A place to craft", "", ink);

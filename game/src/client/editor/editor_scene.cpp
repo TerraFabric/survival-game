@@ -423,7 +423,8 @@ void EditorScene::place(const Input& input) {
     const PointedSurface surface = isItem ? surfaceAt(registry, ray) : PointedSurface{ray.ground, true};
     ghost = placeOf(registry, *chosen, {surface.position, {0, angle, 0}}, onGrid);
     if (chosen->kind == MapThing::OfBuilding) { // a roof is higher than the floor we look at, so another place is under the mouse
-        glm::vec3 there = ray.at((ghost.position.y - ray.ground.y) / ray.toCamera.y);
+        const std::optional<Block>& pane = typeOf(BuildingId(chosen->type)).glass; // and a window is in the wall
+        glm::vec3 there = ray.at((ghost.position.y + (pane ? pane->center.y : 0) - ray.ground.y) / ray.toCamera.y);
         there.y = ray.ground.y;
         ghost = placeOf(registry, *chosen, {there, {0, angle, 0}}, onGrid);
     }
@@ -669,12 +670,12 @@ void EditorScene::drag(const Input& input) {
         }
         const Transform place = placeOf(registry, *thing, wanted, onGrid);
         rememberMore(place.position);
-        registry.replace<Transform>(selected, place);
+        moveSelected(place);
         problem = onTop ? moveProblem(registry, selected, anywhere) : "Point at the top of something";
     }
     if (input.isDown(Key::MouseLeft)) return;
     if (dragging && !problem.empty()) { // back to where it was
-        registry.replace<Transform>(selected, dragStart);
+        moveSelected(dragStart);
         forget();
         news = problem;
     } else if (dragging) {
@@ -685,13 +686,20 @@ void EditorScene::drag(const Input& input) {
     problem.clear();
 }
 
+void EditorScene::moveSelected(const Transform& place) {
+    const Transform old = registry.get<Transform>(selected);
+    const entt::entity inside = registry.all_of<Building>(selected) ? thingInOpening(registry, selected) : entt::entity(entt::null);
+    if (inside != entt::null) registry.replace<Transform>(inside, place.position, registry.get<Transform>(inside).angles + place.angles - old.angles);
+    registry.replace<Transform>(selected, place);
+}
+
 void EditorScene::turnSelected(float turn) {
     remember(registry.get<Transform>(selected).position);
     const Transform old = registry.get<Transform>(selected);
-    registry.replace<Transform>(selected, old.position, old.angles + glm::vec3(0, turn, 0));
+    moveSelected({old.position, old.angles + glm::vec3(0, turn, 0)});
     news = moveProblem(registry, selected, anywhere);
     if (news.empty()) return letItemsFall(registry);
-    registry.replace<Transform>(selected, old);
+    moveSelected(old);
     forget();
 }
 

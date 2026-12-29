@@ -28,7 +28,7 @@ bool isSomethingBetween(const entt::registry& registry, glm::vec3 feet, glm::vec
         const glm::vec3 closest = glm::mix(feet, otherFeet, along) - transform.position;
         if (glm::length(glm::vec2(closest.x, closest.z)) > size) continue;
         const Glass* glass = registry.try_get<Glass>(entity);
-        const bool isPane = glass && glass->isInTheWay() && !seesThroughGlass; // then all of the wall is in the way
+        const bool isPane = glass && glass->isInTheWay() && !seesThroughGlass; // then all of it is in the way
         for (float far = 0; far <= length; far += step) {
             const glm::vec3 place = glm::mix(feet, otherFeet, far / glm::max(length, step));
             if (touches(registry, place, 0.02f, entity, low, high) || (isPane && isAtGlass(place, transform, collider))) return true;
@@ -79,7 +79,7 @@ void breakGlass(entt::registry& registry, entt::entity player, entt::entity wind
 }
 
 bool jumpThroughGlass(entt::registry& registry, entt::entity player, const Vault& jump) {
-    const entt::entity over = jumpedOver(registry, jump);
+    const entt::entity wall = jumpedOver(registry, jump), over = wall == entt::null ? wall : thingInOpening(registry, wall);
     const Glass* glass = over == entt::null ? nullptr : registry.try_get<Glass>(over);
     if (!glass || glass->open) return false;
     if (glass->broken) {

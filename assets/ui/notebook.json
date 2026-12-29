@@ -154,6 +154,7 @@
     "icon_nausea": {"at": [25, 695], "size": [24, 24]},
     "icon_fever_small": {"at": [50, 695], "size": [16, 16]},
     "icon_nausea_small": {"at": [75, 695], "size": [16, 16]},
+    "item_glass_pane": {"at": [901, 678], "size": [16, 16]},
     "body_head": {"at": [560, 601], "size": [18, 20]},
     "body_neck": {"at": [1009, 661], "size": [10, 6]},
     "body_chest": {"at": [837, 573], "size": [28, 24]},

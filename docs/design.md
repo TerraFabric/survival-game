@@ -274,10 +274,12 @@ This is a first version, to try how it feels. The numbers are only a start, and 
   What holds something up can't be taken apart.
 - Doors open and close with a click or a key, for everyone. Who walks somewhere automatically opens the doors on the way. There are no locks yet.
 - You can jump through a window. He climbs over the sill with his head down, which takes a bit longer than jumping over a fence. Falling down one floor hurts, and can break a leg.
-- The windows of the city have glass. You can see through it, and so can zombies, but nobody can hit or grab through it while it is closed and whole.
-  Such windows open and close like doors, only the ones of shops don't. Jumping through an open one is safe.
+- A window is a thing of its own, that goes into the opening of a wall. Players can build one too, from planks, nails and glass panes.
+  Panes come from taking windows apart, which gives back half of them. The pane of a broken window is lost. A wall can't be taken apart while a window is in it.
+- You can see through its glass, and so can zombies, but nobody can hit or grab through it while it is closed and whole.
+  Windows open and close like doors, only the large ones of shops don't. Jumping through an open one is safe.
   A closed one breaks when someone jumps through it, hits it, or picks that in the right click menu. Jumping and bare hands can cut or scratch the hands and forearms, a weapon keeps them safe.
-  Broken glass stays broken, and can scratch whoever jumps through it. The wooden window that players build has none.
+  Broken glass stays broken, and can scratch whoever jumps through it. To mend a window, take it apart and build a new one.
 - Inside a house, its roof and the floors above you are hidden, and the walls between you and the camera are cut off low. You don't see what is upstairs.
 - There is no grass below a floor.
 

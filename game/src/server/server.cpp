@@ -194,7 +194,7 @@ bool Server::receiveCommands(Client& client, Message& message) {
 
 void Server::build(entt::entity player, const BuildAction& action) {
     BuildingId id = BuildingId(action.building);
-    Transform place = placeOnGrid(id, action.position, action.turns, action.storey);
+    const Transform place = snapToOpening(registry, id, placeOnGrid(id, action.position, action.turns, action.storey));
     if (!knows(registry, player, typeOf(id)) || !placeProblem(registry, id, place).empty()) return;
     addBlueprint(registry, id, place, registry.get<Player>(player).number);
     changed = true;

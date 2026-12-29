@@ -47,6 +47,10 @@ static bool isClose(const entt::registry& registry, glm::vec3 point, float dista
 }
 
 std::string supportProblem(const entt::registry& registry, BuildingId id, const Transform& place, entt::entity without) {
+    if (!typeOf(id).fits.empty()) {
+        const entt::entity wall = wallAround(registry, id, place);
+        return wall != entt::null && wall != without ? "" : "It goes into an opening in a wall";
+    }
     if (place.position.y < storeyHeight / 2) return ""; // the earth
     const glm::vec3 below(0, -storeyHeight, 0);
     auto isWall = [](const BuildingType& type) { return type.holdsUp; };

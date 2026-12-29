@@ -14,7 +14,8 @@ struct HousePiece {
     glm::vec3 position;
 };
 
-static bool isPartOfHouse(const BuildingType& type) { return type.floor || type.stairs || type.holdsUp || type.overhead; }
+static bool isWall(const BuildingType& type) { return type.holdsUp || !type.fits.empty(); } // or a window in one
+static bool isPartOfHouse(const BuildingType& type) { return type.floor || type.stairs || type.overhead || isWall(type); }
 
 static float distanceOnGround(glm::vec3 a, glm::vec3 b) { return glm::length(glm::vec2(a.x - b.x, a.z - b.z)); }
 
@@ -30,7 +31,7 @@ static std::vector<HousePiece> houseAround(const entt::registry& registry, glm::
         const BuildingType& type = typeOf(building->id);
         const Transform& transform = registry.get<Transform>(entity);
         if (!isPartOfHouse(type)) return;
-        if (isStart ? type.holdsUp || distanceTo(from, transform, type.collider) > 0 // next to a wall is not inside
+        if (isStart ? isWall(type) || distanceTo(from, transform, type.collider) > 0 // next to a wall is not inside
                     : distanceOnGround(from, transform.position) >= touching) return;
         if (known.insert(entity).second) found.push_back({entity, transform.position});
     };
@@ -63,9 +64,9 @@ void cutAway(entt::registry& registry, entt::entity player) {
     for (const HousePiece& piece : house) {
         Model* model = registry.try_get<Model>(piece.entity);
         if (!model) continue;
-        const bool isWall = typeOf(registry.get<Building>(piece.entity).id).holdsUp;
+        const bool cutsOff = isWall(typeOf(registry.get<Building>(piece.entity).id));
         if (piece.position.y > feet.y + above) model->visibleTo = nothing;
-        else if (isWall && piece.position.y > feet.y - above && isInFront(registry.get<Transform>(piece.entity), feet, toCamera))
+        else if (cutsOff && piece.position.y > feet.y - above && isInFront(registry.get<Transform>(piece.entity), feet, toCamera))
             model->visibleTo = piece.position.y + cut;
     }
 

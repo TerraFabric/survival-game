@@ -46,8 +46,13 @@ static bool isBetween(const Transform& transform, glm::vec2 low, glm::vec2 high)
 
 // Two houses can share a wall. Then only one of them brings it.
 static bool isThereAlready(const entt::registry& registry, const Building& building, glm::vec3 position) {
-    for (auto [entity, other, transform] : registry.view<const Building, const Transform>().each())
-        if (glm::distance(transform.position, position) < 0.1f && (other.id == building.id || (typeOf(other.id).holdsUp && typeOf(building.id).holdsUp))) return true;
+    const BuildingType& type = typeOf(building.id);
+    for (auto [entity, other, transform] : registry.view<const Building, const Transform>().each()) {
+        if (glm::distance(transform.position, position) >= 0.1f) continue;
+        const BuildingType& there = typeOf(other.id);
+        if (other.id == building.id || (there.holdsUp && type.holdsUp)) return true;
+        if (there.holdsUp && !type.fits.empty() && there.opening != type.fits) return true; // that wall has no room for this window
+    }
     return false;
 }
 

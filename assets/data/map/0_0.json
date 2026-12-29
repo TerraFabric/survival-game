@@ -153,6 +153,7 @@
     {"type": "floor", "place": [20, 0, 15, 0]},
     {"type": "floor", "place": [18, 0, 15, 0]},
     {"type": "window", "place": [17, 0, 15, 1.5707964]},
+    {"type": "glass_window", "place": [17, 0, 15, 1.5707964]},
     {"type": "wall", "place": [21, 0, 13, 1.5707964]},
     {"type": "floor", "place": [20, 0, 13, 0]},
     {"type": "floor", "place": [18, 0, 13, 0]},

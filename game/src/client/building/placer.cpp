@@ -20,9 +20,10 @@ std::optional<BuildAction> Placer::update(const entt::registry& registry, entt::
     // On the storey where he stands, and a roof one higher.
     const int storey = std::min(storeyAt(registry.get<Transform>(player).position.y), mostStoreys - 1);
     const MouseRay ray = mouseRay(registry, input);
-    const float height = placeOnGrid(*id, {0, 0}, turns, storey).position.y;
+    const std::optional<Block>& pane = typeOf(*id).glass; // he points at the opening, and not at the ground behind it
+    const float height = placeOnGrid(*id, {0, 0}, turns, storey).position.y + (pane ? pane->center.y : 0);
     const glm::vec3 ground = ray.at((height - ray.ground.y) / ray.toCamera.y);
-    place = placeOnGrid(*id, {ground.x, ground.z}, turns, storey);
+    place = snapToOpening(registry, *id, placeOnGrid(*id, {ground.x, ground.z}, turns, storey));
     problem = placeProblem(registry, *id, place); // the server asks the same
     if (!input.wasPressed(Key::MouseLeft) || !problem.empty()) return {};
 

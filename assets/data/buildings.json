@@ -76,7 +76,7 @@
     ]
   },
   "window": {
-    "name": "Wall with a window",
+    "name": "Wall with an opening",
     "category": "Walls",
     "learn": { "level": 1 },
     "materials": { "plank": 6, "nails": 12 },
@@ -90,6 +90,7 @@
     "experience": 30,
     "seconds": 12,
     "holdsUp": true,
+    "opening": "window",
     "vaultable": true,
     "jumpAccidents": [
       { "wound": "bruise", "chance": 0.03, "parts": ["shin_r", "shin_l", "head"] },
@@ -107,6 +108,37 @@
       { "at": [0.75, 1.39, 0], "size": [0.5, 2.78, 0.2], "color": [0.54, 0.41, 0.28] },
       { "at": [0, 0.45, 0], "size": [1, 0.9, 0.2], "color": [0.54, 0.41, 0.28] },
       { "at": [0, 2.49, 0], "size": [1, 0.58, 0.2], "color": [0.54, 0.41, 0.28] }
+    ]
+  },
+  "glass_window": {
+    "name": "Window",
+    "category": "Walls",
+    "learn": { "level": 1 },
+    "skill": "carpentry",
+    "level": 1,
+    "experience": 20,
+    "materials": { "plank": 2, "nails": 4, "glass_pane": 2 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "cut", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 8,
+    "fits": "window",
+    "glass": { "at": [0, 1.55, 0], "size": [1, 1.3, 0.02] },
+    "glassItem": "glass_pane",
+    "glassOpens": true,
+    "glassAccidents": [
+      { "wound": "cut", "chance": 0.25, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
+      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] }
+    ],
+    "brokenAccidents": [
+      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l"] }
+    ],
+    "collider": [1, 0.24],
+    "blocks": [],
+    "shape": [
+      { "at": [0, 1.55, 0], "size": [1, 1.3, 0.1], "color": [0.62, 0.76, 0.82] }
     ]
   },
   "floor": {
@@ -452,7 +484,7 @@
     ]
   },
   "brick_window": {
-    "name": "Brick wall with a window",
+    "name": "Brick wall with an opening",
     "category": "Walls",
     "materials": { "stone": 8 },
     "tools": ["hammering"],
@@ -462,19 +494,11 @@
     ],
     "seconds": 20,
     "holdsUp": true,
+    "opening": "window",
     "vaultable": true,
     "jumpAccidents": [
       { "wound": "bruise", "chance": 0.03, "parts": ["shin_r", "shin_l", "head"] },
       { "wound": "scratch", "chance": 0.04, "parts": ["hand_r", "hand_l", "thigh_r", "thigh_l"] }
-    ],
-    "glass": { "at": [0, 1.55, 0], "size": [1, 1.3, 0.02] },
-    "glassOpens": true,
-    "glassAccidents": [
-      { "wound": "cut", "chance": 0.25, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
-      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] }
-    ],
-    "brokenAccidents": [
-      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l"] }
     ],
     "collider": [2, 0.24],
     "blocks": [
@@ -531,7 +555,7 @@
     ]
   },
   "painted_window": {
-    "name": "Painted wall with a window",
+    "name": "Painted wall with an opening",
     "category": "Walls",
     "materials": { "plank": 6, "nails": 12 },
     "tools": ["hammering"],
@@ -541,19 +565,11 @@
     ],
     "seconds": 10,
     "holdsUp": true,
+    "opening": "window",
     "vaultable": true,
     "jumpAccidents": [
       { "wound": "bruise", "chance": 0.03, "parts": ["shin_r", "shin_l", "head"] },
       { "wound": "scratch", "chance": 0.04, "parts": ["hand_r", "hand_l", "thigh_r", "thigh_l"] }
-    ],
-    "glass": { "at": [0, 1.55, 0], "size": [1, 1.3, 0.02] },
-    "glassOpens": true,
-    "glassAccidents": [
-      { "wound": "cut", "chance": 0.25, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
-      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] }
-    ],
-    "brokenAccidents": [
-      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l"] }
     ],
     "collider": [2, 0.24],
     "blocks": [
@@ -610,7 +626,7 @@
     ]
   },
   "concrete_window": {
-    "name": "Concrete wall with a window",
+    "name": "Concrete wall with an opening",
     "category": "Walls",
     "materials": { "stone": 10 },
     "tools": ["hammering"],
@@ -620,19 +636,11 @@
     ],
     "seconds": 25,
     "holdsUp": true,
+    "opening": "window",
     "vaultable": true,
     "jumpAccidents": [
       { "wound": "bruise", "chance": 0.03, "parts": ["shin_r", "shin_l", "head"] },
       { "wound": "scratch", "chance": 0.04, "parts": ["hand_r", "hand_l", "thigh_r", "thigh_l"] }
-    ],
-    "glass": { "at": [0, 1.55, 0], "size": [1, 1.3, 0.02] },
-    "glassOpens": true,
-    "glassAccidents": [
-      { "wound": "cut", "chance": 0.25, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
-      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] }
-    ],
-    "brokenAccidents": [
-      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l"] }
     ],
     "collider": [2, 0.24],
     "blocks": [
@@ -649,7 +657,7 @@
     ]
   },
   "shop_window": {
-    "name": "Shop window",
+    "name": "Shop wall with an opening",
     "category": "Walls",
     "materials": { "stone": 4, "scrap_metal": 2 },
     "tools": ["hammering"],
@@ -659,18 +667,11 @@
     ],
     "seconds": 20,
     "holdsUp": true,
+    "opening": "shop window",
     "vaultable": true,
     "jumpAccidents": [
-      { "wound": "scratch", "chance": 0.1, "parts": ["hand_r", "hand_l", "thigh_r", "thigh_l"] },
-      { "wound": "cut", "chance": 0.05, "parts": ["hand_r", "hand_l", "thigh_r", "thigh_l"] }
-    ],
-    "glass": { "at": [0, 1.45, 0], "size": [1.7, 1.9, 0.02] },
-    "glassAccidents": [
-      { "wound": "cut", "chance": 0.25, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
-      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] }
-    ],
-    "brokenAccidents": [
-      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l"] }
+      { "wound": "bruise", "chance": 0.03, "parts": ["shin_r", "shin_l", "head"] },
+      { "wound": "scratch", "chance": 0.04, "parts": ["hand_r", "hand_l", "thigh_r", "thigh_l"] }
     ],
     "collider": [2, 0.24],
     "blocks": [
@@ -684,6 +685,32 @@
       { "at": [0.925, 1.39, 0], "size": [0.15, 2.78, 0.2], "color": [0.55, 0.3, 0.25] },
       { "at": [0, 0.25, 0], "size": [1.7, 0.5, 0.2], "color": [0.55, 0.3, 0.25] },
       { "at": [0, 2.59, 0], "size": [1.7, 0.38, 0.2], "color": [0.55, 0.3, 0.25] }
+    ]
+  },
+  "shop_glass": {
+    "name": "Shop window",
+    "category": "Walls",
+    "materials": { "scrap_metal": 2, "glass_pane": 4 },
+    "tools": ["hammering"],
+    "accidents": [
+      { "wound": "bruise", "chance": 0.05, "parts": ["hand_r", "hand_l"] },
+      { "wound": "cut", "chance": 0.03, "parts": ["hand_r", "hand_l"] }
+    ],
+    "seconds": 12,
+    "fits": "shop window",
+    "glass": { "at": [0, 1.45, 0], "size": [1.7, 1.9, 0.02] },
+    "glassItem": "glass_pane",
+    "glassAccidents": [
+      { "wound": "cut", "chance": 0.25, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] },
+      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l"] }
+    ],
+    "brokenAccidents": [
+      { "wound": "scratch", "chance": 0.4, "parts": ["hand_r", "hand_l", "forearm_r", "forearm_l", "thigh_r", "thigh_l"] }
+    ],
+    "collider": [1.7, 0.24],
+    "blocks": [],
+    "shape": [
+      { "at": [0, 1.45, 0], "size": [1.7, 1.9, 0.1], "color": [0.62, 0.76, 0.82] }
     ]
   },
   "pillar": {

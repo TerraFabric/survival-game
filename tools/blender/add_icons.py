@@ -857,6 +857,25 @@ EPOXY = """
 
 # The drawing, and its own colors: A and a for the label, B and b for what is in it.
 CAMO = {"A": "868c60", "a": "656c48", "B": "545b3f", "C": "b0a477"}
+GLASS_PANE = """
+................
+..############..
+..#AAAAAAAAWa#..
+..#AAAAAAAWWa#..
+..#AAAWAAWWAa#..
+..#AAWWAWWAAa#..
+..#AWWAAWAAAa#..
+..#WWAAAAAAAa#..
+..#WAAAAAAWAa#..
+..#AAAAAAWWAa#..
+..#AAAAAWWAAa#..
+..#AAAAWWAAAa#..
+..#AAAAWAAAAa#..
+..#aaaaaaaaaa#..
+..############..
+................
+"""
+
 ICONS = {
     "item_can_opener": (CAN_OPENER, {}),
     "item_canned_beans": (CAN, {"A": "c9604f", "a": "974639", "B": "8a4630"}),
@@ -911,6 +930,7 @@ ICONS = {
     "item_wood_glue": (WOOD_GLUE, {"A": "ecc463", "a": "c39d42", "B": "9a6c42"}),
     "item_epoxy": (EPOXY, {"B": "6a8fb8", "b": "4c6a92"}),
     "item_baseball_bat": (BASEBALL_BAT, {"A": "dcb987", "a": "b88f5e", "L": "f0d9ae", "W": "a57f5c"}),
+    "item_glass_pane": (GLASS_PANE, {"A": "9fc3cc", "a": "7fa5b2", "W": "dcecee"}),
 }
 
 

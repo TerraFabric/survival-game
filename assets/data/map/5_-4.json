@@ -14,15 +14,23 @@
     {"type": "car_white", "place": [330.4, 0, -240.5, -0.033696003]},
     {"type": "car_white", "place": [324, 0, -240.5, 0.019447003]},
     {"type": "shop_window", "place": [343, 0, -256, 0]},
+    {"type": "shop_glass", "place": [343, 0, -256, 0]},
     {"type": "shop_window", "place": [345, 0, -256, 0]},
+    {"type": "shop_glass", "place": [345, 0, -256, 0]},
     {"type": "shop_window", "place": [347, 0, -256, 0]},
+    {"type": "shop_glass", "place": [347, 0, -256, 0]},
     {"type": "shop_window", "place": [349, 0, -256, 0]},
+    {"type": "shop_glass", "place": [349, 0, -256, 0]},
     {"type": "brick_door", "place": [351, 0, -256, 0]},
     {"type": "brick_door", "place": [353, 0, -256, 0]},
     {"type": "shop_window", "place": [355, 0, -256, 0]},
+    {"type": "shop_glass", "place": [355, 0, -256, 0]},
     {"type": "shop_window", "place": [357, 0, -256, 0]},
+    {"type": "shop_glass", "place": [357, 0, -256, 0]},
     {"type": "shop_window", "place": [359, 0, -256, 0]},
-    {"type": "shop_window", "place": [361, 0, -256, 0]}
+    {"type": "shop_glass", "place": [359, 0, -256, 0]},
+    {"type": "shop_window", "place": [361, 0, -256, 0]},
+    {"type": "shop_glass", "place": [361, 0, -256, 0]}
   ],
   "zombies": [
     {"type": "zombie", "place": [346.75714, 0, -244.1511, 0.8259456], "health": 100, "inside": [{"type": "shirt", "dirt": 0.7710682, "blood": 0.95138764}, {"type": "jeans", "dirt": 0.95052946, "blood": 0.93721104}, {"type": "boots", "dirt": 0.7823685, "blood": 0.9122939}], "look": {"skin": "light", "hair": "bald", "hair_color": "white", "beard": "long"}}

@@ -43,7 +43,8 @@ of a mistake. A name that it doesn't know is also a mistake. Every player in a n
 - Buildings also have `shape`, and maybe `materials`. They can also have `collider` (width and depth), `vaultable`, `jumpAccidents` (for who jumps over it), `holds`, `station`, `bed` (someone can sleep in it), `sharpens` (as for an item), `washes` (seconds to wash clothes at it) and `light`.
 
 For houses, buildings can also have:
-- `glass`: `at` and `size` of the pane in a window. It needs two more models, `<id>_glass` and `<id>_broken`. `glassAccidents`: for who breaks it with the body.
+- `opening`: the kind of hole in a wall, such as `"window"`, and `fits`: goes only into a wall with that `opening`, at the same place. `snapToOpening` puts it there.
+- `glass`: `at` and `size` of the pane in a window. `glassItem` is the material that is lost when it breaks. It needs two more models, `<id>_glass` and `<id>_broken`. `glassAccidents`: for who breaks it with the body.
   `brokenAccidents`: for who jumps through it after that. `glassOpens`: it opens like a door. Then `<id>_leaf` is the frame that turns, and all three models start at the hinge.
 - `floor`: players stand on it. `stairs`: up to the next floor, from its front (+z) to its back. `fallAccidents`: for who falls off it.
 - `holdsUp`: floors and roofs can lie on it. `overhead`: it goes on top of the walls, one floor above who builds it.
@@ -59,7 +60,7 @@ The first city in map/ was laid out by a program that isn't in the repo, because
 - `grass`: blades grow on it. `high`: also high grass, in patches. `soft`: a frayed border with other soft ones. Without it, the border is clean, as for a road.
 
 **houses.json** has the houses of the first map, which is only used by "Start from" in the editor now. `at` is the corner with the lowest x and z, in whole units. Each storey is drawn with letters, and a tile is 2 x 2 units:
-- `-` and `|` are walls, `D` a wall with a door, `W` one with a window, `.` a tile of floor, `+` a corner, and a space is nothing, such as above stairs.
+- `-` and `|` are walls, `D` a wall with a door, `W` one with an opening for a window, `.` a tile of floor, `+` a corner, and a space is nothing, such as above stairs.
 - `roof` is `flat` or `pitched`. A pitched one needs a house that is 4 tiles deep.
 - `things` are other buildings in it, by `type`: `at` from the corner of the house, `storey` (0 is on the ground), `turns` (quarters), and `inside`, such as `{ "nails": 60 }`.
 

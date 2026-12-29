@@ -730,6 +730,13 @@
     "size": "medium",
     "sprite": "item_metal_plate"
   },
+  "glass_pane": {
+    "name": "Glass pane",
+    "category": "Material",
+    "weight": 2,
+    "size": "bulky",
+    "sprite": "item_glass_pane"
+  },
   "stone_hammer": {
     "name": "Stone hammer",
     "category": "Tool",

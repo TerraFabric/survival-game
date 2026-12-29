@@ -123,9 +123,7 @@ void BuildingMenu::makeLines(const entt::registry& registry, entt::entity player
         menu.lines.push_back(line("Break the glass", {Task::BreakGlass, 0, target}, "", {"Bare hands can get cut, a weapon keeps them safe"}));
     addLampLines(registry, player, usable, isFar);
     if (type.bed) menu.lines.push_back(line("Sleep", {Task::Sleep, 0, target}, isFar ? "" : sleepProblem(registry, player, target), {"Until you are no longer tired", "Time goes by quickly when everyone sleeps"}));
-    std::vector<Work::Part> back;
-    for (const Work::Part& part : type.materials)
-        if (part.count / 2 > 0) back.push_back({part.item, part.count / 2});
+    const std::vector<Work::Part> back = partsBack(registry, target);
     menu.lines.push_back(line("Take apart", {Task::TakeApart, 0, target}, isFar ? "" : takeApartProblem(registry, player, usable, target),
                               {back.empty() ? "Gives nothing back" : "Gives back " + partsText(back), std::format("{:g} seconds", takeApartSeconds(type))}));
 }

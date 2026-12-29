@@ -83,6 +83,9 @@ static BuildingType readType(Entry& entry) {
     type.overhead = entry.yes("overhead");
     type.fallAccidents = readAccidents(entry, "fallAccidents");
     readBlocks(entry, type);
+    if (entry.has("opening")) type.opening = entry.text("opening");
+    if (entry.has("fits")) type.fits = entry.text("fits");
+    if (entry.has("glassItem")) type.glassItem = findItem(entry.text("glassItem"));
     if (entry.has("glass")) type.glass = readBlock(entry, entry.get("glass", Json::Object));
     type.glassOpens = entry.yes("glassOpens");
     type.glassAccidents = readAccidents(entry, "glassAccidents");
@@ -127,8 +130,43 @@ bool stationInReach(const entt::registry& registry, entt::entity player, const s
 
 Transform placeOnGrid(BuildingId id, glm::vec2 position, int turns, int storey) {
     if (typeOf(id).overhead) ++storey;
-    position = glm::round(position / buildGrid) * buildGrid;
+    if (typeOf(id).fits.empty()) position = glm::round(position / buildGrid) * buildGrid; // or snapToOpening would start from the wrong place
     return {{position.x, storeyHeight * float(storey), position.y}, {0, glm::half_pi<float>() * float(turns), 0}};
+}
+
+Transform snapToOpening(const entt::registry& registry, BuildingId id, const Transform& place) {
+    const BuildingType& type = typeOf(id);
+    Transform snapped = place;
+    float closest = 1.2f; // units
+    if (type.fits.empty()) return place;
+    for (entt::entity entity : thingsNear(registry, place.position, closest)) {
+        const Building* wall = registry.try_get<Building>(entity);
+        if (!wall || typeOf(wall->id).opening != type.fits) continue;
+        const Transform& there = registry.get<Transform>(entity);
+        const float far = glm::length(glm::vec2(there.position.x - place.position.x, there.position.z - place.position.z));
+        if (far >= closest || glm::abs(there.position.y - place.position.y) > 0.1f) continue;
+        closest = far;
+        snapped = there;
+        if (glm::cos(there.angles.y - place.angles.y) < -0.01f) snapped.angles.y += glm::pi<float>(); // he chooses to which side it opens
+    }
+    return snapped;
+}
+
+entt::entity wallAround(const entt::registry& registry, BuildingId id, const Transform& place) {
+    for (entt::entity entity : thingsNear(registry, place.position, 0)) {
+        const Building* wall = registry.try_get<Building>(entity);
+        if (!wall || typeOf(id).fits.empty() || typeOf(wall->id).opening != typeOf(id).fits) continue;
+        const Transform& there = registry.get<Transform>(entity);
+        if (glm::distance(there.position, place.position) < 0.1f && glm::abs(glm::cos(there.angles.y - place.angles.y)) > 0.99f) return entity;
+    }
+    return entt::null;
+}
+
+entt::entity thingInOpening(const entt::registry& registry, entt::entity wall) {
+    const Transform& place = registry.get<Transform>(wall);
+    for (entt::entity entity : thingsNear(registry, place.position, 0))
+        if (const Building* building = registry.try_get<Building>(entity); building && wallAround(registry, building->id, registry.get<Transform>(entity)) == wall) return entity;
+    return entt::null;
 }
 
 std::string placeProblem(const entt::registry& registry, BuildingId id, const Transform& place) {
@@ -145,6 +183,12 @@ std::string placeProblem(const entt::registry& registry, BuildingId id, const Tr
         const Transform& transform = registry.get<Transform>(entity);
         const Building* building = registry.try_get<Building>(entity);
         const Blueprint* blueprint = registry.try_get<Blueprint>(entity);
+        const std::string fits = building || blueprint ? typeOf(building ? building->id : blueprint->id).fits : "";
+        if (!typeOf(id).fits.empty()) { // its wall is around it, so only another one is in the way
+            if (fits == typeOf(id).fits && glm::distance(transform.position, place.position) < 0.1f) return "There is one in it already";
+            continue;
+        }
+        if (!fits.empty()) continue; // its wall counts
         if (building || blueprint) { // trees and the like take up all heights
             const glm::vec2 other = heightsOf(typeOf(building ? building->id : blueprint->id), transform.position.y);
             if (own.x >= other.y || other.x >= own.y) continue;
@@ -240,6 +284,15 @@ bool isSomeoneInOpening(const entt::registry& registry, entt::entity thing) {
 
 float takeApartSeconds(const BuildingType& type) { return type.seconds / 2; }
 
+std::vector<Work::Part> partsBack(const entt::registry& registry, entt::entity building) {
+    const BuildingType& type = typeOf(registry.get<Building>(building).id);
+    const Glass* glass = registry.try_get<Glass>(building);
+    std::vector<Work::Part> back;
+    for (const Work::Part& part : type.materials)
+        if (part.count / 2 > 0 && !(glass && glass->broken && part.item == type.glassItem)) back.push_back({part.item, part.count / 2});
+    return back;
+}
+
 // --- Actions
 
 void setBlocks(entt::registry& registry, entt::entity entity) {
@@ -313,8 +366,8 @@ void cancel(entt::registry& registry, entt::entity player, entt::entity entity) 
 }
 
 void takeApart(entt::registry& registry, entt::entity player, entt::entity entity) {
-    const BuildingType& type = typeOf(registry.get<Building>(entity).id);
+    const std::vector<Work::Part> back = partsBack(registry, entity);
     registry.destroy(entity);
     letItemsFall(registry); // what stood on it
-    for (const Work::Part& part : type.materials) dropSome(registry, player, part.item, part.count / 2);
+    for (const Work::Part& part : back) dropSome(registry, player, part.item, part.count);
 }

@@ -60,9 +60,9 @@ Transform placeOf(const entt::registry& registry, MapThing thing, const Transfor
     }
     const BuildingId id = BuildingId(thing.type);
     const int storey = int(glm::round(wanted.position.y / storeyHeight));
-    if (onGrid) return placeOnGrid(id, {wanted.position.x, wanted.position.z}, int(glm::round(wanted.angles.y / glm::half_pi<float>())), storey);
+    if (onGrid) return snapToOpening(registry, id, placeOnGrid(id, {wanted.position.x, wanted.position.z}, int(glm::round(wanted.angles.y / glm::half_pi<float>())), storey));
     place.position.y = placeOnGrid(id, {0, 0}, 0, storey).position.y;
-    return place;
+    return snapToOpening(registry, id, place);
 }
 
 std::string placeProblem(const entt::registry& registry, MapThing thing, const Transform& place, bool anywhere) {
@@ -103,6 +103,8 @@ entt::entity addThing(entt::registry& registry, MapThing thing, const Transform&
 
 void removeThing(entt::registry& registry, entt::entity entity) {
     for (auto [other, container] : registry.view<Container>().each()) std::erase(container.items, entity); // if it is in one
+    if (registry.all_of<Building>(entity))
+        if (const entt::entity inside = thingInOpening(registry, entity); inside != entt::null) registry.destroy(inside);
     destroyWithContents(registry, entity);
     letItemsFall(registry);
 }
@@ -130,7 +132,7 @@ void showStorey(entt::registry& registry, int storey, bool hideAbove, bool lowWa
     auto isHidden = [&](glm::vec3 position) { return hideAbove && position.y > above; };
     for (auto [entity, model, transform] : registry.view<Model, const Transform>().each()) {
         const Building* building = registry.try_get<Building>(entity);
-        const bool isLow = lowWalls && building && typeOf(building->id).holdsUp && glm::abs(transform.position.y - floor) < 0.1f;
+        const bool isLow = lowWalls && building && (typeOf(building->id).holdsUp || !typeOf(building->id).fits.empty()) && glm::abs(transform.position.y - floor) < 0.1f;
         model.visibleTo = isHidden(transform.position) ? nothing : isLow ? floor + cut : everything;
         if (building) model.castsShadow = model.visibleTo == everything; // or it would be dark in a room without its roof
     }

@@ -24,7 +24,10 @@ struct BuildingType : Work {
     bool holdsUp = false;  // floors and roofs can lie on it
     bool overhead = false; // goes on top of the walls, one storey above who builds it
     std::optional<Block> door; // the part that opens, when it is closed. It turns around its left side
-    std::optional<Block> glass; // in the opening of a window. Nobody can hit or grab through it until it breaks
+    std::string opening; // the kind of hole in this wall that something else goes into, such as a window. Empty if there is none
+    std::string fits;    // goes only into a wall with this kind of opening
+    std::optional<Block> glass; // Nobody can hit or grab through it until it breaks
+    std::optional<ItemId> glassItem; // the material that is lost when it breaks
     bool glassOpens = false; // like a door: it turns around its left side
     std::vector<Accident> glassAccidents; // for who breaks it with his hands or his body
     std::vector<Accident> brokenAccidents; // for who jumps through what is left of it
@@ -79,6 +82,10 @@ bool stationInReach(const entt::registry& registry, entt::entity player, const s
 
 const float buildGrid = 1; // units. Buildings are placed on whole steps of it, and turned by quarters
 Transform placeOnGrid(BuildingId id, glm::vec2 position, int turns, int storey);
+// For what fits into an opening: into the closest one, if there is one right here. Everything else stays where it is.
+Transform snapToOpening(const entt::registry& registry, BuildingId id, const Transform& place);
+entt::entity wallAround(const entt::registry& registry, BuildingId id, const Transform& place); // the wall with the opening that this is in, or null
+entt::entity thingInOpening(const entt::registry& registry, entt::entity wall); // such as its window, or null
 std::string placeProblem(const entt::registry& registry, BuildingId id, const Transform& place);
 // Doors, and windows with glass that opens and isn't broken.
 bool canOpen(const entt::registry& registry, entt::entity thing); // also when it is open already
@@ -94,6 +101,7 @@ std::string deliverProblem(const entt::registry& registry, entt::entity player, 
 std::string buildProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity blueprint);
 std::string takeApartProblem(const entt::registry& registry, entt::entity player, const std::vector<entt::entity>& usable, entt::entity building);
 float takeApartSeconds(const BuildingType& type);
+std::vector<Work::Part> partsBack(const entt::registry& registry, entt::entity building); // when someone takes it apart
 
 // --- Actions. These don't ask if it is possible.
 
