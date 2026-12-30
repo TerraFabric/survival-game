@@ -1,7 +1,7 @@
 # Start here
 
 A multiplayer survival game seen from above, in the style of Project Zomboid, on its own engine, **vox**. C++20, OpenGL 4.5.
-This branch, `blank`, builds both again by hand. The older game is on `main`: use it as a reference for looks and rules, not as code to copy.
+The older game, with SDL3, is on the branch `old-main`: use it as a reference for looks and rules, not as code to copy.
 
 This file is for people and for every AI tool. The details are in `docs/`.
 
@@ -50,6 +50,6 @@ The owner writes much of this code by hand, to understand it. So the way to a ch
 - **Compile and try code before you hand it over.** Say what you tried and what you did not, such as a real keyboard or Linux. Building is not trying.
 - **Look at the newest files first.** The owner edits at the same time. Keep those names and choices.
 - **How the game plays is not yours to decide.** If [docs/design.md](docs/design.md) doesn't say it, ask. If you choose a number, say that you chose it.
-- **Commit and push only when asked.**
+- **Commit and push only when asked.** Never straight to `main`: make a branch, and it gets into `main` with a pull request.
 
 There are no automated tests in the project.

@@ -1,7 +1,7 @@
 # Game design
 
 What is there, what was decided, and what is only an idea. Don't call a suggestion decided.
-The design of the older game is on the branch `main`, in `docs/design.md`. Which of it still counts here is open, so ask.
+The design of the older game is on the branch `old-main`, in `docs/design.md`. Which of it still counts here is open, so ask.
 
 ## In the game now
 
@@ -14,7 +14,7 @@ Everything below does not exist in the code yet.
 ## Decided
 
 **The game**
-- Multiplayer survival, seen from above at an angle, with the same pixelated look as the game on `main`.
+- Multiplayer survival, seen from above at an angle, with the same pixelated look as the game on `old-main`.
 - Dedicated servers: a program of its own. Playing alone works too.
 - Later the server chooses the map, and a list of servers shows which map each one plays.
 
@@ -58,4 +58,4 @@ Zombies can come in at any point. They were next before the inventory moved ahea
 ## Open
 
 - Can large things that are not tools, such as a plank, be carried in the hands?
-- Are items, recipes and skills read from files, as on `main`, or written in C++ at first?
+- Are items, recipes and skills read from files, as on `old-main`, or written in C++ at first?
