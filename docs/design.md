@@ -23,9 +23,11 @@ that take time, building houses, and moods as in Project Zomboid (moodles).
 
 **Taking items**
 - A right click on an item in the world opens a menu. The first and only option for now is **Grab**. There is no key to pick things up.
-- Grab puts it into the first container that has room, and prefers things made for storing, such as a backpack.
+- Grab on something that can be equipped, such as an axe, puts it into the hand and equips it.
+- Grab puts anything else into the first container that has room, and prefers things made for storing, such as a backpack.
 - The goal is a window with the containers, as in Project Zomboid.
-- Small loose things always go into a container. Nobody holds 50 nails in the hand. The hand is for what can be equipped.
+- Large things, such as a plank, can be carried in the hands too.
+- Small loose things always go into a container. Nobody holds 50 nails in the hand.
 
 **How items are stored**
 - An item is data in the list of its container, not an entity. Only an item that lies in the world has an entity, which carries that data.
@@ -57,5 +59,6 @@ Zombies can come in at any point. They were next before the inventory moved ahea
 
 ## Open
 
-- Can large things that are not tools, such as a plank, be carried in the hands?
+- Does Grab put a large thing that is no tool into the hands first, or only when no container has room? Suggested: only then.
+- What does Grab do with something for the hand when the hand is full? Suggested: it goes into a container.
 - Are items, recipes and skills read from files, as on `old-main`, or written in C++ at first?
