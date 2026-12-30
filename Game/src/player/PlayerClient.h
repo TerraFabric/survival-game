@@ -1,0 +1,43 @@
+#pragma once
+
+#include "player/Player.h"
+
+#include <cstdint>
+#include <glm/glm.hpp>
+#include <vector>
+
+// What the Client.cpp files of the player share. The three components are only on our own player.
+
+// Component: what we want to do. It is written from the keys, and nothing after that knows about keys.
+struct PlayerIntent
+{
+    glm::vec2 direction{0}; // x and z in the world, never longer than 1
+};
+
+// Component: a player gets a new position 20 times per second, but we draw more often.
+// So he glides from one position to the next.
+struct Interpolation
+{
+    glm::vec3 from{0};
+    glm::vec3 to{0};
+    float time = 0;     // seconds since he started at "from"
+    float duration = 1; // seconds until he is at "to"
+};
+
+// Component: We don't wait for the server to move him: we do the same as it will do,
+// and correct it when the answer comes.
+struct Prediction
+{
+    glm::vec3 position{0};           // after all of our inputs
+    std::vector<PlayerInput> inputs; // that the server hasn't confirmed, the oldest one first
+    std::uint32_t lastInput = 0;     // the number of the newest one
+    float waiting = 0;               // seconds that were too short for a tick
+};
+
+// PlayerIntentClient.cpp
+void ReadPlayerIntent(vox::Scene& scene, float seconds); // system: from the keys to PlayerIntent
+
+// PlayerPredictionClient.cpp
+void SendInput(vox::Scene& scene, float seconds);         // system: from PlayerIntent to Prediction and to the server
+void InterpolatePlayer(vox::Scene& scene, float seconds); // system: from Prediction to what we see
+void CorrectPrediction(vox::Scene& scene, Prediction& prediction, const PlayerCorrectionMessage& message);
