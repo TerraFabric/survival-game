@@ -1,0 +1,33 @@
+# How the editor formats the code when a file is saved. Lines stay as long as they are, so break a long one yourself.
+BasedOnStyle: LLVM
+ColumnLimit: 0
+IndentWidth: 4
+PointerAlignment: Left
+DerivePointerAlignment: false
+SortIncludes: Never
+NamespaceIndentation: All
+FixNamespaceComments: false
+AccessModifierOffset: -4
+AlignAfterOpenBracket: DontAlign
+AlignTrailingComments:
+  Kind: Leave
+ReflowComments: false
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortLambdasOnASingleLine: All
+AlwaysBreakTemplateDeclarations: Yes
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterCaseLabel: true
+  AfterClass: true
+  AfterControlStatement: Always
+  AfterEnum: true
+  AfterFunction: true
+  AfterNamespace: true
+  AfterStruct: true
+  BeforeCatch: true
+  BeforeElse: true
+  SplitEmptyFunction: false
+  SplitEmptyRecord: true

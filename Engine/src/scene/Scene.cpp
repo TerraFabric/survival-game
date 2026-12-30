@@ -8,7 +8,7 @@ namespace vox
 {
     void Scene::Update(float seconds)
     {
-        for (System &system : m_Systems)
+        for (System& system : m_Systems)
         {
             system(*this, seconds);
         }

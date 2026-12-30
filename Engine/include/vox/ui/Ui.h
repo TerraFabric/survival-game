@@ -24,11 +24,11 @@ namespace vox
     {
     public:
         static constexpr int textHeight = 7;
-        static int GetTextWidth(const std::string &text);
+        static int GetTextWidth(const std::string& text);
 
         // What is drawn later is in front. The last number of a color is how solid it is: 0 can't be seen
         void Box(glm::ivec2 position, glm::ivec2 size, glm::vec4 color);
-        void Text(glm::ivec2 position, const std::string &text, glm::vec4 color); // only English letters, other become "?"
+        void Text(glm::ivec2 position, const std::string& text, glm::vec4 color); // only English letters, other become "?"
 
         glm::ivec2 GetSize() const { return m_Size; }
         glm::ivec2 GetMouse() const { return m_Mouse; }

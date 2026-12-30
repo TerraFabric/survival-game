@@ -10,7 +10,7 @@
 
 // While the key is held, the mouse turns the camera to the sides and tilts it up and down.
 // A click without moving puts it back.
-static void RotateWithMouse(vox::Scene &scene, PlayerCamera &camera)
+static void RotateWithMouse(vox::Scene& scene, PlayerCamera& camera)
 {
     const float yawPerPixel = glm::radians(0.2f), pitchPerPixel = glm::radians(0.13f);
     const float lowest = glm::radians(25.0f), highest = glm::radians(75.0f);
@@ -65,8 +65,8 @@ static void LookAtMyPlayer(vox::Scene& scene, PlayerCamera& camera)
 static void Place(vox::Transform& transform, const PlayerCamera& camera)
 {
     const glm::vec3 back(glm::sin(camera.yaw) * glm::cos(camera.pitch), // from the player to the camera
-                         glm::sin(camera.pitch),
-                         glm::cos(camera.yaw) * glm::cos(camera.pitch));
+        glm::sin(camera.pitch),
+        glm::cos(camera.yaw) * glm::cos(camera.pitch));
     transform.localPosition = camera.lookAt + back * camera.distance;
     transform.localRotation = {-camera.pitch, camera.yaw, 0};
 }

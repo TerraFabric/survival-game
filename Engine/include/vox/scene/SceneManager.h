@@ -14,14 +14,14 @@ namespace vox
     {
     public:
         // Fills a new scene with its entities and systems.
-        using Builder = std::function<void(Scene &, SceneManager &, Assets &)>;
+        using Builder = std::function<void(Scene&, SceneManager&, Assets&)>;
 
         // The switch happens at the start of the next frame, so a system can safely ask for it.
         void Load(Builder builder) { m_Next = std::move(builder); }
 
         // Application calls these.
-        void ApplyLoad(Assets &assets);
-        Scene &GetCurrent() { return *m_Current; }
+        void ApplyLoad(Assets& assets);
+        Scene& GetCurrent() { return *m_Current; }
 
     private:
         static std::unique_ptr<Scene> CreateScene();

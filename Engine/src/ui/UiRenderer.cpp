@@ -35,7 +35,7 @@ namespace vox
         glDeleteVertexArrays(1, &m_EmptyVertexArray);
     }
 
-    void UiRenderer::Draw(const Ui &ui, glm::ivec2 windowSize)
+    void UiRenderer::Draw(const Ui& ui, glm::ivec2 windowSize)
     {
         if (ui.m_Quads.empty() || windowSize.x <= 0 || windowSize.y <= 0) return;
 

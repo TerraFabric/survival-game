@@ -11,18 +11,18 @@ namespace vox
     class Window
     {
     public:
-        Window(int width, int height, const std::string &title);
+        Window(int width, int height, const std::string& title);
         ~Window();
-        Window(const Window &) = delete;
-        Window &operator=(const Window &) = delete;
+        Window(const Window&) = delete;
+        Window& operator=(const Window&) = delete;
 
         inline bool ShouldClose() const { return glfwWindowShouldClose(m_WindowHandle); } // someone clicked the X
 
         inline void PollEvents() { m_Input.Poll(); } // starts a new frame for the input
-        inline const Input &GetInput() const { return m_Input; }
+        inline const Input& GetInput() const { return m_Input; }
         inline void SwapBuffers() const { glfwSwapBuffers(m_WindowHandle); }
 
-        inline const std::string &GetTitle() const { return m_Title; }
+        inline const std::string& GetTitle() const { return m_Title; }
 
         // In pixels. On some screens that is not the size that the window was created with.
         inline glm::ivec2 GetFramebufferSize() const
@@ -33,7 +33,7 @@ namespace vox
         }
 
     private:
-        GLFWwindow *m_WindowHandle;
+        GLFWwindow* m_WindowHandle;
         std::string m_Title;
         Input m_Input;
     };

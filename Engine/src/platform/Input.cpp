@@ -5,23 +5,23 @@
 
 namespace vox
 {
-    static Input &Get(GLFWwindow *window)
+    static Input& Get(GLFWwindow* window)
     {
-        return *static_cast<Input *>(glfwGetWindowUserPointer(window));
+        return *static_cast<Input*>(glfwGetWindowUserPointer(window));
     }
 
-    void Input::Connect(GLFWwindow *window)
+    void Input::Connect(GLFWwindow* window)
     {
         m_Window = window;
         glfwSetWindowUserPointer(window, this); // so the functions below find this Input
 
-        glfwSetKeyCallback(window, [](GLFWwindow *window, int key, int, int action, int) {
+        glfwSetKeyCallback(window, [](GLFWwindow* window, int key, int, int action, int) {
             Get(window).SetKey(key, action);
         });
-        glfwSetMouseButtonCallback(window, [](GLFWwindow *window, int button, int action, int) {
+        glfwSetMouseButtonCallback(window, [](GLFWwindow* window, int button, int action, int) {
             Get(window).SetKey(int(Key::MouseLeft) + button, action);
         });
-        glfwSetScrollCallback(window, [](GLFWwindow *window, double, double steps) {
+        glfwSetScrollCallback(window, [](GLFWwindow* window, double, double steps) {
             Get(window).m_Wheel += static_cast<float>(steps);
         });
     }

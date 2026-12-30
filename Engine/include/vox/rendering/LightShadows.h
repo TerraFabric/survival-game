@@ -18,11 +18,11 @@ namespace vox
     public:
         LightShadows();
         ~LightShadows();
-        LightShadows(const LightShadows &) = delete;
-        LightShadows &operator=(const LightShadows &) = delete;
+        LightShadows(const LightShadows&) = delete;
+        LightShadows& operator=(const LightShadows&) = delete;
 
         // Gives the lights that want shadows their maps, and draws those that are not up to date.
-        void Update(std::vector<LightData> &lights, const std::vector<DrawCall> &calls, const Shader &shader, const glm::mat4 &toScreen);
+        void Update(std::vector<LightData>& lights, const std::vector<DrawCall>& calls, const Shader& shader, const glm::mat4& toScreen);
         void Bind(unsigned int textureSlot, unsigned int bufferSlot) const;
 
     private:
@@ -31,7 +31,7 @@ namespace vox
         {
             std::uint64_t mesh;
             glm::mat4 transform;
-            bool operator==(const Caster &) const = default;
+            bool operator==(const Caster&) const = default;
         };
 
         // Room for the maps of one light, and what is in them.
@@ -46,11 +46,11 @@ namespace vox
             std::vector<Caster> casters;
             std::uint64_t lastUsed = 0; // the frame
 
-            bool IsFor(const LightData &light) const;
+            bool IsFor(const LightData& light) const;
         };
 
-        Place *FindPlace(const LightData &light);
-        void Fill(Place &place, const LightData &light, const std::vector<DrawCall> &calls, const Shader &shader);
+        Place* FindPlace(const LightData& light);
+        void Fill(Place& place, const LightData& light, const std::vector<DrawCall>& calls, const Shader& shader);
         void CreateMaps();
 
         std::vector<Place> m_Places;

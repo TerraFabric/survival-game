@@ -20,7 +20,7 @@ namespace vox
         class EnetConnection : public Connection
         {
         public:
-            explicit EnetConnection(ENetHost *host) : m_Host(host)
+            explicit EnetConnection(ENetHost* host) : m_Host(host)
             {
                 // Don't let anyone fill our memory. By itself, ENet allows 32 MB.
                 m_Host->maximumPacketSize = largestMessage;
@@ -54,7 +54,7 @@ namespace vox
                         break;
                     case ENET_EVENT_TYPE_RECEIVE:
                     {
-                        const auto *data = reinterpret_cast<const std::byte *>(event.packet->data);
+                        const auto* data = reinterpret_cast<const std::byte*>(event.packet->data);
                         events.push_back({ConnectionEvent::Kind::Received, peer, Bytes(data, data + event.packet->dataLength)});
                         enet_packet_destroy(event.packet);
                         break;
@@ -65,10 +65,10 @@ namespace vox
                 return events;
             }
 
-            void Send(int peer, const Bytes &data, vox::Send how) override
+            void Send(int peer, const Bytes& data, vox::Send how) override
             {
                 const bool reliable = how == vox::Send::Reliable;
-                ENetPacket *packet = enet_packet_create(data.data(), data.size(), reliable ? ENET_PACKET_FLAG_RELIABLE : 0);
+                ENetPacket* packet = enet_packet_create(data.data(), data.size(), reliable ? ENET_PACKET_FLAG_RELIABLE : 0);
                 if (enet_peer_send(&m_Host->peers[peer], reliable ? 0 : 1, packet) != 0) // he is already gone
                     enet_packet_destroy(packet);
                 enet_host_flush(m_Host); // now, not at the next Poll
@@ -81,11 +81,11 @@ namespace vox
             }
 
         private:
-            ENetHost *m_Host;
+            ENetHost* m_Host;
         };
     }
 
-    std::unique_ptr<Connection> Listen(const std::string &address, int port, int maxPeers)
+    std::unique_ptr<Connection> Listen(const std::string& address, int port, int maxPeers)
     {
         StartLibrary();
         ENetAddress own;
@@ -94,23 +94,23 @@ namespace vox
         if (!address.empty() && enet_address_set_host(&own, address.c_str()) != 0)
             throw std::runtime_error("Could not find the address " + address);
 
-        ENetHost *host = enet_host_create(&own, maxPeers, channels, 0, 0); // the zeros: no speed limit
+        ENetHost* host = enet_host_create(&own, maxPeers, channels, 0, 0); // the zeros: no speed limit
         if (!host) throw std::runtime_error("Could not listen on port " + std::to_string(port) + ". Is another server already using it?");
         return std::make_unique<EnetConnection>(host);
     }
 
-    std::unique_ptr<Connection> ConnectTo(const std::string &address, int port)
+    std::unique_ptr<Connection> ConnectTo(const std::string& address, int port)
     {
         StartLibrary();
         ENetAddress server;
         if (enet_address_set_host(&server, address.c_str()) != 0) return nullptr;
         server.port = static_cast<enet_uint16>(port);
 
-        ENetHost *host = enet_host_create(nullptr, 1, channels, 0, 0);
+        ENetHost* host = enet_host_create(nullptr, 1, channels, 0, 0);
         if (!host) throw std::runtime_error("Could not start a connection");
         auto connection = std::make_unique<EnetConnection>(host);
 
-        ENetPeer *peer = enet_host_connect(host, &server, channels, 0);
+        ENetPeer* peer = enet_host_connect(host, &server, channels, 0);
         if (!peer) throw std::runtime_error("Could not start a connection");
         enet_peer_timeout(peer, 0, 3000, 5000); // give up after about 5 seconds without an answer
         return connection;

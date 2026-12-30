@@ -1,5 +1,7 @@
 #pragma once
 
+// clang-format off: the numbers stay in columns
+
 // The letters of the UI: 5 columns of 7 pixels for each, from space (32) to ~ (126).
 // In each number, the lowest bit is the top pixel. No font file is needed.
 const int glyphWidth = 5, glyphHeight = 7, glyphCount = 95;

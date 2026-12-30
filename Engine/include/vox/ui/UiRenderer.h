@@ -17,8 +17,8 @@ namespace vox
     public:
         UiRenderer();
         ~UiRenderer();
-        UiRenderer(const UiRenderer &) = delete;
-        UiRenderer &operator=(const UiRenderer&) = delete;
+        UiRenderer(const UiRenderer&) = delete;
+        UiRenderer& operator=(const UiRenderer&) = delete;
 
         void Draw(const Ui& ui, glm::ivec2 windowSize);
 

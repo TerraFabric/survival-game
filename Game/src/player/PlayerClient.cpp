@@ -39,8 +39,7 @@ void AddPlayersToClient(vox::Scene& scene)
     const glm::vec3 size(0.8f, 1.8f, 0.8f);
     scene.Add<PlayerMeshes>(CreateBox(size, {0.25f, 0.45f, 0.75f}), CreateBox(size, {0.80f, 0.45f, 0.20f}));
 
-    scene.Get<vox::Client>().On<PlayerCorrectionMessage>([&scene](const PlayerCorrectionMessage& message)
-    {
+    scene.Get<vox::Client>().On<PlayerCorrectionMessage>([&scene](const PlayerCorrectionMessage& message) {
         for (auto [entity, prediction] : scene.Each<Prediction>()) CorrectPrediction(scene, prediction, message); // only one
     });
 

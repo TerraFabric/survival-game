@@ -15,10 +15,10 @@ namespace vox
         : m_Scene(scene), m_Server(server)
     {
         // Someone new knows nothing yet
-        server.OnJoin([this](ClientId client) { 
+        server.OnJoin([this](ClientId client) {
             m_Server.Send(client, EntitiesMessage{m_Sent}); // first, so he has the entities when the rest arrives
             SendAllTransforms(client);
-            for(const auto& sendAll : m_SendAll) sendAll(client);
+            for (const auto& sendAll : m_SendAll) sendAll(client);
         });
     }
 
@@ -34,12 +34,12 @@ namespace vox
         }
         std::sort(ids.begin(), ids.end());
 
-        if(ids != m_Sent)
+        if (ids != m_Sent)
         {
             m_Sent = ids;
             m_Server.SendToAll(EntitiesMessage{ids});
         }
-        
+
         SendTransforms();
         for (const auto& sendChanges : m_SendChanges) sendChanges();
     }
@@ -87,8 +87,7 @@ namespace vox
     void ClientReplication::Receive(const EntitiesMessage& message)
     {
         // Remove those that the server doesn't have anymore
-        std::erase_if(m_Entities, [&](auto& pair)
-        {
+        std::erase_if(m_Entities, [&](auto& pair) {
             const bool exists = std::find(message.ids.begin(), message.ids.end(), pair.first) != message.ids.end();
             if (!exists && pair.second.IsValid()) pair.second.Destroy();
             return !exists;

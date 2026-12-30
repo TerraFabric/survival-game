@@ -5,9 +5,9 @@
 
 namespace vox
 {
-    void RenderScene(Scene &scene, Renderer &renderer)
+    void RenderScene(Scene& scene, Renderer& renderer)
     {
-        const Environment &environment = scene.Get<Environment>();
+        const Environment& environment = scene.Get<Environment>();
         const Entity camera = environment.mainCamera;
         if (!camera.IsValid() || !camera.IsEnabled<Camera>()) return;
 

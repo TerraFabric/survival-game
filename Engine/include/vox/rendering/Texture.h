@@ -11,10 +11,10 @@ namespace vox
     {
     public:
         // 4 bytes for each pixel: red, green, blue and alpha. Row by row, from the top left.
-        Texture(glm::ivec2 size, const unsigned char *pixels);
+        Texture(glm::ivec2 size, const unsigned char* pixels);
         ~Texture();
-        Texture(const Texture &) = delete;
-        Texture &operator=(const Texture &) = delete;
+        Texture(const Texture&) = delete;
+        Texture& operator=(const Texture&) = delete;
 
         void Bind(unsigned int slot) const; // so a shader can read it
         glm::ivec2 GetSize() const { return m_Size; }

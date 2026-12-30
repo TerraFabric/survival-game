@@ -55,8 +55,7 @@ static void AddNetwork(vox::Scene& scene, const std::string& address, int port)
     else
         client.Connect(address, port);
 
-    scene.AddSystem([last = vox::Client::State::Connecting](vox::Scene& scene, float seconds) mutable
-    {
+    scene.AddSystem([last = vox::Client::State::Connecting](vox::Scene& scene, float seconds) mutable {
         if (scene.Has<ServerWorld>()) scene.Get<ServerWorld>().Update(seconds);
 
         auto& client = scene.Get<vox::Client>();

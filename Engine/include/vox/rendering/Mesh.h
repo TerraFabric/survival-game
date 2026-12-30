@@ -24,19 +24,19 @@ namespace vox
         int firstVertex = 0;
         int vertexCount = 0;
     };
-    
+
     class Mesh
     {
     public:
-        Mesh(const std::vector<Vertex> &vertices); // without textures
-        Mesh(const std::vector<Vertex> &vertices, std::vector<Surface> surfaces);
+        Mesh(const std::vector<Vertex>& vertices); // without textures
+        Mesh(const std::vector<Vertex>& vertices, std::vector<Surface> surfaces);
         ~Mesh();
-        Mesh(const Mesh &) = delete;
-        Mesh &operator=(const Mesh &) = delete;
+        Mesh(const Mesh&) = delete;
+        Mesh& operator=(const Mesh&) = delete;
 
         void Bind() const;
         int GetVertexCount() const { return m_VertexCount; }
-        const std::vector<Surface> &GetSurfaces() const { return m_Surfaces; }
+        const std::vector<Surface>& GetSurfaces() const { return m_Surfaces; }
 
         // A ball around all of it, in its own space.
         glm::vec3 GetMiddle() const { return m_Middle; }

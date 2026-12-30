@@ -17,7 +17,7 @@ namespace vox
         return scene;
     }
 
-    void SceneManager::ApplyLoad(Assets &assets)
+    void SceneManager::ApplyLoad(Assets& assets)
     {
         if (!m_Next) return;
         const Builder build = std::exchange(m_Next, nullptr);

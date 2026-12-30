@@ -24,20 +24,20 @@ namespace vox
     public:
         Renderer();
         ~Renderer();
-        Renderer(const Renderer &) = delete;
-        Renderer &operator=(const Renderer &) = delete;
+        Renderer(const Renderer&) = delete;
+        Renderer& operator=(const Renderer&) = delete;
 
-        void SetCamera(const Camera &camera, const glm::mat4 &transform); // the transform says where it is and where it looks
-        void SetSun(const Sun &sun) { m_Sun = sun; }
+        void SetCamera(const Camera& camera, const glm::mat4& transform); // the transform says where it is and where it looks
+        void SetSun(const Sun& sun) { m_Sun = sun; }
         void SetSky(glm::vec3 color) { m_Sky = color; }
-        void SetFog(const Fog &fog, glm::vec3 from);                      // only for the next Draw. The distance counts from there
-        void AddToDraw(const Mesh &mesh, const glm::mat4 &transform, bool edgeLines = true, bool castsShadows = true); // the mesh has to exist until Draw
-        void AddLight(const Light &light, const glm::mat4 &transform);    // the transform says where it is and where it points
+        void SetFog(const Fog& fog, glm::vec3 from);                      // only for the next Draw. The distance counts from there
+        void AddToDraw(const Mesh& mesh, const glm::mat4& transform, bool edgeLines = true, bool castsShadows = true); // the mesh has to exist until Draw
+        void AddLight(const Light& light, const glm::mat4& transform);    // the transform says where it is and where it points
         void Draw(glm::ivec2 windowSize);                                 // draws all that was added, and forgets it
 
     private:
-        void DrawShadows(const glm::mat4 &toScreen);            // into the shadow map, as the sun sees the world
-        void DrawWorld(const glm::mat4 &toScreen);              // into the small picture
+        void DrawShadows(const glm::mat4& toScreen);            // into the shadow map, as the sun sees the world
+        void DrawWorld(const glm::mat4& toScreen);              // into the small picture
         void DrawFinish();                                      // the small picture again, now with the edge lines
         void DrawToWindow(glm::ivec2 windowSize, float scale);  // the finished picture, enlarged
         float GetScale(glm::ivec2 windowSize) const;

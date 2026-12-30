@@ -95,8 +95,7 @@ void AddPlayersToServer(ServerWorld& world)
     world.replication.Register<Player>();
     world.server.OnJoin([&world](vox::ClientId id) { CreatePlayer(world.scene, id); });
     world.server.OnLeave([&world](vox::ClientId id) { RemovePlayer(world.scene, id); });
-    world.server.On<PlayerInputMessage>([&world](vox::ClientId id, const PlayerInputMessage& message)
-    {
+    world.server.On<PlayerInputMessage>([&world](vox::ClientId id, const PlayerInputMessage& message) {
         ReceiveInput(world.scene, id, message);
     });
 

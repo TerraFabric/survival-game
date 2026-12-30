@@ -4,7 +4,7 @@
 
 namespace vox
 {
-    bool IsInView(const glm::mat4 &toScreen, glm::vec3 middle, float radius)
+    bool IsInView(const glm::mat4& toScreen, glm::vec3 middle, float radius)
     {
         // On the screen, x, y and z are all from -w to w. Each of those 6 borders is a plane in the world.
         const glm::vec4 w = glm::row(toScreen, 3);

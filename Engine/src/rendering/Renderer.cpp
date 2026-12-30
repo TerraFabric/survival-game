@@ -26,25 +26,25 @@ namespace vox
         glDeleteVertexArrays(1, &m_EmptyVertexArray);
     }
 
-    void Renderer::SetCamera(const Camera &camera, const glm::mat4 &transform)
+    void Renderer::SetCamera(const Camera& camera, const glm::mat4& transform)
     {
         m_Camera = camera;
         m_CameraTransform = transform;
     }
 
-    void Renderer::SetFog(const Fog &fog, glm::vec3 from)
+    void Renderer::SetFog(const Fog& fog, glm::vec3 from)
     {
         m_Fog = fog;
         m_FogFrom = from;
     }
 
-    void Renderer::AddToDraw(const Mesh &mesh, const glm::mat4 &transform, bool edgeLines, bool castsShadows)
+    void Renderer::AddToDraw(const Mesh& mesh, const glm::mat4& transform, bool edgeLines, bool castsShadows)
     {
         const glm::vec3 middle(transform * glm::vec4(mesh.GetMiddle(), 1));
         m_DrawCalls.push_back({&mesh, transform, middle, mesh.GetRadius(), edgeLines, castsShadows});
     }
 
-    void Renderer::AddLight(const Light &light, const glm::mat4 &transform)
+    void Renderer::AddLight(const Light& light, const glm::mat4& transform)
     {
         if (light.range <= 0)
             return;
@@ -90,14 +90,13 @@ namespace vox
             const glm::ivec2 half(glm::ceil(glm::vec2(windowSize) / (2 * scale)));
             m_Picture.Resize(half * 2);
             m_Finished.Resize(half * 2);
-            
+
             // The transform goes from the camera to the world. We need the way back.
             const glm::mat4 view = glm::inverse(m_CameraTransform);
             const glm::mat4 toScreen = m_Camera.GetProjection(m_Picture.GetSize()) * view;
 
             // What a light doesn't show on the screen, we don't need.
-            std::erase_if(m_Lights, [&](const LightData &light)
-                          { return !IsInView(toScreen, light.position, light.range); });
+            std::erase_if(m_Lights, [&](const LightData& light) { return !IsInView(toScreen, light.position, light.range); });
 
             DrawShadows(toScreen);
             DrawWorld(toScreen);
@@ -110,7 +109,7 @@ namespace vox
         m_Fog.reset();
     }
 
-    void Renderer::DrawShadows(const glm::mat4 &toScreen)
+    void Renderer::DrawShadows(const glm::mat4& toScreen)
     {
         m_ShadowMap.Follow(toScreen, glm::normalize(m_Sun.direction));
         m_ShadowMap.Bind();
@@ -118,7 +117,7 @@ namespace vox
 
         m_ShadowShader.Use();
         m_ShadowShader.Set("shadowMap", m_ShadowMap.GetMatrix());
-        for (const DrawCall &call : m_DrawCalls)
+        for (const DrawCall& call : m_DrawCalls)
         {
             if (!call.castsShadows)
                 continue;
@@ -130,7 +129,7 @@ namespace vox
         m_LightShadows.Update(m_Lights, m_DrawCalls, m_ShadowShader, toScreen);
     }
 
-    void Renderer::DrawWorld(const glm::mat4 &toScreen)
+    void Renderer::DrawWorld(const glm::mat4& toScreen)
     {
         m_Picture.Bind();
         glEnable(GL_DEPTH_TEST);
@@ -153,12 +152,12 @@ namespace vox
         m_MeshShader.Set("lightCount", static_cast<int>(m_Lights.size()));
         m_LightShadows.Bind(2, 1); // the texture with "binding = 2" and the buffer with "binding = 1"
 
-        for (const DrawCall &call : m_DrawCalls)
+        for (const DrawCall& call : m_DrawCalls)
         {
             m_MeshShader.Set("model", call.transform);
             m_MeshShader.Set("edgeLines", call.edgeLines);
             call.mesh->Bind();
-            for (const Surface &surface : call.mesh->GetSurfaces())
+            for (const Surface& surface : call.mesh->GetSurfaces())
             {
                 (surface.texture ? *surface.texture : m_White).Bind(0); // "binding = 0" in mesh.frag
                 glDrawArrays(GL_TRIANGLES, surface.firstVertex, surface.vertexCount);

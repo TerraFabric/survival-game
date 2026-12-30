@@ -14,7 +14,7 @@ namespace vox
         glDeleteBuffers(1, &m_ID);
     }
 
-    void StorageBuffer::SetData(const void *data, std::size_t bytes)
+    void StorageBuffer::SetData(const void* data, std::size_t bytes)
     {
         if (bytes > 0) glNamedBufferData(m_ID, static_cast<GLsizeiptr>(bytes), data, GL_STREAM_DRAW); // it changes each frame
     }

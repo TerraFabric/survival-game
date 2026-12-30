@@ -22,8 +22,8 @@ namespace vox
         const glm::vec2 away = offset - nearest;
         const float distance = glm::length(away);
 
-        if(distance >= radius) return offset; // no collision
-        if(distance > 0.0f) return nearest + away / distance * radius; // outside, but too close
+        if (distance >= radius) return offset; // no collision
+        if (distance > 0.0f) return nearest + away / distance * radius; // outside, but too close
 
         // His center is inside of the box: out through the closest side
         const glm::vec2 missing = half - glm::abs(offset);
@@ -42,27 +42,29 @@ namespace vox
         const glm::vec2 local(glm::dot(offset, right), glm::dot(offset, forward));
         const glm::vec2 result = ResolveBox(local, size, radius);
 
-        if(result == local) return offset;  // no collision. Turning it back would change it a tiny bit
+        if (result == local) return offset;  // no collision. Turning it back would change it a tiny bit
         return right * result.x + forward * result.y;
     }
 
     // Moves the position out of all colliders, and returns the new position.
     glm::vec3 ResolveCollision(Scene& scene, glm::vec3 position, float radius, float height)
     {
-        for(int pass = 0; pass < maxPasses; ++pass)
+        for (int pass = 0; pass < maxPasses; ++pass)
         {
             bool moved = false;
-            for(auto [entity, collider] : scene.Each<Collider>())
+            for (auto [entity, collider] : scene.Each<Collider>())
             {
                 const glm::vec3 center = entity.GetWorldPosition();
 
                 if (position.y >= center.y + collider.height || position.y + height <= center.y) continue; // no collision in the y axis
 
                 const glm::vec2 offset(position.x - center.x, position.z - center.z);
-                
+
                 glm::vec2 result = offset;
-                if (collider.shape == Collider::Shape::Circle) result = ResolveCircle(offset, collider.radius, radius);
-                else if (collider.shape == Collider::Shape::Box) result = ResolveRotatedBox(offset, collider.size, radius, entity.GetWorldMatrix());
+                if (collider.shape == Collider::Shape::Circle)
+                    result = ResolveCircle(offset, collider.radius, radius);
+                else if (collider.shape == Collider::Shape::Box)
+                    result = ResolveRotatedBox(offset, collider.size, radius, entity.GetWorldMatrix());
 
                 if (result == offset) continue; // no collision
 
@@ -72,7 +74,7 @@ namespace vox
                 moved = true;
             }
 
-            if(!moved) break; // no more collisions
+            if (!moved) break; // no more collisions
         }
 
         return position;

@@ -7,12 +7,12 @@
 
 namespace vox
 {
-    Mesh::Mesh(const std::vector<Vertex> &vertices)
+    Mesh::Mesh(const std::vector<Vertex>& vertices)
         : Mesh(vertices, {{nullptr, 0, static_cast<int>(vertices.size())}})
     {
     }
 
-    Mesh::Mesh(const std::vector<Vertex> &vertices, std::vector<Surface> surfaces)
+    Mesh::Mesh(const std::vector<Vertex>& vertices, std::vector<Surface> surfaces)
         : m_VertexCount(static_cast<int>(vertices.size())), m_Surfaces(std::move(surfaces))
     {
         static std::uint64_t made = 0;
@@ -21,13 +21,13 @@ namespace vox
         if (!vertices.empty())
         {
             glm::vec3 lowest = vertices[0].position, highest = lowest;
-            for (const Vertex &vertex : vertices)
+            for (const Vertex& vertex : vertices)
             {
                 lowest = glm::min(lowest, vertex.position);
                 highest = glm::max(highest, vertex.position);
             }
             m_Middle = (lowest + highest) / 2.0f;
-            for (const Vertex &vertex : vertices)
+            for (const Vertex& vertex : vertices)
                 m_Radius = std::max(m_Radius, glm::distance(vertex.position, m_Middle));
         }
 

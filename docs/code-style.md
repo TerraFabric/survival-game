@@ -58,4 +58,6 @@ Multiply by `seconds`, so it is the same at every frame rate. On the server that
 
 ## Layout
 
+`.clang-format` in the root formats everything when you save, so don't do it by hand. `Scene& scene`, not `Scene &scene`. It doesn't break long lines, do that yourself.
+
 4 spaces, and braces on their own line. An `if` with one short statement needs none. In `#include`, use the exact capital letters of the file: Linux cares.

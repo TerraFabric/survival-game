@@ -22,12 +22,12 @@ namespace vox
             std::string title = "Vox Engine";
             std::string assetFolder = "assets"; // where the paths of Assets start
         };
-    
+
         Application(const ApplicationConfig& config = ApplicationConfig());
         ~Application() = default;
-    
+
         void Run(SceneManager::Builder firstScene); // until the window is closed
-    
+
     private:
         std::unique_ptr<Window> m_Window;
         std::unique_ptr<Renderer> m_Renderer;

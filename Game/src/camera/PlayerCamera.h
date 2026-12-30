@@ -14,7 +14,7 @@ struct PlayerCamera
     float yaw = 0;                      // around the player, in radians
     float yawTarget = 0;
     float pitch = normalPitch;          // 0 is from the side, 90 degrees is from straight above
-    float pitchTarget = normalPitch;    
+    float pitchTarget = normalPitch;
     float distance = 50;                // changes nothing in an orthographic picture, but it has to be above everything
     float zoom = 0;                     // see vox::Camera
     float zoomTarget = 0;               // steps of the wheel, positive is closer

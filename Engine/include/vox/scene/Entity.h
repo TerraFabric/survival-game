@@ -19,23 +19,33 @@ namespace vox
     {
     public:
         Entity() = default; // no entity
-        Entity(entt::registry &registry, entt::entity id) : m_Registry(&registry), m_ID(id) {}
+        Entity(entt::registry& registry, entt::entity id) : m_Registry(&registry), m_ID(id) {}
 
         // The arguments are the values of the component, in their order. Don't keep the reference, because components move in memory.
         template <typename T, typename... Args>
-        decltype(auto) Add(Args &&...args)
+        decltype(auto) Add(Args&&... args)
         {
             return vox::Add<T>(*m_Registry, m_ID, std::forward<Args>(args)...);
         }
 
         template <typename T>
-        T &Get() const { return m_Registry->get<T>(m_ID); }
+        T& Get() const
+        {
+            return m_Registry->get<T>(m_ID);
+        }
 
         template <typename T>
-        bool Has() const { return m_Registry->all_of<T>(m_ID) && !m_Registry->all_of<Removed<T>>(m_ID); }
+        bool Has() const
+        {
+            return m_Registry->all_of<T>(m_ID) && !m_Registry->all_of<Removed<T>>(m_ID);
+        }
 
+        // Safe while going over Scene::Each.
         template <typename T>
-        void Remove() { vox::Remove<T>(*m_Registry, m_ID); } // safe while going over Scene::Each
+        void Remove()
+        {
+            vox::Remove<T>(*m_Registry, m_ID);
+        }
 
         inline glm::vec3 GetWorldPosition() const { return glm::vec3(GetWorldMatrix()[3]); } // the last column of the matrix
         void SetWorldPosition(glm::vec3 position) { vox::SetWorldPosition(*m_Registry, m_ID, position); }
@@ -49,13 +59,13 @@ namespace vox
         }
         Entity GetParent() const // not valid if it has none
         {
-            const Parent *parent = m_Registry->try_get<Parent>(m_ID);
+            const Parent* parent = m_Registry->try_get<Parent>(m_ID);
             return parent ? Entity(*m_Registry, parent->entity) : Entity();
         }
         std::vector<Entity> GetChildren() const // only its own, not the children of those
         {
             std::vector<Entity> result;
-            if (const Children *children = m_Registry->try_get<Children>(m_ID))
+            if (const Children* children = m_Registry->try_get<Children>(m_ID))
                 for (entt::entity id : children->entities)
                     if (const Entity child(*m_Registry, id); child.IsValid()) result.push_back(child);
             return result;
@@ -82,7 +92,10 @@ namespace vox
 
         // Is it there, and are both the component and the entity switched on?
         template <typename T>
-        bool IsEnabled() const { return Has<T>() && !m_Registry->any_of<Disabled, DisabledByParent, Off<T>>(m_ID); }
+        bool IsEnabled() const
+        {
+            return Has<T>() && !m_Registry->any_of<Disabled, DisabledByParent, Off<T>>(m_ID);
+        }
 
         void Destroy() { vox::Destroy(*m_Registry, m_ID); } // with its children. Safe while going over Scene::Each
         bool IsValid() const // false after Destroy
@@ -93,7 +106,7 @@ namespace vox
         operator entt::entity() const { return m_ID; }
 
     private:
-        entt::registry *m_Registry = nullptr;
+        entt::registry* m_Registry = nullptr;
         entt::entity m_ID = entt::null;
     };
 }

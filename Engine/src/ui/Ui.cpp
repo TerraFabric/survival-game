@@ -35,7 +35,7 @@ namespace vox
         return glyph;
     }
 
-    int Ui::GetTextWidth(const std::string &text)
+    int Ui::GetTextWidth(const std::string& text)
     {
         int width = 0;
         for (char letter : text)
@@ -49,7 +49,7 @@ namespace vox
         m_Quads.push_back({position, size, color, white, {0, 0}});
     }
 
-    void Ui::Text(glm::ivec2 position, const std::string &text, glm::vec4 color)
+    void Ui::Text(glm::ivec2 position, const std::string& text, glm::vec4 color)
     {
         for (char letter : text)
         {
