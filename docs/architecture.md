@@ -136,7 +136,7 @@ Three types, all in `items/Item.h` and `items/Equipment.h`:
 | `Equipment` | what is on the body of a player: his hands, and one item for each `WearSlot` |
 
 An item that lies in the world is an entity with a `GroundItem`, and furniture is an entity with a `Storage`. What all items of one type have in common is in
-`assets/data/items.json`, read into `ItemTypes`. Items travel with the number of their type, so both sides need the same file. Its hash is part of the version, see `GetFullVersion`.
+`assets/data/items.json`, read into `ItemTypes`. Items travel with the number of their type, so both sides need the same file. The same is true for `Recipes` from `recipes.json`. Both are in `GameData`, and their hashes are part of the version, see `GetFullVersion`.
 
 An `ItemPlace` says where an item is: in the hands, worn, in the container of what he wears, or in one of the world. `FindItem`, `TakeOut` and `PutInto`
 in `items/ItemPlaces.h` work with all of them, so a new kind of container needs no new rules. The place also has the type that the player saw there,
@@ -157,6 +157,11 @@ because what comes next is only a plan, and the player may change it.
 - A walking key drops the whole queue.
 
 A new kind of task for the server is a struct in `Task.h`, a place in the lists `Task` and `ServerTask`, an `AllowTask` in `TaskServer.cpp`, a `FinishTask` on the server and a text in `ProgressClient.cpp`.
+
+### Crafting
+
+`CraftTask` only says which recipe, and which container is open. `FindUsableItems` and `FindMissing` in `crafting/Recipes.h` are the rule for both sides: the menu shows with them
+what is missing, and the server asks them again before `FinishTask` uses anything up. `OrderCraft` puts what comes before it into the queue: free the hands, take the tool, walk.
 
 ## The interface
 

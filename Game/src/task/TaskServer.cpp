@@ -1,6 +1,7 @@
 #include "task/Task.h"
 
 #include "ServerWorld.h"
+#include "crafting/CraftServer.h"
 #include "items/ItemServer.h"
 #include "player/Player.h"
 
@@ -10,7 +11,7 @@ static void StartTask(vox::Scene& scene, vox::ClientId id, const StartTaskMessag
     auto player = FindPlayer(scene, id);
     if (!player.IsValid()) return;
     player.Remove<CurrentTask>(); // it replaces what he was doing
-    player.Add<CurrentTask>(message.task, message.request, GetSeconds(message.task));
+    player.Add<CurrentTask>(message.task, message.request, GetSeconds(scene, message.task));
 }
 
 static void StopTask(vox::Scene& scene, vox::ClientId id)
@@ -53,6 +54,7 @@ void AddTasksToServer(ServerWorld& world)
     AllowTask<DropTask>(world);
     AllowTask<StowTask>(world);
     AllowTask<EquipTask>(world);
+    AllowTask<CraftTask>(world);
     world.server.On<StopTaskMessage>([&world](vox::ClientId id, const StopTaskMessage&) { StopTask(world.scene, id); });
 
     world.scene.AddSystem([&world](vox::Scene& scene, float seconds) { UpdateCurrentTasks(scene, world.server, seconds); });

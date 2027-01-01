@@ -29,7 +29,10 @@ struct ItemType
     bool isBulky = false;           // too large for any container, only the hands can carry it
 
     std::optional<WearSlot> wear;   // for clothes and backpacks
+    std::vector<std::string> uses;  // what it is good for as a tool, such as "cutting wood". A recipe asks for the use, so any axe is fine
 };
+
+std::string CreateHash(const std::string& text); // short, and the same on every computer
 
 // Data of the scene, on both sides: all types from assets/data/items.json.
 class ItemTypes

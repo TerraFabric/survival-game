@@ -1,0 +1,15 @@
+{
+  "planks": {
+    "name": "planks",
+    "needs": { "log": 1 },
+    "tool": "cutting wood",
+    "seconds": 5,
+    "makes": { "plank": 4 }
+  },
+  "stone_axe": {
+    "name": "stone axe",
+    "needs": { "stick": 1, "stone": 1, "rope": 1 },
+    "seconds": 6,
+    "makes": { "stone_axe": 1 }
+  }
+}

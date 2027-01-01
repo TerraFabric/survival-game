@@ -10,10 +10,11 @@
 
 #include <algorithm>
 
-ServerWorld::ServerWorld(const vox::ServerConfig& config, const ItemTypes& itemTypes)
+ServerWorld::ServerWorld(const vox::ServerConfig& config, const GameData& data)
     : server(config), replication(scene, server)
 {
-    scene.Add<ItemTypes>(itemTypes);
+    scene.Add<ItemTypes>(data.itemTypes);
+    scene.Add<Recipes>(data.recipes);
 
     // Each part of the game adds itself here.
     AddPlayersToServer(*this);

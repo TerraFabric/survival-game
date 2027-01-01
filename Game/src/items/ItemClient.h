@@ -2,11 +2,13 @@
 
 #include "items/Item.h"
 #include "items/ItemPlaces.h"
+#include "task/Task.h"
 
 #include <vox/rendering/Mesh.h>
 
 #include <glm/glm.hpp>
 #include <compare>
+#include <deque>
 #include <map>
 #include <memory>
 #include <optional>
@@ -87,6 +89,8 @@ Reach GetReach(vox::Scene& scene);                 // of our player
 vox::Entity FindPointedItem(vox::Scene& scene);    // in the world
 vox::Entity FindPointedStorage(vox::Scene& scene); // the same for furniture
 const Item* FindItem(vox::Scene& scene, const ItemRef& item); // nullptr if it isn't there anymore
+
+std::deque<Task> GetTasksToFreeHands(vox::Scene& scene); // before he can take something else into them. Nothing if they are free
 
 // Our player walks there and takes this many of the pile. Without "into" it goes wherever he has room
 void OrderGrab(vox::Scene& scene, vox::Entity item, int count, std::optional<ContainerPlace> into = {});

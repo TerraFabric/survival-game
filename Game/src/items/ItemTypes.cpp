@@ -29,12 +29,14 @@ static ItemType ReadItemType(const std::string& id, const nlohmann::json& json)
 
     if (json.contains("wear")) type.wear = ReadWearSlot(json.at("wear").get<std::string>());
 
+    type.uses = json.value("uses", std::vector<std::string>());
+
     if(type.weight <= 0) throw std::runtime_error("the weight has to be more than 0");
     return type;
 }
 
 // FNV-1a. Not std::hash, that one can be different on another system.
-static std::string CreateHash(const std::string& text)
+std::string CreateHash(const std::string& text)
 {
     std::uint32_t hash = 2166136261u;
     for (unsigned char letter : text) hash = (hash ^ letter) * 16777619u;

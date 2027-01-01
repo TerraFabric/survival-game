@@ -29,6 +29,7 @@ static std::string GetText(TaskResult result)
     case TaskResult::Partly: return "No room for all of them";
     case TaskResult::NoRoom: return "No room";
     case TaskResult::Gone: return "Someone took it";
+    case TaskResult::Missing: return "Something is missing";
     case TaskResult::NotPossible: return "I can't do that";
     }
     return "";
@@ -79,7 +80,7 @@ static TaskState UpdateTask(vox::Scene& scene, vox::Entity player, T& task, floa
     queue.secondsPassed += seconds;
     if (queue.state != TaskState::New) return queue.state;
 
-    queue.seconds = GetSeconds(task);
+    queue.seconds = GetSeconds(scene, task);
     queue.secondsPassed = 0;
     scene.Get<vox::Client>().Send(StartTaskMessage<T>{++queue.lastRequest, task});
     return TaskState::Running;

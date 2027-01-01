@@ -24,6 +24,7 @@ static const char* GetText(const WearOwnTask&) { return "Putting on"; }
 static const char* GetText(const DropTask& task) { return task.item.IsWorn() ? "Taking off" : "Dropping"; }
 static const char* GetText(const StowTask& task) { return task.item.IsWorn() ? "Taking off" : "Stowing"; }
 static const char* GetText(const EquipTask&) { return "Equipping"; }
+static const char* GetText(const CraftTask&) { return "Crafting"; }
 
 bool IsTaskRunning(vox::Scene& scene)
 {

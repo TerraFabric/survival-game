@@ -116,6 +116,16 @@ struct EquipTask
     void Fields(auto& fields) { fields(item); }
 };
 
+// He makes something out of what he has and what is near. A tool for it has to be in his hands.
+struct CraftTask
+{
+    static constexpr const char* name = "CraftTask";
+
+    std::uint16_t recipe = 0;         // its place in Recipes
+    vox::NetworkId openContainer = 0; // he also uses what is in this one. 0: none
+    void Fields(auto& fields) { fields(recipe, openContainer); }
+};
+
 // How long a task of the server takes. The server decides with it, and the game draws the progress.
 template <typename T>
 float GetSeconds(const T&)
@@ -139,6 +149,15 @@ inline float GetSeconds(const EquipTask& task)
     return task.item.worn == WearSlot::Back ? secondsFromBackpack : EquipTask::seconds;
 }
 
+// The same for all tasks: most of them don't need the scene.
+template <typename T>
+float GetSeconds(vox::Scene&, const T& task)
+{
+    return GetSeconds(task);
+}
+
+float GetSeconds(vox::Scene& scene, const CraftTask& task); // the recipe says it, see Recipes.cpp
+
 // Exactly one of these. A new king of task is a struct, a place in this list, and an UpdateTask in TaskClient.cpp
 using Task = std::variant<
     WalkToTask,
@@ -149,7 +168,8 @@ using Task = std::variant<
     WearOwnTask,
     DropTask,
     StowTask,
-    EquipTask
+    EquipTask,
+    CraftTask
 >;
 
 using ServerTask = std::variant<
@@ -159,7 +179,8 @@ using ServerTask = std::variant<
     WearOwnTask,
     DropTask,
     StowTask,
-    EquipTask
+    EquipTask,
+    CraftTask
 >;
 
 // How a task of the server ended
@@ -169,6 +190,7 @@ enum class TaskResult
     Partly,         // a part of the pile had no room
     NoRoom,
     Gone,           // someone else took it
+    Missing,        // a material that was there isn't anymore
     NotPossible     // too far away, or his game asked for something wrong
 };
 

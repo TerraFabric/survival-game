@@ -3,7 +3,8 @@
     "name": "Axe",
     "mesh": "items/axe.glb",
     "weight": 2,
-    "equippable": true
+    "equippable": true,
+    "uses": ["cutting wood"]
   },
   "backpack": {
     "name": "Backpack",
@@ -29,5 +30,33 @@
     "mesh": "items/plank.glb",
     "weight": 3,
     "bulky": true
+  },
+  "log": {
+    "name": "Log",
+    "mesh": "items/log.glb",
+    "weight": 14,
+    "bulky": true
+  },
+  "rope": {
+    "name": "Rope",
+    "mesh": "items/rope.glb",
+    "weight": 0.4
+  },
+  "stick": {
+    "name": "Stick",
+    "mesh": "items/stick.glb",
+    "weight": 0.3
+  },
+  "stone": {
+    "name": "Stone",
+    "mesh": "items/stone.glb",
+    "weight": 0.6
+  },
+  "stone_axe": {
+    "name": "Stone axe",
+    "mesh": "items/stone_axe.glb",
+    "weight": 1.4,
+    "equippable": true,
+    "uses": ["cutting wood"]
   }
 }

@@ -1,0 +1,109 @@
+#include "crafting/Recipes.h"
+
+#include "storage/Storage.h"
+#include "task/Task.h"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <fstream>
+#include <stdexcept>
+
+// Such as { "stick": 1, "rope": 2 }
+static std::vector<RecipePart> ReadParts(const nlohmann::json& json, const ItemTypes& types)
+{
+    std::vector<RecipePart> parts;
+    for (const auto& [id, count] : json.items())
+    {
+        parts.push_back({types.GetNumber(id), count.get<int>()}); // throws if there is no such item
+        if (parts.back().count < 1) throw std::runtime_error("the count of \"" + id + "\" has to be at least 1");
+    }
+    if (parts.empty()) throw std::runtime_error("it needs something and makes something");
+    return parts;
+}
+
+bool HasUse(const ItemType& type, const std::string& use)
+{
+    return std::find(type.uses.begin(), type.uses.end(), use) != type.uses.end();
+}
+
+static Recipe ReadRecipe(const std::string& id, const nlohmann::json& json, const ItemTypes& types)
+{
+    Recipe recipe;
+    recipe.id = id;
+    recipe.name = json.at("name").get<std::string>(); // "at" throws if it isn't there
+    recipe.needs = ReadParts(json.at("needs"), types);
+    recipe.tool = json.value("tool", ""); // "value" takes the second one if it isn't there
+    recipe.seconds = json.at("seconds").get<float>();
+    recipe.makes = ReadParts(json.at("makes"), types);
+
+    if (recipe.seconds <= 0) throw std::runtime_error("the seconds have to be more than 0");
+    const auto isTool = [&](const ItemType& type) { return HasUse(type, recipe.tool); };
+    if (!recipe.tool.empty() && std::none_of(types.GetAll().begin(), types.GetAll().end(), isTool)) // or a typo would make it impossible
+        throw std::runtime_error("no item has the use \"" + recipe.tool + "\"");
+    return recipe;
+}
+
+Recipes::Recipes(const std::string& path, const ItemTypes& types)
+{
+    std::ifstream file(path);
+    if (!file) throw std::runtime_error("Can't open " + path);
+
+    std::string id; // where we are, for the message
+    try
+    {
+        const nlohmann::json json = nlohmann::json::parse(file);
+        for (const auto& [key, value] : json.items())
+        {
+            id = key;
+            m_Recipes.push_back(ReadRecipe(id, value, types));
+        }
+        m_Hash = CreateHash(json.dump());
+    }
+    catch (const std::exception& error)
+    {
+        throw std::runtime_error(path + (id.empty() ? "" : ", \"" + id + "\"") + ": " + error.what());
+    }
+}
+
+float GetSeconds(vox::Scene& scene, const CraftTask& task)
+{
+    const Recipe* recipe = scene.Get<Recipes>().Find(task.recipe);
+    return recipe ? recipe->seconds : 0; // from the network it can be any number. FinishTask says no to it
+}
+
+static void AddItems(std::vector<const Item*>& usable, const Container* container)
+{
+    if (!container) return;
+    for (const Item& item : container->items) usable.push_back(&item);
+}
+
+std::vector<const Item*> FindUsableItems(const Reach& reach, vox::NetworkId openContainer)
+{
+    std::vector<const Item*> usable;
+    if (reach.equipment.hands) usable.push_back(&*reach.equipment.hands);
+    for (int i = 0; i < int(WearSlot::Count); ++i) AddItems(usable, FindContainer(reach, {static_cast<WearSlot>(i)})); // not the clothes themselves
+    if (openContainer != 0) AddItems(usable, FindContainer(reach, {.world = openContainer}));
+    for (auto [entity, ground] : reach.scene.Each<GroundItem>())
+        if (IsInReach(reach.player, entity)) usable.push_back(&ground.item);
+    return usable;
+}
+
+static int Count(const std::vector<const Item*>& usable, std::uint16_t type)
+{
+    int count = 0;
+    for (const Item* item : usable)
+        if (item->type == type) count += item->count;
+    return count;
+}
+
+MissingParts FindMissing(const ItemTypes& types, const Recipe& recipe, const std::vector<const Item*>& usable)
+{
+    MissingParts missing;
+    for (const RecipePart& part : recipe.needs)
+        if (const int count = Count(usable, part.type); count < part.count) missing.needs.push_back({part.type, part.count - count});
+
+    const auto isTool = [&](const Item* item) { return HasUse(types.Get(item->type), recipe.tool); };
+    missing.tool = !recipe.tool.empty() && std::none_of(usable.begin(), usable.end(), isTool);
+    return missing;
+}

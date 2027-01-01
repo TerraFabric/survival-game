@@ -123,8 +123,7 @@ static void HighlightPointedItem(vox::Scene& scene, float)
     }
 }
 
-// What he has to do before he can take something else into his hands. Nothing if they are free
-static std::deque<Task> GetTasksToFreeHands(vox::Scene& scene)
+std::deque<Task> GetTasksToFreeHands(vox::Scene& scene)
 {
     const auto& equipment = scene.Get<Equipment>();
     if (!equipment.hands) return {};
