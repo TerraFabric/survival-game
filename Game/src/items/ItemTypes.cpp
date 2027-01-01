@@ -1,9 +1,9 @@
 #include "items/ItemTypes.h"
 
+#include "data/DataFile.h"
+
 #include <nlohmann/json.hpp>
 
-#include <format>
-#include <fstream>
 #include <stdexcept>
 
 static constexpr const char* wearSlotNames[int(WearSlot::Count)] = {"back", "legs", "feet", "head", "torso"}; // in the order of WearSlot
@@ -29,38 +29,15 @@ static ItemType ReadItemType(const std::string& id, const nlohmann::json& json)
 
     if (json.contains("wear")) type.wear = ReadWearSlot(json.at("wear").get<std::string>());
 
+    type.uses = json.value("uses", std::vector<std::string>());
+
     if(type.weight <= 0) throw std::runtime_error("the weight has to be more than 0");
     return type;
 }
 
-// FNV-1a. Not std::hash, that one can be different on another system.
-static std::string CreateHash(const std::string& text)
-{
-    std::uint32_t hash = 2166136261u;
-    for (unsigned char letter : text) hash = (hash ^ letter) * 16777619u;
-    return std::format("{:08x}", hash);
-}
-
 ItemTypes::ItemTypes(const std::string& path)
 {
-    std::ifstream file(path);
-    if (!file) throw std::runtime_error("Can't open " + path);
-
-    std::string id; // where we are, for the message
-    try
-    {
-        const nlohmann::json json = nlohmann::json::parse(file);
-        for (const auto& [key, value] : json.items()) // sorted by id, so the order in the file doesn't matter
-        {
-            id = key;
-            m_Types.push_back(ReadItemType(id, value));
-        }
-        m_Hash = CreateHash(json.dump()); // without the spaces and line ends of the file
-    }
-    catch (const std::exception& error)
-    {
-        throw std::runtime_error(path + (id.empty() ? "" : ", \"" + id + "\"") + ": " + error.what());
-    }
+    m_Hash = ReadDataFile(path, [this](const std::string& id, const nlohmann::json& json) { m_Types.push_back(ReadItemType(id, json)); });
 }
 
 std::uint16_t ItemTypes::GetNumber(const std::string& id) const

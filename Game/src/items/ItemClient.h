@@ -2,11 +2,13 @@
 
 #include "items/Item.h"
 #include "items/ItemPlaces.h"
+#include "task/Task.h"
 
 #include <vox/rendering/Mesh.h>
 
 #include <glm/glm.hpp>
 #include <compare>
+#include <deque>
 #include <map>
 #include <memory>
 #include <optional>
@@ -65,9 +67,10 @@ struct ItemDrag
 struct Inventory
 {
     bool open = false;
-    bool pointed = false; // the mouse is on it, so it isn't on the world behind it
+    bool pointed = false; // the mouse is on its button or drags something, so it isn't on the world
     ItemRef pointedItem;
     std::optional<Paper> pointedPaper;
+    vox::NetworkId openContainer = 0; // what the sheet on the left shows. 0: the ground
     vox::Entity pointedTab; // the furniture or the backpack on the ground that this tab is for
     std::optional<ItemDrag> drag;
     std::map<Paper, float> scrolled; // how many rows are above the first one that is shown. A touchpad also makes parts of a row
@@ -86,7 +89,11 @@ vox::Entity FindOwnPlayer(vox::Scene& scene);      // not valid before the serve
 Reach GetReach(vox::Scene& scene);                 // of our player
 vox::Entity FindPointedItem(vox::Scene& scene);    // in the world
 vox::Entity FindPointedStorage(vox::Scene& scene); // the same for furniture
+bool IsMouseOnPaper(vox::Scene& scene);            // on the inventory or the recipes, so it isn't on the world
+bool WasClicked(vox::Scene& scene);                // with the left button. Not if the menu is open, then the click is for it
 const Item* FindItem(vox::Scene& scene, const ItemRef& item); // nullptr if it isn't there anymore
+
+std::deque<Task> GetTasksToFreeHands(vox::Scene& scene); // before he can take something else into them. Nothing if they are free
 
 // Our player walks there and takes this many of the pile. Without "into" it goes wherever he has room
 void OrderGrab(vox::Scene& scene, vox::Entity item, int count, std::optional<ContainerPlace> into = {});
@@ -107,20 +114,17 @@ void ShowHeldItems(vox::Scene& scene, float seconds); // system: puts the model 
 // InventoryDragClient.cpp
 bool IsOn(const ItemRef& item, const Paper& paper);                                  // is it there already?
 const char* FindProblem(vox::Scene& scene, const ItemRef& item, const Paper& paper); // why it can't go there, for the player. nullptr if it can
-void UpdateDrag(vox::Scene& scene);                                                  // after all papers, the picture at the mouse is in front
+void UpdateDrag(vox::Scene& scene, float seconds);                                   // system: takes items from one paper to another
 
 // ContainerTabsClient.cpp: one sheet is for the ground and for all containers around him. Tabs at its right edge choose what is on it
 Paper GetSharedPaper(vox::Scene& scene);                            // what is on it now
 int GetTabsHeight(vox::Scene& scene);                               // the sheet has to be this high, or tabs would hang in the air
-void UpdateContainerTabs(vox::Scene& scene, glm::ivec2 corner);     // before the sheet, it covers a bit of them. corner: its right upper one
+void UpdateContainerTabs(vox::Scene& scene, glm::ivec2 corner);     // draws them, before the sheet that covers a bit of them. corner: its right upper one
 
 // InventoryClient.cpp
 std::string GetIconName(const ItemType& type);          // of its picture in notebook.json
-void UpdateInventory(vox::Scene& scene, float seconds); // system: opens, draws and closes the Inventory
+void UpdateInventory(vox::Scene& scene, float seconds); // system: opens and closes the Inventory, and shows its papers
 void ShowContainer(vox::Scene& scene, vox::NetworkId id); // opens the Inventory with this one on the sheet on the left
-
-// InventoryButtonClient.cpp
-bool UpdateInventoryButton(vox::Scene& scene); // opens and closes the Inventory too. Returns if the mouse is on it
 
 // ItemMenuClient.cpp
 void UpdateItemMenu(vox::Scene& scene, float seconds); // system: opens, draws and closes the ItemMenu

@@ -11,7 +11,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - W always walks up on the screen, however the camera is turned.
 
 **Items and containers**
-- There are an axe, a backpack, jeans, nails and planks. One crate and one wardrobe stand there to try containers.
+- There are axes, a backpack, jeans, nails and materials such as logs, sticks and stones. A crate, a wardrobe and a workbench stand there to try containers.
 - A player is no container. He has hands and wears things, and some of those hold items: a backpack, or trousers with pockets. So does furniture.
 - Everyone starts with jeans, or he couldn't take a single nail. A container is full by weight.
 - The hands hold a tool that he uses, or something bulky that he carries. Small things such as nails never go into the hands.
@@ -28,6 +28,19 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - Wear puts what he wore there before on the ground, with everything that is inside. Take off does the same without something new.
 - What he drops lands around his feet, a bit spread out.
 
+**Crafting**
+- The menu of an item lists what can be made with it as a material. What isn't possible is pale and says what is missing.
+- Some recipes are made by hand. Others need a station that he is near, such as the workbench. Its own menu lists them too, and he walks there.
+- He can use what he has, and what is in the furniture and bags around him or lies there. He doesn't have to open them.
+  First what he has is used up, then what is in furniture, then in bags, then what lies there.
+  If he has to walk first, only what he takes along and the material that he goes to count.
+- A recipe can need a tool for a use, such as cutting wood, so any axe is fine. He takes it into his hands by himself. It isn't used up.
+- Nothing is used up before the time is over.
+- What he made goes to the same places as with Grab, and to the ground at his feet if it has no room.
+- C, or the round button next to the one of the inventory, opens a notebook with all recipes. The left page is the list, with what he can make first. The right page has what the chosen one needs,
+  and the mouse on another one shows that one. Tabs choose all recipes, those by hand, or those of one station.
+- So far: a log becomes 4 planks (5 s), and a stick, a stone and a rope become a stone axe (6 s). At the workbench, a plank and 10 nails become a nailed club (8 s).
+
 **Actions take time**
 - They are a queue, as in Project Zomboid. He walks there by himself. A walking key stops everything, and a new order replaces the old ones.
 - A bar above him shows the progress of the current action, not of the whole queue, with a general text such as "Grabbing".
@@ -38,6 +51,8 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - It is loose papers with tape, and each place has a paper of its own: a lined page for the backpack, crumpled paper for trousers, cardboard for the hands. The menu is a yellow note,
   and a red pencil goes around what the mouse is on. New windows should follow this look.
 - Items can be dragged between all papers, and to and from the world.
+- The inventory and the recipes can be open at the same time. Each paper can be moved and resized on its own, so everyone arranges them as he likes, and the game remembers it.
+- A magnifying glass next to the title searches in each container and in the recipes. He writes in the place of the title. A recipe is also found by what it needs.
 - The sheet on the left is shared by the ground and all containers around him. Tabs at its edge choose one, and the chosen tab is yellow.
 - A right click on a tab opens the menu of that thing at its place in the world. So he can put on a backpack without looking for it between many items.
 
@@ -48,12 +63,14 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | What | Now |
 | --- | --- |
 | The most that he carries in his hands | 14 kg, so 4 planks |
-| Crate, wardrobe | 40 kg, 60 kg |
+| Crate, wardrobe, workbench | 40 kg, 60 kg, 20 kg |
 | Reach | 1.5 for items, 2 for furniture |
 | Grab, stow, equip | 0.5 s, and 1.5 s for something out of the backpack on his back |
 | Wear and take off, drop | 1.5 s, 0.3 s |
 | Dropped things | join a pile of the same type close by, bulky ones up to 8. Tools and things with a container stay apart |
 | Dragging | moves the whole pile, or as many as fit |
+| Arranging papers | the tape moves a paper, and so does any free part of it. One end of the tape comes off under the mouse, and further while the paper moves. The lower right corner resizes it, in whole rows. A right click on the tape or the corner puts it back. A click brings it to the front |
+| Searching | the letters can be anywhere in the name, large or small. Enter or a click elsewhere ends writing, Esc or the cross ends the search. It is forgotten when its paper closes or another tab is chosen. He can't walk with WASD while he writes |
 | Tabs | at most 10: the ground, furniture, backpacks, then trousers. The inventory always opens on the ground |
 
 ## Decided, not built yet
@@ -61,19 +78,19 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 - Multiplayer survival, seen from above at an angle, with the same pixelated look as the game on `old-main`.
 - Dedicated servers: a program of its own. Playing alone works too.
 - Later the server chooses the map, and a list of servers shows which map each one plays.
-- Crafting with items, skills that get better and change crafting, building houses, and moods as in Project Zomboid (moodles).
+- Skills that get better and change crafting, building houses, and moods as in Project Zomboid (moodles).
 - How many bulky things he can carry depends on a skill, strength.
 - Containers in more things, such as fridges, and cars with several.
 
 ## Suggested, not confirmed
 
-- Crafting, eating and building are tasks too.
+- Eating and building are tasks too.
 - Moods are calculated from needs such as hunger, and not stored.
 - Dear ImGui only for tools.
 
 ## Order that was suggested
 
-1. Crafting, then skills
+1. Skills
 2. Hunger, thirst and moods
 3. Building
 
@@ -81,4 +98,4 @@ Zombies can come in at any point.
 
 ## Open
 
-- Are recipes and skills read from files, as items are and as on `old-main`, or written in C++ at first?
+- Are skills read from a file, as items and recipes are and as on `old-main`, or written in C++ at first?

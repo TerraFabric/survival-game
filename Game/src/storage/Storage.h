@@ -4,57 +4,31 @@
 
 #include <vox/scene/Scene.h>
 
-#include <glm/glm.hpp>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
 
 class ServerWorld;
+struct StorageType;
 
-// Containers in the world: furniture such as a crate, and a backpack that lies on the ground. Who looks into one:
+// Containers in the world: furniture such as a crate, and a backpack that lies on the ground.
 //
-//     CLIENT, StorageClient.cpp                    SERVER, StorageServer.cpp
-//     LookInto: he chose one
-//       LookIntoMessage                ------->    ReceiveLookInto: remembers it in LooksInto
-//     fills the copy of the container  <-------    SendContainers: if he is near, and when it changes,
-//                                                    a ContainerMessage, only to him
+//     SERVER, StorageServer.cpp                    CLIENT, StorageClient.cpp
+//     SendContainers: for each player, what is
+//       in the containers in his reach, and
+//       again when it changes.
+//       ContainerMessage, only to him  ------->    ReceiveContainer: fills the copy of the container
 //
-// So a game doesn't know what is in a container that its player hasn't opened.
-
-enum class StorageType
-{
-    Crate,
-    Wardrobe,
-    Count
-};
-
-// What all storages of one type have in common
-struct StorageInfo
-{
-    std::string name;    // for the players
-    std::string icon;    // in notebook.json
-    float maxWeight = 0; // in kg
-    glm::vec3 size{1};
-    glm::vec3 color{1};
-};
-
-const StorageInfo& GetInfo(StorageType type);
+// So a game doesn't know what is in a container that its player can't reach.
 
 // Component, on both sides: furniture that holds items
 struct Storage
 {
     static constexpr const char* name = "Storage";
-    StorageType type = StorageType::Crate;
-    Container container; // in a game only right for the one that its player looks into
+    std::uint16_t type = 0; // see StorageTypes::Get
+    std::optional<Container> container; // always there on the server. None in a game that doesn't know yet what is inside
     void Fields(auto& fields) { fields(type); }
-};
-
-// From the game to the server: show me what is in this one. 0: in none
-struct LookIntoMessage
-{
-    static constexpr const char* name = "LookIntoMessage";
-    vox::NetworkId id = 0;
-    void Fields(auto& fields) { fields(id); }
 };
 
 // From the server to one player
@@ -68,6 +42,8 @@ struct ContainerMessage
 
 inline constexpr float storageReach = 2.0f; // in units. More than itemReach, because he can't stand on furniture
 
+const StorageType& GetStorageType(vox::Scene& scene, vox::Entity storage); // for an entity with a Storage
+
 // A piece of furniture, or something that lies on the ground
 vox::Entity FindThing(vox::Scene& scene, vox::NetworkId id); // not valid if it is gone
 float GetReachOf(vox::Entity thing);                         // how far a player can be from it
@@ -75,10 +51,17 @@ float GetReachOf(vox::Entity thing);                         // how far a player
 // Nobody reaches anything if he isn't valid
 bool IsInReach(vox::Entity player, vox::Entity thing);
 
-// The container of furniture, or of a backpack on the ground. nullptr if it has none, or if it is gone or too far away
+// The container of furniture, or of a backpack on the ground. nullptr if it has none, or if it is gone or too far away.
+// In a game also if the server hasn't told us yet what is inside
 Container* FindContainerInReach(vox::Scene& scene, vox::Entity player, vox::NetworkId id);
 
-void AddCollider(vox::Entity storage); // on both sides, or he would walk through it in his own game
+// All furniture and bags around him, in the same order on both sides: first furniture, then backpacks, then clothes with pockets
+std::vector<vox::Entity> FindContainersInReach(vox::Scene& scene, vox::Entity player);
 
+bool IsStationInReach(vox::Scene& scene, vox::Entity player, const std::string& name);
+
+void AddCollider(vox::Entity storage, const StorageType& type); // on both sides, or he would walk through it in his own game
+
+// Both need StorageTypes in the scene.
 void AddStorageToServer(ServerWorld& world);
-void AddStorageToClient(vox::Scene& scene); // the scene needs a vox::Client
+void AddStorageToClient(vox::Scene& scene, vox::Assets& assets); // the scene also needs a vox::Client

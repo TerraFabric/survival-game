@@ -1,9 +1,12 @@
 #include "items/ItemClient.h"
 
 #include "controls/Controls.h"
+#include "crafting/CraftClient.h"
+#include "crafting/RecipeBookClient.h"
 #include "items/ItemTypes.h"
 #include "items/Equipment.h"
 #include "storage/Storage.h"
+#include "storage/StorageTypes.h"
 #include "ui/ArtClient.h"
 
 #include <vox/ui/ScreenPosition.h>
@@ -27,7 +30,7 @@ struct MenuOption
     std::string text;
     int count;                      // of the pile. With more than one, a submenu asks how many
     std::function<void(int)> order; // what a click does, with how many
-    const char* problem = nullptr;  // why it isn't possible now, then it is pale
+    std::string problem = {};       // why it isn't possible now, then it is pale. Empty if it is
 };
 
 // One row of the submenu
@@ -147,15 +150,43 @@ static int DrawCountMenu(vox::Scene& scene, glm::ivec2 row, int menuWidth, const
     return pointed;
 }
 
+// What he can make there. belongs: is this recipe for the menu?
+static void AddCraftOptions(vox::Scene& scene, std::vector<MenuOption>& options, const CraftTarget& target, const std::function<bool(const Recipe&)>& belongs)
+{
+    const std::vector<Recipe>& recipes = scene.Get<Recipes>().GetAll();
+    for (std::size_t i = 0; i < recipes.size(); ++i)
+    {
+        if (!belongs(recipes[i])) continue;
+        const auto number = static_cast<std::uint16_t>(i);
+        options.push_back({"Make " + recipes[i].name, 1, [&scene, number, target](int) { OrderCraft(scene, number, target); }, FindCraftProblem(scene, recipes[i], target)});
+    }
+}
+
+static std::vector<MenuOption> GetStorageOptions(vox::Scene& scene, vox::Entity storage)
+{
+    std::vector<MenuOption> options{{"Open", 1, [&scene, storage](int) { OrderOpen(scene, storage); }}};
+    const std::string& station = GetStorageType(scene, storage).station;
+    if (station.empty()) return options;
+    options.push_back({"Recipes", 1, [&scene, storage](int) { OpenRecipeBook(scene, storage); }});
+    AddCraftOptions(scene, options, {.station = storage}, [&](const Recipe& recipe) { return recipe.station == station; });
+    return options;
+}
+
 static std::vector<MenuOption> GetOptions(vox::Scene& scene, const ItemRef& ref, const Item& item)
 {
-    if (!ref.place) return GetWorldOptions(scene, ref.ground, item);
-    return ref.place->world != 0 ? GetContainerOptions(scene, *ref.place, item) : GetInventoryOptions(scene, *ref.place, item);
+    if (ref.place && ref.place->IsWorn()) return GetInventoryOptions(scene, *ref.place, item);
+    std::vector<MenuOption> options;
+    if (!ref.place)
+        options = GetWorldOptions(scene, ref.ground, item);
+    else
+        options = ref.place->world != 0 ? GetContainerOptions(scene, *ref.place, item) : GetInventoryOptions(scene, *ref.place, item);
+    AddCraftOptions(scene, options, {.material = ref}, [&](const Recipe& recipe) { return IsMaterial(recipe, item); });
+    return options;
 }
 
 static std::string GetText(const MenuOption& option)
 {
-    if (option.problem) return option.text + " (" + option.problem + ")";
+    if (!option.problem.empty()) return option.text + " (" + option.problem + ")";
     return option.count > 1 ? option.text + " >" : option.text;
 }
 
@@ -169,7 +200,7 @@ struct MenuContent
 static MenuContent GetContent(vox::Scene& scene, const ItemMenu& menu)
 {
     if (const vox::Entity storage = menu.storage; storage.IsValid())
-        return {GetInfo(storage.Get<Storage>().type).name, {{"Open", 1, [&scene, storage](int) { OrderOpen(scene, storage); }}}};
+        return {GetStorageType(scene, storage).name, GetStorageOptions(scene, storage)};
 
     if (menu.item.place && !scene.Get<Inventory>().open) return {};
     const Item* item = FindItem(scene, menu.item);
@@ -218,11 +249,11 @@ void UpdateItemMenu(vox::Scene& scene, float)
     WriteText(scene, Font::Marker, position + glm::ivec2(padding, edge - 1), header, ink);
     int pointed = -1;
     for (int i = 0; i < static_cast<int>(options.size()); ++i)
-        if (DrawOption(scene, getRow(i), width, GetText(options[i]), !options[i].problem, menu.openOption == i)) pointed = i;
+        if (DrawOption(scene, getRow(i), width, GetText(options[i]), options[i].problem.empty(), menu.openOption == i)) pointed = i;
     ui.ResetTilt();
 
     // The submenu stays open when the mouse leaves its option, or he couldn't get to it.
-    const auto hasSubmenu = [&](int option) { return options[option].count > 1 && !options[option].problem; };
+    const auto hasSubmenu = [&](int option) { return options[option].count > 1 && options[option].problem.empty(); };
     if (pointed >= 0) menu.openOption = pointed;
     if (menu.openOption >= static_cast<int>(options.size()) || (menu.openOption >= 0 && !hasSubmenu(menu.openOption))) menu.openOption = -1;
 
@@ -233,7 +264,7 @@ void UpdateItemMenu(vox::Scene& scene, float)
         chosen = menu.openOption;
         count = DrawCountMenu(scene, getRow(chosen), width, options[chosen].text, options[chosen].count);
     }
-    else if (pointed >= 0 && !options[pointed].problem)
+    else if (pointed >= 0 && options[pointed].problem.empty())
         count = 1;
 
     if (!WasPressed(scene, Action::Select)) return;

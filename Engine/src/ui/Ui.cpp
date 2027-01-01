@@ -63,9 +63,9 @@ namespace vox
         }
     }
 
-    void Ui::Image(glm::ivec2 position, const std::shared_ptr<const Texture>& image, glm::ivec2 imagePosition, glm::ivec2 size, glm::vec4 tint)
+    void Ui::Image(glm::ivec2 position, const std::shared_ptr<const Texture>& image, glm::ivec2 imagePosition, glm::ivec2 size, glm::vec4 tint, int scale)
     {
-        Add(image, {position, size, tint, imagePosition, size});
+        Add(image, {position, size * scale, tint, imagePosition, size});
     }
 
     void Ui::Add(const std::shared_ptr<const Texture>& image, const UiQuad& quad)
@@ -80,6 +80,7 @@ namespace vox
 
         // Each column moves down or up, then each row to the side. What moves equally far stays in one piece.
         const glm::ivec2 start(quad.position), size(quad.size);
+        const glm::vec2 imageStep = quad.imageSize / quad.size; // in the image, for each of our pixels. 0 for a box, it has the same color everywhere
         for (int x = 0, nextX = 0; x < size.x; x = nextX)
         {
             const int down = GetShift(start.x + x - m_TiltMiddle.x);
@@ -93,11 +94,8 @@ namespace vox
                 UiQuad piece = quad;
                 piece.position = start + glm::ivec2(x - left, y + down);
                 piece.size = glm::ivec2(nextX - x, nextY - y);
-                if (quad.imageSize.x > 0) // not for a box, it has the same color everywhere
-                {
-                    piece.imagePosition += glm::vec2(x, y);
-                    piece.imageSize = piece.size;
-                }
+                piece.imagePosition += glm::vec2(x, y) * imageStep;
+                piece.imageSize = piece.size * imageStep;
                 quads.push_back(piece);
             }
         }
@@ -125,6 +123,7 @@ namespace vox
 
     bool Ui::IsMouseOver(glm::ivec2 position, glm::ivec2 size) const
     {
+        if (m_MouseHidden) return false;
         const glm::ivec2 mouse = GetMouse();
         return mouse.x >= position.x && mouse.y >= position.y && mouse.x < position.x + size.x && mouse.y < position.y + size.y;
     }
@@ -133,6 +132,7 @@ namespace vox
     {
         m_Groups.clear();
         ResetTilt();
+        m_MouseHidden = false;
         m_Scale = std::max(1, std::min(windowSize.x / smallestSize.x, windowSize.y / smallestSize.y));
         m_Size = windowSize / m_Scale;
         m_Mouse = glm::ivec2(glm::floor(mouse / static_cast<float>(m_Scale)));

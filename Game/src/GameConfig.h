@@ -1,16 +1,31 @@
 #pragma once
 
+#include "crafting/Recipes.h"
 #include "items/ItemTypes.h"
+#include "storage/StorageTypes.h"
 
 #include <string>
 
 // What the game and the server have to agree on.
-inline constexpr const char* gameVersion = "0.14"; // change it when the messages change, so old games can't join
+inline constexpr const char* gameVersion = "0.18"; // change it when the messages change, so old games can't join
 inline constexpr int gamePort = 7777;
 inline constexpr float tickSeconds = 1.0f / 20; // a tick: the server updates the world this often
 
-// The numbers of the item types travel, so both sides also need the same items.json.
-inline std::string GetFullVersion(const ItemTypes& itemTypes)
+// What is in the files of assets/data
+struct GameData
 {
-    return std::string(gameVersion) + "-" + itemTypes.GetHash();
+    explicit GameData(const std::string& folder) // throws if something is wrong in a file
+        : itemTypes(folder + "/items.json"), storageTypes(folder + "/storages.json"), recipes(folder + "/recipes.json", itemTypes, storageTypes)
+    {
+    }
+
+    ItemTypes itemTypes;
+    StorageTypes storageTypes;
+    Recipes recipes; // the last, because they name the others
+};
+
+// The numbers of item types, storage types and recipes travel, so both sides also need the same files.
+inline std::string GetFullVersion(const GameData& data)
+{
+    return std::string(gameVersion) + "-" + data.itemTypes.GetHash() + "-" + data.storageTypes.GetHash() + "-" + data.recipes.GetHash();
 }

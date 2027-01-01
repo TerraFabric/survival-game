@@ -37,6 +37,10 @@ namespace vox
         glm::vec2 GetMouse() const { return m_Mouse; }                    // in pixels, from the top left corner
         float GetWheel() const { return m_Wheel; }                        // steps in this frame, positive is away from you
 
+        // What was written in this frame, as the keyboard and Shift make it, and again while a key is held. Only English letters, numbers and signs.
+        // '\b' takes the last letter away.
+        const std::string& GetTypedText() const { return m_TypedText; }
+
     private:
         friend class Window;
         void Connect(GLFWwindow* window);
@@ -49,5 +53,6 @@ namespace vox
         bool m_Released[int(Key::Count)] = {};
         glm::vec2 m_Mouse{0};
         float m_Wheel = 0;
+        std::string m_TypedText;
     };
 }

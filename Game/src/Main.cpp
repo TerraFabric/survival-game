@@ -2,13 +2,15 @@
 #include "ServerWorld.h"
 #include "map/Map.h"
 #include "controls/Controls.h"
+#include "crafting/RecipeBookClient.h"
 #include "player/Player.h"
 #include "camera/PlayerCamera.h"
 #include "items/Item.h"
-#include "items/ItemTypes.h"
 #include "storage/Storage.h"
 #include "task/Task.h"
 #include "ui/ArtClient.h"
+#include "ui/PaperWindowsClient.h"
+#include "ui/SearchClient.h"
 #include "notice/NoticeClient.h"
 
 #include <vox/core/Application.h>
@@ -52,15 +54,14 @@ static const char* GetText(vox::Reason reason)
 
 // The network of the scene. The client belongs to the scene, so leaving the scene also leaves the server.
 // address: empty to play alone.
-static void AddNetwork(vox::Scene& scene, const std::string& address, int port)
+static void AddNetwork(vox::Scene& scene, const GameData& data, const std::string& address, int port)
 {
-    const auto& itemTypes = scene.Get<ItemTypes>();
-    const std::string version = GetFullVersion(itemTypes);
+    const std::string version = GetFullVersion(data);
 
     auto& client = scene.Add<vox::Client>(version);
     scene.Add<vox::ClientReplication>(scene, client);
     if (address.empty())
-        client.Connect(scene.Add<ServerWorld>(vox::ServerConfig{.version = version}, itemTypes).server);
+        client.Connect(scene.Add<ServerWorld>(vox::ServerConfig{.version = version}, data).server);
     else
         client.Connect(address, port);
 
@@ -77,9 +78,11 @@ static void AddNetwork(vox::Scene& scene, const std::string& address, int port)
     });
 }
 
-static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const ItemTypes& itemTypes, const std::string& address, int port)
+static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const GameData& data, const std::string& address, int port)
 {
-    scene.Add<ItemTypes>(itemTypes);
+    scene.Add<ItemTypes>(data.itemTypes);
+    scene.Add<StorageTypes>(data.storageTypes);
+    scene.Add<Recipes>(data.recipes);
 
     auto ground = scene.CreateEntity();
     ground.Add<vox::MeshRenderer>(CreateGround());
@@ -89,12 +92,15 @@ static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const ItemTypes& 
     AddMapMeshes(scene);
 
     AddArt(scene, assets);
-    AddNetwork(scene, address, port); // first, the others need the client
+    AddPaperWindows(scene);
+    AddSearches(scene);
+    AddNetwork(scene, data, address, port); // first, the others need the client
     AddControls(scene);
     AddPlayersToClient(scene);
     AddTasksToClient(scene);
+    AddRecipeBook(scene); // before the items, they draw all papers and then the menu in front of them
     AddItemsToClient(scene, assets);
-    AddStorageToClient(scene); // after the inventory, which knows if the mouse is on the world
+    AddStorageToClient(scene, assets); // after the inventory, which knows if the mouse is on the world
     AddPlayerCamera(scene); // after the players, it follows where ours is now
     AddTaskProgress(scene); // after the camera
     AddNotices(scene); // after the camera, or the text would shake while he walks
@@ -108,10 +114,10 @@ int main(int count, char** arguments)
     {
         const std::string address = count > 1 ? arguments[1] : "";
         const int port = count > 2 ? std::atoi(arguments[2]) : gamePort;
-        const ItemTypes itemTypes(ASSET_FOLDER "/data/items.json"); // set in Game/CMakeLists.txt
+        const GameData data(ASSET_FOLDER "/data"); // set in Game/CMakeLists.txt
 
         vox::Application app({.assetFolder = ASSET_FOLDER});
-        app.Run([&](vox::Scene& scene, vox::SceneManager&, vox::Assets& assets) { BuildWorld(scene, assets, itemTypes, address, port); });
+        app.Run([&](vox::Scene& scene, vox::SceneManager&, vox::Assets& assets) { BuildWorld(scene, assets, data, address, port); });
         return 0;
     }
     catch (const std::exception& error)

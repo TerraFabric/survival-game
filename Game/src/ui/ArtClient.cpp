@@ -22,6 +22,7 @@ struct Picture
     glm::ivec2 position{0}; // in the image
     glm::ivec2 size{0};
     int border = 0; // how many pixels at each side belong to the edge. Only for paper
+    int fade = 0;   // so much of the right and the lower edge has gaps, in which the middle below it is seen. So nobody sees where they meet
 };
 
 struct Letter
@@ -46,7 +47,7 @@ static glm::ivec2 ReadPair(const nlohmann::json& json)
 
 static Picture ReadPicture(const nlohmann::json& json)
 {
-    return {ReadPair(json.at("at")), ReadPair(json.at("size")), json.value("border", 0)};
+    return {ReadPair(json.at("at")), ReadPair(json.at("size")), json.value("border", 0), json.value("fade", 0)};
 }
 
 static Letter ReadLetter(const nlohmann::json& json)
@@ -92,11 +93,11 @@ void CheckPicture(vox::Scene& scene, const std::string& name)
     FindPicture(scene.Get<Art>(), name);
 }
 
-void DrawPicture(vox::Scene& scene, const std::string& name, glm::ivec2 position)
+void DrawPicture(vox::Scene& scene, const std::string& name, glm::ivec2 position, int scale)
 {
     const auto& art = scene.Get<Art>();
     const Picture& picture = FindPicture(art, name);
-    scene.Get<vox::Ui>().Image(position, art.image, picture.position, picture.size);
+    scene.Get<vox::Ui>().Image(position, art.image, picture.position, picture.size, glm::vec4(1), scale);
 }
 
 // A part of one side of a paper.
@@ -108,13 +109,14 @@ struct Slice
 };
 
 // Cuts one side: the first edge, then the middle, then the last edge. If the middle is too short, it starts again.
-static std::vector<Slice> Cut(int pictureSize, int size, int border)
+// fade: the middle goes on for so long below the last edge
+static std::vector<Slice> Cut(int pictureSize, int size, int border, int fade = 0)
 {
     const int middle = pictureSize - 2 * border;
     const int end = size - border; // of the middle
     std::vector<Slice> slices;
     slices.push_back({0, 0, border});
-    for (int to = border; to < end; to += middle) slices.push_back({border, to, std::min(middle, end - to)});
+    for (int to = border; to < end + fade; to += middle) slices.push_back({border, to, std::min(middle, end + fade - to)});
     slices.push_back({pictureSize - border, end, border});
     return slices;
 }
@@ -122,8 +124,8 @@ static std::vector<Slice> Cut(int pictureSize, int size, int border)
 static void FillPaper(vox::Scene& scene, const Picture& picture, glm::ivec2 position, glm::ivec2 size, glm::vec4 tint)
 {
     size = glm::max(size, glm::ivec2(2 * picture.border)); // or the edges would lie on each other
-    for (const Slice& y : Cut(picture.size.y, size.y, picture.border))
-        for (const Slice& x : Cut(picture.size.x, size.x, picture.border))
+    for (const Slice& y : Cut(picture.size.y, size.y, picture.border, picture.fade))
+        for (const Slice& x : Cut(picture.size.x, size.x, picture.border, picture.fade))
             scene.Get<vox::Ui>().Image(
                 position + glm::ivec2(x.to, y.to), scene.Get<Art>().image, picture.position + glm::ivec2(x.from, y.from), {x.size, y.size}, tint);
 }
@@ -133,6 +135,39 @@ void DrawPaper(vox::Scene& scene, const std::string& name, glm::ivec2 position, 
     const Picture& picture = FindPicture(scene.Get<Art>(), name);
     FillPaper(scene, picture, position + glm::ivec2(3, 4), size, {0, 0, 0, 0.35f}); // the shadow: the same shape in black
     FillPaper(scene, picture, position, size, glm::vec4(1));
+}
+
+void DrawTape(vox::Scene& scene, const std::string& name, glm::ivec2 position, float peeled)
+{
+    auto& ui = scene.Get<vox::Ui>();
+    const auto& art = scene.Get<Art>();
+    const Picture& picture = FindPicture(art, name);
+    const int loose = static_cast<int>(glm::round(static_cast<float>(picture.size.x) * 0.7f * peeled)); // so much of its right end
+    const int stuck = picture.size.x - loose;
+    ui.Image(position, art.image, picture.position, {stuck, picture.size.y});
+    if (loose == 0) return;
+
+    // The loose end bends up like a part of a circle, and we look at it from above. So it gets shorter, and higher on the screen.
+    const float radius = static_cast<float>(loose) / (1.7f * peeled); // the more is loose, the further it bends
+    const auto drawColumn = [&](int i, glm::ivec2 shift, glm::vec4 tint) {
+        ui.Image(position + glm::ivec2(stuck, 0) + shift, art.image, picture.position + glm::ivec2(stuck + i, 0), {1, picture.size.y}, tint);
+    };
+    int last = -1;
+    for (int i = 0; i < loose; ++i) // its shadow on the paper
+    {
+        const int x = static_cast<int>(glm::round(radius * glm::sin(static_cast<float>(i) / radius))) + i / 6; // higher parts throw it further away
+        while (last < x) drawColumn(i, {++last, 1 + i / 6}, {0, 0, 0, 0.3f});
+    }
+    last = -1;
+    for (int i = 0; i < loose; ++i)
+    {
+        const float angle = static_cast<float>(i) / radius;
+        const int x = static_cast<int>(glm::round(radius * glm::sin(angle)));
+        if (x <= last) continue; // the tape is a bit transparent, so two columns in one place would be seen
+        last = x;
+        const int height = static_cast<int>(glm::round(radius * (1 - glm::cos(angle)) * 0.7f));
+        drawColumn(i, {x, -height}, glm::vec4(glm::vec3(1 + 0.25f * glm::sin(angle)), 1)); // the light comes from above
+    }
 }
 
 void DrawUnderline(vox::Scene& scene, glm::ivec2 position, int width)

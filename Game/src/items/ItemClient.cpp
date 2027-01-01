@@ -1,12 +1,15 @@
 #include "items/ItemClient.h"
 
 #include "controls/Controls.h"
+#include "crafting/RecipeBookClient.h"
 #include "items/ItemTypes.h"
 #include "items/Equipment.h"
 #include "player/PlayerClient.h"
-#include "storage/StorageClient.h"
+#include "storage/Storage.h"
 #include "task/TaskClient.h"
 #include "ui/ArtClient.h"
+#include "ui/PaperWindowsClient.h"
+#include "ui/SearchClient.h"
 
 #include <vox/assets/Assets.h>
 #include <vox/network/Replication.h>
@@ -71,10 +74,20 @@ static bool CanBePointedAt(vox::Entity entity)
     return !entity.Has<Player>() && !(parent.IsValid() && parent.Has<Player>());
 }
 
+bool IsMouseOnPaper(vox::Scene& scene)
+{
+    return scene.Get<PaperWindows>().pointed || scene.Get<Inventory>().pointed || scene.Get<RecipeBook>().pointed;
+}
+
+bool WasClicked(vox::Scene& scene)
+{
+    return WasPressed(scene, Action::Select) && !scene.Get<ItemMenu>().IsOpen();
+}
+
 // Anything with a mesh
 static vox::Entity FindPointed(vox::Scene& scene)
 {
-    if (scene.Get<Inventory>().pointed) return {};
+    if (IsMouseOnPaper(scene)) return {};
     return vox::Raycast(scene, scene.Get<vox::MouseRay>(), CanBePointedAt);
 }
 
@@ -95,8 +108,7 @@ vox::Entity FindPointedItem(vox::Scene& scene)
 const Item* FindItem(vox::Scene& scene, const ItemRef& item)
 {
     if (item.ground.IsValid()) return &item.ground.Get<GroundItem>().item;
-    if (!item.place || (item.place->world != 0 && item.place->world != scene.Get<OpenContainer>().id)) return nullptr; // we only know the open one
-    return FindItem(GetReach(scene), *item.place);
+    return item.place ? FindItem(GetReach(scene), *item.place) : nullptr;
 }
 
 // What the player thinks about now: what is in the menu, or what he drags, or what is under the mouse.
@@ -113,7 +125,7 @@ static void HighlightPointedItem(vox::Scene& scene, float)
 {
     const vox::Entity marked = FindMarkedItem(scene).ground;
     const vox::Entity player = FindOwnPlayer(scene);
-    const vox::NetworkId open = scene.Get<OpenContainer>().id;
+    const vox::NetworkId open = scene.Get<Inventory>().openContainer;
     for (auto [entity, networked, groundItem, renderer] : scene.Each<vox::Networked, GroundItem, vox::MeshRenderer>())
     {
         renderer.highlight = networked.id == open ? farHighlight : 0;
@@ -123,8 +135,7 @@ static void HighlightPointedItem(vox::Scene& scene, float)
     }
 }
 
-// What he has to do before he can take something else into his hands. Nothing if they are free
-static std::deque<Task> GetTasksToFreeHands(vox::Scene& scene)
+std::deque<Task> GetTasksToFreeHands(vox::Scene& scene)
 {
     const auto& equipment = scene.Get<Equipment>();
     if (!equipment.hands) return {};
@@ -200,10 +211,10 @@ void OrderOpen(vox::Scene& scene, vox::Entity container)
     ReplaceTasks(scene, std::move(tasks));
 }
 
-// System: a left click on furniture. While the menu is open, a click is for the menu.
+// System: a left click on furniture.
 static void OpenClickedStorage(vox::Scene& scene, float)
 {
-    if (!WasPressed(scene, Action::Select) || scene.Get<ItemMenu>().IsOpen()) return;
+    if (!WasClicked(scene)) return;
     if (const vox::Entity storage = FindPointedStorage(scene); storage.IsValid()) OrderOpen(scene, storage);
 }
 
@@ -229,6 +240,9 @@ void AddItemsToClient(vox::Scene& scene, vox::Assets& assets)
     scene.AddSystem(PrepareGroundItems);
     scene.AddSystem(ShowHeldItems);
     scene.AddSystem(UpdateInventory);
+    scene.AddSystem(UpdatePaperWindows); // after all that show papers
+    scene.AddSystem(UpdateSearches);     // after the papers, which have the searches
+    scene.AddSystem(UpdateDrag);         // after the papers: the picture at the mouse is in front
     scene.AddSystem(OpenClickedStorage); // before the menu, which closes with a click
     scene.AddSystem(UpdateItemMenu); // after the inventory, to be in front of it
     scene.AddSystem(HighlightPointedItem);

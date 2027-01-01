@@ -161,7 +161,7 @@ static vox::Entity FindPileFor(vox::Scene& scene, const Item& item, glm::vec3 fe
     return {};
 }
 
-static void DropAtFeet(vox::Scene& scene, vox::Entity player, Item item)
+void DropAtFeet(vox::Scene& scene, vox::Entity player, Item item)
 {
     const glm::vec3 feet = player.GetWorldPosition();
     if (auto pile = FindPileFor(scene, item, feet); pile.IsValid())
@@ -238,5 +238,9 @@ void AddItemsToServer(ServerWorld& world)
     CreateGroundItem(world.scene, CreateItem(types, "nails", 25), {5, 0, -3});
     CreateGroundItem(world.scene, CreateItem(types, "backpack"), {1, 0, -5});
     CreateGroundItem(world.scene, CreateItem(types, "jeans"), {3, 0, -5});
+    CreateGroundItem(world.scene, CreateItem(types, "log"), {-1, 0, -7});
+    CreateGroundItem(world.scene, CreateItem(types, "stick", 3), {1, 0, -7});
+    CreateGroundItem(world.scene, CreateItem(types, "stone", 2), {2, 0, -7});
+    CreateGroundItem(world.scene, CreateItem(types, "rope"), {3, 0, -7});
     for (int i = 0; i < 4; ++i) CreateGroundItem(world.scene, CreateItem(types, "plank"), {-3, 0, -2.0f - i});
 }

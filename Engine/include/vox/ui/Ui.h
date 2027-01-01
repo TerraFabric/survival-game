@@ -40,8 +40,8 @@ namespace vox
         void Box(glm::ivec2 position, glm::ivec2 size, glm::vec4 color);
         void Text(glm::ivec2 position, const std::string& text, glm::vec4 color); // only English letters, other become "?"
 
-        // A part of an image: from this pixel, and this many. The tint is multiplied with its colors, so white changes nothing.
-        void Image(glm::ivec2 position, const std::shared_ptr<const Texture>& image, glm::ivec2 imagePosition, glm::ivec2 size, glm::vec4 tint = glm::vec4(1));
+        // A part of an image: from this pixel, and this many. The tint is multiplied with its colors, so white changes nothing. scale: how many of ours each of its pixels covers
+        void Image(glm::ivec2 position, const std::shared_ptr<const Texture>& image, glm::ivec2 imagePosition, glm::ivec2 size, glm::vec4 tint = glm::vec4(1), int scale = 1);
 
         // All that is drawn from now on is turned a bit around this point, like a paper that lies there carelessly.
         // 0.05 moves something 5 pixels down for every 100 to the right. Only for small numbers, and in whole pixels, so letters stay sharp.
@@ -51,6 +51,7 @@ namespace vox
         glm::ivec2 GetSize() const { return m_Size; }
         glm::ivec2 GetMouse() const; // while something is tilted: where it would be on the straight one
         bool IsMouseOver(glm::ivec2 position, glm::ivec2 size) const;
+        void HideMouse(bool hidden) { m_MouseHidden = hidden; } // while it is, IsMouseOver is false, such as for what lies below something else
         glm::ivec2 GetWindowSize() const { return m_WindowSize; } // in window pixels
         int GetScale() const { return m_Scale; }                  // how many window pixels one of ours covers
 
@@ -69,5 +70,6 @@ namespace vox
         glm::ivec2 m_WindowSize{0};
         glm::ivec2 m_TiltMiddle{0};
         float m_Tilt = 0;
+        bool m_MouseHidden = false;
     };
 }

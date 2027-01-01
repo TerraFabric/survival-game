@@ -3,7 +3,7 @@
 #include "controls/Controls.h"
 #include "items/ItemTypes.h"
 #include "notice/NoticeClient.h"
-#include "storage/StorageClient.h"
+#include "storage/Storage.h"
 #include "ui/ArtClient.h"
 
 #include <vox/ui/Ui.h>
@@ -31,10 +31,7 @@ static const char* FindProblem(vox::Scene& scene, const ItemRef& ref, const Item
         if (ref.ground.Get<vox::Networked>().id == to.world) return "Not into itself";
         if (!IsInReach(FindOwnPlayer(scene), ref.ground)) return "Too far away"; // he would have to leave the container
     }
-    const OpenContainer& open = scene.Get<OpenContainer>();
-    const bool known = to.world == 0 || (to.world == open.id && open.known);
-    const bool hasRoom = known ? GetRoomIn(GetReach(scene), to, item) > 0 : !scene.Get<ItemTypes>().Get(item.type).isBulky; // he can try
-    return hasRoom ? nullptr : "No room";
+    return GetRoomIn(GetReach(scene), to, item) > 0 ? nullptr : "No room";
 }
 
 const char* FindProblem(vox::Scene& scene, const ItemRef& ref, const Paper& paper)
@@ -66,7 +63,7 @@ static void MoveTo(vox::Scene& scene, const ItemRef& ref, const Paper& paper)
     }
 }
 
-void UpdateDrag(vox::Scene& scene)
+void UpdateDrag(vox::Scene& scene, float)
 {
     auto& inventory = scene.Get<Inventory>();
     const glm::ivec2 mouse = scene.Get<vox::Ui>().GetMouse();
@@ -92,7 +89,7 @@ void UpdateDrag(vox::Scene& scene)
     {
         if (drag.moving && inventory.pointedPaper)
             MoveTo(scene, drag.item, *inventory.pointedPaper);
-        else if (drag.moving && !inventory.pointed) // onto the world. On the round button nothing happens
+        else if (drag.moving && !IsMouseOnPaper(scene)) // onto the world. On the recipes or a round button nothing happens
             MoveTo(scene, drag.item, {Paper::Kind::Ground});
         inventory.drag.reset();
         return;
