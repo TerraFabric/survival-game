@@ -9,6 +9,9 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - Players walk on one flat map with one wall, alone or on a server. They are boxes, without a model.
 - The camera follows from above. The middle mouse button turns and tilts it, a click puts it back, and the wheel zooms.
 - W always walks up on the screen, however the camera is turned.
+- He looks where he walks. While the right mouse button is held he looks towards the mouse: then he walks slowly, 2.5 units per second, in any direction, and can't run. A pale box is his face, until there is a real model.
+- With the mouse near an edge of the window, the camera then goes up to 9 units that way, to see what is further ahead.
+- On an item, furniture or a blueprint, and while he places something, the right button opens a menu or cancels instead.
 - Where a wall or something else hides his own player, his shape shows in a pale blue, with what he holds. Other players stay hidden.
 
 **Running and breath**
@@ -64,6 +67,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - A window or a door goes into a wall that is already built, in its middle, and there can be one in each wall. The preview sticks to the wall under the mouse, so R and Alt do nothing. The wall stays whole until it is built.
   A window has no glass yet. One can see through it, but nobody gets through. A door is only an open passage so far.
 - While he is in a closed room, its walls on the side of the camera are low, 0.5 units, so he sees all of it. Of a door the opening is left, and of a window nothing. It is only in his own picture: the wall still blocks the way, and its shadow stays whole. From outside a house is whole.
+- Then everything outside of that room is darker too, 45 % as bright, and it fades in a quarter of a second.
 - A room is closed when walls stand all around it, with doors and windows. It can reach up to 30 units away from him.
 - Until there are real houses, one with two rooms stands at the start.
 - A built wall blocks the way for everyone. Who stands in its place is pushed out.
@@ -72,6 +76,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 **Skills**
 - He gets better at something by doing it, from level 0 to 10, and slowly. Only he knows his own levels.
 - A skill is added when the game has a use for it. So far there are three.
+- For skills of the body, such as strength, fitness and later perception, level 5 is normal. Below it is a weakness, and above it an advantage. Skills of a profession or an action, such as carpentry, start at 0. All go up to 10.
 - Carpentry: making planks and the nailed club, and building, give experience.
 - Strength: how many bulky things he can carry. It grows when he walks with a heavy load, and a little when he runs. The paper of the hands shows how much he has and can carry.
 - Fitness: how long he can run. It grows when he runs.
@@ -112,12 +117,12 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 
 | What | Now |
 | --- | --- |
-| The most that he carries in his hands | 14 kg, so 4 planks, and 3 kg more with each level of strength, which is a plank: 2 logs at level 5, 3 at level 10 |
-| Strength grows | from half of what he can carry. Walking one unit with as much as he can carry gives 0.125, so the first level takes about ten minutes. Running one unit gives 0.02, so only with running it takes about 38 minutes |
+| The most that he carries in his hands | 29 kg at strength 5, where everyone starts: 8 planks or 2 logs. Each level is 3 kg, about a plank: 14 kg at level 0, 44 kg at level 10 |
+| Strength grows | from half of what he can carry. Walking one unit with as much as he can carry gives 0.125, so from level 5 to 6 takes long, 5500 experience. Running one unit gives 0.02 |
 | Walking and running | 4 and 6.5 units per second |
-| Breath | lasts for 30 s of running, and 3 s more with each level of fitness, so 60 s at level 10. All of it comes back in 30 s of standing or 60 s of walking. Without any he can run again from 30 % |
-| Running with a load | up to half of what he can carry, and there it costs twice the breath. So a log stops him below strength 5, and then he runs about 15 s with it |
-| Fitness grows | 0.15 for running one unit, so the first level takes about five minutes of running |
+| Breath | lasts for 45 s of running at fitness 5, where everyone starts. Each level is 3 s: 30 s at level 0, 60 s at level 10. All of it comes back in 30 s of standing or 60 s of walking. Without any he can run again from 30 % |
+| Running with a load | up to half of what he can carry, and there it costs twice the breath. So a log stops him below strength 5, and there he runs about 22 s with it |
+| Fitness grows | 0.15 for running one unit, so from level 5 to 6 takes about an hour and a half of running |
 | Hunger and thirst | 1.5 and 2.5 per minute, as on `old-main`. The levels start at 30, 50, 75 and 95 of 100, so the first sign comes after 20 minutes for hunger and 12 for thirst |
 | Food and drinks | chips: hunger 15 better, thirst 10 worse, 4 s. Beans: hunger 40 better, 5 s. Water: thirst 50 better, 3 s. All as on `old-main`. Out of the backpack it takes 1.5 s more |
 | Opening a can, filling a bottle | 3 s each |

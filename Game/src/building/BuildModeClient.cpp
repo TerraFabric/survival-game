@@ -1,6 +1,7 @@
 #include "building/BuildingClient.h"
 
 #include "building/BuildingTypes.h"
+#include "camera/PlayerCamera.h"
 #include "controls/Controls.h"
 #include "items/ItemClient.h"
 #include "ui/ArtClient.h"
@@ -46,15 +47,6 @@ static void StopPlacing(BuildMode& mode)
 }
 
 // ---- Where it goes ----
-
-// Where the mouse points to on the ground. Nothing if it is above the horizon
-static std::optional<glm::vec2> GetMouseOnGround(vox::Scene& scene)
-{
-    const auto& ray = scene.Get<vox::MouseRay>();
-    if (ray.direction.y >= 0) return {};
-    const glm::vec3 place = ray.origin - ray.direction * (ray.origin.y / ray.direction.y);
-    return glm::vec2(place.x, place.z);
-}
 
 static std::vector<glm::vec2> GetAllWallEnds(vox::Scene& scene)
 {

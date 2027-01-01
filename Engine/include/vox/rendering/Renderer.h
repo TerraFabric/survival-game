@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vox/rendering/BrightnessTexture.h"
 #include "vox/rendering/DrawData.h"
 #include "vox/rendering/Framebuffer.h"
 #include "vox/rendering/LightShadows.h"
@@ -36,6 +37,7 @@ namespace vox
         void SetSun(const Sun& sun) { m_Sun = sun; }
         void SetSky(glm::vec3 color) { m_Sky = color; }
         void SetFog(const Fog& fog, glm::vec3 from);                      // only for the next Draw. The distance counts from there
+        void SetBrightness(const Brightness& brightness) { m_Brightness = &brightness; } // only for the next Draw, and it has to exist until then
         void AddToDraw(const MeshRenderer& renderer, const glm::mat4& transform); // its mesh has to exist until Draw
         void AddLight(const Light& light, const glm::mat4& transform);    // the transform says where it is and where it points
         void Draw(glm::ivec2 windowSize);                                 // draws all that was added, and forgets it
@@ -49,7 +51,7 @@ namespace vox
         void DrawMesh(const DrawCall& call);                    // one of them
         void DrawHidden(const glm::mat4& toScreen);             // the shapes with a hiddenColor, where something is in front of them
         void DrawSeeThrough(const glm::mat4& toScreen);         // those with a color that is see-through, after all others
-        void DrawFinish();                                      // the small picture again, now with the edge lines
+        void DrawFinish(const glm::mat4& toScreen);                                  // the small picture again, now with the edge lines
         void DrawToWindow(glm::ivec2 windowSize, float scale);  // the finished picture, enlarged
 
         Camera m_Camera;
@@ -58,6 +60,7 @@ namespace vox
         glm::vec3 m_Sky{0};
         std::optional<Fog> m_Fog;
         glm::vec3 m_FogFrom{0};
+        const Brightness* m_Brightness = nullptr;
         std::vector<DrawCall> m_DrawCalls;
         std::vector<LightData> m_Lights;
 
@@ -68,6 +71,7 @@ namespace vox
         Shader m_EnlargeShader;
 
         ShadowMap m_ShadowMap; // of the sun
+        BrightnessTexture m_BrightnessTexture;
         LightShadows m_LightShadows;
         StorageBuffer m_LightBuffer;
         Framebuffer m_Picture{Framebuffer::Kind::World};

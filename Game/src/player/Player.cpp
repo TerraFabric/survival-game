@@ -1,6 +1,7 @@
 #include "player/Player.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include <vox/physics/Collision.h>
 #include "GameConfig.h"
@@ -11,6 +12,7 @@
 
 static constexpr float walkSpeed = 4;                   // units per second
 static constexpr float runningSpeed = 6.5f;
+static constexpr float lookingSpeed = 2.5f;             // while he looks towards the mouse
 
 static constexpr float secondsToRecover = 30;           // all of it, while he stands
 static constexpr float secondsToRecoverWalking = 60;    
@@ -18,6 +20,11 @@ static constexpr float breathToRunAgain = 0.3f;         // once he was exhausted
 
 static constexpr float mostLoadToRun = 0.5f;            // with more he can only walk
 static constexpr float costOfMostLoad = 2;              // with that load, running takes so many times the breath
+
+glm::vec2 GetFront(float angle)
+{
+    return {std::sin(angle), std::cos(angle)}; // as z of a Transform that is turned around y
+}
 
 vox::Entity FindPlayer(vox::Scene& scene, vox::ClientId id)
 {
@@ -30,7 +37,7 @@ vox::Entity FindPlayer(vox::Scene& scene, vox::ClientId id)
 static bool UpdateBreath(Breath& breath, const PlayerInput& input, const MoveLimits& limits)
 {
     const bool moves = input.direction != glm::vec2(0);
-    const bool runs = input.wantsToRun && moves && !breath.exhausted && !IsTooHeavyToRun(limits);
+    const bool runs = input.wantsToRun && !input.looks && moves && !breath.exhausted && !IsTooHeavyToRun(limits);
 
     if(runs)
         breath.left -= tickSeconds / limits.secondsOfRunning * glm::mix(1.0f, costOfMostLoad, limits.load / mostLoadToRun);
@@ -66,7 +73,9 @@ Movement MovePlayer(vox::Scene& scene, Movement movement, const PlayerInput& inp
     const float length = glm::length(direction);
     if (length > 1) direction /= length;
 
-    const float fullSpeed = UpdateBreath(movement.breath, input, limits) ? runningSpeed : walkSpeed;
+    const bool runs = UpdateBreath(movement.breath, input, limits);
+    const float fullSpeed = runs ? runningSpeed : input.looks ? lookingSpeed : walkSpeed;
+    if (std::isfinite(input.angle)) movement.angle = input.angle; // from the network it can be anything
     movement.position += glm::vec3(direction.x, 0, direction.y) * fullSpeed * limits.speed * tickSeconds;
     movement.position = vox::ResolveCollision(scene, movement.position, playerRadius, playerHeight);
     return movement;

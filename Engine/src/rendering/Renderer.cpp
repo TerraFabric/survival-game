@@ -116,13 +116,14 @@ namespace vox
 
             DrawShadows(toScreen);
             DrawWorld(toScreen);
-            DrawFinish();
+            DrawFinish(toScreen);
             DrawToWindow(windowSize, scale);
         }
 
         m_DrawCalls.clear();
         m_Lights.clear();
         m_Fog.reset();
+        m_Brightness = nullptr;
     }
 
     MouseRay Renderer::GetMouseRay(glm::vec2 mouse, glm::ivec2 windowSize) const
@@ -267,7 +268,7 @@ namespace vox
         }
     }
 
-    void Renderer::DrawFinish()
+    void Renderer::DrawFinish(const glm::mat4& toScreen)
     {
         m_Finished.Bind();
         glDisable(GL_DEPTH_TEST);
@@ -297,6 +298,17 @@ namespace vox
         m_FinishShader.Set("fogStart", origin + fog.start);
         m_FinishShader.Set("fogEnd", origin + std::max(fog.end, fog.start + 0.001f));
         m_FinishShader.Set("fogStrength", fog.strength);
+
+        const bool hasBrightness = m_Brightness && m_Brightness->size.x > 0 && m_Brightness->size.y > 0;
+        m_FinishShader.Set("hasBrightness", hasBrightness);
+        if (hasBrightness)
+        {
+            m_BrightnessTexture.Update(*m_Brightness);
+            m_BrightnessTexture.Bind(3);
+            m_FinishShader.Set("toWorld", glm::inverse(toScreen));
+            m_FinishShader.Set("brightnessCorner", m_Brightness->corner);
+            m_FinishShader.Set("brightnessSize", glm::vec2(m_Brightness->size) * m_Brightness->cellSize);
+        }
 
         glBindVertexArray(m_EmptyVertexArray);
         glDrawArrays(GL_TRIANGLES, 0, 3); // one triangle that covers the whole picture, see finish.vert

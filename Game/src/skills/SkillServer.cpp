@@ -30,7 +30,8 @@ struct LastMovement
 static void AddSkills(vox::Scene& scene, vox::ClientId id)
 {
     auto player = FindPlayer(scene, id);
-    player.Add<Skills>(std::vector<Skill>(scene.Get<SkillTypes>().GetAll().size()));
+    auto& skills = player.Add<Skills>();
+    for (const SkillType& type : scene.Get<SkillTypes>().GetAll()) skills.list.push_back({type.startLevel});
     player.Add<SentSkills>();
     player.Add<LastMovement>(Movement{player.GetWorldPosition()});
 }

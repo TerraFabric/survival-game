@@ -3,6 +3,11 @@
 layout(binding = 0) uniform sampler2D picture;
 layout(binding = 1) uniform sampler2D normals; // alpha is 0 without edge lines, 0.6 with them, and up to 1 with a highlight, see mesh.frag
 layout(binding = 2) uniform sampler2D depth;
+layout(binding = 3) uniform sampler2D brightness; // of each place in the world, seen from above
+uniform bool hasBrightness;
+uniform mat4 toWorld;          // from the screen to the world
+uniform vec2 brightnessCorner; // where it starts in the world, x and z
+uniform vec2 brightnessSize;   // in units
 uniform float nearPlane;
 uniform float farPlane;
 uniform bool perspective;
@@ -73,6 +78,12 @@ void main() {
     color = texelFetch(picture, here, 0);
     if (outline) color.rgb *= dark;
     else if (ridge) color.rgb *= bright;
+
+    if (hasBrightness) {
+        vec2 onScreen = (gl_FragCoord.xy / vec2(textureSize(picture, 0))) * 2.0 - 1.0;
+        vec4 place = toWorld * vec4(onScreen, myDepth * 2.0 - 1.0, 1.0);
+        color.rgb *= texture(brightness, (place.xz / place.w - brightnessCorner) / brightnessSize).r;
+    }
 
     // After the lines, so they fade too. 0 at its start, 1 at its end.
     float fog = clamp((myDistance - fogStart) / (fogEnd - fogStart), 0.0, 1.0);

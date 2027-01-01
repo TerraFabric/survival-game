@@ -41,7 +41,7 @@ void SendInput(vox::Scene& scene, float seconds)
         {
             // The server hasn't answered for a while. We wait, or we would be pulled back a long way.
             if (prediction.inputs.size() >= PlayerInputMessage::maxInputs) break;
-            const PlayerInput input{++prediction.lastInput, intent.direction, intent.wantsToRun};
+            const PlayerInput input{++prediction.lastInput, intent.direction, intent.wantsToRun, intent.looks, intent.angle};
             prediction.inputs.push_back(input);
             prediction.movement = MovePlayer(scene, prediction.movement, input, limits);
         }

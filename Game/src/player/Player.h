@@ -47,7 +47,9 @@ struct PlayerInput
     std::uint32_t number = 0; // 1, 2, 3 and so on, so both sides know which one they talk about
     glm::vec2 direction{0};   // x and z in the world
     bool wantsToRun = false;
-    void Fields(auto& fields) { fields(number, direction, wantsToRun); }
+    bool looks = false;       // towards the mouse, so he walks slowly in any direction
+    float angle = 0;          // where his front points to, see GetFront
+    void Fields(auto& fields) { fields(number, direction, wantsToRun, looks, angle); }
 };
 
 // Running costs breath, and walking or resting gives it back. On the server a component of each player
@@ -63,7 +65,8 @@ struct Movement
 {
     glm::vec3 position{0};
     Breath breath;
-    void Fields(auto& fields) { fields(position, breath); }
+    float angle = 0; // around y, in radians
+    void Fields(auto& fields) { fields(position, breath, angle); }
 };
 
 // What makes him slower or tired sooner. It doesn't change with every input, so it doesn't travel with it: both sides know it already
@@ -92,6 +95,8 @@ struct PlayerInputMessage
     std::vector<PlayerInput> inputs;             // the oldest one first
     void Fields(auto& fields) { fields(inputs); }
 };
+
+glm::vec2 GetFront(float angle); // the way that someone with this angle looks, x and z in the world
 
 vox::Entity FindPlayer(vox::Scene& scene, vox::ClientId id); // not valid if he left
 

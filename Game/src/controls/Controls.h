@@ -15,6 +15,7 @@ enum class Action
     MoveCamera,
     Select,
     OpenMenu,
+    Look,   // towards the mouse, while it is held. The same key as the menu: that one is for a click on something
     OpenInventory,
     OpenRecipes,
     OpenSkills,
@@ -35,6 +36,7 @@ struct Controls
         vox::Key::D,
         vox::Key::MouseMiddle,
         vox::Key::MouseLeft,
+        vox::Key::MouseRight,
         vox::Key::MouseRight,
         vox::Key::Tab,
         vox::Key::C,

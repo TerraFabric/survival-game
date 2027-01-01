@@ -5,10 +5,12 @@
   },
   "strength": {
     "name": "Strength",
-    "icon": "icon_strength"
+    "icon": "icon_strength",
+    "start": 5
   },
   "fitness": {
     "name": "Fitness",
-    "icon": "icon_fitness"
+    "icon": "icon_fitness",
+    "start": 5
   }
 }

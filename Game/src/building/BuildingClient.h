@@ -30,13 +30,19 @@ struct BuildingMeshes
     std::map<std::tuple<std::uint16_t, int, std::optional<std::uint16_t>, bool>, std::shared_ptr<const vox::Mesh>> meshes; // the length in hundredths of a unit, and last if it is low
 };
 
+// Data of the scene: the room that our player is in, new in every frame
+struct Room
+{
+    bool isInside = false;                  // false: he is outside
+    std::vector<vox::Entity> wallsInTheWay; // between the camera and the room
+};
+
 // BuildingMeshClient.cpp
 // isLow: only for a wall, what is left of it when it would hide the room behind it
 std::shared_ptr<const vox::Mesh> GetBuildingMesh(vox::Scene& scene, std::uint16_t type, float length, std::optional<std::uint16_t> opening = {}, bool isLow = false);
 
 // RoomClient.cpp
-// The walls between the camera and the room that our player is in. Empty if he is outside
-std::vector<vox::Entity> FindWallsInTheWay(vox::Scene& scene);
+void AddRoom(vox::Scene& scene); // before the system that gives the buildings their meshes
 
 // BuildingClient.cpp
 vox::Entity FindPointedBlueprint(vox::Scene& scene); // not if an item or furniture is behind it: these are more important

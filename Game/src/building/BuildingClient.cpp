@@ -44,7 +44,7 @@ static void PrepareBlueprints(vox::Scene& scene, float)
 // and it is low while it would hide the room that our player is in. Its shadow stays, or the light in the room would change.
 static void PrepareBuildings(vox::Scene& scene, float)
 {
-    const std::vector<vox::Entity> inTheWay = FindWallsInTheWay(scene);
+    const std::vector<vox::Entity>& inTheWay = scene.Get<Room>().wallsInTheWay;
     for (auto [entity, building] : scene.Each<Building>())
     {
         if (!entity.Has<vox::MeshRenderer>()) entity.Add<vox::MeshRenderer>();
@@ -131,6 +131,7 @@ void AddBuildingToClient(vox::Scene& scene, vox::Assets& assets)
     scene.Get<vox::ClientReplication>().Register<Blueprint>();
     scene.Get<vox::ClientReplication>().Register<Building>();
     scene.AddSystem(PrepareBlueprints);
+    AddRoom(scene);
     scene.AddSystem(PrepareBuildings);
     scene.AddSystem(HighlightBlueprint);
     scene.AddSystem(ShowMaterials);

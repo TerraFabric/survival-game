@@ -15,6 +15,7 @@ namespace vox
 
         renderer.SetSun(environment.sun);
         renderer.SetSky(environment.sky);
+        renderer.SetBrightness(environment.brightness);
         if (environment.fog.enabled)
         {
             const Entity from = environment.fog.from;

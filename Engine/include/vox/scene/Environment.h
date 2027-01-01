@@ -5,6 +5,7 @@
 #include "vox/scene/Entity.h"
 
 #include <glm/glm.hpp>
+#include <vector>
 
 namespace vox
 {
@@ -30,6 +31,17 @@ namespace vox
         Entity from;
     };
 
+    // How bright the picture is at each place of the world, seen from above. Such as darker outside of the room that the player is in.
+    // It is a grid of square cells that lies along x and z, and between their middles it blends.
+    struct Brightness
+    {
+        glm::ivec2 size{0};               // how many cells in x and z. 0: everything is as bright as it is
+        float cellSize = 1;               // in units
+        glm::vec2 corner{0};              // x and z in the world, where the first cell starts
+        std::vector<unsigned char> cells; // 0 is black and 255 as bright as it is, one row in x after the other
+        float beyond = 1;                 // where there are no cells, 0 to 1
+    };
+
     // How the whole scene looks. There is only one of each, so these are not components.
     // Every scene of a SceneManager has it: scene.Get<Environment>().
     struct Environment
@@ -37,6 +49,7 @@ namespace vox
         Entity mainCamera; // draws the world. Without one, nothing is drawn
         Sun sun;
         Fog fog;
+        Brightness brightness;
         glm::vec3 sky{0.10f, 0.16f, 0.24f}; // where nothing is drawn
     };
 }
