@@ -25,7 +25,7 @@ struct BuildMode
 // Data of the scene: a mesh for each type, length and opening, made when it is needed
 struct BuildingMeshes
 {
-    std::shared_ptr<const vox::MeshDataPieces> pieces; // what they are put together from
+    vox::MeshDataPieces pieces; // what they are put together from: those of all files in assets/buildings
     std::map<std::tuple<std::uint16_t, int, std::optional<std::uint16_t>>, std::shared_ptr<const vox::Mesh>> meshes; // the length in hundredths of a unit
 };
 

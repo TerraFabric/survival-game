@@ -108,7 +108,7 @@ std::shared_ptr<const vox::Mesh> GetBuildingMesh(vox::Scene& scene, std::uint16_
     if (!mesh)
     {
         const auto& types = scene.Get<BuildingTypes>();
-        mesh = CreateBuildingMesh(*buildings.pieces, types.GetAll().at(type), static_cast<float>(hundredths) / 100, opening ? types.Find(*opening) : nullptr);
+        mesh = CreateBuildingMesh(buildings.pieces, types.GetAll().at(type), static_cast<float>(hundredths) / 100, opening ? types.Find(*opening) : nullptr);
     }
     return mesh;
 }

@@ -114,8 +114,13 @@ void OrderCancel(vox::Scene& scene, vox::Entity blueprint)
 
 void AddBuildingToClient(vox::Scene& scene, vox::Assets& assets)
 {
-    for (const BuildingType& type : scene.Get<BuildingTypes>().GetAll()) CheckPicture(scene, type.icon); // now, and not when he opens the book
-    scene.Add<BuildingMeshes>(assets.GetMeshData("buildings/pieces.glb"));
+    auto& meshes = scene.Add<BuildingMeshes>();
+    for (const BuildingType& type : scene.Get<BuildingTypes>().GetAll())
+    {
+        CheckPicture(scene, type.icon); // now, and not when he opens the book
+        const auto pieces = assets.GetMeshData("buildings/" + type.id + ".glb");
+        meshes.pieces.insert(pieces->begin(), pieces->end());
+    }
     scene.Add<BuildMode>();
     scene.Get<vox::ClientReplication>().Register<Blueprint>();
     scene.Get<vox::ClientReplication>().Register<Building>();
