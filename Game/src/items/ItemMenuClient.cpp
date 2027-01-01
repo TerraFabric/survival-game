@@ -2,6 +2,7 @@
 
 #include "controls/Controls.h"
 #include "crafting/CraftClient.h"
+#include "crafting/RecipeBookClient.h"
 #include "items/ItemTypes.h"
 #include "items/Equipment.h"
 #include "storage/Storage.h"
@@ -165,7 +166,9 @@ static std::vector<MenuOption> GetStorageOptions(vox::Scene& scene, vox::Entity 
 {
     std::vector<MenuOption> options{{"Open", 1, [&scene, storage](int) { OrderOpen(scene, storage); }}};
     const std::string& station = GetStorageType(scene, storage).station;
-    if (!station.empty()) AddCraftOptions(scene, options, {.station = storage}, [&](const Recipe& recipe) { return recipe.station == station; });
+    if (station.empty()) return options;
+    options.push_back({"Recipes", 1, [&scene, storage](int) { OpenRecipeBook(scene, storage); }});
+    AddCraftOptions(scene, options, {.station = storage}, [&](const Recipe& recipe) { return recipe.station == station; });
     return options;
 }
 

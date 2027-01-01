@@ -37,7 +37,9 @@ std::uint16_t StorageTypes::GetNumber(const std::string& id) const
     throw std::runtime_error("There is no storage \"" + id + "\" in storages.json");
 }
 
-bool StorageTypes::HasStation(const std::string& station) const
+const StorageType* StorageTypes::FindStation(const std::string& station) const
 {
-    return std::any_of(m_Types.begin(), m_Types.end(), [&](const StorageType& type) { return type.station == station; });
+    if (station.empty()) return nullptr; // most furniture has none
+    const auto found = std::find_if(m_Types.begin(), m_Types.end(), [&](const StorageType& type) { return type.station == station; });
+    return found != m_Types.end() ? &*found : nullptr;
 }

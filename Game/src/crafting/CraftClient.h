@@ -3,9 +3,9 @@
 #include "crafting/Recipes.h"
 #include "items/ItemClient.h"
 
-// For the menu of a material or a station: what our player can make there
+// For the menu of a material or a station, and for the RecipeBook: what our player can make
 
-// What the menu is about: one of these two
+// Where he has to go for it: to one of these two. Without both he makes it where he stands
 struct CraftTarget
 {
     ItemRef material;
@@ -13,6 +13,8 @@ struct CraftTarget
 };
 
 bool IsMaterial(const Recipe& recipe, const Item& item);
+
+MissingParts FindMissingParts(vox::Scene& scene, const Recipe& recipe, const CraftTarget& target);
 
 // Why he can't make it now, such as "needs Rope, Stone". Empty if he can
 std::string FindCraftProblem(vox::Scene& scene, const Recipe& recipe, const CraftTarget& target);

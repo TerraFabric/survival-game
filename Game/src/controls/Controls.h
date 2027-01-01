@@ -16,6 +16,7 @@ enum class Action
     Select,
     OpenMenu,
     OpenInventory,
+    OpenRecipes,
     Count
 };
 
@@ -31,6 +32,7 @@ struct Controls
         vox::Key::MouseLeft,
         vox::Key::MouseRight,
         vox::Key::Tab,
+        vox::Key::C,
     }; // in the order of Action
 };
 

@@ -1,0 +1,315 @@
+#include "crafting/RecipeBookClient.h"
+
+#include "controls/Controls.h"
+#include "crafting/CraftClient.h"
+#include "storage/StorageClient.h"
+#include "storage/StorageTypes.h"
+#include "task/TaskClient.h"
+#include "ui/ArtClient.h"
+#include "ui/WidgetsClient.h"
+
+#include <vox/ui/Ui.h>
+
+#include <algorithm>
+#include <cctype>
+#include <sstream>
+#include <variant>
+#include <vector>
+
+static constexpr glm::ivec2 bookSize(428, 270); // as large as its picture, in pixels of the ui
+static constexpr int pageWidth = 214;
+static constexpr int roomBelow = 63;            // for the round buttons
+static constexpr int firstRow = 27;             // below the title
+static constexpr int rowHeight = 20;            // the same as the blue lines
+static constexpr int mostRows = 10;
+static constexpr int lastRow = firstRow + mostRows * rowHeight; // below the list
+static constexpr int leftText = 18;             // where the text starts on the left page
+static constexpr int rightText = 24;            // and on the right one
+static constexpr int iconWidth = 21;            // with the space after it
+static constexpr int signRight = 30;            // from the right edge to where the signs start
+static constexpr glm::ivec2 buttonSize(74, 23); // as large as its picture
+static constexpr int progressWidth = 48;        // as long as the pencil line can be
+static constexpr glm::vec4 yellowMarker(0.91f, 0.72f, 0.23f, 0.55f);
+
+static std::string Capitalize(std::string text)
+{
+    if (!text.empty()) text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
+    return text;
+}
+
+// Such as "Planks x4"
+static std::string GetTitle(const Recipe& recipe)
+{
+    const int count = recipe.makes.front().count;
+    return Capitalize(recipe.name) + (count > 1 ? " x" + std::to_string(count) : "");
+}
+
+static std::string GetIcon(vox::Scene& scene, const Recipe& recipe)
+{
+    return GetIconName(scene.Get<ItemTypes>().Get(recipe.makes.front().type));
+}
+
+// Where he goes for it: the furniture at which he opened the book, if this is made there
+static CraftTarget GetTarget(vox::Scene& scene, const Recipe& recipe)
+{
+    const vox::Entity furniture = scene.Get<RecipeBook>().furniture;
+    if (!furniture.IsValid() || GetStorageType(scene, furniture).station != recipe.station) return {};
+    return {.station = furniture};
+}
+
+static bool IsPossible(vox::Scene& scene, const Recipe& recipe)
+{
+    return FindMissingParts(scene, recipe, GetTarget(scene, recipe)).IsEmpty();
+}
+
+// Is he making it now, or on his way to it?
+static bool IsOrdered(vox::Scene& scene, std::uint16_t recipe)
+{
+    for (auto [entity, queue] : scene.Each<TaskQueue>()) // only our player
+        for (const Task& task : queue.tasks)
+            if (const auto* craft = std::get_if<CraftTask>(&task); craft && craft->recipe == recipe) return true;
+    return false;
+}
+
+// What is on the left page, as places in Recipes. What he can make comes first
+static std::vector<std::uint16_t> FindRecipes(vox::Scene& scene)
+{
+    const std::vector<Recipe>& recipes = scene.Get<Recipes>().GetAll();
+    const std::optional<std::string>& station = scene.Get<RecipeBook>().station;
+    std::vector<std::uint16_t> found;
+    for (std::size_t i = 0; i < recipes.size(); ++i)
+        if (!station || recipes[i].station == *station) found.push_back(static_cast<std::uint16_t>(i));
+    std::stable_partition(found.begin(), found.end(), [&](std::uint16_t i) { return IsPossible(scene, recipes[i]); });
+    return found;
+}
+
+void OpenRecipeBook(vox::Scene& scene, vox::Entity furniture)
+{
+    auto& book = scene.Get<RecipeBook>();
+    book.open = true;
+    book.furniture = furniture;
+    book.station.reset();
+    book.scrolled = 0;
+    scene.Get<Inventory>().open = false;
+    if (!furniture.IsValid()) return;
+    book.station = GetStorageType(scene, furniture).station;
+    if (IsInReach(FindOwnPlayer(scene), furniture)) LookInto(scene, furniture.Get<vox::Networked>().id); // what is inside counts too
+}
+
+static void UpdateTab(vox::Scene& scene, glm::ivec2 position, const std::string& icon, const std::optional<std::string>& station)
+{
+    auto& book = scene.Get<RecipeBook>();
+    const bool pointed = IsTabPointed(scene, position);
+    if (pointed) book.pointed = true;
+    if (pointed && WasClicked(scene))
+    {
+        book.station = station;
+        book.scrolled = 0;
+    }
+    DrawTab(scene, position, icon, book.station == station, pointed);
+}
+
+// All recipes, what is made by hand, and one tab for each station
+static void UpdateTabs(vox::Scene& scene, glm::ivec2 corner)
+{
+    UpdateTab(scene, GetTabPosition(corner, 0), "icon_craft_small", std::nullopt);
+    UpdateTab(scene, GetTabPosition(corner, 1), "icon_hands_small", "");
+    int tab = 2;
+    for (const StorageType& type : scene.Get<StorageTypes>().GetAll())
+        if (!type.station.empty()) UpdateTab(scene, GetTabPosition(corner, tab++), type.icon, type.station);
+}
+
+// Returns if the mouse is on it
+static bool DrawRecipe(vox::Scene& scene, glm::ivec2 row, const Recipe& recipe, bool chosen)
+{
+    const bool pointed = scene.Get<vox::Ui>().IsMouseOver(row, {pageWidth, rowHeight});
+    const glm::ivec2 text = row + glm::ivec2(leftText + iconWidth, 0);
+    const std::string title = GetTitle(recipe);
+    const int width = GetTextWidth(scene, Font::Hand, title);
+
+    if (chosen) scene.Get<vox::Ui>().Box(text + glm::ivec2(-3, 4), {width + 6, 13}, yellowMarker);
+    DrawPicture(scene, GetIcon(scene, recipe), row + glm::ivec2(leftText, 2));
+    WriteText(scene, Font::Hand, text, title, IsPossible(scene, recipe) ? ink : paleInk);
+    if (pointed) DrawRing(scene, text, {width, rowHeight});
+    return pointed;
+}
+
+// The container that he had open still counts. This reminds him of it
+static void WriteOpenContainer(vox::Scene& scene, glm::ivec2 position)
+{
+    const OpenContainer& open = scene.Get<OpenContainer>();
+    if (open.id != 0 && open.known) WriteText(scene, Font::Hand, position, "With what is in the " + GetContainerName(scene, open.id), paleInk);
+}
+
+// Returns the recipe under the mouse, or nothing
+static std::optional<std::uint16_t> UpdateList(vox::Scene& scene, glm::ivec2 page, const std::vector<std::uint16_t>& found)
+{
+    auto& book = scene.Get<RecipeBook>();
+    DrawTitle(scene, page + glm::ivec2(leftText, 4), "Crafting");
+
+    const int count = static_cast<int>(found.size());
+    const int shown = std::min(count, mostRows);
+    const int first = Scroll(scene, book.scrolled, scene.Get<vox::Ui>().IsMouseOver(page, {pageWidth, bookSize.y}), count - shown);
+    if (shown < count) DrawScrollBar(scene, page + glm::ivec2(pageWidth - 14, firstRow + 3), shown * rowHeight - 6, first, shown, count);
+
+    std::optional<std::uint16_t> pointed;
+    glm::ivec2 row = page + glm::ivec2(0, firstRow);
+    for (int i = first; i < first + shown; ++i)
+    {
+        if (DrawRecipe(scene, row, scene.Get<Recipes>().GetAll()[found[i]], found[i] == book.chosen)) pointed = found[i];
+        row.y += rowHeight;
+    }
+    if (count == 0) WriteText(scene, Font::Hand, row + glm::ivec2(leftText, 0), "nothing yet", paleInk);
+    WriteOpenContainer(scene, page + glm::ivec2(leftText, lastRow));
+    return pointed;
+}
+
+// One thing on the right page that he needs. amount: such as "4 / 10", if he doesn't have enough
+static void DrawNeed(vox::Scene& scene, glm::ivec2 row, const std::string& icon, const std::string& text, bool has, const std::string& amount = "")
+{
+    DrawPicture(scene, icon, row + glm::ivec2(rightText + 2, 2));
+    WriteText(scene, Font::Hand, row + glm::ivec2(rightText + 2 + iconWidth, 0), text, ink);
+    const glm::ivec2 sign = row + glm::ivec2(pageWidth - signRight, 6);
+    DrawPicture(scene, has ? "sign_yes" : "sign_no", sign);
+    WriteText(scene, Font::Hand, {sign.x - 7 - GetTextWidth(scene, Font::Hand, amount), row.y}, amount, softInk);
+}
+
+static void DrawPart(vox::Scene& scene, glm::ivec2 row, const RecipePart& part, const MissingParts& missing)
+{
+    const ItemType& type = scene.Get<ItemTypes>().Get(part.type);
+    const std::string text = type.name + (part.count > 1 ? " x" + std::to_string(part.count) : "");
+    for (const RecipePart& more : missing.needs)
+        if (more.type == part.type)
+        {
+            DrawNeed(scene, row, GetIconName(type), text, false, std::to_string(part.count - more.count) + " / " + std::to_string(part.count));
+            return;
+        }
+    DrawNeed(scene, row, GetIconName(type), text, true);
+}
+
+// Any tool with this use is fine. The picture is of the first one that there is
+static void DrawTool(vox::Scene& scene, glm::ivec2 row, const std::string& use, bool has)
+{
+    for (const ItemType& type : scene.Get<ItemTypes>().GetAll())
+        if (HasUse(type, use))
+        {
+            DrawNeed(scene, row, GetIconName(type), Capitalize(use), has);
+            return;
+        }
+}
+
+static std::string GetSecondsText(float seconds)
+{
+    std::ostringstream text;
+    text << seconds << (seconds == 1 ? " second" : " seconds");
+    return text.str();
+}
+
+// How long it takes, and while he does something how far he is
+static void DrawTime(vox::Scene& scene, glm::ivec2 position, float seconds)
+{
+    const auto progress = GetTaskProgress(scene);
+    WriteText(scene, Font::Hand, position, progress ? progress->text : GetSecondsText(seconds), softInk);
+    if (!progress) return;
+    scene.Get<vox::Ui>().Box(position + glm::ivec2(0, 20), {progressWidth, 1}, {glm::vec3(ink), 0.25f});
+    DrawPencilLine(scene, position + glm::ivec2(0, 19), static_cast<int>(progress->part * progressWidth));
+}
+
+static void UpdateMakeButton(vox::Scene& scene, glm::ivec2 position, std::uint16_t number, bool possible)
+{
+    const bool ordered = IsOrdered(scene, number); // another click would start it again
+    const bool enabled = possible && !ordered;
+    const bool pointed = scene.Get<vox::Ui>().IsMouseOver(position, buttonSize);
+    const std::string text = ordered ? "MAKING" : "MAKE";
+    const int width = GetTextWidth(scene, Font::Marker, text);
+    const glm::ivec2 textPosition = position + glm::ivec2((buttonSize.x - width) / 2, 1);
+
+    DrawPaper(scene, enabled ? "button_make" : "button_pale", position, buttonSize);
+    WriteText(scene, Font::Marker, textPosition, text, enabled ? ink : paleInk);
+    if (!enabled || !pointed) return;
+    DrawRing(scene, textPosition, {width, rowHeight});
+    if (WasClicked(scene)) OrderCraft(scene, number, GetTarget(scene, scene.Get<Recipes>().GetAll()[number]));
+}
+
+// The right page. There is room for 5 different materials, with a tool and a station
+static void UpdateDetails(vox::Scene& scene, glm::ivec2 page, std::uint16_t number)
+{
+    const Recipe& recipe = scene.Get<Recipes>().GetAll()[number];
+    const MissingParts missing = FindMissingParts(scene, recipe, GetTarget(scene, recipe));
+    DrawTitle(scene, page + glm::ivec2(rightText, 4), GetTitle(recipe));
+    DrawPicture(scene, GetIcon(scene, recipe), page + glm::ivec2(pageWidth - 48, 4), 2);
+
+    glm::ivec2 row = page + glm::ivec2(0, firstRow);
+    const auto goDown = [&] { row.y += rowHeight; };
+    const auto writeHeading = [&](const char* text) { WriteText(scene, Font::Hand, row + glm::ivec2(rightText, 0), text, softInk); goDown(); };
+
+    writeHeading("Needs");
+    for (const RecipePart& part : recipe.needs)
+    {
+        DrawPart(scene, row, part, missing);
+        goDown();
+    }
+    if (!recipe.tool.empty())
+    {
+        writeHeading("Tool");
+        DrawTool(scene, row, recipe.tool, !missing.tool);
+        goDown();
+    }
+    if (const StorageType* station = scene.Get<StorageTypes>().FindStation(recipe.station))
+    {
+        writeHeading("Place");
+        DrawNeed(scene, row, station->icon, station->name, !missing.station);
+    }
+    DrawTime(scene, page + glm::ivec2(rightText, lastRow), recipe.seconds);
+    UpdateMakeButton(scene, page + glm::ivec2(pageWidth - buttonSize.x - 22, lastRow - 4), number, missing.IsEmpty());
+}
+
+static void UpdateBook(vox::Scene& scene)
+{
+    auto& ui = scene.Get<vox::Ui>();
+    auto& book = scene.Get<RecipeBook>();
+    const glm::ivec2 room = ui.GetSize() - bookSize;
+    const glm::ivec2 position(room.x / 2, std::max((room.y - roomBelow) / 2, 12));
+
+    UpdateTabs(scene, position + glm::ivec2(bookSize.x, 0));
+    if (ui.IsMouseOver(position, bookSize)) book.pointed = true;
+    DrawPaper(scene, "paper_notebook", position, bookSize);
+
+    const std::vector<std::uint16_t> found = FindRecipes(scene);
+    if (!found.empty() && std::find(found.begin(), found.end(), book.chosen) == found.end()) book.chosen = found.front(); // another tab
+    const std::optional<std::uint16_t> pointed = UpdateList(scene, position, found);
+    if (pointed && WasClicked(scene)) book.chosen = *pointed;
+    if (!found.empty()) UpdateDetails(scene, position + glm::ivec2(pageWidth, 0), pointed.value_or(book.chosen)); // a look without a click
+}
+
+// What was open in the inventory stays open for the recipes, until he walks away from it.
+static void CloseFarContainer(vox::Scene& scene)
+{
+    const OpenContainer& open = scene.Get<OpenContainer>();
+    if (open.known && !FindContainer(GetReach(scene), {.world = open.id})) LookInto(scene, 0);
+}
+
+// System: opens, draws and closes the RecipeBook
+static void UpdateRecipeBook(vox::Scene& scene, float)
+{
+    auto& book = scene.Get<RecipeBook>();
+    if (scene.Get<Inventory>().open) book.open = false; // he opened it in the last frame
+
+    book.pointed = DrawRoundButton(scene, 1, "icon_craft", Action::OpenRecipes, book.open);
+    if (WasPressed(scene, Action::OpenRecipes) || (book.pointed && WasClicked(scene)))
+    {
+        if (book.open)
+            book.open = false;
+        else
+            OpenRecipeBook(scene);
+    }
+    if (!book.open) return;
+    CloseFarContainer(scene);
+    UpdateBook(scene);
+}
+
+void AddRecipeBook(vox::Scene& scene)
+{
+    scene.Add<RecipeBook>();
+    scene.AddSystem(UpdateRecipeBook);
+}

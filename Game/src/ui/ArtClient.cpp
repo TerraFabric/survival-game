@@ -92,11 +92,11 @@ void CheckPicture(vox::Scene& scene, const std::string& name)
     FindPicture(scene.Get<Art>(), name);
 }
 
-void DrawPicture(vox::Scene& scene, const std::string& name, glm::ivec2 position)
+void DrawPicture(vox::Scene& scene, const std::string& name, glm::ivec2 position, int scale)
 {
     const auto& art = scene.Get<Art>();
     const Picture& picture = FindPicture(art, name);
-    scene.Get<vox::Ui>().Image(position, art.image, picture.position, picture.size);
+    scene.Get<vox::Ui>().Image(position, art.image, picture.position, picture.size, glm::vec4(1), scale);
 }
 
 // A part of one side of a paper.

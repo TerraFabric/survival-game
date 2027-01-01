@@ -1,18 +1,18 @@
 #include "items/ItemClient.h"
 
 #include "controls/Controls.h"
+#include "crafting/RecipeBookClient.h"
 #include "items/Containers.h"
 #include "items/Equipment.h"
 #include "items/ItemTypes.h"
 #include "storage/StorageClient.h"
 #include "storage/StorageTypes.h"
 #include "ui/ArtClient.h"
+#include "ui/WidgetsClient.h"
 
 #include <vox/ui/Ui.h>
 
 #include <algorithm>
-#include <cctype>
-#include <cmath>
 #include <iomanip>
 #include <optional>
 #include <sstream>
@@ -73,15 +73,6 @@ static glm::ivec2 GetPaperSize(const PaperStyle& style, const std::vector<ItemRo
     return {style.width, std::max(firstRow + lines * rowHeight + 15, style.leastHeight)};
 }
 
-static void DrawTitle(vox::Scene& scene, glm::ivec2 position, std::string title, bool ringed)
-{
-    for (char& letter : title) letter = static_cast<char>(std::toupper(static_cast<unsigned char>(letter)));
-    WriteText(scene, Font::Marker, position, title, ink);
-    const int width = GetTextWidth(scene, Font::Marker, title);
-    DrawUnderline(scene, position + glm::ivec2(-3, 18), width + 6);
-    if (ringed) DrawRing(scene, position, {width, rowHeight});
-}
-
 static void DrawItem(vox::Scene& scene, glm::ivec2 position, const Item& item, bool ringed)
 {
     const ItemType& type = scene.Get<ItemTypes>().Get(item.type);
@@ -118,23 +109,6 @@ struct PaperTitle
     const char* withoutItems = "empty";
 };
 
-// Turns the paper with the wheel, if the mouse is on it. Returns the first row to show
-static int Scroll(vox::Scene& scene, const Paper& paper, bool pointed, int hidden)
-{
-    float& scrolled = scene.Get<Inventory>().scrolled[paper];
-    if (pointed) scrolled -= scene.Get<vox::Input>().GetWheel();
-    scrolled = std::clamp(scrolled, 0.0f, static_cast<float>(hidden)); // also if there are fewer items now
-    return static_cast<int>(std::round(scrolled));
-}
-
-// A pencil line at the right edge: which part of all rows is shown.
-static void DrawScrollBar(vox::Scene& scene, glm::ivec2 position, int height, int first, int shown, int count)
-{
-    auto& ui = scene.Get<vox::Ui>();
-    ui.Box(position, {2, height}, {glm::vec3(ink), 0.15f});
-    ui.Box(position + glm::ivec2(0, height * first / count), {2, height * shown / count}, softInk);
-}
-
 static void DrawItemPaper(
     vox::Scene& scene, const Paper& paper, const PaperStyle& style, glm::ivec2 position, const PaperTitle& title, const std::vector<ItemRow>& rows)
 {
@@ -157,7 +131,7 @@ static void DrawItemPaper(
     if (rows.empty()) WriteText(scene, Font::Hand, row + glm::ivec2(style.left, 0), title.withoutItems, paleInk);
     const int count = static_cast<int>(rows.size());
     const int shown = std::min(count, style.mostRows);
-    const int first = Scroll(scene, paper, pointed, count - shown);
+    const int first = Scroll(scene, inventory.scrolled[paper], pointed, count - shown);
     if (shown < count) DrawScrollBar(scene, row + glm::ivec2(size.x - 12, 3), shown * rowHeight - 6, first, shown, count);
     for (int i = first; i < first + shown; ++i)
     {
@@ -195,7 +169,7 @@ static std::vector<ItemRow> GetRows(const Container& container, const ContainerP
     return rows;
 }
 
-static std::string GetContainerName(vox::Scene& scene, vox::NetworkId id)
+std::string GetContainerName(vox::Scene& scene, vox::NetworkId id)
 {
     const vox::Entity thing = FindThing(scene, id);
     if (!thing.IsValid()) return "";
@@ -264,15 +238,15 @@ void ShowContainer(vox::Scene& scene, vox::NetworkId id)
 void UpdateInventory(vox::Scene& scene, float)
 {
     auto& inventory = scene.Get<Inventory>();
-    if (WasPressed(scene, Action::OpenInventory)) inventory.open = !inventory.open;
-    inventory.pointed = UpdateInventoryButton(scene);
+    inventory.pointed = DrawRoundButton(scene, 0, "icon_backpack", Action::OpenInventory, inventory.open);
+    if (WasPressed(scene, Action::OpenInventory) || (inventory.pointed && WasClicked(scene))) inventory.open = !inventory.open;
     inventory.pointedItem = {};
     inventory.pointedPaper.reset();
     inventory.pointedTab = {};
     if (!inventory.open)
     {
         inventory.drag.reset();
-        LookInto(scene, 0);
+        if (!scene.Get<RecipeBook>().open) LookInto(scene, 0);
         return;
     }
 

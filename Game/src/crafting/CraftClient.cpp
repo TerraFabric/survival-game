@@ -27,7 +27,7 @@ static vox::NetworkId GetOpenContainer(vox::Scene& scene)
     return open.known ? open.id : 0;
 }
 
-static MissingParts FindMissing(vox::Scene& scene, const Recipe& recipe, const CraftTarget& target)
+MissingParts FindMissingParts(vox::Scene& scene, const Recipe& recipe, const CraftTarget& target)
 {
     const auto& types = scene.Get<ItemTypes>();
     Reach reach = GetReach(scene);
@@ -50,7 +50,7 @@ static void AddProblem(std::string& text, const std::string& what)
 
 std::string FindCraftProblem(vox::Scene& scene, const Recipe& recipe, const CraftTarget& target)
 {
-    const MissingParts missing = FindMissing(scene, recipe, target);
+    const MissingParts missing = FindMissingParts(scene, recipe, target);
     std::string text;
     for (const RecipePart& part : missing.needs)
         AddProblem(text, scene.Get<ItemTypes>().Get(part.type).name + (part.count > 1 ? " x" + std::to_string(part.count) : ""));

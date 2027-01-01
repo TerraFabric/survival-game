@@ -1,6 +1,7 @@
 #include "items/ItemClient.h"
 
 #include "controls/Controls.h"
+#include "crafting/RecipeBookClient.h"
 #include "items/ItemTypes.h"
 #include "items/Equipment.h"
 #include "player/PlayerClient.h"
@@ -71,10 +72,20 @@ static bool CanBePointedAt(vox::Entity entity)
     return !entity.Has<Player>() && !(parent.IsValid() && parent.Has<Player>());
 }
 
+bool IsMouseOnPaper(vox::Scene& scene)
+{
+    return scene.Get<Inventory>().pointed || scene.Get<RecipeBook>().pointed;
+}
+
+bool WasClicked(vox::Scene& scene)
+{
+    return WasPressed(scene, Action::Select) && !scene.Get<ItemMenu>().IsOpen();
+}
+
 // Anything with a mesh
 static vox::Entity FindPointed(vox::Scene& scene)
 {
-    if (scene.Get<Inventory>().pointed) return {};
+    if (IsMouseOnPaper(scene)) return {};
     return vox::Raycast(scene, scene.Get<vox::MouseRay>(), CanBePointedAt);
 }
 
@@ -199,10 +210,10 @@ void OrderOpen(vox::Scene& scene, vox::Entity container)
     ReplaceTasks(scene, std::move(tasks));
 }
 
-// System: a left click on furniture. While the menu is open, a click is for the menu.
+// System: a left click on furniture.
 static void OpenClickedStorage(vox::Scene& scene, float)
 {
-    if (!WasPressed(scene, Action::Select) || scene.Get<ItemMenu>().IsOpen()) return;
+    if (!WasClicked(scene)) return;
     if (const vox::Entity storage = FindPointedStorage(scene); storage.IsValid()) OrderOpen(scene, storage);
 }
 

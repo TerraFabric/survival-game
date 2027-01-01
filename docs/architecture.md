@@ -168,6 +168,8 @@ A new kind of task for the server is a struct in `Task.h`, a place in the lists 
 what is missing, and the server asks them again before `FinishTask` uses anything up. `OrderCraft` puts what comes before it into the queue: walk, free the hands, take the tool.
 A station is furniture whose `StorageType` has a `station`, and a recipe asks for it by that name.
 
+`RecipeBookClient.cpp` is the window with all recipes. It asks the same `FindMissingParts` and calls the same `OrderCraft` as the menu, so it has no rules of its own.
+
 ## The interface
 
 `vox::Ui` is data of the scene and empty at the start of each frame. Systems draw boxes, images and text into it, in pixels of its own, and what comes later is in front.
@@ -175,7 +177,10 @@ There are no buttons or windows that stay: a function draws something and asks i
 
 The engine knows nothing about our look. That is in `ui/ArtClient.h`: papers, pictures and handwriting from `assets/ui/notebook.png`, where `notebook.json` says what is where.
 
-The state is in the scene too: `Inventory`, `ItemMenu` and `OpenContainer`. While `Inventory::pointed` is true the mouse is on a paper, so the world and the zoom don't react to it.
+Parts that several windows have, such as tabs, round buttons and scrolling, are in `ui/WidgetsClient.h`.
+
+The state is in the scene too: `Inventory`, `RecipeBook`, `ItemMenu` and `OpenContainer`. While `IsMouseOnPaper` is true the world and the zoom don't react to the mouse.
+For a left click ask `WasClicked`, which leaves the click to the menu while it is open.
 
 What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycast`.
 
@@ -191,7 +196,7 @@ What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycas
 
 1. The network: the own server if we play alone, the `Client`, and the `ClientReplication`
 2. The player: `PreparePlayers`, `ReadPlayerIntent`, `UpdateTasks`, `SendInput`, `InterpolatePlayer`. The tasks are between the keys and the input, because they also walk
-3. Items, then the inventory and the menu, which is in front of it. Furniture after them: they know if the mouse is on the world
+3. The recipe book, then items, the inventory and the menu, which is in front of them. Furniture after them: they know if the mouse is on the world
 4. The camera, because it follows where our player is now
 5. What is drawn above our player, such as the progress of a task and notices. Before the camera it would shake while he walks
 

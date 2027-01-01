@@ -2,6 +2,7 @@
 #include "ServerWorld.h"
 #include "map/Map.h"
 #include "controls/Controls.h"
+#include "crafting/RecipeBookClient.h"
 #include "player/Player.h"
 #include "camera/PlayerCamera.h"
 #include "items/Item.h"
@@ -93,6 +94,7 @@ static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const GameData& d
     AddControls(scene);
     AddPlayersToClient(scene);
     AddTasksToClient(scene);
+    AddRecipeBook(scene); // before the items: their menu is in front of it, and they have to know if the mouse is on it
     AddItemsToClient(scene, assets);
     AddStorageToClient(scene, assets); // after the inventory, which knows if the mouse is on the world
     AddPlayerCamera(scene); // after the players, it follows where ours is now

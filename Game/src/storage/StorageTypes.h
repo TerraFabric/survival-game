@@ -27,7 +27,7 @@ public:
     std::uint16_t GetNumber(const std::string& id) const; // throws if there is no such type
     const StorageType& Get(std::uint16_t number) const { return m_Types.at(number); }
     const std::vector<StorageType>& GetAll() const { return m_Types; }
-    bool HasStation(const std::string& station) const; // is there a type for it?
+    const StorageType* FindStation(const std::string& station) const; // the first type for it. nullptr if there is none
 
     const std::string& GetHash() const { return m_Hash; } // see ReadDataFile
 

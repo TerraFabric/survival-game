@@ -1,5 +1,6 @@
 #include "task/TaskClient.h"
 
+#include "crafting/RecipeBookClient.h"
 #include "player/PlayerClient.h"
 #include "ui/ArtClient.h"
 
@@ -26,30 +27,36 @@ static const char* GetText(const StowTask& task) { return task.item.IsWorn() ? "
 static const char* GetText(const EquipTask&) { return "Equipping"; }
 static const char* GetText(const CraftTask&) { return "Crafting"; }
 
-bool IsTaskRunning(vox::Scene& scene)
+std::optional<TaskProgress> GetTaskProgress(vox::Scene& scene)
 {
     for (auto [entity, queue] : scene.Each<TaskQueue>()) // only our player
-        return queue.seconds > 0;
-    return false;
+    {
+        if (queue.seconds <= 0) return {};
+        const char* text = std::visit([](const auto& task) { return GetText(task); }, queue.tasks.front());
+        return TaskProgress{text, std::min(queue.secondsPassed / queue.seconds, 1.0f)}; // it waits at the end if the answer takes longer
+    }
+    return {};
+}
+
+bool IsTaskRunning(vox::Scene& scene)
+{
+    return GetTaskProgress(scene).has_value();
 }
 
 // System: a strip of paper with a pencil line that gets longer, and what he does above it. Only for the task of now, not for the whole queue.
 static void DrawProgress(vox::Scene& scene, float)
 {
-    for (auto [entity, queue] : scene.Each<TaskQueue>()) // only our player
-    {
-        const auto head = GetHeadOnScreen(scene);
-        if (queue.seconds <= 0 || !head) continue;
+    if (scene.Get<RecipeBook>().open) return; // it covers him, and shows the progress itself
+    const auto progress = GetTaskProgress(scene);
+    const auto head = GetHeadOnScreen(scene);
+    if (!progress || !head) return;
 
-        auto& ui = scene.Get<vox::Ui>();
-        const glm::ivec2 position = *head - glm::ivec2(barSize.x / 2, barSize.y + gap);
-        ui.Box(position + 1, barSize, shadowColor);
-        ui.Box(position, barSize, paperColor);
-
-        const float part = std::min(queue.secondsPassed / queue.seconds, 1.0f); // it waits at the end if the answer takes longer
-        WriteTextOverWorld(scene, {head->x, position.y - 2}, std::visit([](const auto& task) { return GetText(task); }, queue.tasks.front()));
-        DrawPencilLine(scene, position + glm::ivec2(1, 2), static_cast<int>(part * (barSize.x - 2)));
-    }
+    auto& ui = scene.Get<vox::Ui>();
+    const glm::ivec2 position = *head - glm::ivec2(barSize.x / 2, barSize.y + gap);
+    ui.Box(position + 1, barSize, shadowColor);
+    ui.Box(position, barSize, paperColor);
+    WriteTextOverWorld(scene, {head->x, position.y - 2}, progress->text);
+    DrawPencilLine(scene, position + glm::ivec2(1, 2), static_cast<int>(progress->part * (barSize.x - 2)));
 }
 
 void AddTaskProgress(vox::Scene& scene)

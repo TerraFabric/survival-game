@@ -88,6 +88,8 @@ vox::Entity FindOwnPlayer(vox::Scene& scene);      // not valid before the serve
 Reach GetReach(vox::Scene& scene);                 // of our player
 vox::Entity FindPointedItem(vox::Scene& scene);    // in the world
 vox::Entity FindPointedStorage(vox::Scene& scene); // the same for furniture
+bool IsMouseOnPaper(vox::Scene& scene);            // on the inventory or the recipes, so it isn't on the world
+bool WasClicked(vox::Scene& scene);                // with the left button. Not if the menu is open, then the click is for it
 const Item* FindItem(vox::Scene& scene, const ItemRef& item); // nullptr if it isn't there anymore
 
 std::deque<Task> GetTasksToFreeHands(vox::Scene& scene); // before he can take something else into them. Nothing if they are free
@@ -120,11 +122,9 @@ void UpdateContainerTabs(vox::Scene& scene, glm::ivec2 corner);     // before th
 
 // InventoryClient.cpp
 std::string GetIconName(const ItemType& type);          // of its picture in notebook.json
+std::string GetContainerName(vox::Scene& scene, vox::NetworkId id); // in the world. Empty if it is gone
 void UpdateInventory(vox::Scene& scene, float seconds); // system: opens, draws and closes the Inventory
 void ShowContainer(vox::Scene& scene, vox::NetworkId id); // opens the Inventory with this one on the sheet on the left
-
-// InventoryButtonClient.cpp
-bool UpdateInventoryButton(vox::Scene& scene); // opens and closes the Inventory too. Returns if the mouse is on it
 
 // ItemMenuClient.cpp
 void UpdateItemMenu(vox::Scene& scene, float seconds); // system: opens, draws and closes the ItemMenu

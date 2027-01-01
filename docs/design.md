@@ -36,6 +36,8 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - A recipe can need a tool for a use, such as cutting wood, so any axe is fine. He takes it into his hands by himself. It isn't used up.
 - Nothing is used up before the time is over.
 - What he made goes to the same places as with Grab, and to the ground at his feet if it has no room.
+- C, or the round button next to the one of the inventory, opens a notebook with all recipes. The left page is the list, with what he can make first. The right page has what the chosen one needs,
+  and the mouse on another one shows that one. Tabs choose all recipes, those by hand, or those of one station.
 - So far: a log becomes 4 planks (5 s), and a stick, a stone and a rope become a stone axe (6 s). At the workbench, a plank and 10 nails become a nailed club (8 s).
 
 **Actions take time**
@@ -83,7 +85,7 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 
 ## Order that was suggested
 
-1. A window with all recipes, then skills
+1. Skills
 2. Hunger, thirst and moods
 3. Building
 

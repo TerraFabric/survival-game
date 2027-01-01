@@ -43,7 +43,7 @@ static Recipe ReadRecipe(const std::string& id, const nlohmann::json& json, cons
     const auto isTool = [&](const ItemType& type) { return HasUse(type, recipe.tool); };
     if (!recipe.tool.empty() && std::none_of(items.GetAll().begin(), items.GetAll().end(), isTool)) // or a typo would make it impossible
         throw std::runtime_error("no item has the use \"" + recipe.tool + "\"");
-    if (!recipe.station.empty() && !storages.HasStation(recipe.station)) throw std::runtime_error("there is no station \"" + recipe.station + "\"");
+    if (!recipe.station.empty() && !storages.FindStation(recipe.station)) throw std::runtime_error("there is no station \"" + recipe.station + "\"");
     return recipe;
 }
 
