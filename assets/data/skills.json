@@ -6,5 +6,9 @@
   "strength": {
     "name": "Strength",
     "icon": "icon_strength"
+  },
+  "fitness": {
+    "name": "Fitness",
+    "icon": "icon_fitness"
   }
 }

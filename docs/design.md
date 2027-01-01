@@ -10,6 +10,13 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - The camera follows from above. The middle mouse button turns and tilts it, a click puts it back, and the wheel zooms.
 - W always walks up on the screen, however the camera is turned.
 
+**Running and breath**
+- He runs while Shift is held. That costs breath, and walking or standing gives it back, standing faster.
+- Without any breath he only walks, until he has enough of it again.
+- A load in his hands costs more breath, the heavier the more. With more than half of what he can carry he only walks, and says "Too heavy to run". A tool is no load.
+- What he can carry depends on his strength and on hunger, so a stronger player can run with a log, and a hungry one sooner can't.
+- A small paper at the lower right edge, like the one for hunger, shows when less than half of his breath is left, in three levels.
+
 **Items and containers**
 - There are axes, a backpack, jeans, nails and materials such as logs, sticks and stones. A crate, a wardrobe and a workbench stand there to try containers.
 - A player is no container. He has hands and wears things, and some of those hold items: a backpack, or trousers with pockets. So does furniture.
@@ -43,10 +50,11 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 
 **Skills**
 - He gets better at something by doing it, from level 0 to 10, and slowly. Only he knows his own levels.
-- A skill is added when the game has a use for it. So far there are two.
+- A skill is added when the game has a use for it. So far there are three.
 - Carpentry: making planks and the nailed club gives experience.
-- Strength: how many bulky things he can carry. It grows when he walks with a heavy load, and the paper of the hands shows how much he has and can carry.
-- A higher level makes the work faster. Some recipes need a level, and are pale without it: "needs Carpentry 1". The notebook shows it too.
+- Strength: how many bulky things he can carry. It grows when he walks with a heavy load, and a little when he runs. The paper of the hands shows how much he has and can carry.
+- Fitness: how long he can run. It grows when he runs.
+- A higher level of carpentry makes the work faster. Some recipes need a level, and are pale without it: "needs Carpentry 1". The notebook shows it too.
 - A new level is a short text above him, or at the lower edge of the window if a paper is there.
 - K, or the third round button, opens a paper with his skills: one box for each level, and the next one fills up while he gets better.
 - Nothing is saved yet, so he loses his skills when he leaves.
@@ -84,7 +92,11 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | What | Now |
 | --- | --- |
 | The most that he carries in his hands | 14 kg, so 4 planks, and 3 kg more with each level of strength, which is a plank: 2 logs at level 5, 3 at level 10 |
-| Strength grows | from half of what he can carry. Walking one unit with as much as he can carry gives 0.125, so the first level takes about ten minutes |
+| Strength grows | from half of what he can carry. Walking one unit with as much as he can carry gives 0.125, so the first level takes about ten minutes. Running one unit gives 0.02, so only with running it takes about 38 minutes |
+| Walking and running | 4 and 6.5 units per second |
+| Breath | lasts for 30 s of running, and 3 s more with each level of fitness, so 60 s at level 10. All of it comes back in 30 s of standing or 60 s of walking. Without any he can run again from 30 % |
+| Running with a load | up to half of what he can carry, and there it costs twice the breath. So a log stops him below strength 5, and then he runs about 15 s with it |
+| Fitness grows | 0.15 for running one unit, so the first level takes about five minutes of running |
 | Hunger and thirst | 1.5 and 2.5 per minute, as on `old-main`. The levels start at 30, 50, 75 and 95 of 100, so the first sign comes after 20 minutes for hunger and 12 for thirst |
 | Food and drinks | chips: hunger 15 better, thirst 10 worse, 4 s. Beans: hunger 40 better, 5 s. Water: thirst 50 better, 3 s. All as on `old-main`. Out of the backpack it takes 1.5 s more |
 | Opening a can, filling a bottle | 3 s each |
@@ -110,7 +122,7 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 - Dedicated servers: a program of its own. Playing alone works too.
 - Later the server chooses the map, and a list of servers shows which map each one plays.
 - Building houses, and moods as in Project Zomboid (moodles).
-- Strength will also grow in other ways, as in Project Zomboid, each one when its system exists: running, cutting trees, hitting zombies, and exercises. Exercises come after hunger and tiredness, so that they cost something. Food and tiredness may change how fast it grows.
+- Strength will also grow in other ways, as in Project Zomboid, each one when its system exists: cutting trees, hitting zombies, and exercises. Exercises come after hunger and tiredness, so that they cost something. Food and tiredness may change how fast it grows.
 - Containers in more things, such as fridges, and cars with several.
 
 ## Suggested, not confirmed

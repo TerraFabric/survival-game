@@ -1,9 +1,23 @@
 #include "player/Player.h"
 
-#include "vox/physics/Collision.h"
-#include "GameConfig.h"
+#include <algorithm>
 
-static constexpr float walkSpeed = 4; // units per second
+#include <vox/physics/Collision.h>
+#include "GameConfig.h"
+#include "items/Equipment.h"
+#include "needs/Needs.h"
+#include "skills/Skills.h"
+#include "skills/SkillTypes.h"
+
+static constexpr float walkSpeed = 4;                   // units per second
+static constexpr float runningSpeed = 6.5f;
+
+static constexpr float secondsToRecover = 30;           // all of it, while he stands
+static constexpr float secondsToRecoverWalking = 60;    
+static constexpr float breathToRunAgain = 0.3f;         // once he was exhausted. Or he would start and stop all the time
+
+static constexpr float mostLoadToRun = 0.5f;            // with more he can only walk
+static constexpr float costOfMostLoad = 2;              // with that load, running takes so many times the breath
 
 vox::Entity FindPlayer(vox::Scene& scene, vox::ClientId id)
 {
@@ -12,12 +26,48 @@ vox::Entity FindPlayer(vox::Scene& scene, vox::ClientId id)
     return {};
 }
 
-glm::vec3 MovePlayer(vox::Scene& scene, glm::vec3 position, glm::vec2 direction, float speed)
+// Changes his breath by one tick. Returns if he really runs
+static bool UpdateBreath(Breath& breath, const PlayerInput& input, const MoveLimits& limits)
+{
+    const bool moves = input.direction != glm::vec2(0);
+    const bool runs = input.wantsToRun && moves && !breath.exhausted && !IsTooHeavyToRun(limits);
+
+    if(runs)
+        breath.left -= tickSeconds / limits.secondsOfRunning * glm::mix(1.0f, costOfMostLoad, limits.load / mostLoadToRun);
+    else
+        breath.left += tickSeconds / (moves ? secondsToRecoverWalking : secondsToRecover);
+    breath.left = std::clamp(breath.left, 0.0f, 1.0f);
+
+    if (breath.left == 0) breath.exhausted = true;
+    if (breath.left >= breathToRunAgain) breath.exhausted = false;
+
+    return runs;
+}
+
+MoveLimits GetMoveLimits(vox::Scene& scene, const Equipment& equipment, const Moods& moods, const Skills& skills)
+{
+    const std::uint16_t fitness = scene.Get<SkillTypes>().GetNumber("fitness");
+    return {
+        .speed = GetEffects(scene, moods).walking,
+        .load = GetLoad(scene.Get<ItemTypes>(), equipment, equipment.maxWeightInHands),
+        .secondsOfRunning = GetSecondsOfRunning(skills.GetLevel(fitness)),
+    };
+}
+
+bool IsTooHeavyToRun(const MoveLimits& limits)
+{
+    return limits.load > mostLoadToRun;
+}
+
+Movement MovePlayer(vox::Scene& scene, Movement movement, const PlayerInput& input, const MoveLimits& limits)
 {
     // Someone who cheats could send a long one, to be faster than the others.
+    glm::vec2 direction = input.direction;
     const float length = glm::length(direction);
     if (length > 1) direction /= length;
 
-    position += glm::vec3(direction.x, 0, direction.y) * walkSpeed * speed * tickSeconds;
-    return vox::ResolveCollision(scene, position, playerRadius, playerHeight);
+    const float fullSpeed = UpdateBreath(movement.breath, input, limits) ? runningSpeed : walkSpeed;
+    movement.position += glm::vec3(direction.x, 0, direction.y) * fullSpeed * limits.speed * tickSeconds;
+    movement.position = vox::ResolveCollision(scene, movement.position, playerRadius, playerHeight);
+    return movement;
 }

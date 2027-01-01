@@ -7,6 +7,12 @@
 #include <cassert>
 #include <utility>
 
+float GetLoad(const ItemTypes& types, const Equipment& equipment, float mostWeight)
+{
+    if (!equipment.hands || !types.Get(equipment.hands->type).isBulky) return 0;
+    return GetWeight(types, *equipment.hands) / mostWeight;
+}
+
 Equipment CreateStartEquipment(const ItemTypes& types)
 {
     Equipment equipment;

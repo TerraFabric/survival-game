@@ -12,7 +12,9 @@
 // Component: what we want to do. It is written from the keys, and nothing after that knows about keys.
 struct PlayerIntent
 {
-    glm::vec2 direction{0}; // x and z in the world, never longer than 1
+    glm::vec2 direction{0};     // x and z in the world, never longer than 1
+    bool wantsToRun = false;
+    bool saidTooHeavy = false;  // since he wants to run. So he says it once, and not in every frame
 };
 
 // Component: a player gets a new position 20 times per second, but we draw more often.
@@ -29,7 +31,7 @@ struct Interpolation
 // and correct it when the answer comes.
 struct Prediction
 {
-    glm::vec3 position{0};           // after all of our inputs
+    Movement movement;               // after all of our inputs
     std::vector<PlayerInput> inputs; // that the server hasn't confirmed, the oldest one first
     std::uint32_t lastInput = 0;     // the number of the newest one
     float waiting = 0;               // seconds that were too short for a tick
@@ -40,8 +42,10 @@ std::optional<glm::ivec2> GetHeadOnScreen(vox::Scene& scene); // of our player, 
 
 // PlayerIntentClient.cpp
 void ReadPlayerIntent(vox::Scene& scene, float seconds); // system: from the keys to PlayerIntent
+void SayTooHeavy(vox::Scene& scene, float seconds);      // system: why he only walks. After the tasks, they can walk too
 
 // PlayerPredictionClient.cpp
 void SendInput(vox::Scene& scene, float seconds);         // system: from PlayerIntent to Prediction and to the server
 void InterpolatePlayer(vox::Scene& scene, float seconds); // system: from Prediction to what we see
 void CorrectPrediction(vox::Scene& scene, Prediction& prediction, const PlayerCorrectionMessage& message);
+MoveLimits GetOwnMoveLimits(vox::Scene& scene);           // of our player

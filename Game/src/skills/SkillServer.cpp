@@ -1,7 +1,6 @@
 #include "skills/Skills.h"
 
 #include "ServerWorld.h"
-#include "items/Containers.h"
 #include "items/Equipment.h"
 #include "items/ItemTypes.h"
 #include "needs/Needs.h"
@@ -11,8 +10,10 @@
 #include <cmath>
 #include <utility>
 
-static constexpr float heavyPart = 0.5f;         // a load is heavy from this part of what he can carry
-static constexpr float experiencePerUnit = 0.125f; // for walking one unit with as much as he can carry
+static constexpr float heavyPart = 0.5f;            // a load is heavy from this part of what he can carry
+static constexpr float strengthPerUnit = 0.125f;    // experience for walking one unit with as much as he can carry
+static constexpr float fitnessPerUnit = 0.15f;      // experience for running one unit
+static constexpr float strenghtPerUnitRun = 0.02f;  // the same. Carrying is much better for it
 
 // Component: the last SkillsMessage of a player, to see if something is different now.
 struct SentSkills
@@ -20,10 +21,10 @@ struct SentSkills
     vox::Bytes bytes;
 };
 
-// Component: where he was in the last tick.
-struct LastPosition
+// Component: where he was in the last tick, and how much breath he had
+struct LastMovement
 {
-    glm::vec3 position{0};
+    Movement movement;
 };
 
 static void AddSkills(vox::Scene& scene, vox::ClientId id)
@@ -31,27 +32,33 @@ static void AddSkills(vox::Scene& scene, vox::ClientId id)
     auto player = FindPlayer(scene, id);
     player.Add<Skills>(std::vector<Skill>(scene.Get<SkillTypes>().GetAll().size()));
     player.Add<SentSkills>();
-    player.Add<LastPosition>(player.GetWorldPosition());
+    player.Add<LastMovement>(Movement{player.GetWorldPosition()});
 }
 
-// From 0 to 1: how much of what he can carry at his best is in his hands. So he doesn't learn faster when he is hungry. A tool is no load.
-static float GetLoad(const ItemTypes& types, const Equipment& equipment, float mostWeight)
+// He gets stronger when he walks with a heavy load, and then he can carry more.
+static void TrainStrength(const ItemTypes& types, const Equipment& equipment, Skill& strength, float distance)
 {
-    if (!equipment.hands || !types.Get(equipment.hands->type).isBulky) return 0;
-    return GetWeight(types, *equipment.hands) / mostWeight;
+    // Of what he can carry at his best. So he doesn't learn faster when he is hungry
+    const float load = GetLoad(types, equipment, GetMaxWeightInHands(strength.level));
+    if (load >= heavyPart) AddExperience(strength, distance * load * strengthPerUnit);
 }
 
-// System: he gets stronger when he walks with a heavy load, and then he can carry more.
-// It looks at where he really got to, so walking against a wall doesn't help.
-static void TrainStrength(vox::Scene& scene, std::uint16_t strength)
+// System: what he learns from walking and running.
+// It looks at where he really got to, so moving against a wall doesn't help.
+static void TrainByMoving(vox::Scene& scene, std::uint16_t strength, std::uint16_t fitness)
 {
-    for (auto [entity, transform, equipment, skills, moods, last] : scene.Each<vox::Transform, Equipment, Skills, Moods, LastPosition>())
+    for (auto [entity, transform, breath, equipment, skills, moods, last] : scene.Each<vox::Transform, Breath, Equipment, Skills, Moods, LastMovement>())
     {
-        const float walked = glm::distance(transform.localPosition, last.position);
-        last.position = transform.localPosition;
+        const float distance = glm::distance(transform.localPosition, last.movement.position);
+        const bool ran = breath.left < last.movement.breath.left; // only running costs breath
+        last.movement = {transform.localPosition, breath};
 
-        const float load = GetLoad(scene.Get<ItemTypes>(), equipment, GetMaxWeightInHands(skills.list[strength].level));
-        if (load >= heavyPart) AddExperience(skills.list[strength], walked * load * experiencePerUnit);
+        TrainStrength(scene.Get<ItemTypes>(), equipment, skills.list[strength], distance);
+        if (ran)
+        {
+            AddExperience(skills.list[fitness], distance * fitnessPerUnit);
+            AddExperience(skills.list[strength], distance * strenghtPerUnitRun);
+        }
         equipment.maxWeightInHands = GetMaxWeightInHands(skills.list[strength].level) * GetEffects(scene, moods).carrying;
     }
 }
@@ -74,6 +81,7 @@ void AddSkillsToServer(ServerWorld& world)
 {
     world.server.OnJoin([&world](vox::ClientId id) { AddSkills(world.scene, id); }); // after the one in PlayerServer.cpp, which creates him
     const std::uint16_t strength = world.scene.Get<SkillTypes>().GetNumber("strength"); // throws if it isn't in the file
-    world.scene.AddSystem([strength](vox::Scene& scene, float) { TrainStrength(scene, strength); });
+    const std::uint16_t fitness = world.scene.Get<SkillTypes>().GetNumber("fitness");
+    world.scene.AddSystem([strength, fitness](vox::Scene& scene, float) { TrainByMoving(scene, strength, fitness); });
     world.scene.AddSystem([&world](vox::Scene& scene, float) { SendSkills(scene, world.server); });
 }

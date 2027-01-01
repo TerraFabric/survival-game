@@ -18,6 +18,7 @@ enum class Action
     OpenInventory,
     OpenRecipes,
     OpenSkills,
+    Run,
     Count
 };
 
@@ -35,6 +36,7 @@ struct Controls
         vox::Key::Tab,
         vox::Key::C,
         vox::Key::K,
+        vox::Key::Shift
     }; // in the order of Action
 
     bool typing = false; // he writes a text. Keys that make a letter are for that text then, and do nothing else

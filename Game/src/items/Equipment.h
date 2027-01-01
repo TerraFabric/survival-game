@@ -51,6 +51,9 @@ struct GrabTarget
     WearSlot slot = WearSlot::Back; // only for Container: whose
 };
 
+// How much of mostWeight is in his hands: 0.5 is half. It can be more than 1, one heavy piece is always possible. A tool is no load
+float GetLoad(const ItemTypes& types, const Equipment& equipment, float mostWeight);
+
 Equipment CreateStartEquipment(const ItemTypes& types); // what everyone has at the start
 
 // The first asks, and changes nothing. The second does it, until the pile is empty or nothing has room

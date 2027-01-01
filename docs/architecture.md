@@ -76,9 +76,9 @@ A message is a struct with a `name` and `Fields`. `Fields` lists what travels, a
 struct PlayerCorrectionMessage
 {
     static constexpr const char* name = "PlayerCorrectionMessage";
-    glm::vec3 position{0};
+    Movement movement;
     std::uint32_t lastInput = 0;
-    void Fields(auto& fields) { fields(position, lastInput); }
+    void Fields(auto& fields) { fields(movement, lastInput); }
 };
 ```
 
@@ -119,12 +119,17 @@ With only replication, our own player would move after the way to the server and
 2. `ReadPlayerIntent` turns that into `PlayerIntent`. The direction is already turned by the camera, so the server never needs to know about it.
 3. In each tick, `SendInput` makes a numbered `PlayerInput` from it, moves our player with `MovePlayer`, and sends all inputs that are not confirmed.
 4. The server puts them into the `InputQueue`, uses them with the same `MovePlayer`, and answers with `PlayerCorrectionMessage`.
-5. `CorrectPrediction` starts from that place, and does the inputs again that the server didn't know yet.
+5. `CorrectPrediction` starts from that `Movement`, and does the inputs again that the server didn't know yet.
 
 `PlayerIntent` is what we want now: there is one, it changes every frame, and it never leaves the computer.
 `PlayerInput` is what we did in one tick: it has a number, waits for the answer, and travels.
 
-`MovePlayer` may only use what both sides know, or our player is pulled back all the time. Being weak makes him slower, and both sides know that from the levels of his `Moods`. Only movement is predicted. For most other things, waiting for the answer is simpler and not noticeable.
+`MovePlayer` may only use what both sides know, or our player is pulled back all the time. There are two kinds of that:
+
+- `Movement` changes with every input: his position and his `Breath`. So it is predicted, and travels in every `PlayerCorrectionMessage`.
+- `MoveLimits` changes seldom: his speed, his load and how long he can run. Both sides make it with `GetMoveLimits` from his `Equipment`, `Moods` and `Skills`, which the game has already from other messages.
+
+Something new that changes how he moves belongs into one of them. Only movement is predicted. For most other things, waiting for the answer is simpler and not noticeable.
 
 ## Items and containers
 
@@ -175,9 +180,9 @@ On its right page only what gets used up has a picture and an amount. What only 
 ### Skills
 
 A skill is a block in `skills.json`, and a recipe can name one, with the level that it needs and the experience that it gives. `skills/Skills.h` draws the way:
-`FinishTask` calls `AddExperience`, and `SendSkills` tells only that player. `TrainStrength` looks at how far each player really walked with a load, and writes `Equipment::maxWeightInHands`. `FindMissing` and `GetSeconds` get the `Skills` too, so both sides agree on what he can make and how long it takes.
+`FinishTask` calls `AddExperience`, and `SendSkills` tells only that player. `TrainByMoving` looks at how far each player really walked with a load or ran, for strength and fitness, and writes `Equipment::maxWeightInHands`. `FindMissing` and `GetSeconds` get the `Skills` too, so both sides agree on what he can make and how long it takes.
 
-What a level changes is written in C++, such as `GetWorkTime`. A new effect needs code, but another recipe for a skill only needs the file.
+What a level changes is written in C++, such as `GetWorkTime` and `GetSecondsOfRunning`. A new effect needs code, but another recipe for a skill only needs the file.
 `SkillPaperClient.cpp` shows all skills, so a new block in `skills.json` appears there by itself.
 
 ## Needs
@@ -185,7 +190,7 @@ What a level changes is written in C++, such as `GetWorkTime`. A new effect need
 Hunger, thirst and sadness are blocks in `needs.json`: how fast each one grows, and its moods, such as "Hungry" from 50. A mood can make him weaker (`carrying`, `working`, `walking`: the part that is left), and let another need grow with `adds`. `needs/Needs.h` draws the way.
 The server keeps a number from 0 to 100 for each need of a player. The mood is never stored as a rule of its own, it is calculated from that number with `GetMoodLevel`.
 Only this level is sent, only to that player, and only when it changes. So the game can't show the exact number, and nobody can read it out of the messages.
-The levels are enough for what moods do: `GetEffects` multiplies all of them, and both sides get the same result. `GetSeconds` and `MovePlayer` use it, and `TrainStrength` for `Equipment::maxWeightInHands`. A new kind of effect needs code, its numbers are in the file.
+The levels are enough for what moods do: `GetEffects` multiplies all of them, and both sides get the same result. `GetSeconds` and `GetMoveLimits` use it, and `TrainByMoving` for `Equipment::maxWeightInHands`. A new kind of effect needs code, its numbers are in the file.
 Food and drinks are items with `eat` or `drink` in `items.json`: how long it takes, which needs it `lowers`, and what it `leaves`, such as an empty bottle. The menu offers it by itself, and `EatTask` is the task for both. Drinking out of a water source is a `DrinkTask`.
 Opening a can and filling a bottle are only recipes, with a text of their own for the menu (`order`) and above the player (`doing`).
 `NeedSignsClient.cpp` shows a sign for each need, so a new block in `needs.json` appears there by itself.

@@ -46,7 +46,7 @@ static TaskState UpdateTask(vox::Scene& scene, vox::Entity player, WalkToTask& t
         ShowNotice(scene, GetText(TaskResult::Gone));
         return TaskState::Failed;
     }
-    const glm::vec3 position = player.Get<Prediction>().position;
+    const glm::vec3 position = player.Get<Prediction>().movement.position;
 
     task.untilNewPath -= seconds;
     if (task.untilNewPath <= 0)
