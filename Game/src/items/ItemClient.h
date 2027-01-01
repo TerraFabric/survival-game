@@ -107,6 +107,7 @@ void OrderWear(vox::Scene& scene, const ItemPlace& place); // something in a con
 void OrderDrop(vox::Scene& scene, const ItemPlace& place, int count); // also to take off what he wears
 void OrderStow(vox::Scene& scene, const ItemPlace& place, const ContainerPlace& to);
 void OrderEquip(vox::Scene& scene, const ItemPlace& place); // his hands get free first
+void OrderEat(vox::Scene& scene, const ItemRef& item); // or drink. What lies on the ground stays there, he walks to it
 void OrderOpen(vox::Scene& scene, vox::Entity container); // furniture, or a backpack on the ground: he walks there and looks into it
 
 // HeldItemClient.cpp

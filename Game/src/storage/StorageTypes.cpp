@@ -17,11 +17,11 @@ static StorageType ReadStorageType(const std::string& id, const nlohmann::json& 
     type.mesh = json.at("mesh").get<std::string>();
     const auto size = json.at("size").get<std::array<float, 3>>();
     type.size = {size[0], size[1], size[2]};
-    type.holds = json.at("holds").get<float>();
-    type.station = json.value("station", ""); // "value" takes the second one if it isn't there
+    type.holds = json.value("holds", 0.0f); // "value" takes the second one if it isn't there
+    type.station = json.value("station", "");
 
     if (json.at("size").size() != 3 || type.size.x <= 0 || type.size.y <= 0 || type.size.z <= 0) throw std::runtime_error("the size has to be 3 numbers, all more than 0");
-    if (type.holds <= 0) throw std::runtime_error("it has to hold more than 0");
+    if (type.holds < 0 || (type.holds == 0 && type.station.empty())) throw std::runtime_error("it has to hold more than 0, or be a station");
     return type;
 }
 

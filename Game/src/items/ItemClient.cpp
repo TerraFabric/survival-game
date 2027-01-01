@@ -8,6 +8,7 @@
 #include "items/Equipment.h"
 #include "player/PlayerClient.h"
 #include "storage/Storage.h"
+#include "storage/StorageTypes.h"
 #include "task/TaskClient.h"
 #include "ui/ArtClient.h"
 #include "ui/PaperWindowsClient.h"
@@ -205,6 +206,17 @@ void OrderEquip(vox::Scene& scene, const ItemPlace& place)
     ReplaceTasks(scene, std::move(tasks));
 }
 
+void OrderEat(vox::Scene& scene, const ItemRef& item)
+{
+    if (item.place)
+    {
+        ReplaceTasks(scene, {EatTask{*item.place}});
+        return;
+    }
+    const vox::NetworkId id = item.ground.Get<vox::Networked>().id;
+    ReplaceTasks(scene, {WalkToTask{id}, EatTask{{.type = item.ground.Get<GroundItem>().item.type}, id}});
+}
+
 void OrderOpen(vox::Scene& scene, vox::Entity container)
 {
     const vox::NetworkId id = container.Get<vox::Networked>().id;
@@ -213,11 +225,16 @@ void OrderOpen(vox::Scene& scene, vox::Entity container)
     ReplaceTasks(scene, std::move(tasks));
 }
 
-// System: a left click on furniture.
+// System: a left click on furniture. Nothing is in a well, so it shows what he can do there.
 static void OpenClickedStorage(vox::Scene& scene, float)
 {
     if (!WasClicked(scene)) return;
-    if (const vox::Entity storage = FindPointedStorage(scene); storage.IsValid()) OrderOpen(scene, storage);
+    const vox::Entity storage = FindPointedStorage(scene);
+    if (!storage.IsValid()) return;
+    if (GetStorageType(scene, storage).holds > 0)
+        OrderOpen(scene, storage);
+    else
+        OpenRecipeBook(scene, storage);
 }
 
 void AddItemsToClient(vox::Scene& scene, vox::Assets& assets)

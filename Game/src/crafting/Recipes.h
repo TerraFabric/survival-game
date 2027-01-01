@@ -23,7 +23,9 @@ struct RecipePart
 struct Recipe
 {
     std::string id;                // in files
-    std::string name;              // for the players, in a sentence such as "Make planks"
+    std::string name;              // for the players, such as "planks"
+    std::string order;             // in the menu, such as "Make planks" or "Fill the bottle"
+    std::string doing;             // above him meanwhile, such as "Crafting" or "Filling"
     std::vector<RecipePart> needs; // used up
     std::string tool;              // he needs something with this use, see ItemType::uses. It isn't used up. Empty: no tool
     std::string station;           // furniture that he has to be near, see StorageType::station. Empty: he makes it by hand

@@ -1,6 +1,7 @@
 #include "needs/Needs.h"
 
 #include "ServerWorld.h"
+#include "items/ItemTypes.h"
 #include "needs/NeedTypes.h"
 #include "player/Player.h"
 
@@ -26,6 +27,12 @@ static void UpdateNeeds(vox::Scene& scene, float seconds)
     for (auto [entity, needs] : scene.Each<Needs>())
         for (std::size_t i = 0; i < types.size(); ++i)
             needs.list[i] = std::min(needs.list[i] + types[i].perMinute * seconds / 60, worstNeed);
+}
+
+void Eat(vox::Entity player, const Meal& meal)
+{
+    std::vector<float>& needs = player.Get<Needs>().list;
+    for (const NeedRelief& relief : meal.lowers) needs.at(relief.need) = std::clamp(needs.at(relief.need) - relief.amount, 0.0f, worstNeed);
 }
 
 static std::vector<int> GetMoodLevels(const std::vector<NeedType>& types, const Needs& needs)

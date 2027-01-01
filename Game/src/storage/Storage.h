@@ -22,12 +22,12 @@ struct StorageType;
 //
 // So a game doesn't know what is in a container that its player can't reach.
 
-// Component, on both sides: furniture that holds items
+// Component, on both sides: furniture. Most of it holds items
 struct Storage
 {
     static constexpr const char* name = "Storage";
     std::uint16_t type = 0; // see StorageTypes::Get
-    std::optional<Container> container; // always there on the server. None in a game that doesn't know yet what is inside
+    std::optional<Container> container; // None if its type holds nothing, such as a well. Also in a game that doesn't know yet what is inside
     void Fields(auto& fields) { fields(type); }
 };
 
@@ -55,7 +55,7 @@ bool IsInReach(vox::Entity player, vox::Entity thing);
 // In a game also if the server hasn't told us yet what is inside
 Container* FindContainerInReach(vox::Scene& scene, vox::Entity player, vox::NetworkId id);
 
-// All furniture and bags around him, in the same order on both sides: first furniture, then backpacks, then clothes with pockets
+// All furniture and bags around him that hold something, in the same order on both sides: first furniture, then backpacks, then clothes with pockets
 std::vector<vox::Entity> FindContainersInReach(vox::Scene& scene, vox::Entity player);
 
 bool IsStationInReach(vox::Scene& scene, vox::Entity player, const std::string& name);

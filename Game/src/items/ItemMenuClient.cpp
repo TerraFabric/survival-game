@@ -160,13 +160,14 @@ static void AddCraftOptions(vox::Scene& scene, std::vector<MenuOption>& options,
     {
         if (!belongs(recipes[i])) continue;
         const auto number = static_cast<std::uint16_t>(i);
-        options.push_back({"Make " + recipes[i].name, 1, [&scene, number, target](int) { OrderCraft(scene, number, target); }, FindCraftProblem(scene, recipes[i], target)});
+        options.push_back({recipes[i].order, 1, [&scene, number, target](int) { OrderCraft(scene, number, target); }, FindCraftProblem(scene, recipes[i], target)});
     }
 }
 
 static std::vector<MenuOption> GetStorageOptions(vox::Scene& scene, vox::Entity storage)
 {
-    std::vector<MenuOption> options{{"Open", 1, [&scene, storage](int) { OrderOpen(scene, storage); }}};
+    std::vector<MenuOption> options;
+    if (GetStorageType(scene, storage).holds > 0) options.push_back({"Open", 1, [&scene, storage](int) { OrderOpen(scene, storage); }});
     const std::string& station = GetStorageType(scene, storage).station;
     if (station.empty()) return options;
     options.push_back({"Recipes", 1, [&scene, storage](int) { OpenRecipeBook(scene, storage); }});
@@ -182,6 +183,8 @@ static std::vector<MenuOption> GetOptions(vox::Scene& scene, const ItemRef& ref,
         options = GetWorldOptions(scene, ref.ground, item);
     else
         options = ref.place->world != 0 ? GetContainerOptions(scene, *ref.place, item) : GetInventoryOptions(scene, *ref.place, item);
+    if (const auto& meal = scene.Get<ItemTypes>().Get(item.type).meal) // the first, he looks for it when he is hungry
+        options.insert(options.begin(), {meal->isDrink ? "Drink" : "Eat", 1, [&scene, ref](int) { OrderEat(scene, ref); }});
     AddCraftOptions(scene, options, {.material = ref}, [&](const Recipe& recipe) { return IsMaterial(recipe, item); });
     return options;
 }

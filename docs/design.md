@@ -54,7 +54,10 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 **Hunger and thirst**
 - Both grow with time, thirst faster. Each has four levels, such as peckish, hungry, very hungry and starving.
 - A small paper at the lower right edge shows each one that he should do something about. The worse it is, the redder it is and the more marks it has, and it shakes for a moment when it gets worse. The mouse on it shows its name and what helps. There are no numbers.
-- So far they do nothing else, and there is nothing to eat or drink. He can't die of them yet, because there is no health.
+- Eat and Drink are in the menu of a right click, and take time. It works with what he has, what is in a container near him, and what lies on the ground.
+- Chips can be eaten right away, but make him thirsty. Canned beans have to be opened first, and that needs a can opener in his hands, which is not used up.
+- An empty bottle stays, and he fills it at a well. A left click on the well shows what he can do there.
+- So far being hungry or thirsty changes nothing else. He can't die of it yet, because there is no health.
 
 **Actions take time**
 - They are a queue, as in Project Zomboid. He walks there by himself. A walking key stops everything, and a new order replaces the old ones.
@@ -80,6 +83,8 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | The most that he carries in his hands | 14 kg, so 4 planks, and 3 kg more with each level of strength, which is a plank: 2 logs at level 5, 3 at level 10 |
 | Strength grows | from half of what he can carry. Walking one unit with as much as he can carry gives 0.125, so the first level takes about ten minutes |
 | Hunger and thirst | 1.5 and 2.5 per minute, as on `old-main`. The levels start at 30, 50, 75 and 95 of 100, so the first sign comes after 20 minutes for hunger and 12 for thirst |
+| Food and drinks | chips: hunger 15 better, thirst 10 worse, 4 s. Beans: hunger 40 better, 5 s. Water: thirst 50 better, 3 s. All as on `old-main`. Out of the backpack it takes 1.5 s more |
+| Opening a can, filling a bottle | 3 s each |
 | Crate, wardrobe, workbench | 40 kg, 60 kg, 20 kg |
 | Reach | 1.5 for items, 2 for furniture |
 | Grab, stow, equip | 0.5 s, and 1.5 s for something out of the backpack on his back |
@@ -103,12 +108,12 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 
 ## Suggested, not confirmed
 
-- Eating and building are tasks too.
+- Building is a task too.
 - Dear ImGui only for tools.
 
 ## Order that was suggested
 
-1. Eating and drinking, then what hunger and thirst do, and sadness
+1. What hunger and thirst do, and sadness
 2. Building
 
 Zombies can come in at any point.

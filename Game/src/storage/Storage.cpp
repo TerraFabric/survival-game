@@ -58,7 +58,8 @@ std::vector<vox::Entity> FindContainersInReach(vox::Scene& scene, vox::Entity pl
     for (auto [entity, networked] : scene.Each<vox::Networked>())
     {
         const bool isBag = entity.Has<GroundItem>() && scene.Get<ItemTypes>().Get(entity.Get<GroundItem>().item.type).holds > 0;
-        if ((isBag || entity.Has<Storage>()) && IsInReach(player, entity)) found.push_back(entity);
+        const bool isChest = entity.Has<Storage>() && GetStorageType(scene, entity).holds > 0;
+        if ((isBag || isChest) && IsInReach(player, entity)) found.push_back(entity);
     }
     const auto getOrder = [&](vox::Entity container) { return std::pair(GetRank(scene, container), container.Get<vox::Networked>().id); };
     std::sort(found.begin(), found.end(), [&](vox::Entity a, vox::Entity b) { return getOrder(a) < getOrder(b); });

@@ -42,7 +42,8 @@ static void CreateStorage(vox::Scene& scene, const std::string& id, glm::vec3 po
 
     auto entity = scene.CreateEntity();
     entity.Get<vox::Transform>().localPosition = position;
-    auto& storage = entity.Add<Storage>(number, Container{type.holds});
+    auto& storage = entity.Add<Storage>(number);
+    if (type.holds > 0) storage.container = Container{type.holds};
     for (const Item& item : items) Store(scene.Get<ItemTypes>(), *storage.container, item);
     AddCollider(entity, type);
     entity.Add<vox::Networked>();
@@ -60,4 +61,5 @@ void AddStorageToServer(ServerWorld& world)
     CreateStorage(world.scene, "crate", {6, 0, 2}, {CreateItem(types, "nails", 200), CreateItem(types, "axe")});
     CreateStorage(world.scene, "wardrobe", {7.5f, 0, 2}, {CreateItem(types, "jeans"), CreateItem(types, "jeans"), CreateItem(types, "backpack")});
     CreateStorage(world.scene, "workbench", {9.5f, 0, 2}, {});
+    CreateStorage(world.scene, "well", {13, 0, 2}, {});
 }

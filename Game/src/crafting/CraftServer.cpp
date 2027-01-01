@@ -58,11 +58,7 @@ TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const CraftTask& ta
 
     for (const RecipePart& part : recipe->needs) UseUp(reach, part);
     for (const RecipePart& part : recipe->makes)
-    {
-        Item made = CreateItem(types, types.Get(part.type).id, static_cast<std::uint16_t>(part.count));
-        GrabFrom(types, reach.equipment, made); // made keeps what had no room
-        if (made.count > 0) DropAtFeet(scene, player, std::move(made));
-    }
+        GiveTo(scene, player, CreateItem(types, types.Get(part.type).id, static_cast<std::uint16_t>(part.count)));
     if (recipe->skill) AddExperience(skills.list.at(*recipe->skill), recipe->experience);
     return TaskResult::Done;
 }

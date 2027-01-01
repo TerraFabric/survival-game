@@ -14,7 +14,7 @@ struct StorageType
     std::string icon;    // in notebook.json
     std::string mesh;    // path in assets
     glm::vec3 size{1};   // how much room it takes: nobody walks through it. The server doesn't load the mesh, so it can't see it there
-    float holds = 0;     // kg that fit inside
+    float holds = 0;     // kg that fit inside. 0: it is no container, such as a well
     std::string station; // recipes can ask for this one, see Recipe::station. Empty: nothing is made here
 };
 

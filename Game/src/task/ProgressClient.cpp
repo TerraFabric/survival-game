@@ -1,6 +1,8 @@
 #include "task/TaskClient.h"
 
 #include "crafting/RecipeBookClient.h"
+#include "crafting/Recipes.h"
+#include "items/ItemTypes.h"
 #include "player/PlayerClient.h"
 #include "ui/ArtClient.h"
 #include "ui/PaperWindowsClient.h"
@@ -8,6 +10,7 @@
 #include <vox/ui/Ui.h>
 
 #include <algorithm>
+#include <string>
 #include <variant>
 
 static constexpr glm::ivec2 barSize(50, 7); // in pixels of the ui. The pencil line is 48 long at most
@@ -17,23 +20,24 @@ static constexpr glm::vec4 paperColor(0.89f, 0.83f, 0.67f, 1);
 static constexpr glm::vec4 shadowColor(0, 0, 0, 0.35f);
 
 // What he is doing, for each kind of task. A new kind needs one too, or it doesn't compile.
-static const char* GetText(const WalkToTask&) { return "Walking"; } // not shown now, walking has no progress
-static const char* GetText(const OpenTask&) { return "Opening"; }   // neither is this, it is done at once
-static const char* GetText(const GrabTask&) { return "Grabbing"; }
-static const char* GetText(const TakeTask&) { return "Grabbing"; }
-static const char* GetText(const WearTask&) { return "Putting on"; }
-static const char* GetText(const WearOwnTask&) { return "Putting on"; }
-static const char* GetText(const DropTask& task) { return task.item.IsWorn() ? "Taking off" : "Dropping"; }
-static const char* GetText(const StowTask& task) { return task.item.IsWorn() ? "Taking off" : "Stowing"; }
-static const char* GetText(const EquipTask&) { return "Equipping"; }
-static const char* GetText(const CraftTask&) { return "Crafting"; }
+static std::string GetText(vox::Scene&, const WalkToTask&) { return "Walking"; } // not shown now, walking has no progress
+static std::string GetText(vox::Scene&, const OpenTask&) { return "Opening"; }   // neither is this, it is done at once
+static std::string GetText(vox::Scene&, const GrabTask&) { return "Grabbing"; }
+static std::string GetText(vox::Scene&, const TakeTask&) { return "Grabbing"; }
+static std::string GetText(vox::Scene&, const WearTask&) { return "Putting on"; }
+static std::string GetText(vox::Scene&, const WearOwnTask&) { return "Putting on"; }
+static std::string GetText(vox::Scene&, const DropTask& task) { return task.item.IsWorn() ? "Taking off" : "Dropping"; }
+static std::string GetText(vox::Scene&, const StowTask& task) { return task.item.IsWorn() ? "Taking off" : "Stowing"; }
+static std::string GetText(vox::Scene&, const EquipTask&) { return "Equipping"; }
+static std::string GetText(vox::Scene& scene, const CraftTask& task) { return scene.Get<Recipes>().Find(task.recipe)->doing; }
+static std::string GetText(vox::Scene& scene, const EatTask& task) { return scene.Get<ItemTypes>().Get(task.item.type).meal->isDrink ? "Drinking" : "Eating"; }
 
 std::optional<TaskProgress> GetTaskProgress(vox::Scene& scene)
 {
     for (auto [entity, queue] : scene.Each<TaskQueue>()) // only our player
     {
         if (queue.seconds <= 0) return {};
-        const char* text = std::visit([](const auto& task) { return GetText(task); }, queue.tasks.front());
+        const std::string text = std::visit([&](const auto& task) { return GetText(scene, task); }, queue.tasks.front());
         return TaskProgress{text, std::min(queue.secondsPassed / queue.seconds, 1.0f)}; // it waits at the end if the answer takes longer
     }
     return {};

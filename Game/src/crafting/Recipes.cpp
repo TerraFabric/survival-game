@@ -35,8 +35,10 @@ static Recipe ReadRecipe(const std::string& id, const nlohmann::json& json, cons
     Recipe recipe;
     recipe.id = id;
     recipe.name = json.at("name").get<std::string>(); // "at" throws if it isn't there
+    recipe.order = json.value("order", "Make " + recipe.name); // "value" takes the second one if it isn't there
+    recipe.doing = json.value("doing", "Crafting");
     recipe.needs = ReadParts(json.at("needs"), items);
-    recipe.tool = json.value("tool", ""); // "value" takes the second one if it isn't there
+    recipe.tool = json.value("tool", "");
     recipe.station = json.value("station", "");
     if (json.contains("skill")) recipe.skill = skills.GetNumber(json.at("skill").get<std::string>()); // throws if there is no such skill
     recipe.level = json.value("level", 0);

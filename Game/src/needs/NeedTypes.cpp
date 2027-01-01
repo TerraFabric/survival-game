@@ -22,9 +22,16 @@ static std::vector<Mood> ReadMoods(const nlohmann::json& levels)
 
 NeedTypes::NeedTypes(const std::string& path)
 {
-    m_Hash = ReadDataFile(path, [this](const std::string&, const nlohmann::json& json) { // "at" throws if it isn't there
-        m_Types.push_back({json.at("icon").get<std::string>(), json.at("perMinute").get<float>(), ReadMoods(json.at("levels"))});
+    m_Hash = ReadDataFile(path, [this](const std::string& id, const nlohmann::json& json) { // "at" throws if it isn't there
+        m_Types.push_back({id, json.at("icon").get<std::string>(), json.at("perMinute").get<float>(), ReadMoods(json.at("levels"))});
     });
+}
+
+std::uint16_t NeedTypes::GetNumber(const std::string& id) const
+{
+    for (std::size_t i = 0; i < m_Types.size(); ++i)
+        if (m_Types[i].id == id) return static_cast<std::uint16_t>(i);
+    throw std::runtime_error("There is no need \"" + id + "\" in needs.json");
 }
 
 int GetMoodLevel(const NeedType& type, float need)

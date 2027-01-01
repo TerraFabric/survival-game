@@ -64,5 +64,40 @@
     "weight": 1.4,
     "equippable": true,
     "uses": ["cutting wood"]
+  },
+  "water_bottle": {
+    "name": "Bottle of water",
+    "mesh": "items/water_bottle.glb",
+    "weight": 0.6,
+    "drink": { "seconds": 3, "lowers": { "thirst": 50 }, "leaves": "empty_bottle" }
+  },
+  "empty_bottle": {
+    "name": "Empty bottle",
+    "mesh": "items/empty_bottle.glb",
+    "weight": 0.1
+  },
+  "chips": {
+    "name": "Bag of chips",
+    "mesh": "items/chips.glb",
+    "weight": 0.15,
+    "eat": { "seconds": 4, "lowers": { "hunger": 15, "thirst": -10 } }
+  },
+  "canned_beans": {
+    "name": "Canned beans",
+    "mesh": "items/canned_beans.glb",
+    "weight": 0.5
+  },
+  "open_beans": {
+    "name": "Open can of beans",
+    "mesh": "items/open_beans.glb",
+    "weight": 0.5,
+    "eat": { "seconds": 5, "lowers": { "hunger": 40 } }
+  },
+  "can_opener": {
+    "name": "Can opener",
+    "mesh": "items/can_opener.glb",
+    "weight": 0.2,
+    "equippable": true,
+    "uses": ["opening cans"]
   }
 }

@@ -141,7 +141,7 @@ An item that lies in the world is an entity with a `GroundItem`, and furniture i
 `StorageTypes` from `storages.json`, which has the furniture, for `SkillTypes` from `skills.json`, for `NeedTypes` from `needs.json`, and for `Recipes` from `recipes.json`. All are in `GameData`, and their hashes are part of the version, see `GetFullVersion`.
 `ReadDataFile` in `data/DataFile.h` reads such a file: a block for each id.
 
-New furniture is a block in `storages.json` and a model in `assets/storages`. Its `size` has to be there too, because the server doesn't load models.
+New furniture is a block in `storages.json` and a model in `assets/storages`. Without `holds` it is no container, such as the well, and then it has to be a `station`. Its `size` has to be there too, because the server doesn't load models.
 
 An `ItemPlace` says where an item is: in the hands, worn, in the container of what he wears, or in one of the world. `FindItem`, `TakeOut` and `PutInto`
 in `items/ItemPlaces.h` work with all of them, so a new kind of container needs no new rules. The place also has the type that the player saw there,
@@ -185,6 +185,8 @@ What a level changes is written in C++, such as `GetWorkTime`. A new effect need
 Hunger and thirst are blocks in `needs.json`: how fast each one grows, and its moods, such as "Hungry" from 50. `needs/Needs.h` draws the way.
 The server keeps a number from 0 to 100 for each need of a player. The mood is never stored as a rule of its own, it is calculated from that number with `GetMoodLevel`.
 Only this level is sent, only to that player, and only when it changes. So the game can't show the exact number, and nobody can read it out of the messages.
+Food and drinks are items with `eat` or `drink` in `items.json`: how long it takes, which needs it `lowers`, and what it `leaves`, such as an empty bottle. The menu offers it by itself, and `EatTask` is the task for both.
+Opening a can and filling a bottle are only recipes, with a text of their own for the menu (`order`) and above the player (`doing`).
 `NeedSignsClient.cpp` shows a sign for each need, so a new block in `needs.json` appears there by itself.
 
 ## The interface

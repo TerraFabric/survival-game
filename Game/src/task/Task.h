@@ -126,6 +126,16 @@ struct CraftTask
     void Fields(auto& fields) { fields(recipe); }
 };
 
+// He eats or drinks one of it. It can stay where it is: what he has, in a container near him, or on the ground.
+struct EatTask
+{
+    static constexpr const char* name = "EatTask";
+
+    ItemPlace item;            // on the ground only its type counts
+    vox::NetworkId ground = 0; // 0: it isn't there
+    void Fields(auto& fields) { fields(item, ground); }
+};
+
 // How long a task of the server takes. The server decides with it, and the game draws the progress.
 template <typename T>
 float GetSeconds(const T&)
@@ -157,6 +167,7 @@ float GetSeconds(vox::Scene&, const Skills&, const T& task)
 }
 
 float GetSeconds(vox::Scene& scene, const Skills& skills, const CraftTask& task); // the recipe and his level say it, see Recipes.cpp
+float GetSeconds(vox::Scene& scene, const Skills& skills, const EatTask& task);   // items.json says it, see ItemPlaces.cpp
 
 // Exactly one of these. A new king of task is a struct, a place in this list, and an UpdateTask in TaskClient.cpp
 using Task = std::variant<
@@ -169,7 +180,8 @@ using Task = std::variant<
     DropTask,
     StowTask,
     EquipTask,
-    CraftTask
+    CraftTask,
+    EatTask
 >;
 
 using ServerTask = std::variant<
@@ -180,7 +192,8 @@ using ServerTask = std::variant<
     DropTask,
     StowTask,
     EquipTask,
-    CraftTask
+    CraftTask,
+    EatTask
 >;
 
 // How a task of the server ended

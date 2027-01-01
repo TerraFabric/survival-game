@@ -24,5 +24,23 @@
     "needs": { "stick": 1, "stone": 1, "rope": 1 },
     "seconds": 6,
     "makes": { "stone_axe": 1 }
+  },
+  "open_beans": {
+    "name": "open can of beans",
+    "order": "Open the can",
+    "doing": "Opening",
+    "needs": { "canned_beans": 1 },
+    "tool": "opening cans",
+    "seconds": 3,
+    "makes": { "open_beans": 1 }
+  },
+  "water_bottle": {
+    "name": "bottle of water",
+    "order": "Fill the bottle",
+    "doing": "Filling",
+    "needs": { "empty_bottle": 1 },
+    "station": "well",
+    "seconds": 3,
+    "makes": { "water_bottle": 1 }
   }
 }

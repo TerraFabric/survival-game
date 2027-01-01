@@ -5,6 +5,8 @@
 #include <vector>
 #include <optional>
 
+class NeedTypes;
+
 // Where on the body something is worn. Grab looks for room in this order, so the backpack comes first.
 enum class WearSlot
 {
@@ -14,6 +16,22 @@ enum class WearSlot
     Head,
     Torso,
     Count
+};
+
+// One need gets better by this much. Less than 0 makes it worse, such as chips, which make him thirsty
+struct NeedRelief
+{
+    std::uint16_t need = 0; // its place in NeedTypes
+    float amount = 0;
+};
+
+// What happens when he eats or drinks one of it
+struct Meal
+{
+    bool isDrink = false;
+    float seconds = 0;
+    std::vector<NeedRelief> lowers;
+    std::string leaves; // the id of an item that he keeps, such as an empty bottle. Empty: nothing
 };
 
 // What all items of one type have in common, such as all axes. Never changes while the game runs.
@@ -29,6 +47,7 @@ struct ItemType
     bool isBulky = false;           // too large for any container, only the hands can carry it
 
     std::optional<WearSlot> wear;   // for clothes and backpacks
+    std::optional<Meal> meal;       // for food and drinks
     std::vector<std::string> uses;  // what it is good for as a tool, such as "cutting wood". A recipe asks for the use, so any axe is fine
 };
 
@@ -36,7 +55,7 @@ struct ItemType
 class ItemTypes
 {
 public:
-    explicit ItemTypes(const std::string& path); // throws a std::runtime_error that says what is wrong in the file
+    ItemTypes(const std::string& path, const NeedTypes& needs); // throws a std::runtime_error that says what is wrong in the file
 
     // The number of a type is its place in the list. It changes when the file changes, so only ids belong in files.
     std::uint16_t GetNumber(const std::string& id) const; // throws if there is no such type

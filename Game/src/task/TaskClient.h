@@ -5,6 +5,7 @@
 #include <vox/scene/Scene.h>
 
 #include <optional>
+#include <string>
 
 // What other Client.cpp files need to give our player something to do
 
@@ -17,7 +18,7 @@ void UpdateTasks(vox::Scene& scene, float seconds);
 // What he does now, for the player
 struct TaskProgress
 {
-    const char* text; // such as "Crafting"
+    std::string text; // such as "Crafting"
     float part;       // from 0 to 1
 };
 

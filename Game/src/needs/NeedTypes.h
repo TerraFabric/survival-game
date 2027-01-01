@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -16,6 +17,7 @@ struct Mood
 // Something that gets worse with time, such as hunger: from 0, which is fine, to worstNeed. Never changes while the game runs.
 struct NeedType
 {
+    std::string id;   // in files
     std::string icon; // in notebook.json
     float perMinute;
     std::vector<Mood> moods; // the worst one last
@@ -30,6 +32,7 @@ class NeedTypes
 public:
     explicit NeedTypes(const std::string& path); // throws a std::runtime_error that says what is wrong in the file
 
+    std::uint16_t GetNumber(const std::string& id) const; // throws if there is no such need
     const std::vector<NeedType>& GetAll() const { return m_Types; }
 
     const std::string& GetHash() const { return m_Hash; } // see ReadDataFile
