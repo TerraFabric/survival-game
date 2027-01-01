@@ -12,5 +12,10 @@
     "name": "Fitness",
     "icon": "icon_fitness",
     "start": 5
+  },
+  "perception": {
+    "name": "Perception",
+    "icon": "icon_perception",
+    "start": 5
   }
 }

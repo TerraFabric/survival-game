@@ -21,6 +21,15 @@ float GetSecondsOfRunning(int fitness)
     return normalRunning + longerWithLevel * static_cast<float>(fitness - normalLevel);
 }
 
+Sight GetSight(int perception)
+{
+    const float more = static_cast<float>(perception - normalLevel); // from -5 to 5
+    return {
+        .angle = glm::radians(160 + 6 * more), // 130 degrees at level 0 and 190 at level 10
+        .elsewhere = 0.8f + 0.01f * more,      // 75 and 85 %
+    };
+}
+
 void AddExperience(Skill& skill, float amount)
 {
     skill.experience += amount;

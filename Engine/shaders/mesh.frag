@@ -9,6 +9,7 @@ uniform vec3 sunLight;     // the color where the sun shines
 uniform vec3 sunShade;     // and where it doesn't
 uniform int lightCount;
 uniform bool edgeLines;    // does this shape get them?
+uniform bool keepsBrightness; // not darker outside of the field of view
 uniform float highlight;   // how strong its bright outline is, 0 to 1
 uniform vec4 tint;         // multiplied with its own colors. The last number is how solid it is
 
@@ -103,7 +104,8 @@ void main() {
 
     vec3 own = surfaceColor * texture(image, texturePlace).rgb * tint.rgb;
     color = vec4(own * light, tint.a);
-    // -1 to 1 becomes 0 to 1, so it fits in a texture. The last number: 0 without lines, 0.6 with lines, up to 1 with a highlight too.
-    float lines = highlight > 0.0 ? 0.6 + 0.4 * highlight : edgeLines ? 0.6 : 0.0;
+    // -1 to 1 becomes 0 to 1, so it fits in a texture. The last number:
+    // 0 without lines, 0.6 with lines, up to 1 with a highlight too, and 0.55 with lines if it keeps its brightness.
+    float lines = highlight > 0.0 ? 0.6 + 0.4 * highlight : keepsBrightness ? 0.55 : edgeLines ? 0.6 : 0.0;
     normalOut = vec4(normal * 0.5 + 0.5, lines);
 }

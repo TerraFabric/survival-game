@@ -34,6 +34,7 @@ static void AddFace(vox::Scene& scene, vox::Entity player, const std::shared_ptr
     face.Get<vox::Transform>().localPosition = {0, 1.25f, 0.42f};
     face.Add<vox::MeshRenderer>(mesh);
     face.Get<vox::MeshRenderer>().hiddenColor = player.Get<vox::MeshRenderer>().hiddenColor;
+    face.Get<vox::MeshRenderer>().keepsBrightness = player.Get<vox::MeshRenderer>().keepsBrightness;
 }
 
 // System: the replication brings the players, but only we know how they look, and which one is ours.
@@ -47,6 +48,7 @@ static void PreparePlayers(vox::Scene& scene, float)
         const bool isMe = player.id == scene.Get<vox::Client>().GetId();
         entity.Add<vox::MeshRenderer>(isMe ? meshes.mine : meshes.others);
         if (isMe) entity.Get<vox::MeshRenderer>().hiddenColor = behindThings; // not for others: it would give away who hides
+        entity.Get<vox::MeshRenderer>().keepsBrightness = isMe; // what he sees starts in front of him, and he would be dark himself
         AddFace(scene, entity, meshes.face);
         if (!isMe) continue;
 

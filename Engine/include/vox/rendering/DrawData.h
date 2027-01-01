@@ -16,6 +16,7 @@ namespace vox
         float radius;
         bool edgeLines;
         bool castsShadows;
+        bool keepsBrightness;
         float highlight;
         glm::vec4 color; // see MeshRenderer
         glm::vec4 hiddenColor;

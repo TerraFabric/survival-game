@@ -72,7 +72,7 @@ The game runs after each one.
    - His own player shows as a shape behind walls and other things. **Built.**
    - Knowing that he is inside of a closed room. Walls stand anywhere, so the game fills the place around him on a fine grid, and if it doesn't run out, he is inside. A door counts as closed. **Built.**
    - The walls of that room that are in the way of the camera are cut off low. From outside, a house stays whole. **Built.**
-   - What is outside of the room gets darker. **Built.**
+   - What he can't see gets darker: what is behind him, and behind walls. First it was everything outside of his room. **Built.**
 6. **Doors** that open and close, for everyone. He opens them by himself when he walks somewhere.
 7. **Taking apart**, in the menu of a right click.
 8. **Furniture**, such as a crate and a workbench.

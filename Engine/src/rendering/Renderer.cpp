@@ -56,7 +56,7 @@ namespace vox
         const Mesh& mesh = *renderer.mesh;
         const Mesh& shadow = renderer.shadowMesh ? *renderer.shadowMesh : mesh;
         const glm::vec3 middle(transform * glm::vec4(shadow.GetMiddle(), 1));
-        m_DrawCalls.push_back({&mesh, &shadow, transform, middle, shadow.GetRadius(), renderer.edgeLines, renderer.castsShadows, renderer.highlight, renderer.color, renderer.hiddenColor});
+        m_DrawCalls.push_back({&mesh, &shadow, transform, middle, shadow.GetRadius(), renderer.edgeLines, renderer.castsShadows, renderer.keepsBrightness, renderer.highlight, renderer.color, renderer.hiddenColor});
     }
 
     void Renderer::AddLight(const Light& light, const glm::mat4& transform)
@@ -131,7 +131,7 @@ namespace vox
         m_DrawCalls.clear();
         m_Lights.clear();
         m_Fog.reset();
-        m_Brightness = nullptr;
+        m_FieldOfView = nullptr;
     }
 
     MouseRay Renderer::GetMouseRay(glm::vec2 mouse, glm::ivec2 windowSize) const
@@ -243,6 +243,7 @@ namespace vox
     {
         m_MeshShader.Set("model", call.transform);
         m_MeshShader.Set("edgeLines", call.edgeLines);
+        m_MeshShader.Set("keepsBrightness", call.keepsBrightness);
         m_MeshShader.Set("highlight", call.highlight);
         m_MeshShader.Set("tint", call.color);
         call.mesh->Bind();
@@ -278,6 +279,23 @@ namespace vox
         }
     }
 
+    void Renderer::SetFinishView(const glm::mat4& toScreen)
+    {
+        const bool hasView = m_FieldOfView && !m_FieldOfView->rays.empty();
+        m_FinishShader.Set("hasView", hasView);
+        if (!hasView) return;
+        const FieldOfView& view = *m_FieldOfView;
+        m_RayBuffer.SetData(view.rays.data(), view.rays.size() * sizeof(float));
+        m_RayBuffer.Bind(0);
+        m_FinishShader.Set("toWorld", glm::inverse(toScreen));
+        m_FinishShader.Set("eyes", view.eyes);
+        m_FinishShader.Set("front", view.front);
+        m_FinishShader.Set("startAhead", view.startAhead);
+        m_FinishShader.Set("cosineDark", glm::cos(view.angle / 2));
+        m_FinishShader.Set("cosineBright", glm::cos(view.angle / 2 - view.softAngle));
+        m_FinishShader.Set("elsewhere", view.elsewhere);
+    }
+
     void Renderer::DrawFinish(const glm::mat4& toScreen)
     {
         m_Finished.Bind();
@@ -309,16 +327,7 @@ namespace vox
         m_FinishShader.Set("fogEnd", origin + std::max(fog.end, fog.start + 0.001f));
         m_FinishShader.Set("fogStrength", fog.strength);
 
-        const bool hasBrightness = m_Brightness && m_Brightness->size.x > 0 && m_Brightness->size.y > 0;
-        m_FinishShader.Set("hasBrightness", hasBrightness);
-        if (hasBrightness)
-        {
-            m_BrightnessTexture.Update(*m_Brightness);
-            m_BrightnessTexture.Bind(3);
-            m_FinishShader.Set("toWorld", glm::inverse(toScreen));
-            m_FinishShader.Set("brightnessCorner", m_Brightness->corner);
-            m_FinishShader.Set("brightnessSize", glm::vec2(m_Brightness->size) * m_Brightness->cellSize);
-        }
+        SetFinishView(toScreen);
 
         glBindVertexArray(m_EmptyVertexArray);
         glDrawArrays(GL_TRIANGLES, 0, 3); // one triangle that covers the whole picture, see finish.vert

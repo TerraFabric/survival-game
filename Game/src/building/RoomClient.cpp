@@ -12,13 +12,11 @@
 // Is our player in a room? Walls stand anywhere, so nothing in the world says where a room is. We find out as water would:
 // it runs from him over a fine grid, and walls stop it. If it can't run far, he is in a room, and the walls it touched are around it.
 // A wall with a door stops it too, open or not.
-// While he is inside, the walls in front of the room are low, and what is outside of it gets dark.
+// While he is inside, the walls in front of the room are low.
 
 static constexpr float cellSize = 0.25f;  // in units
 static constexpr int reach = 120;         // in cells, to each side of him. If the water gets so far, he is outside
 static constexpr int gridWidth = 2 * reach + 1;
-static constexpr float darkness = 0.45f;  // how bright it still is outside of his room
-static constexpr float fadeSeconds = 0.25f; // from bright to dark and back
 static constexpr float closedGap = 0.15f; // in units. Ends of walls that nearly touch let nothing through
 static constexpr float leastFacing = 0.35f; // how much a wall has to face the camera. Seen from its side, it hides little
 
@@ -36,14 +34,6 @@ struct Cell
     int wallToRight = -1; // the WallLine between this cell and the next one in x, -1 if there is none
     int wallBelow = -1;   // and in z
     bool isWet = false;
-};
-
-// Data of the scene: how bright each cell is now, on its way to what it should be. 1 is as bright as without it
-struct RoomLight
-{
-    glm::ivec2 middle{0};     // the cell in the middle of the grid, counted from the middle of the world
-    std::vector<float> cells = std::vector<float>(gridWidth * gridWidth, 1.0f);
-    float beyond = 1;
 };
 
 static float Cross(glm::vec2 a, glm::vec2 b) { return a.x * b.y - a.y * b.x; }
@@ -144,12 +134,12 @@ static glm::vec2 GetWayToCamera(vox::Scene& scene)
     return glm::length(way) < 0.01f ? glm::vec2(0) : glm::normalize(way);
 }
 
-// Fills the room from the cell that he is in. The cells always lie at the same places in the world, or the edge of the dark would tremble while he walks.
-static Room FindRoom(vox::Scene& scene, std::vector<Cell>& grid, glm::ivec2 middleCell, glm::vec2 position)
+static Room FindRoom(vox::Scene& scene, glm::vec2 position)
 {
-    const glm::vec2 middle = (glm::vec2(middleCell) + 0.5f) * cellSize;
+    const glm::vec2 middle = (glm::floor(position / cellSize) + 0.5f) * cellSize; // of the cell that he is in. The cells always lie at the same places in the world
     std::vector<WallLine> walls = GetWallLines(scene, middle);
     if (walls.empty()) return {};
+    std::vector<Cell> grid(gridWidth * gridWidth);
     for (float longer : {closedGap, 0.0f}) // the walls themselves last, or the longer end of the next one would count instead of them
         for (int i = 0; i < static_cast<int>(walls.size()); ++i) AddToGrid(grid, walls[i], i, longer);
 
@@ -160,83 +150,17 @@ static Room FindRoom(vox::Scene& scene, std::vector<Cell>& grid, glm::ivec2 midd
     return room;
 }
 
-// He is in another cell, so the grid moves with him. What is in both keeps its brightness.
-static void MoveLight(RoomLight& light, glm::ivec2 middle)
-{
-    const glm::ivec2 moved = middle - light.middle;
-    if (moved == glm::ivec2(0)) return;
-    std::vector<float> cells(light.cells.size(), light.beyond);
-    for (int z = -reach; z <= reach; ++z)
-        for (int x = -reach; x <= reach; ++x)
-        {
-            const glm::ivec2 old = glm::ivec2(x, z) + moved;
-            if (std::max(std::abs(old.x), std::abs(old.y)) <= reach) cells[GetIndex(x, z)] = light.cells[GetIndex(old.x, old.y)];
-        }
-    light.cells = std::move(cells);
-    light.middle = middle;
-}
-
-static float FadeTo(float now, float wanted, float step) { return now < wanted ? std::min(now + step, wanted) : std::max(now - step, wanted); }
-
-// Also one cell further than the water, for the walls around the room: they have a thickness
-static bool IsInRoom(const std::vector<Cell>& grid, int x, int z)
-{
-    for (int j = std::max(z - 1, -reach); j <= std::min(z + 1, reach); ++j)
-        for (int i = std::max(x - 1, -reach); i <= std::min(x + 1, reach); ++i)
-            if (grid[GetIndex(i, j)].isWet) return true;
-    return false;
-}
-
-static void FadeLight(RoomLight& light, const std::vector<Cell>& grid, bool isInside, float seconds)
-{
-    const float step = (1 - darkness) * seconds / fadeSeconds;
-    light.beyond = FadeTo(light.beyond, isInside ? darkness : 1, step);
-    for (int z = -reach; z <= reach; ++z)
-        for (int x = -reach; x <= reach; ++x)
-        {
-            float& cell = light.cells[GetIndex(x, z)];
-            cell = FadeTo(cell, !isInside || IsInRoom(grid, x, z) ? 1 : darkness, step);
-        }
-}
-
-static void ShowLight(vox::Scene& scene, const RoomLight& light)
-{
-    auto& brightness = scene.Get<vox::Environment>().brightness;
-    brightness.size = {gridWidth, gridWidth};
-    brightness.cellSize = cellSize;
-    brightness.corner = glm::vec2(light.middle - reach) * cellSize;
-    brightness.beyond = light.beyond;
-    brightness.cells.resize(light.cells.size());
-    std::transform(light.cells.begin(), light.cells.end(), brightness.cells.begin(), [](float cell) { return static_cast<unsigned char>(std::round(cell * 255)); });
-}
-
 // System
-static void UpdateRoom(vox::Scene& scene, float seconds)
+static void UpdateRoom(vox::Scene& scene, float)
 {
     const vox::Entity player = FindOwnPlayer(scene);
     if (!player.IsValid()) return;
     const glm::vec3 position = player.GetWorldPosition();
-    const glm::ivec2 middle = glm::floor(glm::vec2(position.x, position.z) / cellSize);
-
-    std::vector<Cell> grid(gridWidth * gridWidth);
-    auto& room = scene.Get<Room>();
-    room = FindRoom(scene, grid, middle, {position.x, position.z});
-
-    auto& light = scene.Get<RoomLight>();
-    if (!room.isInside && light.beyond == 1) // and nothing fades any more: all cells take as long as this
-    {
-        scene.Get<vox::Environment>().brightness.size = {0, 0};
-        light = {.middle = middle};
-        return;
-    }
-    MoveLight(light, middle);
-    FadeLight(light, grid, room.isInside, seconds);
-    ShowLight(scene, light);
+    scene.Get<Room>() = FindRoom(scene, {position.x, position.z});
 }
 
 void AddRoom(vox::Scene& scene)
 {
     scene.Add<Room>();
-    scene.Add<RoomLight>();
     scene.AddSystem("UpdateRoom", UpdateRoom);
 }

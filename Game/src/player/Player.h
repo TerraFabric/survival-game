@@ -60,6 +60,12 @@ struct Breath
     void Fields(auto& fields) { fields(left, exhausted); }
 };
 
+// Component of each player on the server: does he look towards the mouse, in his last input?
+struct Looking
+{
+    bool now = false;
+};
+
 // All that changes with every PlayerInput. The game predicts it, and the server decides
 struct Movement
 {

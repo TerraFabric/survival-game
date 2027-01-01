@@ -31,15 +31,18 @@ namespace vox
         Entity from;
     };
 
-    // How bright the picture is at each place of the world, seen from above. Such as darker outside of the room that the player is in.
-    // It is a grid of square cells that lies along x and z, and between their middles it blends.
-    struct Brightness
+    // What someone sees from his place in the world, as seen from above. The picture is darker where he can't see.
+    struct FieldOfView
     {
-        glm::ivec2 size{0};               // how many cells in x and z. 0: everything is as bright as it is
-        float cellSize = 1;               // in units
-        glm::vec2 corner{0};              // x and z in the world, where the first cell starts
-        std::vector<unsigned char> cells; // 0 is black and 255 as bright as it is, one row in x after the other
-        float beyond = 1;                 // where there are no cells, 0 to 1
+        // How far he sees to each side, in units, until something is in the way. They go around him in equal steps, from -180 to 180 degrees:
+        // 0 is +z and 90 is +x, as when a Transform is turned around y. Empty: there is no field of view, and nothing is darker
+        std::vector<float> rays;
+        glm::vec2 eyes{0};      // x and z, where the rays start
+        glm::vec2 front{0, 1};  // where he looks to, 1 long
+        float startAhead = 0;   // in units. He sees nothing that is less than this in front of his eyes
+        float angle = 0;        // in radians, all that he sees in front of him
+        float softAngle = 0;    // it gets dark over so much at both sides of it
+        float elsewhere = 0.5f; // how bright the rest is, 0 to 1
     };
 
     // How the whole scene looks. There is only one of each, so these are not components.
@@ -49,7 +52,7 @@ namespace vox
         Entity mainCamera; // draws the world. Without one, nothing is drawn
         Sun sun;
         Fog fog;
-        Brightness brightness;
+        FieldOfView fieldOfView;
         glm::vec3 sky{0.10f, 0.16f, 0.24f}; // where nothing is drawn
     };
 }

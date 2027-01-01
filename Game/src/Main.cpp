@@ -8,6 +8,7 @@
 #include "player/Player.h"
 #include "camera/PlayerCamera.h"
 #include "items/Item.h"
+#include "sight/Sight.h"
 #include "skills/SkillPaperClient.h"
 #include "skills/Skills.h"
 #include "storage/Storage.h"
@@ -112,6 +113,7 @@ static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const GameData& d
     AddBuildingToClient(scene, assets);
     AddItemsToClient(scene, assets);
     AddStorageToClient(scene, assets); // after the inventory, which knows if the mouse is on the world
+    AddSightToClient(scene); // after all that blocks it
     AddPlayerCamera(scene); // after the players, it follows where ours is now
     AddTaskProgress(scene); // after the camera
     AddNotices(scene); // after the camera, or the text would shake while he walks

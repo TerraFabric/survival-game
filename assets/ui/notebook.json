@@ -66,7 +66,8 @@
     "item_stone_hammer": {"at":[8,1836],"size":[16,16]},
     "icon_fence": {"at":[25,1836],"size":[16,16]},
     "icon_window": {"at":[42,1836],"size":[16,16]},
-    "icon_door": {"at":[59,1836],"size":[16,16]}
+    "icon_door": {"at":[59,1836],"size":[16,16]},
+    "icon_perception": {"at":[76,1836],"size":[16,16]}
   },
   "fonts": {
     "hand": {

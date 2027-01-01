@@ -1,13 +1,17 @@
 #version 450 core
 // Runs once for each pixel of the small picture, and compares it with its 4 neighbors to find the edges.
 layout(binding = 0) uniform sampler2D picture;
-layout(binding = 1) uniform sampler2D normals; // alpha is 0 without edge lines, 0.6 with them, and up to 1 with a highlight, see mesh.frag
+layout(binding = 1) uniform sampler2D normals; // alpha is 0 without edge lines, 0.6 with them, 0.55 if it also keeps its brightness, and up to 1 with a highlight, see mesh.frag
 layout(binding = 2) uniform sampler2D depth;
-layout(binding = 3) uniform sampler2D brightness; // of each place in the world, seen from above
-uniform bool hasBrightness;
+layout(std430, binding = 0) readonly buffer Rays { float rays[]; }; // how far one sees to each side, see FieldOfView
+uniform bool hasView;
 uniform mat4 toWorld;          // from the screen to the world
-uniform vec2 brightnessCorner; // where it starts in the world, x and z
-uniform vec2 brightnessSize;   // in units
+uniform vec2 eyes;         // x and z in the world
+uniform vec2 front;        // where he looks to
+uniform float startAhead;
+uniform float cosineDark;   // of the angle to his front where he sees nothing any more
+uniform float cosineBright; // and up to where he sees well
+uniform float elsewhere;    // how bright the rest is
 uniform float nearPlane;
 uniform float farPlane;
 uniform bool perspective;
@@ -33,11 +37,36 @@ float toDistance(float d) {
     return nearPlane + d * (farPlane - nearPlane);
 }
 
+// The part of this place that nothing hides from him, 0 to 1. It asks a few rays next to each other, so the edge of a shadow is soft.
+float getFreePart(vec2 way) {
+    const int around = 2;      // rays to each side
+    const float margin = 0.15; // in units. What he sees is bright up to here behind the end of the ray, or the boards of a wall would be dark
+    float middle = (atan(way.x, way.y) / 6.2831853 + 0.5) * rays.length();
+    float away = length(way) - margin;
+    float free = 0.0;
+    for (int i = -around; i <= around; ++i) {
+        int number = (int(floor(middle)) + i + rays.length()) % rays.length();
+        if (away <= rays[number]) free += 1.0;
+    }
+    return free / float(2 * around + 1);
+}
+
+// How bright a place in the world is: as it is where he sees it, and darker elsewhere.
+float getBrightness(vec2 place) {
+    vec2 way = place - eyes;
+    vec2 wayFromStart = way - front * startAhead;
+    float facing = dot(front, wayFromStart) / max(length(wayFromStart), 0.0001); // 1 straight in front of him, -1 behind
+    float seen = smoothstep(cosineDark, cosineBright, facing);
+    if (seen > 0.0) seen *= getFreePart(way);
+    return mix(elsewhere, 1.0, seen);
+}
+
 void main() {
     ivec2 here = ivec2(gl_FragCoord.xy);
     ivec2 last = textureSize(picture, 0) - 1;
     vec4 normal = texelFetch(normals, here, 0);
     float myHighlight = getHighlight(normal.a);
+    bool keepsBrightness = abs(normal.a - 0.55) < 0.02;
     normal = normal * 2.0 - 1.0; // now alpha is above 0 with edge lines
     float myDepth = texelFetch(depth, here, 0).r;
     float myDistance = toDistance(myDepth);
@@ -79,10 +108,10 @@ void main() {
     if (outline) color.rgb *= dark;
     else if (ridge) color.rgb *= bright;
 
-    if (hasBrightness) {
+    if (hasView && !keepsBrightness) {
         vec2 onScreen = (gl_FragCoord.xy / vec2(textureSize(picture, 0))) * 2.0 - 1.0;
         vec4 place = toWorld * vec4(onScreen, myDepth * 2.0 - 1.0, 1.0);
-        color.rgb *= texture(brightness, (place.xz / place.w - brightnessCorner) / brightnessSize).r;
+        color.rgb *= getBrightness(place.xz / place.w);
     }
 
     // After the lines, so they fade too. 0 at its start, 1 at its end.

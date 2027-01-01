@@ -67,19 +67,24 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - A window or a door goes into a wall that is already built, in its middle, and there can be one in each wall. The preview sticks to the wall under the mouse, so R and Alt do nothing. The wall stays whole until it is built.
   A window has no glass yet. One can see through it, but nobody gets through. A door is only an open passage so far.
 - While he is in a closed room, its walls on the side of the camera are low, 0.5 units, so he sees all of it. Of a door the opening is left, and of a window nothing. It is only in his own picture: the wall still blocks the way, and its shadow stays whole. From outside a house is whole.
-- Then everything outside of that room is darker too, 45 % as bright, and it fades in a quarter of a second.
 - A room is closed when walls stand all around it, with doors and windows. It can reach up to 30 units away from him.
 - Until there are real houses, one with two rooms stands at the start.
 - A built wall blocks the way for everyone. Who stands in its place is pushed out.
 - The ends of two walls may overlap, but nothing else may be in the way, such as furniture or the middle of another wall. What lies on the ground doesn't matter.
 
+**What he sees**
+- He sees what is in front of his face, and nothing behind him, however near. He himself is never dark. The rest of the world stays in the picture, but darker. So he can't watch his back and the way ahead at the same time.
+- Walls and everything as tall as him hide what is behind them, such as a wardrobe. He sees over a fence and furniture, and through windows, doors and the well.
+- It is only in his own picture so far. Hiding other players and zombies where he can't see them comes next.
+
 **Skills**
 - He gets better at something by doing it, from level 0 to 10, and slowly. Only he knows his own levels.
-- A skill is added when the game has a use for it. So far there are three.
-- For skills of the body, such as strength, fitness and later perception, level 5 is normal. Below it is a weakness, and above it an advantage. Skills of a profession or an action, such as carpentry, start at 0. All go up to 10.
+- A skill is added when the game has a use for it. So far there are four.
+- For skills of the body, such as strength, fitness and perception, level 5 is normal. Below it is a weakness, and above it an advantage. Skills of a profession or an action, such as carpentry, start at 0. All go up to 10.
 - Carpentry: making planks and the nailed club, and building, give experience.
 - Strength: how many bulky things he can carry. It grows when he walks with a heavy load, and a little when he runs. The paper of the hands shows how much he has and can carry.
 - Fitness: how long he can run. It grows when he runs.
+- Perception: how far to the sides he sees. It grows when he walks, and faster while he looks around with the right mouse button. Not when he runs.
 - A higher level of carpentry makes the work faster. Some recipes need a level, and are pale without it: "needs Carpentry 1". The notebook shows it too.
 - A new level is a short text above him, or at the lower edge of the window if a paper is there.
 - K, or the third round button, opens a paper with his skills: one box for each level, and the next one fills up while he gets better.
@@ -123,6 +128,8 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | Breath | lasts for 45 s of running at fitness 5, where everyone starts. Each level is 3 s: 30 s at level 0, 60 s at level 10. All of it comes back in 30 s of standing or 60 s of walking. Without any he can run again from 30 % |
 | Running with a load | up to half of what he can carry, and there it costs twice the breath. So a log stops him below strength 5, and there he runs about 22 s with it |
 | Fitness grows | 0.15 for running one unit, so from level 5 to 6 takes about an hour and a half of running |
+| What he sees | at perception 5: 160 degrees in front of him, and the rest is 80 % as bright. At level 0: 130 degrees, 75 %. At level 10: 190 degrees, 85 %. It gets dark over the last 35 degrees at each side, or the picture would flicker when he turns. |
+| Perception grows | 0.1 for walking one unit, and 0.3 while he looks around. So from level 5 to 6 takes about four hours of walking, or two of looking around |
 | Hunger and thirst | 1.5 and 2.5 per minute, as on `old-main`. The levels start at 30, 50, 75 and 95 of 100, so the first sign comes after 20 minutes for hunger and 12 for thirst |
 | Food and drinks | chips: hunger 15 better, thirst 10 worse, 4 s. Beans: hunger 40 better, 5 s. Water: thirst 50 better, 3 s. All as on `old-main`. Out of the backpack it takes 1.5 s more |
 | Opening a can, filling a bottle | 3 s each |
