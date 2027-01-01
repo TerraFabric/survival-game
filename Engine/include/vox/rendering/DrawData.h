@@ -17,6 +17,7 @@ namespace vox
         bool castsShadows;
         float highlight;
         glm::vec4 color; // see MeshRenderer
+        glm::vec4 hiddenColor;
     };
 
     // A light in this frame, the same as in mesh.frag. The shader reads the memory as it is, so the order and the sizes matter.

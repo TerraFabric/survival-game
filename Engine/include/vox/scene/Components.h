@@ -64,5 +64,6 @@ namespace vox
         bool castsShadows = true;         // off for a lamp with a Light inside of it, or it blocks its own light
         float highlight = 0;             // a bright outline, such as for what the mouse is on. 1 is the strongest
         glm::vec4 color{1};              // multiplied with the colors of the mesh. With a last number below 1 it is see-through, and 0 can't be seen
+        glm::vec4 hiddenColor{0};        // where something is in front of it, its shape shows in this color. With a last number of 0 it doesn't
     };
 }

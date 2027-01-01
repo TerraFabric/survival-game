@@ -68,7 +68,11 @@ The game runs after each one.
 2. **Materials. Built.** Seeing what is there and what is missing.
 3. **Building the wall. Built.** Tools, time, level and experience, and then a wall that blocks the way. A stone hammer lies at the start.
 4. **More pieces. Built.** The fence, the window, and the door, which is only an opening until step 6. A wall needs at least 1.6 units for one of them.
-5. **Walls in the way of the camera** are cut off low, or he can't be seen inside his own room.
+5. **Seeing inside a house**, as in Project Zomboid, in four parts:
+   - His own player shows as a shape behind walls and other things. **Built.**
+   - Knowing that he is inside of a closed room. Walls stand anywhere, so the game fills the place around him on a fine grid, and if it doesn't run out, he is inside. A door counts as closed.
+   - The walls of that room that are in the way of the camera are cut off low. From outside, a house stays whole.
+   - What is outside of the room gets darker.
 6. **Doors** that open and close, for everyone. He opens them by himself when he walks somewhere.
 7. **Taking apart**, in the menu of a right click.
 8. **Furniture**, such as a crate and a workbench.

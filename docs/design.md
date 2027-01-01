@@ -9,6 +9,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - Players walk on one flat map with one wall, alone or on a server. They are boxes, without a model.
 - The camera follows from above. The middle mouse button turns and tilts it, a click puts it back, and the wheel zooms.
 - W always walks up on the screen, however the camera is turned.
+- Where a wall or something else hides his own player, his shape shows in a pale blue, with what he holds. Other players stay hidden.
 
 **Running and breath**
 - He runs while Shift is held. That costs breath, and walking or standing gives it back, standing faster.

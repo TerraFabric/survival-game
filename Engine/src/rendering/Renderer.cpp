@@ -16,9 +16,15 @@ namespace vox
         return call.color.a < 1;
     }
 
+    static bool ShowsWhenHidden(const DrawCall& call)
+    {
+        return call.hiddenColor.a > 0 && !IsSeeThrough(call);
+    }
+
     Renderer::Renderer()
         : m_ShadowShader(SHADER_FOLDER "shadow.vert", SHADER_FOLDER "shadow.frag"),
           m_MeshShader(SHADER_FOLDER "mesh.vert", SHADER_FOLDER "mesh.frag"),
+          m_HiddenShader(SHADER_FOLDER "mesh.vert", SHADER_FOLDER "hidden.frag"),
           m_FinishShader(SHADER_FOLDER "finish.vert", SHADER_FOLDER "finish.frag"),
           m_EnlargeShader(SHADER_FOLDER "finish.vert", SHADER_FOLDER "enlarge.frag"),
           m_White({1, 1}, white)
@@ -47,7 +53,7 @@ namespace vox
     {
         const Mesh& mesh = *renderer.mesh;
         const glm::vec3 middle(transform * glm::vec4(mesh.GetMiddle(), 1));
-        m_DrawCalls.push_back({&mesh, transform, middle, mesh.GetRadius(), renderer.edgeLines, renderer.castsShadows, renderer.highlight, renderer.color});
+        m_DrawCalls.push_back({&mesh, transform, middle, mesh.GetRadius(), renderer.edgeLines, renderer.castsShadows, renderer.highlight, renderer.color, renderer.hiddenColor});
     }
 
     void Renderer::AddLight(const Light& light, const glm::mat4& transform)
@@ -160,7 +166,7 @@ namespace vox
         m_Picture.Bind();
         glEnable(GL_DEPTH_TEST);
         glClearColor(m_Sky.r, m_Sky.g, m_Sky.b, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
         const float nothing[] = {0, 0, 0, 0};
         glClearBufferfv(GL_COLOR, 1, nothing); // the normals: where nothing is drawn, there are no edge lines
 
@@ -179,8 +185,46 @@ namespace vox
         m_LightShadows.Bind(2, 1); // the texture with "binding = 2" and the buffer with "binding = 1"
 
         for (const DrawCall& call : m_DrawCalls)
-            if (!IsSeeThrough(call)) DrawMesh(call);
+            if (!IsSeeThrough(call) && !ShowsWhenHidden(call)) DrawMesh(call);
+
+        // All that can be in front of them is there now. They come after their hidden parts, so these never cover what we see of them.
+        DrawHidden(toScreen);
+        m_MeshShader.Use();
+        for (const DrawCall& call : m_DrawCalls)
+            if (ShowsWhenHidden(call)) DrawMesh(call);
         DrawSeeThrough(toScreen);
+    }
+
+    void Renderer::DrawHidden(const glm::mat4& toScreen)
+    {
+        glDepthFunc(GL_GREATER); // the other way around: only where something closer is there already
+        glDepthMask(GL_FALSE);   // but that stays the closest
+        glColorMaski(1, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE); // and it keeps its normals, for its edge lines
+        glEnablei(GL_BLEND, 0);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+        // The stencil is a small number for each pixel. It counts what we draw there, and only the first one counts.
+        // Or the color would be stronger where two sides of a shape, or two shapes, are behind each other.
+        glEnable(GL_STENCIL_TEST);
+        glStencilFunc(GL_EQUAL, 0, 0xFF);
+        glStencilOp(GL_KEEP, GL_KEEP, GL_INCR);
+
+        m_HiddenShader.Use();
+        m_HiddenShader.Set("camera", toScreen);
+        for (const DrawCall& call : m_DrawCalls)
+        {
+            if (!ShowsWhenHidden(call)) continue;
+            m_HiddenShader.Set("model", call.transform);
+            m_HiddenShader.Set("hiddenColor", call.hiddenColor);
+            call.mesh->Bind();
+            glDrawArrays(GL_TRIANGLES, 0, call.mesh->GetVertexCount()); // textures don't matter here
+        }
+
+        glDisable(GL_STENCIL_TEST);
+        glDisablei(GL_BLEND, 0);
+        glColorMaski(1, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+        glDepthMask(GL_TRUE);
+        glDepthFunc(GL_LESS);
     }
 
     void Renderer::DrawMesh(const DrawCall& call)

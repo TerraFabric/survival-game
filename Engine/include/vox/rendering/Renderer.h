@@ -47,6 +47,7 @@ namespace vox
         void DrawShadows(const glm::mat4& toScreen);            // into the shadow map, as the sun sees the world
         void DrawWorld(const glm::mat4& toScreen);              // into the small picture
         void DrawMesh(const DrawCall& call);                    // one of them
+        void DrawHidden(const glm::mat4& toScreen);             // the shapes with a hiddenColor, where something is in front of them
         void DrawSeeThrough(const glm::mat4& toScreen);         // those with a color that is see-through, after all others
         void DrawFinish();                                      // the small picture again, now with the edge lines
         void DrawToWindow(glm::ivec2 windowSize, float scale);  // the finished picture, enlarged
@@ -62,6 +63,7 @@ namespace vox
 
         Shader m_ShadowShader;
         Shader m_MeshShader;
+        Shader m_HiddenShader;
         Shader m_FinishShader;
         Shader m_EnlargeShader;
 

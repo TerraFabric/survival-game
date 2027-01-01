@@ -10,6 +10,8 @@
 
 #include <memory>
 
+static constexpr glm::vec4 behindThings{0.62f, 0.72f, 0.85f, 0.55f}; // the color of our player where a wall or something else hides him
+
 // Data of the scene: how players look, until there is a real model.
 struct PlayerMeshes
 {
@@ -36,6 +38,7 @@ static void PreparePlayers(vox::Scene& scene, float)
         entity.Add<vox::MeshRenderer>(isMe ? meshes.mine : meshes.others);
         if (!isMe) continue;
 
+        entity.Get<vox::MeshRenderer>().hiddenColor = behindThings; // not for others: it would give away who hides
         entity.Remove<vox::TransformHistory>(); // from here on we move him, not the replication
         entity.Add<PlayerIntent>();
         entity.Add<TaskQueue>();

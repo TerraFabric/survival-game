@@ -255,6 +255,8 @@ Colliders are circles and boxes seen from above, with a height. There is no phys
 
 `MeshRenderer::color` is multiplied with the colors of a mesh. If its last number is below 1 it is see-through: `DrawSeeThrough` draws these after all others, the furthest one first, and mixes them with what is behind.
 
+`MeshRenderer::hiddenColor` shows the shape of a thing in one color where something is in front of it. Our own player has one, and what he holds. `DrawHidden` draws these after everything that can hide them, and before the things themselves.
+
 ## Known gaps
 
 - **Replication goes to everyone.** It doesn't leave out what is far away. Don't list anything in `Fields` that a player must not know, see [above](#what-only-one-player-may-know).
