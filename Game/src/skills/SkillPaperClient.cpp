@@ -14,7 +14,7 @@
 
 static constexpr int margin = 12;    // at the left edge, above the round buttons
 static constexpr int roomBelow = 66; // for these
-static constexpr int paperWidth = 202;
+static constexpr int paperWidth = 244;
 static constexpr int leftText = 14;
 static constexpr int firstRow = 30;                       // below the title
 static constexpr int rowHeight = paperRowHeight;

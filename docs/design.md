@@ -42,7 +42,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - So far: a log becomes 4 planks (5 s), and a stick, a stone and a rope become a stone axe (6 s). At the workbench, a plank and 10 nails become a nailed club (8 s), with carpentry 1.
 
 **Skills**
-- He gets better at something by doing it, from level 0 to 7, and slowly. Only he knows his own levels.
+- He gets better at something by doing it, from level 0 to 10, and slowly. Only he knows his own levels.
 - A skill is added when the game has a use for it. So far there are two.
 - Carpentry: making planks and the nailed club gives experience.
 - Strength: how many bulky things he can carry. It grows when he walks with a heavy load, and the paper of the hands shows how much he has and can carry.
@@ -72,7 +72,7 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 
 | What | Now |
 | --- | --- |
-| The most that he carries in his hands | 14 kg, so 4 planks, and 4 kg more with each level of strength: 2 logs at level 4, 3 at level 7 |
+| The most that he carries in his hands | 14 kg, so 4 planks, and 3 kg more with each level of strength, which is a plank: 2 logs at level 5, 3 at level 10 |
 | Strength grows | from half of what he can carry. Walking one unit with as much as he can carry gives 0.125, so the first level takes about ten minutes |
 | Crate, wardrobe, workbench | 40 kg, 60 kg, 20 kg |
 | Reach | 1.5 for items, 2 for furniture |
@@ -82,8 +82,8 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | Dragging | moves the whole pile, or as many as fit |
 | Arranging papers | the tape moves a paper, and so does any free part of it. One end of the tape comes off under the mouse, and further while the paper moves. The lower right corner resizes it, in whole rows. A right click on the tape or the corner puts it back. A click brings it to the front |
 | Searching | the letters can be anywhere in the name, large or small. Enter or a click elsewhere ends writing, Esc or the cross ends the search. It is forgotten when its paper closes or another tab is chosen. He can't walk with WASD while he writes |
-| Experience for the next level | 300, 900, 2100, 4500, 9000, 16500, 30000, as on `old-main`. A log into planks gives 25, a nailed club 40 |
-| Faster with a level | the same step for each level, up to half the time at level 7 |
+| Experience for the next level | 300, 600, 1200, 2100, 3500, 5500, 8000, 11000, 14000, 17100. All together that is as much as on `old-main`, which had 7 levels. A log into planks gives 25, a nailed club 40 |
+| Faster with a level | the same step for each level, up to half the time at level 10 |
 | Tabs | at most 10: the ground, furniture, backpacks, then trousers. The inventory always opens on the ground |
 
 ## Decided, not built yet

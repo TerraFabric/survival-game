@@ -19,10 +19,10 @@ class ServerWorld;
 //
 // Strength is trained by TrainStrength in SkillServer.cpp instead. Nobody else gets to know his skills.
 
-inline constexpr int maxLevel = 7;
+inline constexpr int maxLevel = 10;
 
 // From each level to the next one. The first is from level 0 to 1, and making planks out of a log gives 25.
-inline constexpr std::array<float, maxLevel> experienceForNextLevel = {300, 900, 2100, 4500, 9000, 16500, 30000};
+inline constexpr std::array<float, maxLevel> experienceForNextLevel = {300, 600, 1200, 2100, 3500, 5500, 8000, 11000, 14000, 17100};
 
 struct Skill
 {

@@ -2,7 +2,7 @@
 
 static constexpr float shortestWorkTime = 0.5f; // at the highest level
 static constexpr float weakestInHands = 14;    // kg, so a log or 4 planks
-static constexpr float strongerWithLevel = 4;  // kg, so two logs at level 4 and three at level 7
+static constexpr float strongerWithLevel = 3;  // kg, a plank. So two logs at level 5 and three at level 10
 
 float GetWorkTime(int level)
 {
