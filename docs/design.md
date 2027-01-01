@@ -121,13 +121,13 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 - Multiplayer survival, seen from above at an angle, with the same pixelated look as the game on `old-main`.
 - Dedicated servers: a program of its own. Playing alone works too.
 - Later the server chooses the map, and a list of servers shows which map each one plays.
-- Building houses, and moods as in Project Zomboid (moodles).
+- Building walls, doors and furniture, with blueprints that players bring the materials to. What is decided and what isn't is in [building.md](building.md).
+- Nobody starts with tools or materials. Everything is found as loot, or made out of it, as in Project Zomboid. What lies at the start now is only for trying things.
 - Strength will also grow in other ways, as in Project Zomboid, each one when its system exists: cutting trees, hitting zombies, and exercises. Exercises come after hunger and tiredness, so that they cost something. Food and tiredness may change how fast it grows.
 - Containers in more things, such as fridges, and cars with several.
 
 ## Suggested, not confirmed
 
-- Building is a task too.
 - Dear ImGui only for tools.
 
 ## Order that was suggested
