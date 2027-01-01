@@ -8,20 +8,37 @@
 #include <string>
 #include <vector>
 
+// How its mesh is made, see BuildingMeshClient.cpp
+enum class BuildingShape
+{
+    Wall,
+    Fence,
+    Window, // this and the next go into a wall, see IsOpening
+    Door
+};
+
 // What all buildings of one type have in common, such as all wooden walls. Never changes while the game runs.
 struct BuildingType
 {
     std::string id;                 // in files
     std::string name;               // for the players
     std::string icon;               // in notebook.json
-        glm::vec3 size{1};             // how long, high and thick. On a diagonal it is longer, and in a gap shorter, see BuildPlace::length
+    BuildingShape shape = BuildingShape::Wall;
+    glm::vec3 size{1};              // how long, high and thick. On a diagonal it is longer, and in a gap shorter, see BuildPlace::length. Of a window or a door only the opening
+    float sill = 0;                 // only for an opening: from the ground to its lower edge
     std::vector<RecipePart> needs;  // the materials
-    std::vector<std::string> tools; // he needs something with each of there uses with him, see ItemType::uses. Empty: no tools
+    std::vector<std::string> tools; // he needs something with each of these uses with him, see ItemType::uses. Empty: no tools
     std::uint16_t skill = 0;        // as in a Recipe, and the same for the next three
     int level = 0;
     float experience = 0;
     float seconds = 0;
 };
+
+// It is placed on a built wall and makes an opening in it, so it has no place of its own
+inline bool IsOpening(const BuildingType& type)
+{
+    return type.shape == BuildingShape::Window || type.shape == BuildingShape::Door;
+}
 
 // Data of the scene, on both sides: all types from assets/data/buildings.json. Works like ItemTypes.
 class BuildingTypes

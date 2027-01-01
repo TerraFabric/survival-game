@@ -49,7 +49,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - So far: a log becomes 4 planks (5 s), and a stick, a stone and a rope become a stone axe (6 s). At the workbench, a plank and 10 nails become a nailed club (8 s), with carpentry 1.
 
 **Building**
-- So far there is only a wooden wall. What comes next is in [building.md](building.md).
+- So far there are a wooden wall, a fence, which needs no level, a window and a door. What comes next is in [building.md](building.md).
 - The notebook of the recipes has two tabs above it, Crafting and Building. PLACE closes it, and a preview follows the mouse.
 - The preview is green where it can stand. Where it can't it is red, with the reason. A click places a blueprint, and the preview stays for the next one until a right click or Esc.
 - R turns it by 45 degrees. It moves freely, and snaps while Alt is held: to the end of a wall close by, to two ends if there is a gap between them, or else to a grid.
@@ -60,6 +60,8 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - A left click on it: he walks there and builds. If something is missing, he says what, such as "I need Plank x2". Nothing is used up before the time is over.
 - The tool, a hammer for the wall, only has to be with him, also in his backpack. So his hands can hold planks. It isn't used up.
 - Only the one who builds needs the level, and he gets the experience.
+- A window or a door goes into a wall that is already built, in its middle, and there can be one in each wall. The preview sticks to the wall under the mouse, so R and Alt do nothing. The wall stays whole until it is built.
+  A window has no glass yet. One can see through it, but nobody gets through. A door is only an open passage so far.
 - A built wall blocks the way for everyone. Who stands in its place is pushed out.
 - The ends of two walls may overlap, but nothing else may be in the way, such as furniture or the middle of another wall. What lies on the ground doesn't matter.
 
@@ -121,6 +123,9 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | Sadness | 3, 4 or 6 more per minute for each of hunger and thirst, and 2 less by itself. Levels at 25, 50 and 80: works at 95, 85, 70 %. Chips take 12 away, beans 5 |
 | Placing a blueprint | up to 12 units away from him, also to cancel it. 100 for each player at most |
 | A wall | 2 units long, 2.5 high, 6 planks and 12 nails, 10 s, carpentry 1, 30 experience. In a gap at least 0.5 units, for the same materials |
+| A fence | 4 units long, 1.1 high, 4 planks and 8 nails, 6 s, 20 experience. On a diagonal 5.66 units, for 4 planks and 9 nails |
+| A window | 1 unit wide and high, 1 above the ground, in a wall of at least 1.6 units. 2 planks and 4 nails, 5 s, carpentry 1, 15 experience |
+| A door | 1.3 units wide and 2 high, in a wall of at least 1.6 units. 3 planks and 6 nails, 6 s, carpentry 1, 20 experience |
 | A wall on a diagonal | 2.83 units long, for 10 % more materials: 7 planks and 13 nails. What counts is the length, so a short one in a gap costs as much as a straight one |
 | Materials around a blueprint | on the ground, up to 3 units from its middle |
 | Snapping | an end catches from 1 unit away, and the grid has lines every 2 units. In a gap he has to turn the wall at least roughly that way, by less than 30 degrees |

@@ -2,13 +2,14 @@
 
 #include "building/Building.h"
 
+#include <vox/assets/LoadMesh.h>
 #include <vox/rendering/Mesh.h>
 
 #include <glm/glm.hpp>
 #include <map>
 #include <memory>
 #include <optional>
-#include <utility>
+#include <tuple>
 
 // What the Client.cpp files of the buildings share
 
@@ -21,14 +22,17 @@ struct BuildMode
     bool ends = false;                 // in the next frame, so the click that ends it does nothing else
 };
 
-// Data of the scene: a mesh for each type and length, made when it is needed
+// Data of the scene: a mesh for each type, length and opening, made when it is needed
 struct BuildingMeshes
 {
-    std::map<std::pair<std::uint16_t, int>, std::shared_ptr<const vox::Mesh>> meshes; // the length in hundredths of a unit
+    std::shared_ptr<const vox::MeshDataPieces> pieces; // what they are put together from
+    std::map<std::tuple<std::uint16_t, int, std::optional<std::uint16_t>>, std::shared_ptr<const vox::Mesh>> meshes; // the length in hundredths of a unit
 };
 
+// BuildingMeshClient.cpp
+std::shared_ptr<const vox::Mesh> GetBuildingMesh(vox::Scene& scene, std::uint16_t type, float length, std::optional<std::uint16_t> opening = {});
+
 // BuildingClient.cpp
-std::shared_ptr<const vox::Mesh> GetBuildingMesh(vox::Scene& scene, std::uint16_t type, float length);
 vox::Entity FindPointedBlueprint(vox::Scene& scene); // not if an item or furniture is behind it: these are more important
 void OrderCancel(vox::Scene& scene, vox::Entity blueprint);
 void OrderBuild(vox::Scene& scene, vox::Entity blueprint); // he walks there and builds it

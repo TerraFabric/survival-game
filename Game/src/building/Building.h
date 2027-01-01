@@ -7,9 +7,14 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <vector>
 #include <string>
 
+namespace vox
+{
+    class Assets;
+}
 class ServerWorld;
 struct Item;
 struct Reach;
@@ -26,6 +31,10 @@ struct RecipePart;
 //       PlaceBlueprintMessage          ------->    PlaceBlueprint: may it be there?
 //     PrepareBlueprints, BuildingClient.cpp:         a new entity with a Blueprint
 //       how it looks                   <-------    the replication of the engine
+//     a click on it: BuildTask         ------->    FinishTask: the materials are gone, and
+//     PrepareBuildings: how it looks   <-------      instead of the Blueprint there is a Building
+//     on a wall it is a
+//       PlaceOpeningMessage          ------->    PlaceOpening, and building it changes that wall
 //     the menu of a blueprint
 //       CancelBlueprintMessage         ------->    CancelBlueprint: it is gone
 //
@@ -33,6 +42,7 @@ struct RecipePart;
 
 inline constexpr float buildReach = 12;         // in units, how far from him a player can place and cancel
 inline constexpr float shortestWall = 0.5f;     // in units, to fill a gap
+inline constexpr float shortestWallWithOpening = 1.6f; // in units
 inline constexpr float wallEndOverlap = 0.3f;   // so much of its end may be in another wall, or there would be no corners
 inline constexpr float materialReach = 3;       // in units, so far from a blueprint materials can lie
 inline constexpr float longWallCost = 1.1f;     // times the materials, for a wall that is longer because it is on a diagonal
@@ -52,7 +62,8 @@ struct Blueprint
     static constexpr const char* name = "Blueprint";
     std::uint16_t type = 0; // see BuildingTypes::Find
     float length = 0;       // see BuildPlace
-    void Fields(auto& fields) { fields(type, length); }
+    vox::NetworkId wall = 0; // only for an opening: the Building that it goes into
+    void Fields(auto& fields) { fields(type, length, wall); }
 };
 
 // Component, on both sides: what a blueprint becomes. It blocks the way
@@ -61,7 +72,8 @@ struct Building
     static constexpr const char* name = "Building";
     std::uint16_t type = 0;
     float length = 0;
-    void Fields(auto& fields) { fields(type, length); }
+    std::optional<std::uint16_t> opening; // the type of the window or door in it
+    void Fields(auto& fields) { fields(type, length, opening); }
 };
 
 // From the game to the server
@@ -71,6 +83,15 @@ struct PlaceBlueprintMessage
     std::uint16_t type = 0;
     BuildPlace place;
     void Fields(auto& fields) { fields(type, place); }
+};
+
+// From the game to the server, for a window or a door
+struct PlaceOpeningMessage
+{
+    static constexpr const char* name = "PlaceOpeningMessage";
+    std::uint16_t type = 0;
+    vox::NetworkId wall = 0;
+    void Fields(auto& fields) { fields(type, wall); }
 };
 
 // From the game to the server. Anyone may cancel it
@@ -92,6 +113,8 @@ bool CanReachToBuild(vox::Entity player, glm::vec2 position);
 
 // Why it can't be there, for the player. nullptr if it can. The game asks in every frame, and the server when he places it
 const char* FindPlaceProblem(vox::Scene& scene, vox::Entity player, std::uint16_t type, const BuildPlace& place);
+const char* FindOpeningProblem(vox::Scene& scene, vox::Entity player, std::uint16_t type, vox::Entity wall); // the same for a window or a door. The wall may be not valid
+vox::Entity FindBlueprintOn(vox::Scene& scene, vox::Entity wall); // not valid if there is none
 
 // The materials for a wall of this length. One that fills a gap needs as much as a whole one
 std::vector<RecipePart> GetNeeds(const BuildingType& type, float length);
@@ -102,7 +125,8 @@ std::vector<const Item*> FindMaterials(const Reach& reach, vox::Entity blueprint
 // The first thing that is missing to build it, such as "Carpentry 1" or "Plank x2". Empty if he can. The game asks before, and the server at the end
 std::string FindMissingToBuild(const Reach& reach, const Skills& skills, vox::Entity blueprint);
 
-void AddCollider(vox::Entity building, const BuildingType& type); // on both sides, or he would walk through it in his own game
+// On both sides, or he would walk through it in his own game. Call it again when the wall gets a door: then there is one collider on each side of it
+void UpdateColliders(vox::Scene& scene, vox::Entity building);
 
 void AddBuildingToServer(ServerWorld& world);
-void AddBuildingToClient(vox::Scene& scene); // before the items, which ask if he is placing something. The scene needs a vox::Client
+void AddBuildingToClient(vox::Scene& scene, vox::Assets& assets); // before the items, which ask if he is placing something. The scene needs a vox::Client

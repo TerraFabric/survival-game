@@ -1,6 +1,6 @@
 # Building: the plan
 
-**Steps 1 to 3 are built**, see [design.md](design.md#in-the-game-now). The first part here is decided by the owner, the rest is how it could work.
+**Steps 1 to 4 are built**, see [design.md](design.md#in-the-game-now). The first part here is decided by the owner, the rest is how it could work.
 When a step is built, its rules move to [design.md](design.md). When all are, this page goes away.
 
 ## Decided
@@ -14,6 +14,8 @@ When a step is built, its rules move to [design.md](design.md). When all are, th
 - What he can build is in the notebook of the recipes (C), behind a **tab at the top** next to Crafting.
 - Each piece says which **tools** it needs, one or several. The player has to have them with him.
 - On a **diagonal** a wall is longer, to fit the grid, and costs 10 % more materials.
+- **Doors and windows** are placed on a wall that is already built, in its middle, and there can be one in each wall. The preview sticks to the wall under the mouse. The opening comes with them, so there is no wall with a doorway to choose.
+  Nobody gets through a window.
 - Nobody starts with tools or materials. Everything is found as loot, or made out of it, as in Project Zomboid. While we develop, things can lie at the start.
 - Everything that was built can be **taken apart**. Each piece says itself how much of the materials comes back.
 
@@ -53,11 +55,10 @@ Materials, times and levels are from `old-main`, and what comes back is a first 
 | --- | --- | --- | --- | --- | --- |
 | Fence, 4 units wide | 4 planks, 8 nails | 6 s | 0 | 20 | 75 % |
 | Wall, 2 units wide | 6 planks, 12 nails | 10 s | 1 | 30 | 50 % |
-| Wall with a doorway | 5 planks, 10 nails | 10 s | 1 | 25 | 50 % |
-| Wall with an opening for a window | 6 planks, 12 nails | 12 s | 1 | 30 | 50 % |
-| Door | 3 planks, 6 nails | 6 s | 1 | 20 | 75 % |
+| Window, in a wall | 2 planks, 4 nails | 5 s | 1 | 15 | 50 % |
+| Door, in a wall | 3 planks, 6 nails | 6 s | 1 | 20 | 75 % |
 
-A room of 3 x 3 walls with one door is 11 walls, a doorway and a door: 74 planks, so 19 logs, and 148 nails. Nails can't be made yet, so these numbers may be too high.
+A room of 3 x 3 walls with one door is 12 walls and a door: 75 planks, so 19 logs, and 150 nails. Nails can't be made yet, so these numbers may be too high.
 
 ## Steps
 
@@ -66,7 +67,7 @@ The game runs after each one.
 1. **Placing a blueprint. Built.** The tab, the preview, free and snapped with Alt, the 8 directions, the icon, and a blueprint of a wall that everyone sees. It can be canceled.
 2. **Materials. Built.** Seeing what is there and what is missing.
 3. **Building the wall. Built.** Tools, time, level and experience, and then a wall that blocks the way. A stone hammer lies at the start.
-4. **More pieces.** The fence, the doorway and the opening for a window. Mostly data and models.
+4. **More pieces. Built.** The fence, the window, and the door, which is only an opening until step 6. A wall needs at least 1.6 units for one of them.
 5. **Walls in the way of the camera** are cut off low, or he can't be seen inside his own room.
 6. **Doors** that open and close, for everyone. He opens them by himself when he walks somewhere.
 7. **Taking apart**, in the menu of a right click.

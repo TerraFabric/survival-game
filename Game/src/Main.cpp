@@ -109,7 +109,7 @@ static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const GameData& d
     AddRecipeBook(scene); // before the items, they draw all papers and then the menu in front of them
     AddSkillPaper(scene);
     AddNeedSigns(scene);
-    AddBuildingToClient(scene);
+    AddBuildingToClient(scene, assets);
     AddItemsToClient(scene, assets);
     AddStorageToClient(scene, assets); // after the inventory, which knows if the mouse is on the world
     AddPlayerCamera(scene); // after the players, it follows where ours is now

@@ -63,7 +63,10 @@
     "icon_wall": {"at":[650,1572],"size":[16,16]},
     "icon_magnet": {"at":[667,1572],"size":[24,24]},
     "icon_turn": {"at":[692,1572],"size":[24,24]},
-    "item_stone_hammer": {"at":[8,1836],"size":[16,16]}
+    "item_stone_hammer": {"at":[8,1836],"size":[16,16]},
+    "icon_fence": {"at":[25,1836],"size":[16,16]},
+    "icon_window": {"at":[42,1836],"size":[16,16]},
+    "icon_door": {"at":[59,1836],"size":[16,16]}
   },
   "fonts": {
     "hand": {

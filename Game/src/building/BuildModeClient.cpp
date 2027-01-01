@@ -60,7 +60,8 @@ static std::vector<glm::vec2> GetAllWallEnds(vox::Scene& scene)
 {
     std::vector<glm::vec2> all;
     for (auto [entity, blueprint] : scene.Each<Blueprint>())
-        for (glm::vec2 end : GetWallEnds(GetBuildPlace(entity))) all.push_back(end);
+        if (blueprint.wall == 0) // a window or a door has no ends
+            for (glm::vec2 end : GetWallEnds(GetBuildPlace(entity))) all.push_back(end);
     for (auto [entity, building] : scene.Each<Building>())
         for (glm::vec2 end : GetWallEnds(GetBuildPlace(entity))) all.push_back(end);
     return all;
@@ -178,16 +179,48 @@ static std::optional<BuildPlace> UpdatePreview(vox::Scene& scene, BuildMode& mod
     return {};
 }
 
+// A window or a door sticks to the wall under the mouse. Returns the wall where the next click places it. Not valid if it can't be there
+static vox::Entity UpdateOpeningPreview(vox::Scene& scene, BuildMode& mode)
+{
+    const auto mouse = IsMouseOnPaper(scene) ? std::nullopt : GetMouseOnGround(scene);
+    const vox::Entity pointed = vox::Raycast(scene, scene.Get<vox::MouseRay>(), [](vox::Entity entity) { return entity.Has<Building>(); });
+    const vox::Entity blueprint = pointed.IsValid() ? FindBlueprintOn(scene, pointed) : vox::Entity();
+    const bool isPlaced = blueprint.IsValid() && blueprint.Get<Blueprint>().type == *mode.type; // then it is done, so it isn't a mistake
+    mode.preview.SetActive(mouse && !isPlaced);
+    if (!mouse || isPlaced) return {};
+
+    const char* problem = FindOpeningProblem(scene, FindOwnPlayer(scene), *mode.type, pointed);
+    ShowPreview(scene, mode, pointed.IsValid() ? GetBuildPlace(pointed) : BuildPlace{*mouse}, !problem);
+    if (!problem) return pointed;
+    WriteTextOverWorld(scene, scene.Get<vox::Ui>().GetMouse() - glm::ivec2(0, textAboveMouse), problem);
+    return {};
+}
+
+static void UpdateOpening(vox::Scene& scene, BuildMode& mode)
+{
+    const vox::Entity wall = UpdateOpeningPreview(scene, mode);
+    if (wall.IsValid() && WasClicked(scene)) scene.Get<vox::Client>().Send(PlaceOpeningMessage{*mode.type, wall.Get<vox::Networked>().id});
+}
+
+// What stands on its own, such as a wall
+static void UpdateFreePlace(vox::Scene& scene, BuildMode& mode)
+{
+    if (WasPressed(scene, Action::Turn)) mode.turn = (mode.turn + 1) % directions;
+    const std::optional<BuildPlace> place = UpdatePreview(scene, mode);
+    DrawHints(scene);
+    if (place && WasClicked(scene)) scene.Get<vox::Client>().Send(PlaceBlueprintMessage{*mode.type, *place});
+}
+
 void UpdateBuildMode(vox::Scene& scene, float)
 {
     auto& mode = scene.Get<BuildMode>();
     if (mode.ends) StopPlacing(mode);
     if (!mode.type) return;
 
-    if (WasPressed(scene, Action::Turn)) mode.turn = (mode.turn + 1) % directions;
-    const std::optional<BuildPlace> place = UpdatePreview(scene, mode);
-    DrawHints(scene);
-    if (place && WasClicked(scene)) scene.Get<vox::Client>().Send(PlaceBlueprintMessage{*mode.type, *place});
+    if (IsOpening(scene.Get<BuildingTypes>().GetAll().at(*mode.type)))
+        UpdateOpening(scene, mode);
+    else
+        UpdateFreePlace(scene, mode);
 
     const bool rightClick = WasPressed(scene, Action::OpenMenu) && !IsMouseOnPaper(scene) && !scene.Get<ItemMenu>().IsOpen();
     mode.ends = rightClick || WasPressed(scene, Action::Cancel);

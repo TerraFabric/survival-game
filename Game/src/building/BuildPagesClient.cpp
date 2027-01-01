@@ -44,6 +44,7 @@ static void DrawMaterial(vox::Scene& scene, glm::ivec2 row, int pageWidth, const
 static std::vector<std::string> GetConditions(vox::Scene& scene, const BuildingType& type)
 {
     std::vector<std::string> conditions;
+    if (IsOpening(type)) conditions.push_back("In a built wall");
     for (const std::string& tool : type.tools) conditions.push_back("Tool for " + tool);
     if (type.level > 0) conditions.push_back(scene.Get<SkillTypes>().Get(type.skill).name + " " + std::to_string(type.level));
     return conditions;

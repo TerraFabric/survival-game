@@ -12,14 +12,25 @@
 #include <array>
 #include <stdexcept>
 
+static BuildingShape ReadShape(const std::string& name)
+{
+    if (name == "wall") return BuildingShape::Wall;
+    if (name == "fence") return BuildingShape::Fence;
+    if (name == "window") return BuildingShape::Window;
+    if (name == "door") return BuildingShape::Door;
+    throw std::runtime_error("there is no shape \"" + name + "\"");
+}
+
 static BuildingType ReadBuildingType(const std::string& id, const nlohmann::json& json, const ItemTypes& items, const SkillTypes& skills)
 {
     BuildingType type;
     type.id = id;
     type.name = json.at("name").get<std::string>(); // "at" throws if it isn't there
     type.icon = json.at("icon").get<std::string>();
+    type.shape = ReadShape(json.at("shape").get<std::string>());
     const auto size = json.at("size").get<std::array<float, 3>>();
     type.size = {size[0], size[1], size[2]};
+    type.sill = json.value("sill", 0.0f);
     type.needs = ReadParts(json.at("needs"), items);
     type.tools = json.value("tools", std::vector<std::string>());
     type.skill = skills.GetNumber(json.at("skill").get<std::string>()); // throws if there is no such skill

@@ -112,20 +112,19 @@ namespace vox
         }
     }
 
-    // Puts the groups one after another into a single mesh. Null if they are empty. Pieces of a file share its images.
-    static std::shared_ptr<Mesh> MakeMesh(const Groups& groups, Images& images, const std::string& path)
+    // Puts the groups one after another into one shape. Pieces of a file share its images.
+    static MeshData JoinGroups(const Groups& groups, Images& images, const std::string& path)
     {
-        std::vector<Vertex> vertices;
-        std::vector<Surface> surfaces;
+        MeshData data;
         for (const auto& [image, group] : groups)
         {
             if (group.empty()) continue;
             std::shared_ptr<Texture>& texture = images[image];
             if (image && !texture) texture = ReadImage(*image, path);
-            surfaces.push_back({texture, static_cast<int>(vertices.size()), static_cast<int>(group.size())});
-            vertices.insert(vertices.end(), group.begin(), group.end());
+            data.surfaces.push_back({texture, static_cast<int>(data.vertices.size()), static_cast<int>(group.size())});
+            data.vertices.insert(data.vertices.end(), group.begin(), group.end());
         }
-        return vertices.empty() ? nullptr : std::make_shared<Mesh>(vertices, std::move(surfaces));
+        return data;
     }
 
     std::shared_ptr<Mesh> LoadMesh(const std::string& path)
@@ -137,16 +136,16 @@ namespace vox
             if (file->nodes[i].mesh) AddObject(groups, file->nodes[i]); // others are such as a camera or a lamp
 
         Images images;
-        std::shared_ptr<Mesh> mesh = MakeMesh(groups, images, path);
-        if (!mesh) throw std::runtime_error("There is no shape in the model: " + path);
-        return mesh;
+        MeshData data = JoinGroups(groups, images, path);
+        if (data.vertices.empty()) throw std::runtime_error("There is no shape in the model: " + path);
+        return std::make_shared<Mesh>(data.vertices, std::move(data.surfaces));
     }
 
-    std::shared_ptr<MeshPieces> LoadMeshPieces(const std::string& path)
+    std::shared_ptr<MeshDataPieces> LoadMeshDataPieces(const std::string& path)
     {
         const File file = Open(path);
 
-        auto pieces = std::make_shared<MeshPieces>();
+        auto pieces = std::make_shared<MeshDataPieces>();
         Images images;
         for (cgltf_size i = 0; i < file->nodes_count; ++i)
         {
@@ -155,8 +154,16 @@ namespace vox
 
             Groups groups;
             AddObject(groups, object);
-            if (std::shared_ptr<Mesh> mesh = MakeMesh(groups, images, path)) pieces->emplace(object.name, mesh);
+            MeshData data = JoinGroups(groups, images, path);
+            if (!data.vertices.empty()) pieces->emplace(object.name, std::move(data));
         }
+        return pieces;
+    }
+
+    std::shared_ptr<MeshPieces> LoadMeshPieces(const std::string& path)
+    {
+        auto pieces = std::make_shared<MeshPieces>();
+        for (auto& [name, data] : *LoadMeshDataPieces(path)) pieces->emplace(name, std::make_shared<Mesh>(data.vertices, std::move(data.surfaces)));
         return pieces;
     }
 }

@@ -199,8 +199,9 @@ Opening a can and filling a bottle are only recipes, with a text of their own fo
 
 What can be built is a block in `buildings.json`. `building/Building.h` draws the way from the preview to the `Blueprint`, which replication brings to everyone.
 `FindPlaceProblem` says why something can't be there: the game asks in every frame, and the server when it is placed. Snapping is only in `BuildModeClient.cpp`, because the server just gets a place.
-A wall can have any length, so `GetBuildingMesh` makes its mesh in code. Blueprints have no `Collider`, so `FindPlaceProblem` looks for them itself.
+A wall can have any length, so it has no finished model. `GetBuildingMesh` in `BuildingMeshClient.cpp` puts it together from the boards, posts and nails in `assets/buildings/pieces.glb`, with the `MeshBuilder` of the engine. The pieces are made in `tools/blender/building_pieces.blend`. After a change there, save it and run `tools/blender/export_building_pieces.py`. Blueprints have no `Collider`, so `FindPlaceProblem` looks for them itself.
 A `BuildTask` ends in `BuildingServer.cpp`: it destroys the `Blueprint` and creates a `Building`. Both sides give that one a `Collider`, or the prediction would walk through it.
+A window or a door has no entity of its own when it is built: its blueprint knows the `wall`, and the `Building` of that wall gets an `opening`. An entity has only one `Collider`, so a wall with a door has one child for each side of it, see `UpdateColliders`. `IsOpening` tells the two kinds of types apart.
 `FindMissingToBuild` says what is missing, for the menu and for the server, and `GetNeeds` how much a wall of some length costs. Ask these, and not `BuildingType::needs`.
 
 ## The interface

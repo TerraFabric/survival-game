@@ -64,7 +64,7 @@ const char* FindPlaceProblem(vox::Scene& scene, vox::Entity player, std::uint16_
 {
     constexpr float tolerance = 0.01f; // for rounding
     const BuildingType* type = scene.Get<BuildingTypes>().Find(number);
-    if (!type || !std::isfinite(place.angle)) return "Not possible";
+    if (!type || IsOpening(*type) || !std::isfinite(place.angle)) return "Not possible";
         if (!(place.length >= shortestWall - tolerance && place.length <= GetLongestWall(type->size.x, GetWallDirection(place.angle)) + tolerance)) return "Not possible"; // also if it isn't a number
     if (!CanReachToBuild(player, place.position)) return "Too far away";
 
@@ -72,9 +72,28 @@ const char* FindPlaceProblem(vox::Scene& scene, vox::Entity player, std::uint16_
     const std::vector<vox::Obstacle> obstacles = vox::GetObstacles(scene);
     bool blocked = std::any_of(obstacles.begin(), obstacles.end(), [&](const vox::Obstacle& obstacle) { return vox::Overlap(part, obstacle); });
     for (auto [entity, blueprint] : scene.Each<Blueprint>()) // nobody bumps into them, so they are no obstacles
-        if (const BuildingType* other = scene.Get<BuildingTypes>().Find(blueprint.type))
+        if (blueprint.wall != 0) continue; // its wall is an obstacle
+        else if (const BuildingType* other = scene.Get<BuildingTypes>().Find(blueprint.type))
             blocked = blocked || vox::Overlap(part, GetMiddlePart(*other, GetBuildPlace(entity)));
     return blocked ? "Something is in the way" : nullptr;
+}
+
+vox::Entity FindBlueprintOn(vox::Scene& scene, vox::Entity wall)
+{
+    for (auto [entity, blueprint] : scene.Each<Blueprint>())
+        if (blueprint.wall != 0 && blueprint.wall == wall.Get<vox::Networked>().id) return entity;
+    return {};
+}
+
+const char* FindOpeningProblem(vox::Scene& scene, vox::Entity player, std::uint16_t number, vox::Entity wall)
+{
+    const auto& types = scene.Get<BuildingTypes>();
+    const BuildingType* type = types.Find(number);
+    if (!type || !IsOpening(*type)) return "Not possible";
+    if (!wall.IsValid() || !wall.Has<Building>() || types.GetAll().at(wall.Get<Building>().type).shape != BuildingShape::Wall) return "Needs a built wall";
+    if (!CanReachToBuild(player, GetBuildPlace(wall).position)) return "Too far away";
+    if (wall.Get<Building>().opening || FindBlueprintOn(scene, wall).IsValid()) return "Only one in each wall";
+    return wall.Get<Building>().length < shortestWallWithOpening ? "This wall is too short" : nullptr;
 }
 
 std::vector<RecipePart> GetNeeds(const BuildingType& type, float length)
@@ -124,10 +143,36 @@ float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, co
     return type.seconds * GetWorkTime(skills.GetLevel(type.skill)) / GetEffects(scene, moods).working;
 }
 
-void AddCollider(vox::Entity building, const BuildingType& type)
+static void AddCollider(vox::Entity entity, const BuildingType& type, float length)
 {
-    auto& collider = building.Add<vox::Collider>();
+    auto& collider = entity.Add<vox::Collider>();
     collider.shape = vox::Collider::Shape::Box;
-    collider.size = {building.Get<Building>().length, type.size.z};
+    collider.size = {length, type.size.z};
     collider.height = type.size.y;
+}
+
+void UpdateColliders(vox::Scene& scene, vox::Entity entity)
+{
+    const auto& types = scene.Get<BuildingTypes>();
+    const auto& building = entity.Get<Building>();
+    const BuildingType& type = types.GetAll().at(building.type);
+    const BuildingType* opening = building.opening ? types.Find(*building.opening) : nullptr;
+    const bool isPassage = opening && opening->shape == BuildingShape::Door;
+    if (!isPassage)
+    {
+        if (!entity.Has<vox::Collider>()) AddCollider(entity, type, building.length);
+        return;
+    }
+    if (!entity.GetChildren().empty()) return; // done
+
+    // An entity has only one collider, so each side is a child.
+    if (entity.Has<vox::Collider>()) entity.Remove<vox::Collider>();
+    const float length = (building.length - opening->size.x) / 2;
+    for (float side : {-0.5f, 0.5f})
+    {
+        auto part = scene.CreateEntity();
+        part.SetParent(entity);
+        part.Get<vox::Transform>().localPosition.x = side * (building.length - length);
+        AddCollider(part, type, length);
+    }
 }

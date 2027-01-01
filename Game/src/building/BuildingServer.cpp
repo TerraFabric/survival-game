@@ -37,6 +37,19 @@ static void PlaceBlueprint(vox::Scene& scene, vox::ClientId id, const PlaceBluep
     entity.Add<vox::Networked>();
 }
 
+static void PlaceOpening(vox::Scene& scene, vox::ClientId id, const PlaceOpeningMessage& message)
+{
+    const vox::Entity wall = FindThing(scene, message.wall);
+    if (FindOpeningProblem(scene, FindPlayer(scene, id), message.type, wall)) return;
+    if (CountBlueprints(scene, id) >= mostBlueprints) return;
+
+    auto entity = scene.CreateEntity();
+    entity.Get<vox::Transform>() = wall.Get<vox::Transform>();
+    entity.Add<Blueprint>(message.type, scene.Get<BuildingTypes>().Find(message.type)->size.x, message.wall);
+    entity.Add<PlacedBy>(id);
+    entity.Add<vox::Networked>();
+}
+
 static void CancelBlueprint(vox::Scene& scene, vox::ClientId id, const CancelBlueprintMessage& message)
 {
     for (auto [entity, networked, blueprint] : scene.Each<vox::Networked, Blueprint>())
@@ -61,7 +74,7 @@ static void CreateBuilding(vox::Scene& scene, const vox::Transform& transform, c
     entity.Get<vox::Transform>() = transform;
     entity.Add<Building>(blueprint.type, blueprint.length);
     entity.Add<vox::Networked>();
-    AddCollider(entity, scene.Get<BuildingTypes>().GetAll().at(blueprint.type));
+    UpdateColliders(scene, entity);
 }
 
 TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const BuildTask& task)
@@ -69,6 +82,9 @@ TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const BuildTask& ta
     auto entity = FindThing(scene, task.blueprint);
     if (!entity.IsValid()) return TaskResult::NotPossible; // someone canceled it, or was faster
     if (!entity.Has<Blueprint>() || !IsInReach(player, entity)) return TaskResult::NotPossible;
+
+    auto wall = FindThing(scene, entity.Get<Blueprint>().wall); // not valid for what stands on its own
+    if (entity.Get<Blueprint>().wall != 0 && !wall.IsValid()) return TaskResult::NotPossible;
 
     const Reach reach{scene, player, player.Get<Equipment>()};
     auto& skills = player.Get<Skills>();
@@ -79,7 +95,13 @@ TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const BuildTask& ta
     const BuildingType& type = scene.Get<BuildingTypes>().GetAll().at(blueprint.type);
     for (const RecipePart& part : GetNeeds(type, blueprint.length)) UseUpMaterials(reach, entity, part);
     entity.Destroy();
-    CreateBuilding(scene, transform, blueprint);
+    if (blueprint.wall != 0)
+    {
+        wall.Get<Building>().opening = blueprint.type;
+        UpdateColliders(scene, wall);
+    }
+    else
+        CreateBuilding(scene, transform, blueprint);
     AddExperience(skills.list.at(type.skill), type.experience);
     return TaskResult::Done;
 }
@@ -90,5 +112,6 @@ void AddBuildingToServer(ServerWorld& world)
     world.replication.Register<Building>();
 
     world.server.On<PlaceBlueprintMessage>([&world](vox::ClientId id, const PlaceBlueprintMessage& message) { PlaceBlueprint(world.scene, id, message); });
+    world.server.On<PlaceOpeningMessage>([&world](vox::ClientId id, const PlaceOpeningMessage& message) { PlaceOpening(world.scene, id, message); });
     world.server.On<CancelBlueprintMessage>([&world](vox::ClientId id, const CancelBlueprintMessage& message) { CancelBlueprint(world.scene, id, message); });
 }
