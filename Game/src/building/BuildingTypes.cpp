@@ -51,3 +51,10 @@ BuildingTypes::BuildingTypes(const std::string& path, const ItemTypes& items, co
 {
     m_Hash = ReadDataFile(path, [&](const std::string& id, const nlohmann::json& json) { m_Types.push_back(ReadBuildingType(id, json, items, skills)); });
 }
+
+std::uint16_t BuildingTypes::GetNumber(const std::string& id) const
+{
+    for (std::size_t i = 0; i < m_Types.size(); ++i)
+        if (m_Types[i].id == id) return static_cast<std::uint16_t>(i);
+    throw std::runtime_error("There is no building \"" + id + "\"");
+}

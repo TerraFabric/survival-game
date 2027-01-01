@@ -70,8 +70,8 @@ The game runs after each one.
 4. **More pieces. Built.** The fence, the window, and the door, which is only an opening until step 6. A wall needs at least 1.6 units for one of them.
 5. **Seeing inside a house**, as in Project Zomboid, in four parts:
    - His own player shows as a shape behind walls and other things. **Built.**
-   - Knowing that he is inside of a closed room. Walls stand anywhere, so the game fills the place around him on a fine grid, and if it doesn't run out, he is inside. A door counts as closed.
-   - The walls of that room that are in the way of the camera are cut off low. From outside, a house stays whole.
+   - Knowing that he is inside of a closed room. Walls stand anywhere, so the game fills the place around him on a fine grid, and if it doesn't run out, he is inside. A door counts as closed. **Built.**
+   - The walls of that room that are in the way of the camera are cut off low. From outside, a house stays whole. **Built.**
    - What is outside of the room gets darker.
 6. **Doors** that open and close, for everyone. He opens them by himself when he walks somewhere.
 7. **Taking apart**, in the menu of a right click.
@@ -87,5 +87,5 @@ Not in these steps: floors, roofs and upper floors, zombies that break walls, wi
 - The server checks everything again: is the type real, is he near, is the place free and the length between 0.5 and 2, and at the end of a task also the materials, tools and level. It also needs a limit for blueprints, because they cost nothing and a cheater could send thousands.
 - "Can it stand here?" is one function for both sides. The preview asks it in every frame.
 - Snapping happens only in his game. What travels is the place, the angle and the length, so the server doesn't need to know about Alt.
-- Walls can stand anywhere, so a closed room can't be read from the grid. Roofs and rooms will need another way to find it, when they come.
+- Walls can stand anywhere, so a closed room can't be read from the grid. `RoomClient.cpp` finds it, and roofs can use the same.
 - `MeshRenderer::color` makes the preview and the blueprints see-through.

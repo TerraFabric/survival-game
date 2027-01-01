@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <tuple>
+#include <vector>
 
 // What the Client.cpp files of the buildings share
 
@@ -22,15 +23,20 @@ struct BuildMode
     bool ends = false;                 // in the next frame, so the click that ends it does nothing else
 };
 
-// Data of the scene: a mesh for each type, length and opening, made when it is needed
+// Data of the scene: a mesh for each type, length and opening, whole or low, made when it is needed
 struct BuildingMeshes
 {
     vox::MeshDataPieces pieces; // what they are put together from: those of all files in assets/buildings
-    std::map<std::tuple<std::uint16_t, int, std::optional<std::uint16_t>>, std::shared_ptr<const vox::Mesh>> meshes; // the length in hundredths of a unit
+    std::map<std::tuple<std::uint16_t, int, std::optional<std::uint16_t>, bool>, std::shared_ptr<const vox::Mesh>> meshes; // the length in hundredths of a unit, and last if it is low
 };
 
 // BuildingMeshClient.cpp
-std::shared_ptr<const vox::Mesh> GetBuildingMesh(vox::Scene& scene, std::uint16_t type, float length, std::optional<std::uint16_t> opening = {});
+// isLow: only for a wall, what is left of it when it would hide the room behind it
+std::shared_ptr<const vox::Mesh> GetBuildingMesh(vox::Scene& scene, std::uint16_t type, float length, std::optional<std::uint16_t> opening = {}, bool isLow = false);
+
+// RoomClient.cpp
+// The walls between the camera and the room that our player is in. Empty if he is outside
+std::vector<vox::Entity> FindWallsInTheWay(vox::Scene& scene);
 
 // BuildingClient.cpp
 vox::Entity FindPointedBlueprint(vox::Scene& scene); // not if an item or furniture is behind it: these are more important

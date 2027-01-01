@@ -200,6 +200,7 @@ Opening a can and filling a bottle are only recipes, with a text of their own fo
 What can be built is a block in `buildings.json`. `building/Building.h` draws the way from the preview to the `Blueprint`, which replication brings to everyone.
 `FindPlaceProblem` says why something can't be there: the game asks in every frame, and the server when it is placed. Snapping is only in `BuildModeClient.cpp`, because the server just gets a place.
 A wall can have any length, so it has no finished model. `GetBuildingMesh` in `BuildingMeshClient.cpp` puts it together from boards, posts and nails, with the `MeshBuilder` of the engine. Each type has a file with its pieces, such as `assets/buildings/wall.glb`, and their names start with its id, such as `wall_post`. All pieces are made in `tools/blender/building_pieces.blend`. After a change there, save it and run `tools/blender/export_building_pieces.py`. Blueprints have no `Collider`, so `FindPlaceProblem` looks for them itself.
+`FindWallsInTheWay` in `RoomClient.cpp` finds the room of our player in every frame, and `PrepareBuildings` gives its walls in front of the camera a low mesh. The server knows nothing about rooms.
 A `BuildTask` ends in `BuildingServer.cpp`: it destroys the `Blueprint` and creates a `Building`. Both sides give that one a `Collider`, or the prediction would walk through it.
 A window or a door has no entity of its own when it is built: its blueprint knows the `wall`, and the `Building` of that wall gets an `opening`. An entity has only one `Collider`, so a wall with a door has one child for each side of it, see `UpdateColliders`. `IsOpening` tells the two kinds of types apart.
 `FindMissingToBuild` says what is missing, for the menu and for the server, and `GetNeeds` how much a wall of some length costs. Ask these, and not `BuildingType::needs`.
@@ -254,6 +255,8 @@ and is made larger for the window. That gives the pixelated look. `Camera::zoom`
 Colliders are circles and boxes seen from above, with a height. There is no physics engine, because a game seen from above doesn't need one.
 
 `MeshRenderer::color` is multiplied with the colors of a mesh. If its last number is below 1 it is see-through: `DrawSeeThrough` draws these after all others, the furthest one first, and mixes them with what is behind.
+
+`MeshRenderer::shadowMesh` puts another shadow than the mesh would. A wall that is cut off low keeps the shadow of the whole one.
 
 `MeshRenderer::hiddenColor` shows the shape of a thing in one color where something is in front of it. Our own player has one, and what he holds. `DrawHidden` draws these after everything that can hide them, and before the things themselves.
 

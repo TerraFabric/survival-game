@@ -63,6 +63,9 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - Only the one who builds needs the level, and he gets the experience.
 - A window or a door goes into a wall that is already built, in its middle, and there can be one in each wall. The preview sticks to the wall under the mouse, so R and Alt do nothing. The wall stays whole until it is built.
   A window has no glass yet. One can see through it, but nobody gets through. A door is only an open passage so far.
+- While he is in a closed room, its walls on the side of the camera are low, 0.5 units, so he sees all of it. Of a door the opening is left, and of a window nothing. It is only in his own picture: the wall still blocks the way, and its shadow stays whole. From outside a house is whole.
+- A room is closed when walls stand all around it, with doors and windows. It can reach up to 30 units away from him.
+- Until there are real houses, one with two rooms stands at the start.
 - A built wall blocks the way for everyone. Who stands in its place is pushed out.
 - The ends of two walls may overlap, but nothing else may be in the way, such as furniture or the middle of another wall. What lies on the ground doesn't matter.
 

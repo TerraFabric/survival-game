@@ -10,8 +10,9 @@ namespace vox
     struct DrawCall
     {
         const Mesh* mesh;
+        const Mesh* shadowMesh; // often the same one
         glm::mat4 transform;
-        glm::vec3 middle; // a ball around it, in the world
+        glm::vec3 middle; // a ball around its shadowMesh, in the world
         float radius;
         bool edgeLines;
         bool castsShadows;

@@ -68,11 +68,11 @@ static void UseUpMaterials(const Reach& reach, vox::Entity blueprint, const Reci
     }
 }
 
-static void CreateBuilding(vox::Scene& scene, const vox::Transform& transform, const Blueprint& blueprint)
+static void CreateBuilding(vox::Scene& scene, const vox::Transform& transform, const Building& building)
 {
     auto entity = scene.CreateEntity();
     entity.Get<vox::Transform>() = transform;
-    entity.Add<Building>(blueprint.type, blueprint.length);
+    entity.Add<Building>(building);
     entity.Add<vox::Networked>();
     UpdateColliders(scene, entity);
 }
@@ -101,13 +101,43 @@ TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const BuildTask& ta
         UpdateColliders(scene, wall);
     }
     else
-        CreateBuilding(scene, transform, blueprint);
+        CreateBuilding(scene, transform, {blueprint.type, blueprint.length});
     AddExperience(skills.list.at(type.skill), type.experience);
     return TaskResult::Done;
 }
 
+// To try things while we develop, until there are real houses: two rooms, with a door between them and one to the outside.
+static void CreateHouse(vox::Scene& scene)
+{
+    const auto& types = scene.Get<BuildingTypes>();
+    const std::uint16_t wall = types.GetNumber("wall"), door = types.GetNumber("door"), window = types.GetNumber("window");
+    const float length = types.GetAll()[wall].size.x;
+    const auto add = [&](float x, float z, float angle, std::optional<std::uint16_t> opening = {}) {
+        vox::Transform transform;
+        transform.localPosition = {x, 0, z};
+        transform.localRotation.y = glm::radians(angle);
+        CreateBuilding(scene, transform, {wall, length, opening});
+    };
+
+    // All corners are on the grid, so players can go on building there.
+    for (float x : {-17.0f, -15.0f, -13.0f, -11.0f, -9.0f})
+    {
+        add(x, -10, 0, x == -15 || x == -9 ? std::optional(window) : std::nullopt);
+        add(x, -4, 0, x == -11 ? std::optional(door) : x == -15 ? std::optional(window) : std::nullopt);
+    }
+    for (float z : {-9.0f, -7.0f, -5.0f})
+    {
+        const bool isMiddle = z == -7;
+        add(-18, z, 90, isMiddle ? std::optional(window) : std::nullopt);
+        add(-12, z, 90, isMiddle ? std::optional(door) : std::nullopt);
+        add(-8, z, 90);
+    }
+}
+
 void AddBuildingToServer(ServerWorld& world)
 {
+    CreateHouse(world.scene);
+
     world.replication.Register<Blueprint>();
     world.replication.Register<Building>();
 

@@ -15,6 +15,7 @@
 #include <vox/scene/Raycast.h>
 #include <vox/ui/Ui.h>
 
+#include <algorithm>
 #include <vector>
 #include <string>
 #include <utility>
@@ -39,14 +40,19 @@ static void PrepareBlueprints(vox::Scene& scene, float)
     }
 }
 
-// System: the same for what is built, and here he can't walk through it either. A wall looks different when it gets a window or a door.
+// System: the same for what is built, and here he can't walk through it either. A wall looks different when it gets a window or a door,
+// and it is low while it would hide the room that our player is in. Its shadow stays, or the light in the room would change.
 static void PrepareBuildings(vox::Scene& scene, float)
 {
+    const std::vector<vox::Entity> inTheWay = FindWallsInTheWay(scene);
     for (auto [entity, building] : scene.Each<Building>())
     {
         if (!entity.Has<vox::MeshRenderer>()) entity.Add<vox::MeshRenderer>();
         UpdateColliders(scene, entity);
-        entity.Get<vox::MeshRenderer>().mesh = GetBuildingMesh(scene, building.type, building.length, building.opening);
+        auto& renderer = entity.Get<vox::MeshRenderer>();
+        const bool isLow = std::find(inTheWay.begin(), inTheWay.end(), entity) != inTheWay.end();
+        renderer.shadowMesh = GetBuildingMesh(scene, building.type, building.length, building.opening);
+        renderer.mesh = isLow ? GetBuildingMesh(scene, building.type, building.length, building.opening, true) : renderer.shadowMesh;
     }
 }
 

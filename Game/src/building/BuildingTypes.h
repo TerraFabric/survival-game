@@ -49,6 +49,7 @@ public:
     // A type travels as its place in the list, as the number of an item type does.
     const std::vector<BuildingType>& GetAll() const { return m_Types; }
     const BuildingType* Find(std::uint16_t number) const { return number < m_Types.size() ? &m_Types[number] : nullptr; }
+    std::uint16_t GetNumber(const std::string& id) const; // throws if there is none
     const std::string& GetHash() const { return m_Hash; } // see ReadDataFile
 
 private:

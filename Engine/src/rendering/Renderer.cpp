@@ -52,8 +52,9 @@ namespace vox
     void Renderer::AddToDraw(const MeshRenderer& renderer, const glm::mat4& transform)
     {
         const Mesh& mesh = *renderer.mesh;
-        const glm::vec3 middle(transform * glm::vec4(mesh.GetMiddle(), 1));
-        m_DrawCalls.push_back({&mesh, transform, middle, mesh.GetRadius(), renderer.edgeLines, renderer.castsShadows, renderer.highlight, renderer.color, renderer.hiddenColor});
+        const Mesh& shadow = renderer.shadowMesh ? *renderer.shadowMesh : mesh;
+        const glm::vec3 middle(transform * glm::vec4(shadow.GetMiddle(), 1));
+        m_DrawCalls.push_back({&mesh, &shadow, transform, middle, shadow.GetRadius(), renderer.edgeLines, renderer.castsShadows, renderer.highlight, renderer.color, renderer.hiddenColor});
     }
 
     void Renderer::AddLight(const Light& light, const glm::mat4& transform)
@@ -154,8 +155,8 @@ namespace vox
             if (!call.castsShadows)
                 continue;
             m_ShadowShader.Set("model", call.transform);
-            call.mesh->Bind();
-            glDrawArrays(GL_TRIANGLES, 0, call.mesh->GetVertexCount()); // textures don't matter here
+            call.shadowMesh->Bind();
+            glDrawArrays(GL_TRIANGLES, 0, call.shadowMesh->GetVertexCount()); // textures don't matter here
         }
 
         m_LightShadows.Update(m_Lights, m_DrawCalls, m_ShadowShader, toScreen);
