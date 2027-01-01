@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cmath>
 
+static constexpr float timeToTakeApart = 0.5f; // of the time to build it
 static constexpr float leastSolidLength = 0.1f; // of a short wall, when its ends don't count
 
 glm::vec2 GetWallDirection(float angle)
@@ -106,6 +107,20 @@ std::vector<RecipePart> GetNeeds(const BuildingType& type, float length)
     return needs;
 }
 
+std::uint16_t GetTypeToTakeApart(vox::Entity entity)
+{
+    const auto& building = entity.Get<Building>();
+    return building.opening.value_or(building.type);
+}
+
+std::vector<RecipePart> GetReturned(const BuildingType& type, float length)
+{
+    constexpr float tolerance = 0.001f; // or 3 could become 2 by rounding
+    std::vector<RecipePart> returned = GetNeeds(type, length);
+    for (RecipePart& part : returned) part.count = static_cast<int>(static_cast<float>(part.count) * type.comesBack + tolerance);
+    return returned;
+}
+
 // Only what he has with him
 static std::vector<const Item*> FindOwnItems(const Reach& reach)
 {
@@ -120,15 +135,27 @@ std::vector<const Item*> FindMaterials(const Reach& reach, vox::Entity blueprint
     return found;
 }
 
+// Such as "a tool for hammering". Empty if he has all of them with him
+static std::string FindMissingTool(const Reach& reach, const BuildingType& type)
+{
+    const auto& items = reach.scene.Get<ItemTypes>();
+    const std::vector<const Item*> own = FindOwnItems(reach);
+    for (const std::string& tool : type.tools)
+        if (std::none_of(own.begin(), own.end(), [&](const Item* item) { return HasUse(items.Get(item->type), tool); })) return "a tool for " + tool;
+    return "";
+}
+
+std::string FindMissingToTakeApart(const Reach& reach, const BuildingType& type)
+{
+    return FindMissingTool(reach, type);
+}
+
 std::string FindMissingToBuild(const Reach& reach, const Skills& skills, vox::Entity blueprint)
 {
     const auto& items = reach.scene.Get<ItemTypes>();
     const BuildingType& type = reach.scene.Get<BuildingTypes>().GetAll().at(blueprint.Get<Blueprint>().type);
     if (skills.GetLevel(type.skill) < type.level) return reach.scene.Get<SkillTypes>().Get(type.skill).name + " " + std::to_string(type.level);
-
-    const std::vector<const Item*> own = FindOwnItems(reach);
-    for (const std::string& tool : type.tools)
-        if (std::none_of(own.begin(), own.end(), [&](const Item* item) { return HasUse(items.Get(item->type), tool); })) return "a tool for " + tool;
+    if (const std::string tool = FindMissingTool(reach, type); !tool.empty()) return tool;
 
     const std::vector<const Item*> materials = FindMaterials(reach, blueprint);
     for (const RecipePart& part : GetNeeds(type, blueprint.Get<Blueprint>().length))
@@ -136,12 +163,22 @@ std::string FindMissingToBuild(const Reach& reach, const Skills& skills, vox::En
     return "";
 }
 
+static float GetWorkSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const BuildingType& type)
+{
+    return type.seconds * GetWorkTime(skills.GetLevel(type.skill)) / GetEffects(scene, moods).working;
+}
+
+float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const TakeApartTask& task)
+{
+    const BuildingType* type = scene.Get<BuildingTypes>().Find(task.type); // from the network too
+    return type ? GetWorkSeconds(scene, skills, moods, *type) * timeToTakeApart : 0;
+}
+
 float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const BuildTask& task)
 {
     const vox::Entity blueprint = FindThing(scene, task.blueprint); // from the network it can be anything. FinishTask says no to it
     if (!blueprint.IsValid() || !blueprint.Has<Blueprint>()) return 0;
-    const BuildingType& type = scene.Get<BuildingTypes>().GetAll().at(blueprint.Get<Blueprint>().type);
-    return type.seconds * GetWorkTime(skills.GetLevel(type.skill)) / GetEffects(scene, moods).working;
+    return GetWorkSeconds(scene, skills, moods, scene.Get<BuildingTypes>().GetAll().at(blueprint.Get<Blueprint>().type));
 }
 
 static void AddCollider(vox::Entity entity, const BuildingType& type, float length)
@@ -171,6 +208,7 @@ void UpdateColliders(vox::Scene& scene, vox::Entity entity)
     const bool isPassage = opening && opening->shape == BuildingShape::Door;
     if (!isPassage)
     {
+        for (vox::Entity part : entity.GetChildren()) part.Destroy(); // it had a door
         if (!entity.Has<vox::Collider>()) AddCollider(entity, type, building.length);
         return;
     }

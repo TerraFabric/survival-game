@@ -5,6 +5,8 @@
 #include "building/BuildingTypes.h"
 #include "building/Door.h"
 #include "crafting/CraftServer.h"
+#include "items/ItemServer.h"
+#include "items/ItemTypes.h"
 #include "player/Player.h"
 #include "skills/Skills.h"
 #include "storage/Storage.h"
@@ -104,6 +106,38 @@ TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const BuildTask& ta
     else
         CreateBuilding(scene, transform, {blueprint.type, blueprint.length});
     AddExperience(skills.list.at(type.skill), type.experience);
+    return TaskResult::Done;
+}
+
+TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const TakeApartTask& task)
+{
+    auto entity = FindThing(scene, task.building);
+    if (!entity.IsValid()) return TaskResult::NotPossible; // someone was faster
+    if (!entity.Has<Building>() || !IsInReach(player, entity)) return TaskResult::NotPossible;
+    if (GetTypeToTakeApart(entity) != task.type) return TaskResult::NotPossible; // someone took the door, and he didn't ask for the wall
+
+    const BuildingType& type = scene.Get<BuildingTypes>().GetAll().at(task.type);
+    if (!FindMissingToTakeApart({scene, player, player.Get<Equipment>()}, type).empty()) return TaskResult::Missing;
+
+    auto& building = entity.Get<Building>();
+    const bool isOpening = IsOpening(type);
+    const std::vector<RecipePart> returned = GetReturned(type, isOpening ? type.size.x : building.length);
+    const glm::vec3 place = isOpening ? player.GetWorldPosition() : entity.GetWorldPosition(); // the wall is still there, and things would land behind it
+    if (isOpening)
+    {
+        building.opening.reset();
+        building.isOpen = false;
+        UpdateColliders(scene, entity);
+    }
+    else
+    {
+        if (auto blueprint = FindBlueprintOn(scene, entity); blueprint.IsValid()) blueprint.Destroy();
+        entity.Destroy();
+    }
+
+    const auto& items = scene.Get<ItemTypes>();
+    for (const RecipePart& part : returned)
+        if (part.count > 0) DropAt(scene, place, CreateItem(items, items.Get(part.type).id, static_cast<std::uint16_t>(part.count)));
     return TaskResult::Done;
 }
 

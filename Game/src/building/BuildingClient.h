@@ -49,6 +49,8 @@ void AddRoom(vox::Scene& scene); // before the system that gives the buildings t
 
 // BuildingClient.cpp
 vox::Entity FindPointedBlueprint(vox::Scene& scene); // not if an item or furniture is behind it: these are more important
+vox::Entity FindPointedBuilding(vox::Scene& scene);  // under the mouse. Not valid if something else is in front of it
+void OrderTakeApart(vox::Scene& scene, vox::Entity building); // he walks there and takes apart what GetTypeToTakeApart says
 void OrderCancel(vox::Scene& scene, vox::Entity blueprint);
 void OrderBuild(vox::Scene& scene, vox::Entity blueprint); // he walks there and builds it
 void ClickBlueprint(vox::Scene& scene, float seconds); // system: a left click builds it. After the papers and before the menu, which closes with a click

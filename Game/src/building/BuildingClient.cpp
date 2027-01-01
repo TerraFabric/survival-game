@@ -24,7 +24,7 @@
 
 static constexpr glm::vec4 blueprintColor(0.7f, 1.35f, 3.2f, 0.6f); // the brown wood becomes a pale blue
 static constexpr float nearHighlight = 1;
-static constexpr float farHighlight = 0.6f; // too far away to cancel it
+static constexpr float farHighlight = 0.6f; // too far away to cancel it, or he has to walk there first
 static constexpr int textAboveMouse = 14; // in pixels of the UI
 static constexpr int lineHeight = 16;
 
@@ -78,6 +78,27 @@ static void HighlightBlueprint(vox::Scene& scene, float)
     }
 }
 
+vox::Entity FindPointedBuilding(vox::Scene& scene)
+{
+    if (IsPlacing(scene) || IsMouseOnPaper(scene)) return {};
+    const vox::Entity pointed = vox::Raycast(scene, scene.Get<vox::MouseRay>(), CanBePointedAt);
+    if (!pointed.IsValid()) return {};
+    const vox::Entity building = pointed.Has<Building>() ? pointed : pointed.GetParent(); // or it is the door in it
+    return building.IsValid() && building.Has<Building>() ? building : vox::Entity();
+}
+
+// System: an outline around the one in the menu, so he sees what he would take apart. A door has its own, see HighlightDoor.
+static void HighlightBuilding(vox::Scene& scene, float)
+{
+    const vox::Entity marked = scene.Get<ItemMenu>().building;
+    for (auto [entity, building, renderer] : scene.Each<Building, vox::MeshRenderer>())
+    {
+        const bool isMarked = entity == marked && !HasDoor(scene, entity);
+        renderer.highlight = !isMarked ? 0 : IsInReach(FindOwnPlayer(scene), entity) ? nearHighlight
+                                                                                     : farHighlight;
+    }
+}
+
 // System: what the one under the mouse needs, and how much of it is there. Such as "Plank 4 / 6", one line for each material
 static void ShowMaterials(vox::Scene& scene, float)
 {
@@ -116,6 +137,14 @@ void ClickBlueprint(vox::Scene& scene, float)
         ShowNotice(scene, "I need " + missing);
 }
 
+void OrderTakeApart(vox::Scene& scene, vox::Entity building)
+{
+    const vox::NetworkId id = building.Get<vox::Networked>().id;
+    std::deque<Task> tasks{TakeApartTask{id, GetTypeToTakeApart(building)}};
+    if (!IsInReach(FindOwnPlayer(scene), building)) tasks.push_front(WalkToTask{id});
+    ReplaceTasks(scene, std::move(tasks));
+}
+
 void OrderCancel(vox::Scene& scene, vox::Entity blueprint)
 {
     scene.Get<vox::Client>().Send(CancelBlueprintMessage{blueprint.Get<vox::Networked>().id});
@@ -137,6 +166,7 @@ void AddBuildingToClient(vox::Scene& scene, vox::Assets& assets)
     AddRoom(scene);
     scene.AddSystem("PrepareBuildings", PrepareBuildings);
     scene.AddSystem("HighlightBlueprint", HighlightBlueprint);
+    scene.AddSystem("HighlightBuilding", HighlightBuilding);
     scene.AddSystem("ShowMaterials", ShowMaterials);
     AddDoorsToClient(scene);
 }

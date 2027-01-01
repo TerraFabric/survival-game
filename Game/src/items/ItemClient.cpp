@@ -257,6 +257,7 @@ void AddItemsToClient(vox::Scene& scene, vox::Assets& assets)
     }
 
     scene.Add<ItemMenu>();
+    scene.Add<BuildingPress>();
     scene.Add<Inventory>();
     scene.Add<Equipment>();
     scene.Get<vox::Client>().On<EquipmentMessage>([&scene](const EquipmentMessage& message) {

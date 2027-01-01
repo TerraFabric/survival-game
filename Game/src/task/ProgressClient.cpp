@@ -34,6 +34,7 @@ static std::string GetText(vox::Scene& scene, const CraftTask& task) { return sc
 static std::string GetText(vox::Scene& scene, const EatTask& task) { return scene.Get<ItemTypes>().Get(task.item.type).meal->isDrink ? "Drinking" : "Eating"; }
 static std::string GetText(vox::Scene&, const DrinkTask&) { return "Drinking"; }
 static std::string GetText(vox::Scene&, const BuildTask&) { return "Building"; }
+static std::string GetText(vox::Scene&, const TakeApartTask&) { return "Taking apart"; }
 
 std::optional<TaskProgress> GetTaskProgress(vox::Scene& scene)
 {

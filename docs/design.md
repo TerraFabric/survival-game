@@ -71,6 +71,8 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - With the walking keys a closed door stops him. Only when he walks somewhere by himself, after an order, he opens the doors on his way. They stay open: a door closes only when someone closes it.
 - While he is in a closed room, its walls on the side of the camera are low, 0.5 units, so he sees all of it. Of a door the opening is left with the lower part of the door in it, and of a window nothing. It is only in his own picture: the wall still blocks the way, and its shadow stays whole. From outside a house is whole.
 - A room is closed when walls stand all around it, with doors and windows. It can reach up to 30 units away from him.
+- Everything that was built can be taken apart: a short right click on it, and Take apart. Who holds the button looks around instead. A window or a door comes out first, and then the wall.
+  It needs the same tool as building, but no level, and gives no experience. He only gets a part of the materials back. Nothing happens before the time is over. Anyone can do it, also to what others built.
 - Until there are real houses, one with two rooms stands at the start.
 - A built wall blocks the way for everyone. Who stands in its place is pushed out.
 - The ends of two walls may overlap, but nothing else may be in the way, such as furniture or the middle of another wall. What lies on the ground doesn't matter.
@@ -147,6 +149,8 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | A window | 1 unit wide and high, 1 above the ground, in a wall of at least 1.6 units. 2 planks and 4 nails, 5 s, carpentry 1, 15 experience |
 | A door | 1.3 units wide and 2 high, in a wall of at least 1.6 units. 3 planks and 6 nails, 6 s, carpentry 1, 20 experience |
 | A wall on a diagonal | 2.83 units long, for 10 % more materials: 7 planks and 13 nails. What counts is the length, so a short one in a gap costs as much as a straight one |
+| Taking apart | half the time of building. Of a fence and a door 75 % comes back, of a wall and a window 50 %, rounded down. It lies where the wall was, or at his feet if only a window or a door is gone |
+| A short right click on a building | up to 0.25 s |
 | Materials around a blueprint | on the ground, up to 3 units from its middle |
 | Snapping | an end catches from 1 unit away, and the grid has lines every 2 units. In a gap he has to turn the wall at least roughly that way, by less than 30 degrees |
 | Crate, wardrobe, workbench | 40 kg, 60 kg, 20 kg |

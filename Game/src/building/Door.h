@@ -18,8 +18,6 @@ class ServerWorld;
 //       or not                                       of the engine
 //     ShowDoors: the door turns
 
-inline constexpr float doorReach = 2; // in units, how far from its middle a player can be to open and close it
-
 // Component, on both sides: stands in a closed door, as a child of the wall, and blocks the way with its Collider. It is gone while the door is open
 struct ClosedDoor
 {

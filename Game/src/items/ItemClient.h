@@ -29,19 +29,28 @@ struct ItemRef
     bool operator==(const ItemRef&) const = default;
 };
 
-// Data of the scene: the menu after a right click. It is about one of these three, and without any it is closed
+// Data of the scene: the menu after a right click. It is about one of these four, and without any it is closed
 struct ItemMenu
 {
     ItemRef item;
     vox::Entity storage;
     vox::Entity blueprint;
+    vox::Entity building;
     glm::ivec2 position{0}; // its top left corner, in pixels of the ui
     int openOption = -1;    // this one shows how many next to it, such as "Grab 1". -1 for none
     float seconds = 0;        // since it is open
     int pointedOption = -1;   // the row with the mouse, and for how long. -1: none
     float pointedSeconds = 0;
 
-    bool IsOpen() const { return item.IsValid() || storage.IsValid() || blueprint.IsValid(); }
+    bool IsOpen() const { return item.IsValid() || storage.IsValid() || blueprint.IsValid() || building.IsValid(); }
+};
+
+// Data of the scene: the right mouse button went down on a building. Walls are everywhere in a house, and the same button looks around.
+// So their menu opens only after a short click, when he lets go.
+struct BuildingPress
+{
+    vox::Entity building;
+    float seconds = 0; // since then
 };
 
 // What a paper of the inventory is about

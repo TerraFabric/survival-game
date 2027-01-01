@@ -163,6 +163,16 @@ struct BuildTask
     void Fields(auto& fields) { fields(blueprint); }
 };
 
+// He takes apart a building, or only the window or door in it.
+struct TakeApartTask
+{
+    static constexpr const char* name = "TakeApartTask";
+
+    vox::NetworkId building = 0;
+    std::uint16_t type = 0; // what he saw there, see GetTypeToTakeApart. Or two players who take the same door would also take the wall
+    void Fields(auto& fields) { fields(building, type); }
+};
+
 // How long a task of the server takes. The server decides with it, and the game draws the progress.
 template <typename T>
 float GetSeconds(const T&)
@@ -197,6 +207,7 @@ float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, co
 float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const EatTask& task);   // items.json says it, see ItemPlaces.cpp
 float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const DrinkTask& task); // storages.json says it, see Storage.cpp
 float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const BuildTask& task); // buildings.json says it, see Building.cpp
+float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const TakeApartTask& task); // the same
 
 // Exactly one of these. A new king of task is a struct, a place in this list, and an UpdateTask in TaskClient.cpp
 using Task = std::variant<
@@ -213,7 +224,8 @@ using Task = std::variant<
     CraftTask,
     EatTask,
     DrinkTask,
-    BuildTask
+    BuildTask,
+    TakeApartTask
 >;
 
 using ServerTask = std::variant<
@@ -227,7 +239,8 @@ using ServerTask = std::variant<
     CraftTask,
     EatTask,
     DrinkTask,
-    BuildTask
+    BuildTask,
+    TakeApartTask
 >;
 
 // How a task of the server ended

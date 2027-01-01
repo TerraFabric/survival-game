@@ -20,7 +20,7 @@
 static constexpr float openAngle = glm::radians(90.0f);
 static constexpr float secondsToTurn = 0.25f; // only how it looks: the way is free at once
 static constexpr float hingeToSide = 0.01f;   // in units, so it doesn't touch the frame
-static constexpr float lookAhead = 1.5f;      // in units. So far before a door he asks for it, and hardly ever has to wait. Less than doorReach
+static constexpr float lookAhead = 1.5f;      // in units. So far before a door he asks for it, and hardly ever has to wait. Less than buildingReach
 static constexpr float lookStep = 0.25f;
 static constexpr float nearHighlight = 1;
 static constexpr float farHighlight = 0.6f;   // he has to walk there first
@@ -83,14 +83,15 @@ vox::Entity FindPointedDoor(vox::Scene& scene)
     return first == leaf ? wall : vox::Entity();
 }
 
-// System: an outline around the one under the mouse.
+// System: an outline around the one that is in the menu, or under the mouse.
 static void HighlightDoor(vox::Scene& scene, float)
 {
-    const vox::Entity pointed = scene.Get<ItemMenu>().IsOpen() ? vox::Entity() : FindPointedDoor(scene);
+    const auto& menu = scene.Get<ItemMenu>();
+    const vox::Entity marked = menu.IsOpen() ? menu.building : FindPointedDoor(scene);
     for (auto [entity, renderer] : scene.Each<DoorLeaf, vox::MeshRenderer>())
     {
         const vox::Entity wall = entity.GetParent();
-        renderer.highlight = wall != pointed ? 0 : IsInReach(FindOwnPlayer(scene), wall) ? nearHighlight
+        renderer.highlight = wall != marked ? 0 : IsInReach(FindOwnPlayer(scene), wall) ? nearHighlight
                                                                                          : farHighlight;
     }
 }
@@ -109,7 +110,7 @@ bool AskForDoor(vox::Scene& scene, vox::Entity wall, bool isOpen)
 static vox::Entity FindNearestDoor(vox::Scene& scene, vox::Entity player)
 {
     vox::Entity nearest;
-    float shortest = doorReach;
+    float shortest = buildingReach;
     for (auto [entity] : scene.Each<DoorLeaf>())
     {
         const vox::Entity wall = entity.GetParent();

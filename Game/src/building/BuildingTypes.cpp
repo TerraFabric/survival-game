@@ -32,6 +32,7 @@ static BuildingType ReadBuildingType(const std::string& id, const nlohmann::json
     type.size = {size[0], size[1], size[2]};
     type.sill = json.value("sill", 0.0f);
     type.needs = ReadParts(json.at("needs"), items);
+    type.comesBack = json.at("comesBack").get<float>();
     type.tools = json.value("tools", std::vector<std::string>());
     type.skill = skills.GetNumber(json.at("skill").get<std::string>()); // throws if there is no such skill
     type.level = json.value("level", 0);
@@ -39,6 +40,7 @@ static BuildingType ReadBuildingType(const std::string& id, const nlohmann::json
     type.seconds = json.at("seconds").get<float>();
 
     if (json.at("size").size() != 3 || type.size.x < shortestWall || type.size.y <= 0 || type.size.z <= 0) throw std::runtime_error("the size has to be 3 numbers, all more than 0, and the first one at least " + std::to_string(shortestWall));
+    if (type.comesBack < 0 || type.comesBack > 1) throw std::runtime_error("what comes back has to be from 0 to 1");
     if (type.seconds <= 0) throw std::runtime_error("the seconds have to be more than 0");
     if (type.level < 0 || type.level > maxLevel) throw std::runtime_error("the level has to be from 0 to " + std::to_string(maxLevel));
     for (const std::string& tool : type.tools)

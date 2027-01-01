@@ -162,13 +162,17 @@ static vox::Entity FindPileFor(vox::Scene& scene, const Item& item, glm::vec3 fe
     return {};
 }
 
-void DropAtFeet(vox::Scene& scene, vox::Entity player, Item item)
+void DropAt(vox::Scene& scene, glm::vec3 place, Item item)
 {
-    const glm::vec3 feet = player.GetWorldPosition();
-    if (auto pile = FindPileFor(scene, item, feet); pile.IsValid())
+    if (auto pile = FindPileFor(scene, item, place); pile.IsValid())
         pile.Get<GroundItem>().item.count += item.count;
     else
-        CreateGroundItem(scene, std::move(item), FindDropPosition(scene, feet));
+        CreateGroundItem(scene, std::move(item), FindDropPosition(scene, place));
+}
+
+void DropAtFeet(vox::Scene& scene, vox::Entity player, Item item)
+{
+    DropAt(scene, player.GetWorldPosition(), std::move(item));
 }
 
 void GiveTo(vox::Scene& scene, vox::Entity player, Item item)

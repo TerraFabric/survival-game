@@ -1,6 +1,6 @@
 # Building: the plan
 
-**Steps 1 to 5 are built**, see [design.md](design.md#in-the-game-now). The first part here is decided by the owner, the rest is how it could work.
+**Steps 1 to 7 are built**, see [design.md](design.md#in-the-game-now). The first part here is decided by the owner, the rest is how it could work.
 When a step is built, its rules move to [design.md](design.md). When all are, this page goes away.
 
 ## Decided
@@ -45,7 +45,7 @@ When a step is built, its rules move to [design.md](design.md). When all are, th
 | The end of a wall | catches the new one from 1 unit away. The direction stays what he chose with R |
 | A wall in a gap | at least 0.5 units long, for the same materials as a whole one |
 | Walls that touch | the ends of two walls may overlap a bit, or nobody could make a corner without the grid. More than that is "Something is in the way" |
-| Taking apart | needs time and the same tools. What comes back is rounded down, and a container has to be empty first |
+| Taking apart furniture | a container has to be empty first |
 
 ## The first pieces
 
@@ -74,7 +74,7 @@ The game runs after each one.
    - The walls of that room that are in the way of the camera are cut off low. From outside, a house stays whole. **Built.**
    - What he can't see gets darker: what is behind him, and behind walls. First it was everything outside of his room. **Built.**
 6. **Doors** that open and close, for everyone. **Built.** He opens them by himself only when he walks somewhere on his own. Locks come later.
-7. **Taking apart**, in the menu of a right click.
+7. **Taking apart**, in the menu of a right click. **Built.**
 8. **Furniture**, such as a crate and a workbench.
 
 Not in these steps: floors, roofs and upper floors, zombies that break walls, windows with glass, loot in houses, and saving. Until there is saving, everything that was built is gone when the server stops.

@@ -25,6 +25,8 @@ static constexpr int edge = 6;     // above and below the rows, where the paper 
 static constexpr int rowHeight = 18;
 static constexpr int mostTextWidth = 150; // a longer text rolls by while the mouse is on it
 
+static constexpr float clickSeconds = 0.25f; // who holds the button longer on a wall looks around
+
 static constexpr float menuTilt = 0.03f;
 static constexpr float countMenuTilt = -0.02f;
 
@@ -189,6 +191,12 @@ static std::vector<MenuOption> GetBlueprintOptions(vox::Scene& scene, vox::Entit
     return options;
 }
 
+static std::vector<MenuOption> GetBuildingOptions(vox::Scene& scene, vox::Entity building)
+{
+    const std::string missing = FindMissingToTakeApart(GetReach(scene), scene.Get<BuildingTypes>().GetAll().at(GetTypeToTakeApart(building)));
+    return {{"Take apart", 1, [&scene, building](int) { OrderTakeApart(scene, building); }, missing.empty() ? "" : "needs " + missing}};
+}
+
 static std::vector<MenuOption> GetOptions(vox::Scene& scene, const ItemRef& ref, const Item& item)
 {
     if (ref.place && ref.place->IsWorn()) return GetInventoryOptions(scene, *ref.place, item);
@@ -223,6 +231,9 @@ static MenuContent GetContent(vox::Scene& scene, const ItemMenu& menu)
     if (const vox::Entity blueprint = menu.blueprint; blueprint.IsValid())
         return {scene.Get<BuildingTypes>().GetAll().at(blueprint.Get<Blueprint>().type).name, GetBlueprintOptions(scene, blueprint)};
 
+    if (const vox::Entity building = menu.building; building.IsValid())
+        return {scene.Get<BuildingTypes>().GetAll().at(GetTypeToTakeApart(building)).name, GetBuildingOptions(scene, building)};
+
     if (menu.item.place && !scene.Get<Inventory>().open) return {};
     const Item* item = FindItem(scene, menu.item);
     if (!item) return {};
@@ -242,7 +253,18 @@ static ItemMenu OpenMenu(vox::Scene& scene)
 {
     if (const vox::Entity container = scene.Get<Inventory>().pointedTab; container.IsValid()) return OpenTabMenu(scene, container);
     const ItemRef& onPaper = scene.Get<Inventory>().pointedItem;
-    return {onPaper.IsValid() ? onPaper : ItemRef{FindPointedItem(scene)}, FindPointedStorage(scene), FindPointedBlueprint(scene), scene.Get<vox::Ui>().GetMouse()};
+    return {onPaper.IsValid() ? onPaper : ItemRef{FindPointedItem(scene)}, FindPointedStorage(scene), FindPointedBlueprint(scene), {}, scene.Get<vox::Ui>().GetMouse()};
+}
+
+// For a wall, see BuildingPress.
+static void OpenBuildingMenu(vox::Scene& scene, ItemMenu& menu, float seconds)
+{
+    auto& press = scene.Get<BuildingPress>();
+    press.seconds += seconds;
+    if (WasPressed(scene, Action::OpenMenu)) press = {menu.IsOpen() ? vox::Entity() : FindPointedBuilding(scene)};
+    if (!WasReleased(scene, Action::OpenMenu)) return;
+    if (press.building.IsValid() && press.seconds < clickSeconds) menu = {.building = press.building, .position = scene.Get<vox::Ui>().GetMouse()};
+    press = {};
 }
 
 void UpdateItemMenu(vox::Scene& scene, float seconds)
@@ -251,6 +273,7 @@ void UpdateItemMenu(vox::Scene& scene, float seconds)
     auto& menu = scene.Get<ItemMenu>();
 
     if (WasPressed(scene, Action::OpenMenu)) menu = OpenMenu(scene);
+    OpenBuildingMenu(scene, menu, seconds);
     const MenuContent content = GetContent(scene, menu);
     const std::string& header = content.header;
     const std::vector<MenuOption>& options = content.options;

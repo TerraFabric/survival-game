@@ -27,6 +27,7 @@ struct BuildingType
     glm::vec3 size{1};              // how long, high and thick. On a diagonal it is longer, and in a gap shorter, see BuildPlace::length. Of a window or a door only the opening
     float sill = 0;                 // only for an opening: from the ground to its lower edge
     std::vector<RecipePart> needs;  // the materials
+    float comesBack = 0;            // the part of them that is left when someone takes it apart, from 0 to 1. See GetReturned
     std::vector<std::string> tools; // he needs something with each of these uses with him, see ItemType::uses. Empty: no tools
     std::uint16_t skill = 0;        // as in a Recipe, and the same for the next three
     int level = 0;

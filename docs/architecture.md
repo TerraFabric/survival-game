@@ -204,6 +204,7 @@ A wall can have any length, so it has no finished model. `GetBuildingMesh` in `B
 A `BuildTask` ends in `BuildingServer.cpp`: it destroys the `Blueprint` and creates a `Building`. Both sides give that one a `Collider`, or the prediction would walk through it.
 A window or a door has no entity of its own when it is built: its blueprint knows the `wall`, and the `Building` of that wall gets an `opening`. An entity has only one `Collider`, so a wall with a door has one child for each side of it and a `ClosedDoor` in the middle while it is closed, see `UpdateColliders`. `IsOpening` tells the two kinds of types apart.
 `building/Door.h` draws the way of opening a door. `Building::isOpen` is all that travels. The part that turns is only in the game, see `ShowDoors`. A `WalkToTask` looks for its way through closed doors too, with `PathRequest::canPass`, and asks the server to open them when it gets near.
+`GetTypeToTakeApart` says what goes first, the opening or the wall. A `TakeApartTask` has this type with it, so the server notices when someone else was faster.
 `FindMissingToBuild` says what is missing, for the menu and for the server, and `GetNeeds` how much a wall of some length costs. Ask these, and not `BuildingType::needs`.
 
 ### What he sees

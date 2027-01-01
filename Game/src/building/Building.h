@@ -37,10 +37,14 @@ struct RecipePart;
 //       PlaceOpeningMessage          ------->    PlaceOpening, and building it changes that wall
 //     the menu of a blueprint
 //       CancelBlueprintMessage         ------->    CancelBlueprint: it is gone
+//     the menu of a building
+//       TakeApartTask                  ------->    FinishTask: first its door or window is gone,
+//                                                  then the Building. Some materials lie there
 //
 // Snapping happens only in the game: the server gets a place, and doesn't care how the player found it.
 
 inline constexpr float buildReach = 12;         // in units, how far from him a player can place and cancel
+inline constexpr float buildingReach = 2;       // in units, how far from its middle a player can be to open its door or take it apart
 inline constexpr float shortestWall = 0.5f;     // in units, to fill a gap
 inline constexpr float shortestWallWithOpening = 1.6f; // in units
 inline constexpr float wallEndOverlap = 0.3f;   // so much of its end may be in another wall, or there would be no corners
@@ -120,13 +124,18 @@ vox::Entity FindBlueprintOn(vox::Scene& scene, vox::Entity wall); // not valid i
 // The materials for a wall of this length. One that fills a gap needs as much as a whole one
 std::vector<RecipePart> GetNeeds(const BuildingType& type, float length);
 
+// What a player would take apart now: the window or the door in it, and only then the building itself
+std::uint16_t GetTypeToTakeApart(vox::Entity building);
+std::vector<RecipePart> GetReturned(const BuildingType& type, float length);               // the materials that come back, rounded down
+std::string FindMissingToTakeApart(const Reach& reach, const BuildingType& type); // the tool that he doesn't have with him. Empty if he can. No level: he only needs longer
+
 // What can we go into it: what the player has with him, and wha lies around the blueprint. Nothing is stored in a blueprint
 std::vector<const Item*> FindMaterials(const Reach& reach, vox::Entity blueprint);
 
 // The first thing that is missing to build it, such as "Carpentry 1" or "Plank x2". Empty if he can. The game asks before, and the server at the end
 std::string FindMissingToBuild(const Reach& reach, const Skills& skills, vox::Entity blueprint);
 
-// On both sides, or he would walk through it in his own game. Call it again when the wall gets a door: then there is one collider on each side of it,
+// On both sides, or he would walk through it in his own game. Call it again when the wall gets or loses a door: then there is one collider on each side of it,
 // and when the door opens or closes: then there is one in the middle, or not
 void UpdateColliders(vox::Scene& scene, vox::Entity building);
 
