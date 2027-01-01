@@ -1,0 +1,8 @@
+{
+  "wall": {
+    "name": "Wooden wall",
+    "icon": "icon_wall",
+    "size": [2, 2.5, 0.2],
+    "needs": { "plank": 6, "nails": 12 }
+  }
+}

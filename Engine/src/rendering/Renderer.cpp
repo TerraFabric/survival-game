@@ -11,6 +11,11 @@ namespace vox
     static constexpr glm::ivec2 smallestPicture{480, 270};
     static constexpr unsigned char white[] = {255, 255, 255, 255};
 
+    static bool IsSeeThrough(const DrawCall& call)
+    {
+        return call.color.a < 1;
+    }
+
     Renderer::Renderer()
         : m_ShadowShader(SHADER_FOLDER "shadow.vert", SHADER_FOLDER "shadow.frag"),
           m_MeshShader(SHADER_FOLDER "mesh.vert", SHADER_FOLDER "mesh.frag"),
@@ -38,10 +43,11 @@ namespace vox
         m_FogFrom = from;
     }
 
-    void Renderer::AddToDraw(const Mesh& mesh, const glm::mat4& transform, bool edgeLines, bool castsShadows, float highlight)
+    void Renderer::AddToDraw(const MeshRenderer& renderer, const glm::mat4& transform)
     {
+        const Mesh& mesh = *renderer.mesh;
         const glm::vec3 middle(transform * glm::vec4(mesh.GetMiddle(), 1));
-        m_DrawCalls.push_back({&mesh, transform, middle, mesh.GetRadius(), edgeLines, castsShadows, highlight});
+        m_DrawCalls.push_back({&mesh, transform, middle, mesh.GetRadius(), renderer.edgeLines, renderer.castsShadows, renderer.highlight, renderer.color});
     }
 
     void Renderer::AddLight(const Light& light, const glm::mat4& transform)
@@ -173,16 +179,46 @@ namespace vox
         m_LightShadows.Bind(2, 1); // the texture with "binding = 2" and the buffer with "binding = 1"
 
         for (const DrawCall& call : m_DrawCalls)
+            if (!IsSeeThrough(call)) DrawMesh(call);
+        DrawSeeThrough(toScreen);
+    }
+
+    void Renderer::DrawMesh(const DrawCall& call)
+    {
+        m_MeshShader.Set("model", call.transform);
+        m_MeshShader.Set("edgeLines", call.edgeLines);
+        m_MeshShader.Set("highlight", call.highlight);
+        m_MeshShader.Set("tint", call.color);
+        call.mesh->Bind();
+        for (const Surface& surface : call.mesh->GetSurfaces())
         {
-            m_MeshShader.Set("model", call.transform);
-            m_MeshShader.Set("edgeLines", call.edgeLines);
-            m_MeshShader.Set("highlight", call.highlight);
-            call.mesh->Bind();
-            for (const Surface& surface : call.mesh->GetSurfaces())
-            {
-                (surface.texture ? *surface.texture : m_White).Bind(0); // "binding = 0" in mesh.frag
-                glDrawArrays(GL_TRIANGLES, surface.firstVertex, surface.vertexCount);
-            }
+            (surface.texture ? *surface.texture : m_White).Bind(0); // "binding = 0" in mesh.frag
+            glDrawArrays(GL_TRIANGLES, surface.firstVertex, surface.vertexCount);
+        }
+    }
+
+    // Their color is mixed with what is there already, so they come last, and the furthest one first.
+    void Renderer::DrawSeeThrough(const glm::mat4& toScreen)
+    {
+        std::vector<const DrawCall*> calls;
+        for (const DrawCall& call : m_DrawCalls)
+            if (IsSeeThrough(call)) calls.push_back(&call);
+        const auto getDepth = [&](const DrawCall* call) { return (toScreen * glm::vec4(call->middle, 1)).z; };
+        std::sort(calls.begin(), calls.end(), [&](const DrawCall* a, const DrawCall* b) { return getDepth(a) > getDepth(b); });
+
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        for (const DrawCall* call : calls)
+        {
+            // Twice: first only how far away each pixel is, and then the color where it is that far.
+            // So nobody sees its own back side through it, which would look like a box of glass.
+            glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+            DrawMesh(*call);
+            glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+            glDepthFunc(GL_LEQUAL);
+            glEnablei(GL_BLEND, 0); // only the color, not the normals
+            DrawMesh(*call);
+            glDisablei(GL_BLEND, 0);
+            glDepthFunc(GL_LESS);
         }
     }
 

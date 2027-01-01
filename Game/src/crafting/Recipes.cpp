@@ -13,8 +13,7 @@
 #include <algorithm>
 #include <stdexcept>
 
-// Such as { "stick": 1, "rope": 2 }
-static std::vector<RecipePart> ReadParts(const nlohmann::json& json, const ItemTypes& types)
+std::vector<RecipePart> ReadParts(const nlohmann::json& json, const ItemTypes& types)
 {
     std::vector<RecipePart> parts;
     for (const auto& [id, count] : json.items())

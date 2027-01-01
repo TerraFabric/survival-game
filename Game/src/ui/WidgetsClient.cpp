@@ -62,12 +62,28 @@ void DrawTab(vox::Scene& scene, glm::ivec2 position, const std::string& icon, bo
     if (ringed) DrawRing(scene, iconPosition, {16, 16});
 }
 
-// A label with the key, on the lower edge of the button.
-static void DrawKey(vox::Scene& scene, glm::ivec2 button, Action action)
+glm::ivec2 GetTopTabPosition(glm::ivec2 corner, int tab)
+{
+    return corner + glm::ivec2(tab * (topTabSize.x + 4), -topTabSize.y);
+}
+
+bool UpdateTopTab(vox::Scene& scene, glm::ivec2 position, const std::string& text, bool chosen)
+{
+    const bool pointed = scene.Get<vox::Ui>().IsMouseOver(position, topTabSize);
+    const glm::ivec2 textPosition = position + glm::ivec2((topTabSize.x - GetTextWidth(scene, Font::Hand, text)) / 2, 0);
+    if (pointed) ClaimMouse(scene);
+    DrawPaper(scene, chosen ? "tab_chosen" : "tab", position, topTabSize + glm::ivec2(0, tabHidden));
+    WriteText(scene, Font::Hand, textPosition, text, chosen ? ink : softInk);
+    if (pointed) DrawRing(scene, textPosition, {GetTextWidth(scene, Font::Hand, text), 20});
+    return pointed;
+}
+
+// A label with the key, on the lower edge of a button. size: of the button
+static void DrawKey(vox::Scene& scene, glm::ivec2 button, glm::ivec2 size, Action action)
 {
     const std::string key = GetKeyName(scene, action);
     const int width = GetTextWidth(scene, Font::Hand, key) + 12;
-    const glm::ivec2 position = button + glm::ivec2((buttonSize - width) / 2, buttonSize - labelOverlap);
+    const glm::ivec2 position = button + glm::ivec2((size.x - width) / 2, size.y - labelOverlap);
     DrawPaper(scene, "label", position, {width, labelHeight});
     WriteText(scene, Font::Hand, position + glm::ivec2(6, -2), key, ink);
 }
@@ -83,8 +99,16 @@ bool DrawRoundButton(vox::Scene& scene, int place, const std::string& icon, Acti
     DrawPaper(scene, "button_round", position, {buttonSize, buttonSize});
     DrawPicture(scene, icon, middle - iconSize / 2);
     if (pointed || open) DrawPicture(scene, "button_ring", position);
-    DrawKey(scene, position, action);
+    DrawKey(scene, position, glm::ivec2(buttonSize), action);
     return pointed;
+}
+
+void DrawKeySign(vox::Scene& scene, glm::ivec2 position, const std::string& icon, Action action, bool bright)
+{
+    DrawPicture(scene, "sign", position + glm::ivec2(2, 3), 1, {0, 0, 0, 0.35f}); // its shadow
+    DrawPicture(scene, "sign", position, 1, bright ? glm::vec4(1, 0.84f, 0.38f, 1) : glm::vec4(1));
+    DrawPicture(scene, icon, position + 5, 1, {1, 1, 1, bright ? 1.0f : 0.55f});
+    DrawKey(scene, position, glm::ivec2(34, 44), action); // a bit more than the picture, or it would cover the icon
 }
 
 int Scroll(vox::Scene& scene, float& scrolled, bool pointed, int hidden)

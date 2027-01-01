@@ -48,6 +48,15 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
   and the mouse on another one shows that one. Tabs choose all recipes, those by hand, or those of one station.
 - So far: a log becomes 4 planks (5 s), and a stick, a stone and a rope become a stone axe (6 s). At the workbench, a plank and 10 nails become a nailed club (8 s), with carpentry 1.
 
+**Building**
+- So far only blueprints of a wooden wall can be placed. Materials and building come next, see [building.md](building.md).
+- The notebook of the recipes has two tabs above it, Crafting and Building. PLACE closes it, and a preview follows the mouse.
+- The preview is green where it can stand. Where it can't it is red, with the reason. A click places a blueprint, and the preview stays for the next one until a right click or Esc.
+- R turns it by 45 degrees. It moves freely, and snaps while Alt is held: to the end of a wall close by, to two ends if there is a gap between them, or else to a grid.
+  In a gap the wall gets as long as the gap. Two small papers at the lower edge show both keys, and the magnet is bright while it snaps.
+- A blueprint is pale blue, costs nothing and blocks nobody, and everyone sees it. A right click opens a menu to cancel it, which anyone can do.
+- The ends of two walls may overlap, but nothing else may be in the way, such as furniture or the middle of another wall. What lies on the ground doesn't matter.
+
 **Skills**
 - He gets better at something by doing it, from level 0 to 10, and slowly. Only he knows his own levels.
 - A skill is added when the game has a use for it. So far there are three.
@@ -104,6 +113,9 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | Hungry, very hungry, starving | carries 90, 75, 60 %. Works at 100, 85, 70 %, and walks at 85 % only when starving |
 | Thirsty, very thirsty, parched | works at 90, 80, 65 %, walks at 100, 90, 80 %, and carries 80 % only when parched |
 | Sadness | 3, 4 or 6 more per minute for each of hunger and thirst, and 2 less by itself. Levels at 25, 50 and 80: works at 95, 85, 70 %. Chips take 12 away, beans 5 |
+| Placing a blueprint | up to 12 units away from him, also to cancel it. 100 for each player at most |
+| A wall | 2 units long, 2.5 high, 6 planks and 12 nails. In a gap 0.5 to 2 units, for the same materials |
+| Snapping | an end catches from 1 unit away, and the grid has lines every 2 units. In a gap he has to turn the wall at least roughly that way, by less than 30 degrees |
 | Crate, wardrobe, workbench | 40 kg, 60 kg, 20 kg |
 | Reach | 1.5 for items, 2 for furniture |
 | Grab, stow, equip | 0.5 s, and 1.5 s for something out of the backpack on his back |

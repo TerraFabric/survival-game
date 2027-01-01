@@ -35,6 +35,8 @@ namespace vox
     std::vector<Obstacle> GetObstacles(Scene& scene);
     bool IsFree(const std::vector<Obstacle>& obstacles, glm::vec3 position, float radius, float height); // does someone fit here?
 
+    bool Overlap(const Obstacle& a, const Obstacle& b); // is one of them in the other? Not if they only touch
+
     // Moves the position out of all colliders, and returns the new position
     glm::vec3 ResolveCollision(Scene& scene, glm::vec3 position, float radius, float height);
 }

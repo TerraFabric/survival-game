@@ -1,5 +1,7 @@
 #include "items/ItemClient.h"
 
+#include "building/BuildingClient.h"
+#include "building/BuildingTypes.h"
 #include "controls/Controls.h"
 #include "crafting/CraftClient.h"
 #include "crafting/RecipeBookClient.h"
@@ -176,6 +178,14 @@ static std::vector<MenuOption> GetStorageOptions(vox::Scene& scene, vox::Entity 
     return options;
 }
 
+static std::vector<MenuOption> GetBlueprintOptions(vox::Scene& scene, vox::Entity blueprint)
+{
+    std::vector<MenuOption> options;
+    options.push_back({"Cancel", 1, [&scene, blueprint](int) { OrderCancel(scene, blueprint); }});
+    if (!CanReachToBuild(FindOwnPlayer(scene), GetBuildPlace(blueprint).position)) options.back().problem = "too far away";
+    return options;
+}
+
 static std::vector<MenuOption> GetOptions(vox::Scene& scene, const ItemRef& ref, const Item& item)
 {
     if (ref.place && ref.place->IsWorn()) return GetInventoryOptions(scene, *ref.place, item);
@@ -207,6 +217,8 @@ static MenuContent GetContent(vox::Scene& scene, const ItemMenu& menu)
 {
     if (const vox::Entity storage = menu.storage; storage.IsValid())
         return {GetStorageType(scene, storage).name, GetStorageOptions(scene, storage)};
+    if (const vox::Entity blueprint = menu.blueprint; blueprint.IsValid())
+        return {scene.Get<BuildingTypes>().GetAll().at(blueprint.Get<Blueprint>().type).name, GetBlueprintOptions(scene, blueprint)};
 
     if (menu.item.place && !scene.Get<Inventory>().open) return {};
     const Item* item = FindItem(scene, menu.item);
@@ -227,7 +239,7 @@ static ItemMenu OpenMenu(vox::Scene& scene)
 {
     if (const vox::Entity container = scene.Get<Inventory>().pointedTab; container.IsValid()) return OpenTabMenu(scene, container);
     const ItemRef& onPaper = scene.Get<Inventory>().pointedItem;
-    return {onPaper.IsValid() ? onPaper : ItemRef{FindPointedItem(scene)}, FindPointedStorage(scene), scene.Get<vox::Ui>().GetMouse()};
+    return {onPaper.IsValid() ? onPaper : ItemRef{FindPointedItem(scene)}, FindPointedStorage(scene), FindPointedBlueprint(scene), scene.Get<vox::Ui>().GetMouse()};
 }
 
 void UpdateItemMenu(vox::Scene& scene, float seconds)

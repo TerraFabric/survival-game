@@ -58,6 +58,11 @@ namespace vox
         glProgramUniform3fv(m_ID, GetUniformLocation(name), 1, &value[0]);
     }
 
+    void Shader::Set(const char* name, glm::vec4 value) const
+    {
+        glProgramUniform4fv(m_ID, GetUniformLocation(name), 1, &value[0]);
+    }
+
     void Shader::Set(const char* name, float value) const
     {
         glProgramUniform1f(m_ID, GetUniformLocation(name), value);

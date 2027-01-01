@@ -2,6 +2,8 @@
 
 #include "items/ItemPlaces.h"
 
+#include <nlohmann/json_fwd.hpp>
+
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -19,6 +21,8 @@ struct RecipePart
     std::uint16_t type = 0; // see ItemTypes::Get
     int count = 1;
 };
+
+std::vector<RecipePart> ReadParts(const nlohmann::json& json, const ItemTypes& types); // such as { "stick": 1, "rope": 2 }. Throws if something is wrong
 
 struct Recipe
 {

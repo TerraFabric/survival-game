@@ -36,7 +36,7 @@ namespace vox
         void SetSun(const Sun& sun) { m_Sun = sun; }
         void SetSky(glm::vec3 color) { m_Sky = color; }
         void SetFog(const Fog& fog, glm::vec3 from);                      // only for the next Draw. The distance counts from there
-        void AddToDraw(const Mesh& mesh, const glm::mat4& transform, bool edgeLines = true, bool castsShadows = true, float highlight = 0); // the mesh has to exist until Draw
+        void AddToDraw(const MeshRenderer& renderer, const glm::mat4& transform); // its mesh has to exist until Draw
         void AddLight(const Light& light, const glm::mat4& transform);    // the transform says where it is and where it points
         void Draw(glm::ivec2 windowSize);                                 // draws all that was added, and forgets it
 
@@ -46,6 +46,8 @@ namespace vox
     private:
         void DrawShadows(const glm::mat4& toScreen);            // into the shadow map, as the sun sees the world
         void DrawWorld(const glm::mat4& toScreen);              // into the small picture
+        void DrawMesh(const DrawCall& call);                    // one of them
+        void DrawSeeThrough(const glm::mat4& toScreen);         // those with a color that is see-through, after all others
         void DrawFinish();                                      // the small picture again, now with the edge lines
         void DrawToWindow(glm::ivec2 windowSize, float scale);  // the finished picture, enlarged
 

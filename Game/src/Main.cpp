@@ -1,5 +1,6 @@
 #include "GameConfig.h"
 #include "ServerWorld.h"
+#include "building/Building.h"
 #include "map/Map.h"
 #include "controls/Controls.h"
 #include "crafting/RecipeBookClient.h"
@@ -88,6 +89,7 @@ static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const GameData& d
     scene.Add<SkillTypes>(data.skillTypes);
     scene.Add<NeedTypes>(data.needTypes);
     scene.Add<Recipes>(data.recipes);
+    scene.Add<BuildingTypes>(data.buildingTypes);
 
     auto ground = scene.CreateEntity();
     ground.Add<vox::MeshRenderer>(CreateGround());
@@ -107,6 +109,7 @@ static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const GameData& d
     AddRecipeBook(scene); // before the items, they draw all papers and then the menu in front of them
     AddSkillPaper(scene);
     AddNeedSigns(scene);
+    AddBuildingToClient(scene);
     AddItemsToClient(scene, assets);
     AddStorageToClient(scene, assets); // after the inventory, which knows if the mouse is on the world
     AddPlayerCamera(scene); // after the players, it follows where ours is now

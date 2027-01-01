@@ -195,6 +195,12 @@ Food and drinks are items with `eat` or `drink` in `items.json`: how long it tak
 Opening a can and filling a bottle are only recipes, with a text of their own for the menu (`order`) and above the player (`doing`).
 `NeedSignsClient.cpp` shows a sign for each need, so a new block in `needs.json` appears there by itself.
 
+### Building
+
+What can be built is a block in `buildings.json`. `building/Building.h` draws the way from the preview to the `Blueprint`, which replication brings to everyone.
+`FindPlaceProblem` says why something can't be there: the game asks in every frame, and the server when it is placed. Snapping is only in `BuildModeClient.cpp`, because the server just gets a place.
+A wall can have any length, so `GetBuildingMesh` makes its mesh in code. Blueprints have no `Collider`, so `FindPlaceProblem` looks for them itself.
+
 ## The interface
 
 `vox::Ui` is data of the scene and empty at the start of each frame. Systems draw boxes, images and text into it, in pixels of its own, and what comes later is in front.
@@ -204,6 +210,8 @@ The engine knows nothing about our look. That is in `ui/ArtClient.h`: papers, pi
 The middle of a paper continues without a seam where it starts again, and `fade` is how much of its right and lower edge has gaps, so the middle is seen through them. A new paper needs both, or a resized one shows a line.
 
 Parts that several windows have, such as tabs, round buttons and scrolling, are in `ui/WidgetsClient.h`.
+
+The pages of the notebook share `crafting/BookPagesClient.h`: a list on the left, and a title and a button on the right.
 
 A paper that the player can move and resize is a `PaperWindow` in `ui/PaperWindowsClient.h`. Each frame its system calls `ShowPaper` with a name, a usual place and size, and a function that draws it.
 `UpdatePaperWindows` draws them all after that, from the back to the front, at the place that the player chose. Only the paper in front gets the mouse, so the function just asks where the mouse is.
@@ -216,7 +224,7 @@ While he types, `Controls::typing` is true and an `Action` with a key that makes
 The state is in the scene too: `Inventory`, `RecipeBook`, `PaperWindows`, `SkillPaper`, `Searches` and `ItemMenu`. While `IsMouseOnPaper` is true the world and the zoom don't react to the mouse.
 For a left click ask `WasClicked`, which leaves the click to the menu while it is open.
 
-What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycast`.
+What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycast`. While he places something, `IsPlacing` is true and nothing else in the world is under it.
 
 ## Who runs when
 
@@ -230,7 +238,7 @@ What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycas
 
 1. The network: the own server if we play alone, the `Client`, and the `ClientReplication`
 2. The player: `PreparePlayers`, `ReadPlayerIntent`, `UpdateTasks`, `SendInput`, `InterpolatePlayer`. The tasks are between the keys and the input, because they also walk
-3. The recipe book, the skills and the inventory say which papers they show, and `UpdatePaperWindows` draws them. Then `UpdateSearches`, what he drags and the menu, which are in front of them. Furniture after them: they know if the mouse is on the world
+3. The recipe book, the skills and the inventory say which papers they show, and `UpdatePaperWindows` draws them. Then `UpdateSearches`, what he drags, `UpdateBuildMode` and the menu, which are in front of them. Furniture after them: they know if the mouse is on the world
 4. The camera, because it follows where our player is now
 5. What is drawn above our player, such as the progress of a task and notices. Before the camera it would shake while he walks. If a paper is there, `MoveOffPapers` puts it at the lower edge of the window
 
@@ -241,6 +249,8 @@ Then the engine draws the scene.
 The camera is an entity too, and `vox::Environment` says which one is the main one. The world is drawn into a small picture, gets its edge lines and fog,
 and is made larger for the window. That gives the pixelated look. `Camera::zoom` makes those pixels larger or smaller.
 Colliders are circles and boxes seen from above, with a height. There is no physics engine, because a game seen from above doesn't need one.
+
+`MeshRenderer::color` is multiplied with the colors of a mesh. If its last number is below 1 it is see-through: `DrawSeeThrough` draws these after all others, the furthest one first, and mixes them with what is behind.
 
 ## Known gaps
 

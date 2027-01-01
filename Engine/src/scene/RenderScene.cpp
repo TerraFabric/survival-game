@@ -25,11 +25,6 @@ namespace vox
             renderer.AddLight(light, entity.GetWorldMatrix());
 
         for (auto [entity, transform, renderable] : scene.Each<Transform, MeshRenderer>())
-        {
-            if (renderable.mesh)
-            {
-                renderer.AddToDraw(*renderable.mesh, entity.GetWorldMatrix(), renderable.edgeLines, renderable.castsShadows, renderable.highlight);
-            }
-        }
+            if (renderable.mesh) renderer.AddToDraw(renderable, entity.GetWorldMatrix());
     }
 }

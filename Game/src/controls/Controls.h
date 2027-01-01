@@ -19,6 +19,9 @@ enum class Action
     OpenRecipes,
     OpenSkills,
     Run,
+    Turn,   // what he is placing, by 45 degrees
+    Snap,   // while it is held
+    Cancel, // he places nothing anymore
     Count
 };
 
@@ -36,7 +39,10 @@ struct Controls
         vox::Key::Tab,
         vox::Key::C,
         vox::Key::K,
-        vox::Key::Shift
+        vox::Key::Shift,
+        vox::Key::R,
+        vox::Key::Alt,
+        vox::Key::Escape
     }; // in the order of Action
 
     bool typing = false; // he writes a text. Keys that make a letter are for that text then, and do nothing else
