@@ -265,15 +265,15 @@ void AddItemsToClient(vox::Scene& scene, vox::Assets& assets)
     scene.Get<vox::ClientReplication>().Register<HeldItem>();
 
     // They run in this order.
-    scene.AddSystem(PrepareGroundItems);
-    scene.AddSystem(ShowHeldItems);
-    scene.AddSystem(UpdateInventory);
-    scene.AddSystem(UpdatePaperWindows); // after all that show papers
-    scene.AddSystem(UpdateSearches);     // after the papers, which have the searches
-    scene.AddSystem(UpdateDrag);         // after the papers: the picture at the mouse is in front
-    scene.AddSystem(OpenClickedStorage); // before the menu, which closes with a click
-    scene.AddSystem(ClickBlueprint);     // the same
-    scene.AddSystem(UpdateBuildMode);    // the same
-    scene.AddSystem(UpdateItemMenu); // after the inventory, to be in front of it
-    scene.AddSystem(HighlightPointedItem);
+    scene.AddSystem("PrepareGroundItems", PrepareGroundItems);
+    scene.AddSystem("ShowHeldItems", ShowHeldItems);
+    scene.AddSystem("UpdateInventory", UpdateInventory);
+    scene.AddSystem("UpdatePaperWindows", UpdatePaperWindows); // after all that show papers
+    scene.AddSystem("UpdateSearches", UpdateSearches);     // after the papers, which have the searches
+    scene.AddSystem("UpdateDrag", UpdateDrag);         // after the papers: the picture at the mouse is in front
+    scene.AddSystem("OpenClickedStorage", OpenClickedStorage); // before the menu, which closes with a click
+    scene.AddSystem("ClickBlueprint", ClickBlueprint);     // the same
+    scene.AddSystem("UpdateBuildMode", UpdateBuildMode);    // the same
+    scene.AddSystem("UpdateItemMenu", UpdateItemMenu); // after the inventory, to be in front of it
+    scene.AddSystem("HighlightPointedItem", HighlightPointedItem);
 }

@@ -130,9 +130,9 @@ void AddBuildingToClient(vox::Scene& scene, vox::Assets& assets)
     scene.Add<BuildMode>();
     scene.Get<vox::ClientReplication>().Register<Blueprint>();
     scene.Get<vox::ClientReplication>().Register<Building>();
-    scene.AddSystem(PrepareBlueprints);
+    scene.AddSystem("PrepareBlueprints", PrepareBlueprints);
     AddRoom(scene);
-    scene.AddSystem(PrepareBuildings);
-    scene.AddSystem(HighlightBlueprint);
-    scene.AddSystem(ShowMaterials);
+    scene.AddSystem("PrepareBuildings", PrepareBuildings);
+    scene.AddSystem("HighlightBlueprint", HighlightBlueprint);
+    scene.AddSystem("ShowMaterials", ShowMaterials);
 }

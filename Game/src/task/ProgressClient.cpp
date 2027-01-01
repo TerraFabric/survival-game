@@ -69,5 +69,5 @@ static void DrawProgress(vox::Scene& scene, float)
 
 void AddTaskProgress(vox::Scene& scene)
 {
-    scene.AddSystem(DrawProgress);
+    scene.AddSystem("DrawProgress", DrawProgress);
 }

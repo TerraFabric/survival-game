@@ -43,5 +43,5 @@ static void DrawNotice(vox::Scene& scene, float seconds)
 void AddNotices(vox::Scene& scene)
 {
     scene.Add<Notice>();
-    scene.AddSystem(DrawNotice);
+    scene.AddSystem("DrawNotice", DrawNotice);
 }

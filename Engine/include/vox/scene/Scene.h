@@ -3,6 +3,7 @@
 #include <cassert>
 #include <entt/entt.hpp>
 #include <functional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -23,10 +24,10 @@ namespace vox
         Scene(const Scene&) = delete;
         Scene& operator=(const Scene&) = delete;
 
-        // they run in the order in which they were added
-        inline void AddSystem(System system)
+        // They run in the order in which they were added. The name is for the Profiler: that of its function
+        inline void AddSystem(const std::string& name, System system)
         {
-            m_Systems.push_back(std::move(system));
+            m_Systems.push_back({name, std::move(system)});
         }
 
         // the entity is valid until Destroy is called
@@ -71,7 +72,13 @@ namespace vox
         void Update(float seconds); // runs all systems once
 
     private:
+        struct NamedSystem
+        {
+            std::string name;
+            System run;
+        };
+
         entt::registry m_Registry; // holds the entities and their components
-        std::vector<System> m_Systems;
+        std::vector<NamedSystem> m_Systems;
     };
 }

@@ -1,5 +1,7 @@
 #include "vox/rendering/Renderer.h"
 
+#include "vox/debug/Profiler.h"
+
 #include <glad/gl.h>
 #include <algorithm>
 #include <glm/gtc/constants.hpp>
@@ -114,10 +116,16 @@ namespace vox
             // What a light doesn't show on the screen, we don't need.
             std::erase_if(m_Lights, [&](const LightData& light) { return !IsInView(toScreen, light.position, light.range); });
 
+            m_ShadowTimer.Begin();
             DrawShadows(toScreen);
+            m_ShadowTimer.End();
+            m_WorldTimer.Begin();
             DrawWorld(toScreen);
+            m_WorldTimer.End();
+            m_FinishTimer.Begin();
             DrawFinish(toScreen);
             DrawToWindow(windowSize, scale);
+            m_FinishTimer.End();
         }
 
         m_DrawCalls.clear();
@@ -145,6 +153,7 @@ namespace vox
 
     void Renderer::DrawShadows(const glm::mat4& toScreen)
     {
+        ProfileScope scope("Shadows");
         m_ShadowMap.Follow(toScreen, glm::normalize(m_Sun.direction));
         m_ShadowMap.Bind();
         glEnable(GL_DEPTH_TEST); // only draw a pixel if it is closer than what is already there
@@ -165,6 +174,7 @@ namespace vox
 
     void Renderer::DrawWorld(const glm::mat4& toScreen)
     {
+        ProfileScope scope("World");
         m_Picture.Bind();
         glEnable(GL_DEPTH_TEST);
         glClearColor(m_Sky.r, m_Sky.g, m_Sky.b, 1.0f);

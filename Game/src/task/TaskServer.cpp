@@ -63,5 +63,5 @@ void AddTasksToServer(ServerWorld& world)
     AllowTask<BuildTask>(world);
     world.server.On<StopTaskMessage>([&world](vox::ClientId id, const StopTaskMessage&) { StopTask(world.scene, id); });
 
-    world.scene.AddSystem([&world](vox::Scene& scene, float seconds) { UpdateCurrentTasks(scene, world.server, seconds); });
+    world.scene.AddSystem("UpdateCurrentTasks", [&world](vox::Scene& scene, float seconds) { UpdateCurrentTasks(scene, world.server, seconds); });
 }

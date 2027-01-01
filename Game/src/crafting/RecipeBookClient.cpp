@@ -320,5 +320,5 @@ static void UpdateRecipeBook(vox::Scene& scene, float)
 void AddRecipeBook(vox::Scene& scene)
 {
     scene.Add<RecipeBook>();
-    scene.AddSystem(UpdateRecipeBook);
+    scene.AddSystem("UpdateRecipeBook", UpdateRecipeBook);
 }

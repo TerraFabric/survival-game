@@ -267,7 +267,7 @@ void AddItemsToServer(ServerWorld& world)
     world.replication.Register<HeldItem>();
     world.server.OnJoin([&world](vox::ClientId id) { AddEquipment(world.scene, id); }); // after the one in PlayerServer.cpp, which creates him
 
-    world.scene.AddSystem([&world](vox::Scene& scene, float) { SendEquipment(scene, world.server); });
+    world.scene.AddSystem("SendEquipment", [&world](vox::Scene& scene, float) { SendEquipment(scene, world.server); });
 
     // Until there is loot in houses.
     const auto& types = world.scene.Get<ItemTypes>();

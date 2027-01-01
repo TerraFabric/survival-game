@@ -1,5 +1,6 @@
 #include "vox/scene/RenderScene.h"
 
+#include "vox/debug/Profiler.h"
 #include "vox/scene/Components.h"
 #include "vox/scene/Environment.h"
 
@@ -7,6 +8,7 @@ namespace vox
 {
     void RenderScene(Scene& scene, Renderer& renderer)
     {
+        ProfileScope scope("Collect");
         const Environment& environment = scene.Get<Environment>();
         const Entity camera = environment.mainCamera;
         if (!camera.IsValid() || !camera.IsEnabled<Camera>()) return;

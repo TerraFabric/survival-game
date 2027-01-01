@@ -101,5 +101,5 @@ void AddPlayersToServer(ServerWorld& world)
         ReceiveInput(world.scene, id, message);
     });
 
-    world.scene.AddSystem([&world](vox::Scene& scene, float) { UpdatePlayers(scene, world.server); });
+    world.scene.AddSystem("UpdatePlayers", [&world](vox::Scene& scene, float) { UpdatePlayers(scene, world.server); });
 }

@@ -238,5 +238,5 @@ void AddRoom(vox::Scene& scene)
 {
     scene.Add<Room>();
     scene.Add<RoomLight>();
-    scene.AddSystem(UpdateRoom);
+    scene.AddSystem("UpdateRoom", UpdateRoom);
 }

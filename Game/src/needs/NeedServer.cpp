@@ -86,6 +86,6 @@ static void UpdateMoods(vox::Scene& scene, vox::Server& server)
 void AddNeedsToServer(ServerWorld& world)
 {
     world.server.OnJoin([&world](vox::ClientId id) { AddNeeds(world.scene, id); }); // after the one in PlayerServer.cpp, which creates him
-    world.scene.AddSystem(UpdateNeeds);
-    world.scene.AddSystem([&world](vox::Scene& scene, float) { UpdateMoods(scene, world.server); });
+    world.scene.AddSystem("UpdateNeeds", UpdateNeeds);
+    world.scene.AddSystem("UpdateMoods", [&world](vox::Scene& scene, float) { UpdateMoods(scene, world.server); });
 }

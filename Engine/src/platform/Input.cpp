@@ -82,6 +82,23 @@ namespace vox
             m_Mouse = glm::vec2(x, y) * glm::vec2(pixels) / glm::vec2(size);
     }
 
+    void Input::TakeMouse()
+    {
+        Forget(int(Key::MouseLeft), int(Key::Count));
+        m_Wheel = 0;
+    }
+
+    void Input::TakeKeys()
+    {
+        Forget(0, int(Key::MouseLeft));
+        m_TypedText.clear();
+    }
+
+    void Input::Forget(int first, int end)
+    {
+        for (int key = first; key < end; ++key) m_Down[key] = m_Pressed[key] = m_Released[key] = false;
+    }
+
     void Input::SetKey(int key, int action)
     {
         if (key < 0 || key >= int(Key::Count)) return; // a key that GLFW doesn't know

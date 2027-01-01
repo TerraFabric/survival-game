@@ -138,5 +138,5 @@ void AddPlayerCamera(vox::Scene& scene)
     camera.Add<PlayerCamera>();
     scene.Get<vox::Environment>().mainCamera = camera;
 
-    scene.AddSystem(UpdatePlayerCamera);
+    scene.AddSystem("UpdatePlayerCamera", UpdatePlayerCamera);
 }

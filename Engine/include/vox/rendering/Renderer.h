@@ -3,6 +3,7 @@
 #include "vox/rendering/BrightnessTexture.h"
 #include "vox/rendering/DrawData.h"
 #include "vox/rendering/Framebuffer.h"
+#include "vox/rendering/GraphicsTimer.h"
 #include "vox/rendering/LightShadows.h"
 #include "vox/rendering/Mesh.h"
 #include "vox/rendering/Shader.h"
@@ -77,6 +78,9 @@ namespace vox
         Framebuffer m_Picture{Framebuffer::Kind::World};
         Framebuffer m_Finished{Framebuffer::Kind::Color}; // a shader can't read the picture it draws into, so we need two
         Texture m_White; // one pixel, for surfaces without a texture
+        GraphicsTimer m_ShadowTimer{"Shadows"};
+        GraphicsTimer m_WorldTimer{"World"};
+        GraphicsTimer m_FinishTimer{"Edge lines and enlarging"};
         unsigned int m_EmptyVertexArray = 0; // for shapes that the shader makes by itself
     };
 }

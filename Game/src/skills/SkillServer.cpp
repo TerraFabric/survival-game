@@ -83,6 +83,6 @@ void AddSkillsToServer(ServerWorld& world)
     world.server.OnJoin([&world](vox::ClientId id) { AddSkills(world.scene, id); }); // after the one in PlayerServer.cpp, which creates him
     const std::uint16_t strength = world.scene.Get<SkillTypes>().GetNumber("strength"); // throws if it isn't in the file
     const std::uint16_t fitness = world.scene.Get<SkillTypes>().GetNumber("fitness");
-    world.scene.AddSystem([strength, fitness](vox::Scene& scene, float) { TrainByMoving(scene, strength, fitness); });
-    world.scene.AddSystem([&world](vox::Scene& scene, float) { SendSkills(scene, world.server); });
+    world.scene.AddSystem("TrainByMoving", [strength, fitness](vox::Scene& scene, float) { TrainByMoving(scene, strength, fitness); });
+    world.scene.AddSystem("SendSkills", [&world](vox::Scene& scene, float) { SendSkills(scene, world.server); });
 }

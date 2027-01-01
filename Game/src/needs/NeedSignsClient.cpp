@@ -121,5 +121,5 @@ void AddNeedSigns(vox::Scene& scene)
     scene.Add<Moods>();
     scene.Add<NeedSigns>().shaking.resize(types.size());
     scene.Get<vox::Client>().On<MoodsMessage>([&scene](const MoodsMessage& message) { ReceiveMoods(scene, message); });
-    scene.AddSystem(DrawNeedSigns);
+    scene.AddSystem("DrawNeedSigns", DrawNeedSigns);
 }

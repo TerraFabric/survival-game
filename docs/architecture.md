@@ -262,6 +262,16 @@ Colliders are circles and boxes seen from above, with a height. There is no phys
 
 `MeshRenderer::hiddenColor` shows the shape of a thing in one color where something is in front of it. Our own player has one, and what he holds. `DrawHidden` draws these after everything that can hide them, and before the things themselves.
 
+## What takes the time
+
+F1 opens the `DebugMenu`, a window over the game that is drawn with ImGui. Only `DebugMenu.cpp` in the engine knows ImGui. It shows the numbers of the `Profiler`, in milliseconds for each frame.
+
+- Every system is measured by itself, that is why `AddSystem` wants its name. When we play alone, those of the server are below `UpdateNetwork`.
+- To look into one of them, put `vox::ProfileScope scope("Find a path");` at the start of a block.
+- The graphics card works at the same time as the processor, so it has a list of its own, from `GraphicsTimer`.
+- With VSync a frame always lasts as long as the screen needs, and the waiting can show up in "Draw" too. Switch it off in the menu to see how long it really takes.
+- A Debug build is many times slower, mostly in loops over many things. Work for every pixel or every place on the ground belongs in a shader.
+
 ## Known gaps
 
 - **Replication goes to everyone.** It doesn't leave out what is far away. Don't list anything in `Fields` that a player must not know, see [above](#what-only-one-player-may-know).

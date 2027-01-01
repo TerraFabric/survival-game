@@ -70,11 +70,11 @@ void AddPlayersToClient(vox::Scene& scene)
     scene.Get<vox::ClientReplication>().Register<Player>();
 
     // They run in this order.
-    scene.AddSystem(PreparePlayers);
-    scene.AddSystem(ReadPlayerIntent);
-    scene.AddSystem(UpdateTasks);
-    scene.AddSystem(UpdateLooking);
-    scene.AddSystem(SayTooHeavy);
-    scene.AddSystem(SendInput);
-    scene.AddSystem(InterpolatePlayer);
+    scene.AddSystem("PreparePlayers", PreparePlayers);
+    scene.AddSystem("ReadPlayerIntent", ReadPlayerIntent);
+    scene.AddSystem("UpdateTasks", UpdateTasks);
+    scene.AddSystem("UpdateLooking", UpdateLooking);
+    scene.AddSystem("SayTooHeavy", SayTooHeavy);
+    scene.AddSystem("SendInput", SendInput);
+    scene.AddSystem("InterpolatePlayer", InterpolatePlayer);
 }

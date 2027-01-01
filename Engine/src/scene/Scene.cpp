@@ -2,15 +2,17 @@
 
 #include <utility>
 
+#include "vox/debug/Profiler.h"
 #include "vox/scene/Active.h"
 
 namespace vox
 {
     void Scene::Update(float seconds)
     {
-        for (System& system : m_Systems)
+        for (NamedSystem& system : m_Systems)
         {
-            system(*this, seconds);
+            ProfileScope scope(system.name);
+            system.run(*this, seconds);
         }
         // Now that no system goes over the entities.
         DeleteRemoved(m_Registry);
