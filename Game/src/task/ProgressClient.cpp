@@ -16,6 +16,7 @@ static constexpr glm::vec4 shadowColor(0, 0, 0, 0.35f);
 
 // What he is doing, for each kind of task. A new kind needs one too, or it doesn't compile.
 static const char* GetText(const WalkToTask&) { return "Walking"; } // not shown now, walking has no progress
+static const char* GetText(const OpenTask&) { return "Opening"; }   // neither is this, it is done at once
 static const char* GetText(const GrabTask&) { return "Grabbing"; }
 static const char* GetText(const TakeTask&) { return "Grabbing"; }
 static const char* GetText(const WearTask&) { return "Putting on"; }

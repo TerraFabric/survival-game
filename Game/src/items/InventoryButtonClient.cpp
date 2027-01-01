@@ -31,7 +31,7 @@ bool UpdateInventoryButton(vox::Scene& scene)
     const glm::ivec2 middle = position + buttonSize / 2;
 
     const bool pointed = glm::distance(glm::vec2(ui.GetMouse()), glm::vec2(middle)) < buttonSize / 2.0f; // it is round
-    if (pointed && WasPressed(scene, Action::Select) && !scene.Get<ItemMenu>().item.IsValid()) inventory.open = !inventory.open;
+    if (pointed && WasPressed(scene, Action::Select) && !scene.Get<ItemMenu>().IsOpen()) inventory.open = !inventory.open;
 
     DrawPaper(scene, "button_round", position, {buttonSize, buttonSize});
     DrawPicture(scene, "icon_backpack", middle - iconSize / 2);

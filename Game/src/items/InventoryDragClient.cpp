@@ -70,7 +70,7 @@ void UpdateDrag(vox::Scene& scene)
 {
     auto& inventory = scene.Get<Inventory>();
     const glm::ivec2 mouse = scene.Get<vox::Ui>().GetMouse();
-    const bool menuOpen = scene.Get<ItemMenu>().item.IsValid(); // then the mouse is for the menu
+    const bool menuOpen = scene.Get<ItemMenu>().IsOpen(); // then the mouse is for the menu
 
     if (WasPressed(scene, Action::Select) && !menuOpen)
     {

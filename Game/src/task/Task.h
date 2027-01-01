@@ -18,18 +18,25 @@ class ServerWorld;
 //     CLIENT, TaskClient.cpp                       SERVER, TaskServer.cpp
 //     ReplaceTasks: fills the TaskQueue
 //     UpdateTasks: does the first one.
-//       WalkToTask is done here, the others
-//       are asked for with a
+//       WalkToTask and OpenTask are done
+//       here, the others are asked for with a
 //       StartTaskMessage               ------->    StartTask: CurrentTask, the time runs
 //                                                  UpdateCurrentTasks: at the end it checks if
 //     on to the next one, or all are   <-------      it is allowed, does it and answers with a
 //       dropped     
 
+// To an item on the ground, or to furniture.
 struct WalkToTask
 {
-    vox::NetworkId item = 0;
+    vox::NetworkId target = 0;
     std::vector<glm::vec3> corners; // still to wal, the next one first
     float untilNewPath = 0;         // seconds
+};
+
+// He looks into furniture or a backpack on the ground: the inventory opens. Only in the game, the server hears of it with a LookIntoMessage.
+struct OpenTask
+{
+    vox::NetworkId container = 0;
 };
 
 struct GrabTask
@@ -135,6 +142,7 @@ inline float GetSeconds(const EquipTask& task)
 // Exactly one of these. A new king of task is a struct, a place in this list, and an UpdateTask in TaskClient.cpp
 using Task = std::variant<
     WalkToTask,
+    OpenTask,
     GrabTask,
     TakeTask,
     WearTask,

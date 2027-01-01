@@ -1,16 +1,17 @@
 #include "task/TaskClient.h"
 
-#include "items/Item.h"
+#include "items/ItemClient.h"
 #include "player/PlayerClient.h"
 #include "notice/NoticeClient.h"
+#include "storage/Storage.h"
 
 #include <vox/network/Client.h>
 #include <vox/physics/Pathfinding.h>
 
 #include <utility>
 
-// Where he stops. Well inside of itemReach, because on the server he is always a little behind.
-static constexpr float stopDistance = itemReach - 0.5f;
+// Where he stops: this much closer than he has to be, because on the server he is always a little behind.
+static constexpr float stopMargin = 0.5f;
 static constexpr float cornerDistance = 0.15f; // this close to a corner he goes on to the next one. In one tick he walks 0.2
 static constexpr float newPathSeconds = 0.5f;  // then he looks again, someone may have built a wall in the way
 
@@ -36,8 +37,8 @@ static std::string GetText(TaskResult result)
 // Walks as if someone pressed the keys, so the prediction and the server don't notice a difference.
 static TaskState UpdateTask(vox::Scene& scene, vox::Entity player, WalkToTask& task, float seconds)
 {
-    const vox::Entity item = FindGroundItem(scene, task.item);
-    if (!item.IsValid())
+    const vox::Entity target = FindThing(scene, task.target);
+    if (!target.IsValid())
     {
         ShowNotice(scene, GetText(TaskResult::Gone));
         return TaskState::Failed;
@@ -48,7 +49,7 @@ static TaskState UpdateTask(vox::Scene& scene, vox::Entity player, WalkToTask& t
     if (task.untilNewPath <= 0)
     {
         task.untilNewPath = newPathSeconds;
-        task.corners = vox::FindPath(scene, {position, item.GetWorldPosition(), playerRadius, playerHeight, stopDistance});
+        task.corners = vox::FindPath(scene, {position, target.GetWorldPosition(), playerRadius, playerHeight, GetReachOf(target) - stopMargin});
         if (task.corners.empty())
         {
             ShowNotice(scene, "I can't get there");
@@ -58,10 +59,16 @@ static TaskState UpdateTask(vox::Scene& scene, vox::Entity player, WalkToTask& t
 
     while (!task.corners.empty() && glm::length(GetFlatWay(position, task.corners.front())) <= cornerDistance)
         task.corners.erase(task.corners.begin());
-    if (task.corners.empty()) return TaskState::Done; // the last one is close enough to the item
+    if (task.corners.empty()) return TaskState::Done; // the last one is close enough
 
     player.Get<PlayerIntent>().direction = glm::normalize(GetFlatWay(position, task.corners.front()));
     return TaskState::Running;
+}
+
+static TaskState UpdateTask(vox::Scene& scene, vox::Entity, OpenTask& task, float)
+{
+    ShowContainer(scene, task.container);
+    return TaskState::Done;
 }
 
 // All others: the server does them. We ask once, and wait until ReceiveTaskEnded changes the state.

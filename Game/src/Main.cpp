@@ -93,8 +93,8 @@ static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const ItemTypes& 
     AddControls(scene);
     AddPlayersToClient(scene);
     AddTasksToClient(scene);
-    AddStorageToClient(scene);
     AddItemsToClient(scene, assets);
+    AddStorageToClient(scene); // after the inventory, which knows if the mouse is on the world
     AddPlayerCamera(scene); // after the players, it follows where ours is now
     AddTaskProgress(scene); // after the camera
     AddNotices(scene); // after the camera, or the text would shake while he walks

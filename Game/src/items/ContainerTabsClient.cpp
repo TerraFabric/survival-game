@@ -20,6 +20,7 @@ struct Tab
 {
     Paper paper;
     std::string icon;
+    vox::Entity container; // not valid for the ground
 };
 
 static std::string GetIconName(vox::Scene& scene, vox::Entity container)
@@ -33,9 +34,9 @@ static std::vector<Tab> GetTabs(vox::Scene& scene)
 {
     std::vector<Tab> tabs;
     for (vox::Entity container : FindContainersInReach(scene, FindOwnPlayer(scene)))
-        tabs.push_back({{Paper::Kind::Container, {.world = container.Get<vox::Networked>().id}}, GetIconName(scene, container)});
+        tabs.push_back({{Paper::Kind::Container, {.world = container.Get<vox::Networked>().id}}, GetIconName(scene, container), container});
     if (tabs.empty()) return {};
-    tabs.insert(tabs.begin(), {{Paper::Kind::Ground}, "icon_grid_small"});
+    tabs.insert(tabs.begin(), {{Paper::Kind::Ground}, "icon_grid_small", {}});
     if (tabs.size() > mostTabs) tabs.resize(mostTabs);
     return tabs;
 }
@@ -66,8 +67,12 @@ void UpdateContainerTabs(vox::Scene& scene, glm::ivec2 corner)
     for (const Tab& tab : tabs)
     {
         const bool pointed = ui.IsMouseOver(position + glm::ivec2(hidden, 0), tabSize - glm::ivec2(hidden, 0));
-        if (pointed) inventory.pointedPaper = tab.paper; // also to drop something there
-        if (pointed && WasPressed(scene, Action::Select) && !scene.Get<ItemMenu>().item.IsValid()) chosen = tab.paper;
+        if (pointed)
+        {
+            inventory.pointedPaper = tab.paper; // also to drop something there
+            inventory.pointedTab = tab.container;
+        }
+        if (pointed && WasPressed(scene, Action::Select) && !scene.Get<ItemMenu>().IsOpen()) chosen = tab.paper;
 
         const int longer = isChosen(tab) ? chosenLonger : 0;
         const glm::ivec2 icon = position + glm::ivec2(hidden + 4 + longer, 4);

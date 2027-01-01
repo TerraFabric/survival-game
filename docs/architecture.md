@@ -151,11 +151,12 @@ Everything that a player does with items is a task, and `task/Task.h` draws the 
 because what comes next is only a plan, and the player may change it.
 
 - `WalkToTask` is done by the game. It writes into `PlayerIntent` as if someone pressed keys, so prediction and server need nothing new.
+  `OpenTask`, which shows what is in furniture or a backpack on the ground, is done by the game too.
 - For all others the game sends a `StartTaskMessage`. The server lets the time run, checks everything **at the end**, and answers with a `TaskEndedMessage`. At the start a check
   would be worth little: until the end others can take the item.
 - A walking key drops the whole queue.
 
-A new kind of task is a struct in `Task.h`, a place in the lists `Task` and `ServerTask`, an `AllowTask` in `TaskServer.cpp`, a `FinishTask` on the server and a text in `ProgressClient.cpp`.
+A new kind of task for the server is a struct in `Task.h`, a place in the lists `Task` and `ServerTask`, an `AllowTask` in `TaskServer.cpp`, a `FinishTask` on the server and a text in `ProgressClient.cpp`.
 
 ## The interface
 
@@ -180,7 +181,7 @@ What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycas
 
 1. The network: the own server if we play alone, the `Client`, and the `ClientReplication`
 2. The player: `PreparePlayers`, `ReadPlayerIntent`, `UpdateTasks`, `SendInput`, `InterpolatePlayer`. The tasks are between the keys and the input, because they also walk
-3. Furniture and items, then the inventory and the menu, which is in front of it
+3. Items, then the inventory and the menu, which is in front of it. Furniture after them: they know if the mouse is on the world
 4. The camera, because it follows where our player is now
 5. What is drawn above our player, such as the progress of a task and notices. Before the camera it would shake while he walks
 

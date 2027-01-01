@@ -196,13 +196,10 @@ static std::vector<ItemRow> GetRows(const Container& container, const ContainerP
 
 static std::string GetContainerName(vox::Scene& scene, vox::NetworkId id)
 {
-    for (auto [entity, networked] : scene.Each<vox::Networked>())
-    {
-        if (networked.id != id) continue;
-        if (entity.Has<Storage>()) return GetInfo(entity.Get<Storage>().type).name;
-        if (entity.Has<GroundItem>()) return scene.Get<ItemTypes>().Get(entity.Get<GroundItem>().item.type).name;
-    }
-    return "";
+    const vox::Entity thing = FindThing(scene, id);
+    if (!thing.IsValid()) return "";
+    if (thing.Has<Storage>()) return GetInfo(thing.Get<Storage>().type).name;
+    return scene.Get<ItemTypes>().Get(thing.Get<GroundItem>().item.type).name;
 }
 
 // The sheet on the left: the ground, or the container of the chosen tab.
@@ -257,6 +254,12 @@ static void DrawPapers(vox::Scene& scene)
     DrawItemPaper(scene, {Paper::Kind::Hands}, handsStyle, last + glm::ivec2(-handsStyle.width - gap, 16), {"Hands"}, inHands);
 }
 
+void ShowContainer(vox::Scene& scene, vox::NetworkId id)
+{
+    scene.Get<Inventory>().open = true;
+    LookInto(scene, id);
+}
+
 void UpdateInventory(vox::Scene& scene, float)
 {
     auto& inventory = scene.Get<Inventory>();
@@ -264,6 +267,7 @@ void UpdateInventory(vox::Scene& scene, float)
     inventory.pointed = UpdateInventoryButton(scene);
     inventory.pointedItem = {};
     inventory.pointedPaper.reset();
+    inventory.pointedTab = {};
     if (!inventory.open)
     {
         inventory.drag.reset();

@@ -68,7 +68,11 @@ struct ContainerMessage
 
 inline constexpr float storageReach = 2.0f; // in units. More than itemReach, because he can't stand on furniture
 
-// A piece of furniture, or something that lies on the ground. Nobody reaches anything if he isn't valid
+// A piece of furniture, or something that lies on the ground
+vox::Entity FindThing(vox::Scene& scene, vox::NetworkId id); // not valid if it is gone
+float GetReachOf(vox::Entity thing);                         // how far a player can be from it
+
+// Nobody reaches anything if he isn't valid
 bool IsInReach(vox::Entity player, vox::Entity thing);
 
 // The container of furniture, or of a backpack on the ground. nullptr if it has none, or if it is gone or too far away

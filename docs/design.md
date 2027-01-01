@@ -19,8 +19,9 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - Nobody sees what is in a container before he opens it and is near.
 
 **Taking and using**
-- An item under the mouse gets a bright outline, and a weaker one when it is too far away to take. Its name is not shown.
-- A right click opens a menu, in the world and in the inventory: Grab, Wear, Equip, Stow, Drop, Take off. What isn't possible is pale and says why. There is no key to pick things up.
+- An item or furniture under the mouse gets a bright outline, and a weaker one when it is too far away to take. Its name is not shown.
+- A right click opens a menu, in the world and in the inventory: Grab, Wear, Open, Equip, Stow, Drop, Take off. What isn't possible is pale and says why. There is no key to pick things up.
+- A left click on furniture: he walks there, and the inventory opens with what is inside. A right click opens a menu with Open, which does the same.
 - Grab puts a tool or something bulky into the free hands, and anything else into the first container with room, the backpack before the pockets.
 - Grab on something bulky with a tool in the hands stows the tool first. If it fits nowhere, Grab is pale.
 - Equip frees the hands first: a tool is stowed, and a load goes to the ground.
@@ -38,6 +39,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
   and a red pencil goes around what the mouse is on. New windows should follow this look.
 - Items can be dragged between all papers, and to and from the world.
 - The sheet on the left is shared by the ground and all containers around him. Tabs at its edge choose one, and the chosen tab is yellow.
+- A right click on a tab opens the menu of that thing at its place in the world. So he can put on a backpack without looking for it between many items.
 
 ## Chosen while building, not confirmed
 
@@ -52,7 +54,7 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | Wear and take off, drop | 1.5 s, 0.3 s |
 | Dropped things | join a pile of the same type close by, bulky ones up to 8. Tools and things with a container stay apart |
 | Dragging | moves the whole pile, or as many as fit |
-| Tabs | at most 10, and the inventory always opens on the ground |
+| Tabs | at most 10: the ground, furniture, backpacks, then trousers. The inventory always opens on the ground |
 
 ## Decided, not built yet
 
@@ -65,7 +67,6 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 
 ## Suggested, not confirmed
 
-- A click on furniture in the world: he walks there and its sheet opens.
 - Crafting, eating and building are tasks too.
 - Moods are calculated from needs such as hunger, and not stored.
 - Dear ImGui only for tools.

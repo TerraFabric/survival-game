@@ -1,5 +1,6 @@
 #include "items/ItemClient.h"
 
+#include "controls/Controls.h"
 #include "items/ItemTypes.h"
 #include "items/Equipment.h"
 #include "player/PlayerClient.h"
@@ -70,10 +71,22 @@ static bool CanBePointedAt(vox::Entity entity)
     return !entity.Has<Player>() && !(parent.IsValid() && parent.Has<Player>());
 }
 
-vox::Entity FindPointedItem(vox::Scene& scene)
+// Anything with a mesh
+static vox::Entity FindPointed(vox::Scene& scene)
 {
     if (scene.Get<Inventory>().pointed) return {};
-    const vox::Entity pointed = vox::Raycast(scene, scene.Get<vox::MouseRay>(), CanBePointedAt);
+    return vox::Raycast(scene, scene.Get<vox::MouseRay>(), CanBePointedAt);
+}
+
+vox::Entity FindPointedStorage(vox::Scene& scene)
+{
+    const vox::Entity pointed = FindPointed(scene);
+    return pointed.IsValid() && pointed.Has<Storage>() ? pointed : vox::Entity();
+}
+
+vox::Entity FindPointedItem(vox::Scene& scene)
+{
+    const vox::Entity pointed = FindPointed(scene);
     if (!pointed.IsValid()) return {};
     const vox::Entity item = pointed.Has<GroundItem>() ? pointed : pointed.GetParent(); // or it is a piece of a pile
     return item.IsValid() && item.Has<GroundItem>() ? item : vox::Entity();
@@ -179,6 +192,21 @@ void OrderEquip(vox::Scene& scene, const ItemPlace& place)
     ReplaceTasks(scene, std::move(tasks));
 }
 
+void OrderOpen(vox::Scene& scene, vox::Entity container)
+{
+    const vox::NetworkId id = container.Get<vox::Networked>().id;
+    std::deque<Task> tasks{OpenTask{id}};
+    if (!IsInReach(FindOwnPlayer(scene), container)) tasks.push_front(WalkToTask{id});
+    ReplaceTasks(scene, std::move(tasks));
+}
+
+// System: a left click on furniture. While the menu is open, a click is for the menu.
+static void OpenClickedStorage(vox::Scene& scene, float)
+{
+    if (!WasPressed(scene, Action::Select) || scene.Get<ItemMenu>().IsOpen()) return;
+    if (const vox::Entity storage = FindPointedStorage(scene); storage.IsValid()) OrderOpen(scene, storage);
+}
+
 void AddItemsToClient(vox::Scene& scene, vox::Assets& assets)
 {
     auto& meshes = scene.Add<ItemMeshes>().meshes;
@@ -201,6 +229,7 @@ void AddItemsToClient(vox::Scene& scene, vox::Assets& assets)
     scene.AddSystem(PrepareGroundItems);
     scene.AddSystem(ShowHeldItems);
     scene.AddSystem(UpdateInventory);
+    scene.AddSystem(OpenClickedStorage); // before the menu, which closes with a click
     scene.AddSystem(UpdateItemMenu); // after the inventory, to be in front of it
     scene.AddSystem(HighlightPointedItem);
 }

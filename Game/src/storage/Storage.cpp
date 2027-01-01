@@ -15,11 +15,22 @@ const StorageInfo& GetInfo(StorageType type)
     return infos[int(type)];
 }
 
+vox::Entity FindThing(vox::Scene& scene, vox::NetworkId id)
+{
+    for (auto [entity, networked] : scene.Each<vox::Networked>())
+        if (networked.id == id) return entity;
+    return {};
+}
+
+float GetReachOf(vox::Entity thing)
+{
+    return thing.Has<Storage>() ? storageReach : itemReach;
+}
+
 bool IsInReach(vox::Entity player, vox::Entity thing)
 {
     if (!player.IsValid()) return false;
-    const float reach = thing.Has<Storage>() ? storageReach : itemReach;
-    return glm::distance(thing.GetWorldPosition(), player.GetWorldPosition()) <= reach;
+    return glm::distance(thing.GetWorldPosition(), player.GetWorldPosition()) <= GetReachOf(thing);
 }
 
 static Container* GetContainer(vox::Entity thing)
@@ -32,9 +43,8 @@ static Container* GetContainer(vox::Entity thing)
 
 Container* FindContainerInReach(vox::Scene& scene, vox::Entity player, vox::NetworkId id)
 {
-    for (auto [entity, networked] : scene.Each<vox::Networked>())
-        if (networked.id == id) return IsInReach(player, entity) ? GetContainer(entity) : nullptr;
-    return nullptr;
+    const vox::Entity thing = FindThing(scene, id);
+    return thing.IsValid() && IsInReach(player, thing) ? GetContainer(thing) : nullptr;
 }
 
 void AddCollider(vox::Entity storage)

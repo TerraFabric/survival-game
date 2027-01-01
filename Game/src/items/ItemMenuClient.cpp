@@ -3,8 +3,10 @@
 #include "controls/Controls.h"
 #include "items/ItemTypes.h"
 #include "items/Equipment.h"
+#include "storage/Storage.h"
 #include "ui/ArtClient.h"
 
+#include <vox/ui/ScreenPosition.h>
 #include <vox/ui/Ui.h>
 
 #include <algorithm>
@@ -57,6 +59,7 @@ static std::vector<MenuOption> GetWorldOptions(vox::Scene& scene, vox::Entity gr
     if (FindGrabTarget(types, equipment, item).place == GrabPlace::Nowhere && !NeedsStow(types, equipment, item))
         options.back().problem = type.isBulky ? "hands full" : "no room";
     if (type.wear) options.push_back({"Wear", 1, [&scene, ground](int) { OrderWear(scene, ground); }});
+    if (type.holds > 0) options.push_back({"Open", 1, [&scene, ground](int) { OrderOpen(scene, ground); }});
     return options;
 }
 
@@ -156,11 +159,38 @@ static std::string GetText(const MenuOption& option)
     return option.count > 1 ? option.text + " >" : option.text;
 }
 
-// What the menu is about. nullptr: it is closed, or the item isn't there anymore
-static const Item* FindMenuItem(vox::Scene& scene, const ItemMenu& menu)
+// What is on the note
+struct MenuContent
 {
-    if (menu.item.place && !scene.Get<Inventory>().open) return nullptr;
-    return FindItem(scene, menu.item);
+    std::string header;
+    std::vector<MenuOption> options; // none: it is closed, or what it was about isn't there anymore
+};
+
+static MenuContent GetContent(vox::Scene& scene, const ItemMenu& menu)
+{
+    if (const vox::Entity storage = menu.storage; storage.IsValid())
+        return {GetInfo(storage.Get<Storage>().type).name, {{"Open", 1, [&scene, storage](int) { OrderOpen(scene, storage); }}}};
+
+    if (menu.item.place && !scene.Get<Inventory>().open) return {};
+    const Item* item = FindItem(scene, menu.item);
+    if (!item) return {};
+    const std::string& name = scene.Get<ItemTypes>().Get(item->type).name;
+    return {item->count > 1 ? name + " (" + std::to_string(item->count) + ")" : name, GetOptions(scene, menu.item, *item)};
+}
+
+// For a tab: the same menu as in the world, at the place of the thing, so he sees which one it is about.
+static ItemMenu OpenTabMenu(vox::Scene& scene, vox::Entity container)
+{
+    const glm::ivec2 position = vox::GetScreenPosition(scene, container.GetWorldPosition()).value_or(scene.Get<vox::Ui>().GetMouse());
+    if (container.Has<Storage>()) return {.storage = container, .position = position};
+    return {.item = {container}, .position = position};
+}
+
+static ItemMenu OpenMenu(vox::Scene& scene)
+{
+    if (const vox::Entity container = scene.Get<Inventory>().pointedTab; container.IsValid()) return OpenTabMenu(scene, container);
+    const ItemRef& onPaper = scene.Get<Inventory>().pointedItem;
+    return {onPaper.IsValid() ? onPaper : ItemRef{FindPointedItem(scene)}, FindPointedStorage(scene), scene.Get<vox::Ui>().GetMouse()};
 }
 
 void UpdateItemMenu(vox::Scene& scene, float)
@@ -168,21 +198,15 @@ void UpdateItemMenu(vox::Scene& scene, float)
     auto& ui = scene.Get<vox::Ui>();
     auto& menu = scene.Get<ItemMenu>();
 
-    if (WasPressed(scene, Action::OpenMenu))
-    {
-        const ItemRef& onPaper = scene.Get<Inventory>().pointedItem;
-        menu = {onPaper.IsValid() ? onPaper : ItemRef{FindPointedItem(scene)}, ui.GetMouse()};
-    }
-    const Item* item = FindMenuItem(scene, menu);
-    if (!item)
+    if (WasPressed(scene, Action::OpenMenu)) menu = OpenMenu(scene);
+    const MenuContent content = GetContent(scene, menu);
+    const std::string& header = content.header;
+    const std::vector<MenuOption>& options = content.options;
+    if (options.empty())
     {
         menu = {};
         return;
     }
-
-    const std::string& name = scene.Get<ItemTypes>().Get(item->type).name;
-    const std::string header = item->count > 1 ? name + " (" + std::to_string(item->count) + ")" : name;
-    const std::vector<MenuOption> options = GetOptions(scene, menu.item, *item);
 
     int width = GetTextWidth(scene, Font::Marker, header) + 2 * padding;
     for (const MenuOption& option : options) width = std::max(width, GetTextWidth(scene, Font::Hand, GetText(option)) + 2 * padding);

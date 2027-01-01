@@ -27,12 +27,15 @@ struct ItemRef
     bool operator==(const ItemRef&) const = default;
 };
 
-// Data of the scene: the menu after a right click on an item. Without an item it is closed
+// Data of the scene: the menu after a right click. It is about an item or about furniture, and without both it is closed
 struct ItemMenu
 {
     ItemRef item;
+    vox::Entity storage;
     glm::ivec2 position{0}; // its top left corner, in pixels of the ui
     int openOption = -1;    // this one shows how many next to it, such as "Grab 1". -1 for none
+
+    bool IsOpen() const { return item.IsValid() || storage.IsValid(); }
 };
 
 // What a paper of the inventory is about
@@ -65,6 +68,7 @@ struct Inventory
     bool pointed = false; // the mouse is on it, so it isn't on the world behind it
     ItemRef pointedItem;
     std::optional<Paper> pointedPaper;
+    vox::Entity pointedTab; // the furniture or the backpack on the ground that this tab is for
     std::optional<ItemDrag> drag;
     std::map<Paper, float> scrolled; // how many rows are above the first one that is shown. A touchpad also makes parts of a row
 
@@ -78,9 +82,10 @@ struct ItemMeshes
 };
 
 // ItemClient.cpp
-vox::Entity FindOwnPlayer(vox::Scene& scene);   // not valid before the server has sent him
-Reach GetReach(vox::Scene& scene);              // of our player
-vox::Entity FindPointedItem(vox::Scene& scene); // in the world
+vox::Entity FindOwnPlayer(vox::Scene& scene);      // not valid before the server has sent him
+Reach GetReach(vox::Scene& scene);                 // of our player
+vox::Entity FindPointedItem(vox::Scene& scene);    // in the world
+vox::Entity FindPointedStorage(vox::Scene& scene); // the same for furniture
 const Item* FindItem(vox::Scene& scene, const ItemRef& item); // nullptr if it isn't there anymore
 
 // Our player walks there and takes this many of the pile. Without "into" it goes wherever he has room
@@ -92,6 +97,7 @@ void OrderWear(vox::Scene& scene, const ItemPlace& place); // something in a con
 void OrderDrop(vox::Scene& scene, const ItemPlace& place, int count); // also to take off what he wears
 void OrderStow(vox::Scene& scene, const ItemPlace& place, const ContainerPlace& to);
 void OrderEquip(vox::Scene& scene, const ItemPlace& place); // his hands get free first
+void OrderOpen(vox::Scene& scene, vox::Entity container); // furniture, or a backpack on the ground: he walks there and looks into it
 
 // HeldItemClient.cpp
 glm::vec3 GetPieceOffset(int index);                            // from the first piece of a pile to this one, on top of it
@@ -111,6 +117,7 @@ void UpdateContainerTabs(vox::Scene& scene, glm::ivec2 corner);     // before th
 // InventoryClient.cpp
 std::string GetIconName(const ItemType& type);          // of its picture in notebook.json
 void UpdateInventory(vox::Scene& scene, float seconds); // system: opens, draws and closes the Inventory
+void ShowContainer(vox::Scene& scene, vox::NetworkId id); // opens the Inventory with this one on the sheet on the left
 
 // InventoryButtonClient.cpp
 bool UpdateInventoryButton(vox::Scene& scene); // opens and closes the Inventory too. Returns if the mouse is on it
