@@ -4,6 +4,7 @@
 #include "items/Containers.h"
 #include "items/Equipment.h"
 #include "items/ItemTypes.h"
+#include "needs/Needs.h"
 #include "player/Player.h"
 #include "skills/SkillTypes.h"
 
@@ -33,25 +34,25 @@ static void AddSkills(vox::Scene& scene, vox::ClientId id)
     player.Add<LastPosition>(player.GetWorldPosition());
 }
 
-// From 0 to 1: how much of what he can carry is in his hands. A tool is no load.
-static float GetLoad(const ItemTypes& types, const Equipment& equipment)
+// From 0 to 1: how much of what he can carry at his best is in his hands. So he doesn't learn faster when he is hungry. A tool is no load.
+static float GetLoad(const ItemTypes& types, const Equipment& equipment, float mostWeight)
 {
     if (!equipment.hands || !types.Get(equipment.hands->type).isBulky) return 0;
-    return GetWeight(types, *equipment.hands) / equipment.maxWeightInHands;
+    return GetWeight(types, *equipment.hands) / mostWeight;
 }
 
 // System: he gets stronger when he walks with a heavy load, and then he can carry more.
 // It looks at where he really got to, so walking against a wall doesn't help.
 static void TrainStrength(vox::Scene& scene, std::uint16_t strength)
 {
-    for (auto [entity, transform, equipment, skills, last] : scene.Each<vox::Transform, Equipment, Skills, LastPosition>())
+    for (auto [entity, transform, equipment, skills, moods, last] : scene.Each<vox::Transform, Equipment, Skills, Moods, LastPosition>())
     {
         const float walked = glm::distance(transform.localPosition, last.position);
         last.position = transform.localPosition;
 
-        const float load = GetLoad(scene.Get<ItemTypes>(), equipment);
+        const float load = GetLoad(scene.Get<ItemTypes>(), equipment, GetMaxWeightInHands(skills.list[strength].level));
         if (load >= heavyPart) AddExperience(skills.list[strength], walked * load * experiencePerUnit);
-        equipment.maxWeightInHands = GetMaxWeightInHands(skills.list[strength].level);
+        equipment.maxWeightInHands = GetMaxWeightInHands(skills.list[strength].level) * GetEffects(scene, moods).carrying;
     }
 }
 

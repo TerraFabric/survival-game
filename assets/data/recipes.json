@@ -39,7 +39,7 @@
     "order": "Fill the bottle",
     "doing": "Filling",
     "needs": { "empty_bottle": 1 },
-    "station": "well",
+    "station": "water source",
     "seconds": 3,
     "makes": { "water_bottle": 1 }
   }

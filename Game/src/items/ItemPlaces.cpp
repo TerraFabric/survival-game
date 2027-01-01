@@ -80,7 +80,7 @@ int PutInto(const Reach& reach, const ContainerPlace& place, Item& pile)
     return count;
 }
 
-float GetSeconds(vox::Scene& scene, const Skills&, const EatTask& task)
+float GetSeconds(vox::Scene& scene, const Skills&, const Moods&, const EatTask& task)
 {
     const std::vector<ItemType>& types = scene.Get<ItemTypes>().GetAll();
     if (task.item.type >= types.size() || !types[task.item.type].meal) return 0; // from the network it can be anything. FinishTask says no to it

@@ -51,13 +51,16 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - K, or the third round button, opens a paper with his skills: one box for each level, and the next one fills up while he gets better.
 - Nothing is saved yet, so he loses his skills when he leaves.
 
-**Hunger and thirst**
-- Both grow with time, thirst faster. Each has four levels, such as peckish, hungry, very hungry and starving.
+**Hunger, thirst and sadness**
+- Hunger and thirst grow with time, thirst faster. Each has four levels, such as peckish, hungry, very hungry and starving.
 - A small paper at the lower right edge shows each one that he should do something about. The worse it is, the redder it is and the more marks it has, and it shakes for a moment when it gets worse. The mouse on it shows its name and what helps. There are no numbers.
 - Eat and Drink are in the menu of a right click, and take time. It works with what he has, what is in a container near him, and what lies on the ground.
 - Chips can be eaten right away, but make him thirsty. Canned beans have to be opened first, and that needs a can opener in his hands, which is not used up.
 - An empty bottle stays, and he fills it at a well. A left click on the well shows what he can do there.
-- So far being hungry or thirsty changes nothing else. He can't die of it yet, because there is no health.
+- He can also drink straight from a well or any other water source, until he isn't thirsty at all.
+- Being hungry makes him carry less in his hands, and later also work and walk slower. Being thirsty makes him work slower, and later also walk slower. One bulky thing, such as a log, he can always carry.
+- Being hungry or thirsty makes him sad, and being sad makes him work slower. Sadness goes away by itself when he is fine, and food helps, chips more than beans.
+- He can't die of hunger or thirst yet, because there is no health.
 
 **Actions take time**
 - They are a queue, as in Project Zomboid. He walks there by himself. A walking key stops everything, and a new order replaces the old ones.
@@ -85,6 +88,10 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | Hunger and thirst | 1.5 and 2.5 per minute, as on `old-main`. The levels start at 30, 50, 75 and 95 of 100, so the first sign comes after 20 minutes for hunger and 12 for thirst |
 | Food and drinks | chips: hunger 15 better, thirst 10 worse, 4 s. Beans: hunger 40 better, 5 s. Water: thirst 50 better, 3 s. All as on `old-main`. Out of the backpack it takes 1.5 s more |
 | Opening a can, filling a bottle | 3 s each |
+| Drinking from a well | 5 s, and all thirst is gone |
+| Hungry, very hungry, starving | carries 90, 75, 60 %. Works at 100, 85, 70 %, and walks at 85 % only when starving |
+| Thirsty, very thirsty, parched | works at 90, 80, 65 %, walks at 100, 90, 80 %, and carries 80 % only when parched |
+| Sadness | 3, 4 or 6 more per minute for each of hunger and thirst, and 2 less by itself. Levels at 25, 50 and 80: works at 95, 85, 70 %. Chips take 12 away, beans 5 |
 | Crate, wardrobe, workbench | 40 kg, 60 kg, 20 kg |
 | Reach | 1.5 for items, 2 for furniture |
 | Grab, stow, equip | 0.5 s, and 1.5 s for something out of the backpack on his back |
@@ -113,8 +120,7 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 
 ## Order that was suggested
 
-1. What hunger and thirst do, and sadness
-2. Building
+1. Building
 
 Zombies can come in at any point.
 

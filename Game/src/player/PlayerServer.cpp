@@ -1,6 +1,7 @@
 #include "player/Player.h"
 
 #include "ServerWorld.h"
+#include "needs/Needs.h"
 
 #include <vox/network/Replication.h>
 
@@ -59,14 +60,14 @@ static PlayerInput TakeInput(InputQueue& queue)
 }
 
 // Mostly one input per tick, and more only to catch up.
-static void ProcessInputs(vox::Scene& scene, InputQueue& queue, glm::vec3& position)
+static void ProcessInputs(vox::Scene& scene, InputQueue& queue, glm::vec3& position, float speed)
 {
     queue.allowed = std::min(queue.allowed + 1, maxAllowed);
 
     bool first = true;
     while (queue.allowed > 0 && !queue.inputs.empty() && (first || queue.inputs.size() > normalWaiting))
     {
-        position = MovePlayer(scene, position, TakeInput(queue).direction);
+        position = MovePlayer(scene, position, TakeInput(queue).direction, speed);
         --queue.allowed;
         first = false;
     }
@@ -77,9 +78,9 @@ static void ProcessInputs(vox::Scene& scene, InputQueue& queue, glm::vec3& posit
 // Moves everyone. The replication tells it to all clients, and here each player hears about himself.
 static void UpdatePlayers(vox::Scene& scene, vox::Server& server)
 {
-    for (auto [entity, transform, player, queue] : scene.Each<vox::Transform, Player, InputQueue>())
+    for (auto [entity, transform, player, queue, moods] : scene.Each<vox::Transform, Player, InputQueue, Moods>())
     {
-        ProcessInputs(scene, queue, transform.localPosition);
+        ProcessInputs(scene, queue, transform.localPosition, GetEffects(scene, moods).walking);
         server.Send(player.id, PlayerCorrectionMessage{transform.localPosition, queue.lastProcessed}, vox::Send::Fast);
     }
 }

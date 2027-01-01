@@ -8,7 +8,7 @@
 #include <array>
 #include <stdexcept>
 
-static StorageType ReadStorageType(const std::string& id, const nlohmann::json& json)
+static StorageType ReadStorageType(const std::string& id, const nlohmann::json& json, const NeedTypes& needs)
 {
     StorageType type;
     type.id = id;
@@ -18,6 +18,7 @@ static StorageType ReadStorageType(const std::string& id, const nlohmann::json& 
     const auto size = json.at("size").get<std::array<float, 3>>();
     type.size = {size[0], size[1], size[2]};
     type.holds = json.value("holds", 0.0f); // "value" takes the second one if it isn't there
+    if (json.contains("drink")) type.drink = ReadMeal(json.at("drink"), true, needs);
     type.station = json.value("station", "");
 
     if (json.at("size").size() != 3 || type.size.x <= 0 || type.size.y <= 0 || type.size.z <= 0) throw std::runtime_error("the size has to be 3 numbers, all more than 0");
@@ -25,9 +26,9 @@ static StorageType ReadStorageType(const std::string& id, const nlohmann::json& 
     return type;
 }
 
-StorageTypes::StorageTypes(const std::string& path)
+StorageTypes::StorageTypes(const std::string& path, const NeedTypes& needs)
 {
-    m_Hash = ReadDataFile(path, [this](const std::string& id, const nlohmann::json& json) { m_Types.push_back(ReadStorageType(id, json)); });
+    m_Hash = ReadDataFile(path, [&](const std::string& id, const nlohmann::json& json) { m_Types.push_back(ReadStorageType(id, json, needs)); });
 }
 
 std::uint16_t StorageTypes::GetNumber(const std::string& id) const

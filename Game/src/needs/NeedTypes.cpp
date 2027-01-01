@@ -6,15 +6,31 @@
 
 #include <stdexcept>
 
-static std::vector<Mood> ReadMoods(const nlohmann::json& levels)
+static float ReadEffect(const nlohmann::json& json, const char* name)
+{
+    const float left = json.value(name, 1.0f); // "value" takes the second one if it isn't there
+    if (left <= 0 || left > 1) throw std::runtime_error("\"" + std::string(name) + "\" has to be more than 0, and at most 1");
+    return left;
+}
+
+static Mood ReadMood(const nlohmann::json& json, const NeedTypes& needs)
+{
+    Mood mood{json.at("from").get<float>(), json.at("name").get<std::string>(), json.at("about").get<std::string>()}; // "at" throws if it isn't there
+    mood.effects = {ReadEffect(json, "carrying"), ReadEffect(json, "working"), ReadEffect(json, "walking")};
+    const nlohmann::json adds = json.value("adds", nlohmann::json::object()); // items() needs one that stays
+    for (const auto& [need, perMinute] : adds.items())
+        mood.adds.push_back({needs.GetNumber(need), perMinute.get<float>()}); // throws if there is no such need
+    return mood;
+}
+
+static std::vector<Mood> ReadMoods(const nlohmann::json& levels, const NeedTypes& needs)
 {
     std::vector<Mood> moods;
     for (const nlohmann::json& json : levels)
     {
-        const Mood mood{json.at("from").get<float>(), json.at("name").get<std::string>(), json.at("about").get<std::string>()};
         const float before = moods.empty() ? 0 : moods.back().from;
-        if (mood.from <= before || mood.from > worstNeed) throw std::runtime_error("\"from\" of \"" + mood.name + "\" has to be more than the one before, and at most 100");
-        moods.push_back(mood);
+        moods.push_back(ReadMood(json, needs));
+        if (moods.back().from <= before || moods.back().from > worstNeed) throw std::runtime_error("\"from\" of \"" + moods.back().name + "\" has to be more than the one before, and at most 100");
     }
     if (moods.empty()) throw std::runtime_error("it needs at least one level");
     return moods;
@@ -22,8 +38,10 @@ static std::vector<Mood> ReadMoods(const nlohmann::json& levels)
 
 NeedTypes::NeedTypes(const std::string& path)
 {
-    m_Hash = ReadDataFile(path, [this](const std::string& id, const nlohmann::json& json) { // "at" throws if it isn't there
-        m_Types.push_back({id, json.at("icon").get<std::string>(), json.at("perMinute").get<float>(), ReadMoods(json.at("levels"))});
+    // First only which ones there are, because they name each other.
+    m_Hash = ReadDataFile(path, [this](const std::string& id, const nlohmann::json&) { m_Types.push_back({id}); });
+    ReadDataFile(path, [this](const std::string& id, const nlohmann::json& json) {
+        m_Types[GetNumber(id)] = {id, json.at("icon").get<std::string>(), json.at("perMinute").get<float>(), ReadMoods(json.at("levels"), *this)};
     });
 }
 

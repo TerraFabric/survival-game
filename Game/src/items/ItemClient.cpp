@@ -217,6 +217,14 @@ void OrderEat(vox::Scene& scene, const ItemRef& item)
     ReplaceTasks(scene, {WalkToTask{id}, EatTask{{.type = item.ground.Get<GroundItem>().item.type}, id}});
 }
 
+void OrderDrink(vox::Scene& scene, vox::Entity source)
+{
+    const vox::NetworkId id = source.Get<vox::Networked>().id;
+    std::deque<Task> tasks{DrinkTask{id}};
+    if (!IsInReach(FindOwnPlayer(scene), source)) tasks.push_front(WalkToTask{id});
+    ReplaceTasks(scene, std::move(tasks));
+}
+
 void OrderOpen(vox::Scene& scene, vox::Entity container)
 {
     const vox::NetworkId id = container.Get<vox::Networked>().id;

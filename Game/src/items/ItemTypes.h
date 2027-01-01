@@ -1,11 +1,11 @@
 #pragma once
 
+#include "needs/Meal.h"
+
 #include <cstdint>
 #include <string>
 #include <vector>
 #include <optional>
-
-class NeedTypes;
 
 // Where on the body something is worn. Grab looks for room in this order, so the backpack comes first.
 enum class WearSlot
@@ -16,22 +16,6 @@ enum class WearSlot
     Head,
     Torso,
     Count
-};
-
-// One need gets better by this much. Less than 0 makes it worse, such as chips, which make him thirsty
-struct NeedRelief
-{
-    std::uint16_t need = 0; // its place in NeedTypes
-    float amount = 0;
-};
-
-// What happens when he eats or drinks one of it
-struct Meal
-{
-    bool isDrink = false;
-    float seconds = 0;
-    std::vector<NeedRelief> lowers;
-    std::string leaves; // the id of an item that he keeps, such as an empty bottle. Empty: nothing
 };
 
 // What all items of one type have in common, such as all axes. Never changes while the game runs.

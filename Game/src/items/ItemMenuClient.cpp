@@ -167,6 +167,7 @@ static void AddCraftOptions(vox::Scene& scene, std::vector<MenuOption>& options,
 static std::vector<MenuOption> GetStorageOptions(vox::Scene& scene, vox::Entity storage)
 {
     std::vector<MenuOption> options;
+    if (GetStorageType(scene, storage).drink) options.push_back({"Drink", 1, [&scene, storage](int) { OrderDrink(scene, storage); }});
     if (GetStorageType(scene, storage).holds > 0) options.push_back({"Open", 1, [&scene, storage](int) { OrderOpen(scene, storage); }});
     const std::string& station = GetStorageType(scene, storage).station;
     if (station.empty()) return options;

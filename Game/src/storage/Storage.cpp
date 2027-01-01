@@ -2,6 +2,7 @@
 
 #include "items/ItemTypes.h"
 #include "storage/StorageTypes.h"
+#include "task/Task.h"
 
 #include <vox/physics/Collision.h>
 
@@ -72,6 +73,14 @@ bool IsStationInReach(vox::Scene& scene, vox::Entity player, const std::string& 
     for (auto [entity, storage] : scene.Each<Storage>())
         if (types.Get(storage.type).station == name && IsInReach(player, entity)) return true;
     return false;
+}
+
+float GetSeconds(vox::Scene& scene, const Skills&, const Moods&, const DrinkTask& task)
+{
+    const vox::Entity source = FindThing(scene, task.source); // from the network it can be anything. FinishTask says no to it
+    if (!source.IsValid() || !source.Has<Storage>()) return 0;
+    const std::optional<Meal>& drink = GetStorageType(scene, source).drink;
+    return drink ? drink->seconds : 0;
 }
 
 void AddCollider(vox::Entity storage, const StorageType& type)

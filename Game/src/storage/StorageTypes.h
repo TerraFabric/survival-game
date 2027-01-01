@@ -1,8 +1,11 @@
 #pragma once
 
+#include "needs/Meal.h"
+
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -15,6 +18,7 @@ struct StorageType
     std::string mesh;    // path in assets
     glm::vec3 size{1};   // how much room it takes: nobody walks through it. The server doesn't load the mesh, so it can't see it there
     float holds = 0;     // kg that fit inside. 0: it is no container, such as a well
+    std::optional<Meal> drink; // he can drink here, as often as he wants
     std::string station; // recipes can ask for this one, see Recipe::station. Empty: nothing is made here
 };
 
@@ -22,7 +26,7 @@ struct StorageType
 class StorageTypes
 {
 public:
-    explicit StorageTypes(const std::string& path); // throws a std::runtime_error that says what is wrong in the file
+    StorageTypes(const std::string& path, const NeedTypes& needs); // throws a std::runtime_error that says what is wrong in the file
 
     std::uint16_t GetNumber(const std::string& id) const; // throws if there is no such type
     const StorageType& Get(std::uint16_t number) const { return m_Types.at(number); }

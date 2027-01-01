@@ -23,7 +23,7 @@ static int GetRoomInHands(const ItemTypes& types, const Equipment& equipment, co
 
     if (equipment.hands && equipment.hands->type != pile.type) return 0; // his hands are full
     const int held = equipment.hands ? equipment.hands->count : 0;
-    const int most = static_cast<int>(equipment.maxWeightInHands / type.weight);
+    const int most = std::max(1, static_cast<int>(equipment.maxWeightInHands / type.weight)); // he can always drag one along, also when he is weak
     return std::clamp<int>(most - held, 0, pile.count);
 }
 

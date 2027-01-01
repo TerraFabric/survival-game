@@ -1,6 +1,5 @@
 #include "needs/NeedSignsClient.h"
 
-#include "needs/NeedTypes.h"
 #include "needs/Needs.h"
 #include "ui/ArtClient.h"
 #include "ui/PaperWindowsClient.h"
@@ -22,11 +21,12 @@ static constexpr glm::vec4 worstPaper(1, 0.42f, 0.36f, 1); // multiplied with th
 
 static void ReceiveMoods(vox::Scene& scene, const MoodsMessage& message)
 {
-    auto& signs = scene.Get<NeedSigns>();
-    if (message.levels.size() != signs.shaking.size()) return;
-    for (std::size_t i = 0; i < signs.levels.size(); ++i) // the first message is no news, the list is still empty
-        if (message.levels[i] > signs.levels[i]) signs.shaking[i] = shakeSeconds;
-    signs.levels = message.levels;
+    auto& shaking = scene.Get<NeedSigns>().shaking;
+    auto& moods = scene.Get<Moods>();
+    if (message.levels.size() != shaking.size()) return;
+    for (std::size_t i = 0; i < moods.levels.size(); ++i) // the first message is no news, the list is still empty
+        if (message.levels[i] > moods.levels[i]) shaking[i] = shakeSeconds;
+    moods.levels = message.levels;
 }
 
 static int GetShake(float secondsLeft)
@@ -59,14 +59,15 @@ static void DrawAbout(vox::Scene& scene, glm::ivec2 sign, const Mood& mood)
 static void DrawNeedSigns(vox::Scene& scene, float seconds)
 {
     auto& signs = scene.Get<NeedSigns>();
+    const std::vector<int>& levels = scene.Get<Moods>().levels;
     const auto& ui = scene.Get<vox::Ui>();
     const std::vector<NeedType>& types = scene.Get<NeedTypes>().GetAll();
     signs.pointed = false;
     glm::ivec2 position = ui.GetSize() - margin - signSize;
-    for (std::size_t i = 0; i < signs.levels.size(); ++i)
+    for (std::size_t i = 0; i < levels.size(); ++i)
     {
         signs.shaking[i] = std::max(signs.shaking[i] - seconds, 0.0f);
-        const int level = std::min(signs.levels[i], static_cast<int>(types[i].moods.size()));
+        const int level = std::min(levels[i], static_cast<int>(types[i].moods.size()));
         if (level <= 0) continue;
 
         DrawSign(scene, position + glm::ivec2(GetShake(signs.shaking[i]), 0), types[i], level);
@@ -83,6 +84,7 @@ void AddNeedSigns(vox::Scene& scene)
 {
     const std::vector<NeedType>& types = scene.Get<NeedTypes>().GetAll();
     for (const NeedType& type : types) CheckPicture(scene, type.icon); // now, and not when he gets hungry
+    scene.Add<Moods>();
     scene.Add<NeedSigns>().shaking.resize(types.size());
     scene.Get<vox::Client>().On<MoodsMessage>([&scene](const MoodsMessage& message) { ReceiveMoods(scene, message); });
     scene.AddSystem(DrawNeedSigns);

@@ -26,6 +26,7 @@
     "icon": "icon_well_small",
     "mesh": "storages/well.glb",
     "size": [1.3, 1.7, 1.3],
-    "station": "well"
+    "drink": { "seconds": 5, "lowers": { "thirst": 100 } },
+    "station": "water source"
   }
 }

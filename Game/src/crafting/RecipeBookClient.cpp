@@ -2,6 +2,7 @@
 
 #include "controls/Controls.h"
 #include "crafting/CraftClient.h"
+#include "needs/Needs.h"
 #include "skills/Skills.h"
 #include "storage/Storage.h"
 #include "storage/StorageTypes.h"
@@ -119,11 +120,17 @@ static void UpdateTab(vox::Scene& scene, glm::ivec2 position, const std::string&
     DrawTab(scene, position, icon, book.station == station, pointed);
 }
 
+// More than one type can be the same station, such as all water sources. They share a tab
+static bool IsFirstOfStation(vox::Scene& scene, const StorageType& type)
+{
+    return scene.Get<StorageTypes>().FindStation(type.station) == &type;
+}
+
 // All recipes, what is made by hand, and one tab for each station
 static int CountTabs(vox::Scene& scene)
 {
     const std::vector<StorageType>& types = scene.Get<StorageTypes>().GetAll();
-    return 2 + static_cast<int>(std::count_if(types.begin(), types.end(), [](const StorageType& type) { return !type.station.empty(); }));
+    return 2 + static_cast<int>(std::count_if(types.begin(), types.end(), [&](const StorageType& type) { return IsFirstOfStation(scene, type); }));
 }
 
 static void UpdateTabs(vox::Scene& scene, glm::ivec2 corner)
@@ -132,7 +139,7 @@ static void UpdateTabs(vox::Scene& scene, glm::ivec2 corner)
     UpdateTab(scene, GetTabPosition(corner, 1), "icon_hands_small", "");
     int tab = 2;
     for (const StorageType& type : scene.Get<StorageTypes>().GetAll())
-        if (!type.station.empty()) UpdateTab(scene, GetTabPosition(corner, tab++), type.icon, type.station);
+        if (IsFirstOfStation(scene, type)) UpdateTab(scene, GetTabPosition(corner, tab++), type.icon, type.station);
 }
 
 // Returns if the mouse is on it
@@ -291,7 +298,7 @@ static void UpdateDetails(vox::Scene& scene, glm::ivec2 page, glm::ivec2 size, s
     }
 
     const int bottom = size.y - belowRows;
-    DrawTime(scene, page + glm::ivec2(rightText, bottom), GetSeconds(scene, scene.Get<Skills>(), CraftTask{number}));
+    DrawTime(scene, page + glm::ivec2(rightText, bottom), GetSeconds(scene, scene.Get<Skills>(), scene.Get<Moods>(), CraftTask{number}));
     UpdateMakeButton(scene, page + glm::ivec2(size.x - buttonSize.x - 22, bottom - 4), number, missing.IsEmpty());
 }
 

@@ -124,7 +124,7 @@ With only replication, our own player would move after the way to the server and
 `PlayerIntent` is what we want now: there is one, it changes every frame, and it never leaves the computer.
 `PlayerInput` is what we did in one tick: it has a number, waits for the answer, and travels.
 
-`MovePlayer` may only use what both sides know, or our player is pulled back all the time. Only movement is predicted. For most other things, waiting for the answer is simpler and not noticeable.
+`MovePlayer` may only use what both sides know, or our player is pulled back all the time. Being weak makes him slower, and both sides know that from the levels of his `Moods`. Only movement is predicted. For most other things, waiting for the answer is simpler and not noticeable.
 
 ## Items and containers
 
@@ -141,7 +141,7 @@ An item that lies in the world is an entity with a `GroundItem`, and furniture i
 `StorageTypes` from `storages.json`, which has the furniture, for `SkillTypes` from `skills.json`, for `NeedTypes` from `needs.json`, and for `Recipes` from `recipes.json`. All are in `GameData`, and their hashes are part of the version, see `GetFullVersion`.
 `ReadDataFile` in `data/DataFile.h` reads such a file: a block for each id.
 
-New furniture is a block in `storages.json` and a model in `assets/storages`. Without `holds` it is no container, such as the well, and then it has to be a `station`. Its `size` has to be there too, because the server doesn't load models.
+New furniture is a block in `storages.json` and a model in `assets/storages`. Without `holds` it is no container, such as the well, and then it has to be a `station` or have a `drink`. Furniture with a `drink` is a water source: he can drink there, and as the station "water source" he can also fill bottles. So a new one, such as a sink, needs no code. Its `size` has to be there too, because the server doesn't load models.
 
 An `ItemPlace` says where an item is: in the hands, worn, in the container of what he wears, or in one of the world. `FindItem`, `TakeOut` and `PutInto`
 in `items/ItemPlaces.h` work with all of them, so a new kind of container needs no new rules. The place also has the type that the player saw there,
@@ -182,10 +182,11 @@ What a level changes is written in C++, such as `GetWorkTime`. A new effect need
 
 ## Needs
 
-Hunger and thirst are blocks in `needs.json`: how fast each one grows, and its moods, such as "Hungry" from 50. `needs/Needs.h` draws the way.
+Hunger, thirst and sadness are blocks in `needs.json`: how fast each one grows, and its moods, such as "Hungry" from 50. A mood can make him weaker (`carrying`, `working`, `walking`: the part that is left), and let another need grow with `adds`. `needs/Needs.h` draws the way.
 The server keeps a number from 0 to 100 for each need of a player. The mood is never stored as a rule of its own, it is calculated from that number with `GetMoodLevel`.
 Only this level is sent, only to that player, and only when it changes. So the game can't show the exact number, and nobody can read it out of the messages.
-Food and drinks are items with `eat` or `drink` in `items.json`: how long it takes, which needs it `lowers`, and what it `leaves`, such as an empty bottle. The menu offers it by itself, and `EatTask` is the task for both.
+The levels are enough for what moods do: `GetEffects` multiplies all of them, and both sides get the same result. `GetSeconds` and `MovePlayer` use it, and `TrainStrength` for `Equipment::maxWeightInHands`. A new kind of effect needs code, its numbers are in the file.
+Food and drinks are items with `eat` or `drink` in `items.json`: how long it takes, which needs it `lowers`, and what it `leaves`, such as an empty bottle. The menu offers it by itself, and `EatTask` is the task for both. Drinking out of a water source is a `DrinkTask`.
 Opening a can and filling a bottle are only recipes, with a text of their own for the menu (`order`) and above the player (`doing`).
 `NeedSignsClient.cpp` shows a sign for each need, so a new block in `needs.json` appears there by itself.
 

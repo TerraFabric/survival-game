@@ -69,7 +69,8 @@ vox::Entity FindPlayer(vox::Scene& scene, vox::ClientId id); // not valid if he 
 
 // Where he is after one tick. The game shows the result of this at once, and the server does it again to decide.
 // So it may only use what both of them know, or the player would be pulled back all the time.
-glm::vec3 MovePlayer(vox::Scene& scene, glm::vec3 position, glm::vec2 direction);
+// speed: the part of the full one that he has now, see MoodEffects::walking
+glm::vec3 MovePlayer(vox::Scene& scene, glm::vec3 position, glm::vec2 direction, float speed);
 
 void AddPlayersToServer(ServerWorld& world);
 void AddPlayersToClient(vox::Scene& scene); // the scene needs a vox::Client

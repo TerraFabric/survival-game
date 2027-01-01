@@ -9,7 +9,6 @@
 // Data of the scene
 struct NeedSigns
 {
-    std::vector<int> levels;    // from the server, see MoodsMessage. Empty until then
     std::vector<float> shaking; // of each sign: for how many more seconds
     bool pointed = false;       // the mouse is on one of them, so it isn't on the world
 };

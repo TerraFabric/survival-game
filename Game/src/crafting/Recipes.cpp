@@ -1,6 +1,7 @@
 #include "crafting/Recipes.h"
 
 #include "data/DataFile.h"
+#include "needs/Needs.h"
 #include "skills/SkillTypes.h"
 #include "skills/Skills.h"
 #include "storage/Storage.h"
@@ -62,11 +63,12 @@ Recipes::Recipes(const std::string& path, const ItemTypes& items, const StorageT
     m_Hash = ReadDataFile(path, [&](const std::string& id, const nlohmann::json& json) { m_Recipes.push_back(ReadRecipe(id, json, items, storages, skills)); });
 }
 
-float GetSeconds(vox::Scene& scene, const Skills& skills, const CraftTask& task)
+float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const CraftTask& task)
 {
     const Recipe* recipe = scene.Get<Recipes>().Find(task.recipe);
     if (!recipe) return 0; // from the network it can be any number. FinishTask says no to it
-    return recipe->seconds * (recipe->skill ? GetWorkTime(skills.GetLevel(*recipe->skill)) : 1);
+    const float withSkill = recipe->seconds * (recipe->skill ? GetWorkTime(skills.GetLevel(*recipe->skill)) : 1);
+    return withSkill / GetEffects(scene, moods).working;
 }
 
 static void AddItems(std::vector<const Item*>& usable, const Container* container)

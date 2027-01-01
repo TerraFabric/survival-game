@@ -11,7 +11,7 @@ struct Equipment
 {
     std::optional<Item> hands;                      // a tool that he uses, or something bulky that he carries
     std::optional<Item> worn[int(WearSlot::Count)]; // in the order of WearSlot
-    float maxWeightInHands = 0;                     // kg of something bulky. The server sets it from his strength, see GetMaxWeightInHands
+    float maxWeightInHands = 0;                     // kg of something bulky. The server sets it from his strength and his moods. One piece is always possible
 
     void Fields(auto& fields)
     {

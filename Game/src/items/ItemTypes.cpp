@@ -1,7 +1,6 @@
 #include "items/ItemTypes.h"
 
 #include "data/DataFile.h"
-#include "needs/NeedTypes.h"
 
 #include <nlohmann/json.hpp>
 
@@ -14,15 +13,6 @@ static WearSlot ReadWearSlot(const std::string& name)
     for (int i = 0; i < int(WearSlot::Count); ++i)
         if (name == wearSlotNames[i]) return static_cast<WearSlot>(i);
     throw std::runtime_error("nothing can be worn on \"" + name + "\"");
-}
-
-// Such as { "seconds": 4, "lowers": { "hunger": 15, "thirst": -10 } }
-static Meal ReadMeal(const nlohmann::json& json, bool isDrink, const NeedTypes& needs)
-{
-    Meal meal{.isDrink = isDrink, .seconds = json.at("seconds").get<float>(), .leaves = json.value("leaves", "")};
-    for (const auto& [need, amount] : json.at("lowers").items()) meal.lowers.push_back({needs.GetNumber(need), amount.get<float>()}); // throws if there is no such need
-    if (meal.seconds <= 0) throw std::runtime_error("the seconds have to be more than 0");
-    return meal;
 }
 
 static ItemType ReadItemType(const std::string& id, const nlohmann::json& json, const NeedTypes& needs)
