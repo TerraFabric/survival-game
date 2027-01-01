@@ -62,7 +62,8 @@
     "icon_fitness": {"at":[633,1572],"size":[16,16]},
     "icon_wall": {"at":[650,1572],"size":[16,16]},
     "icon_magnet": {"at":[667,1572],"size":[24,24]},
-    "icon_turn": {"at":[692,1572],"size":[24,24]}
+    "icon_turn": {"at":[692,1572],"size":[24,24]},
+    "item_stone_hammer": {"at":[8,1836],"size":[16,16]}
   },
   "fonts": {
     "hand": {

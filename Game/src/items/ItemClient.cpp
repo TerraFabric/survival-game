@@ -272,6 +272,7 @@ void AddItemsToClient(vox::Scene& scene, vox::Assets& assets)
     scene.AddSystem(UpdateSearches);     // after the papers, which have the searches
     scene.AddSystem(UpdateDrag);         // after the papers: the picture at the mouse is in front
     scene.AddSystem(OpenClickedStorage); // before the menu, which closes with a click
+    scene.AddSystem(ClickBlueprint);     // the same
     scene.AddSystem(UpdateBuildMode);    // the same
     scene.AddSystem(UpdateItemMenu); // after the inventory, to be in front of it
     scene.AddSystem(HighlightPointedItem);

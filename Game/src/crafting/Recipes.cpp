@@ -87,7 +87,7 @@ std::vector<const Item*> FindUsableItems(const Reach& reach)
     return usable;
 }
 
-static int Count(const std::vector<const Item*>& usable, std::uint16_t type)
+int Count(const std::vector<const Item*>& usable, std::uint16_t type)
 {
     int count = 0;
     for (const Item* item : usable)

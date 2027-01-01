@@ -10,6 +10,7 @@
 #include "storage/Storage.h"
 #include "storage/StorageTypes.h"
 #include "ui/ArtClient.h"
+#include "skills/Skills.h"
 
 #include <vox/ui/ScreenPosition.h>
 #include <vox/ui/Ui.h>
@@ -181,6 +182,8 @@ static std::vector<MenuOption> GetStorageOptions(vox::Scene& scene, vox::Entity 
 static std::vector<MenuOption> GetBlueprintOptions(vox::Scene& scene, vox::Entity blueprint)
 {
     std::vector<MenuOption> options;
+    const std::string missing = FindMissingToBuild(GetReach(scene), scene.Get<Skills>(), blueprint);
+    options.push_back({"Build", 1, [&scene, blueprint](int) { OrderBuild(scene, blueprint); }, missing.empty() ? "" : "needs " + missing});
     options.push_back({"Cancel", 1, [&scene, blueprint](int) { OrderCancel(scene, blueprint); }});
     if (!CanReachToBuild(FindOwnPlayer(scene), GetBuildPlace(blueprint).position)) options.back().problem = "too far away";
     return options;

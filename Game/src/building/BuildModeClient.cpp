@@ -61,6 +61,8 @@ static std::vector<glm::vec2> GetAllWallEnds(vox::Scene& scene)
     std::vector<glm::vec2> all;
     for (auto [entity, blueprint] : scene.Each<Blueprint>())
         for (glm::vec2 end : GetWallEnds(GetBuildPlace(entity))) all.push_back(end);
+    for (auto [entity, building] : scene.Each<Building>())
+        for (glm::vec2 end : GetWallEnds(GetBuildPlace(entity))) all.push_back(end);
     return all;
 }
 
@@ -71,29 +73,32 @@ static BuildPlace GetPlaceFrom(glm::vec2 start, glm::vec2 way, const BuildPlace&
 }
 
 // From one end of a wall to the other. Its angle comes from them
-static BuildPlace GetPlaceBetween(glm::vec2 from, glm::vec2 to, float longest)
+static BuildPlace GetPlaceBetween(glm::vec2 from, glm::vec2 to)
 {
     const glm::vec2 way = to - from;
-    return {(from + to) * 0.5f, std::atan2(-way.y, way.x), std::min(glm::length(way), longest)};
+    return {(from + to) * 0.5f, std::atan2(-way.y, way.x), glm::length(way)};
 }
 
-// Is there another end that way, no further than the wall is long? The closest one to where it would end
-static std::optional<glm::vec2> FindOtherEnd(const std::vector<glm::vec2>& ends, glm::vec2 start, glm::vec2 way, float longest)
+// Is there another end that way, no further than a wall can be long? The closest one to where it would end. size: BuildingType::size.x
+static std::optional<glm::vec2> FindOtherEnd(const std::vector<glm::vec2>& ends, glm::vec2 start, glm::vec2 way, float size)
 {
-    constexpr float tolerance = 0.01f;
+    constexpr float tolerance = 0.005f;
+    const glm::vec2 wanted = start + way * GetLongestWall(size, way);
     std::optional<glm::vec2> best;
     for (glm::vec2 end : ends)
     {
         const float distance = glm::distance(start, end);
-        if (distance < shortestWall || distance > longest + tolerance) continue;
-        if (glm::dot((end - start) / distance, way) < std::cos(glm::radians(gapAngle))) continue;
-        if (!best || glm::distance(end, start + way * longest) < glm::distance(*best, start + way * longest)) best = end;
+        if (distance < shortestWall) continue;
+        const glm::vec2 toEnd = (end - start) / distance;
+        if (distance > GetLongestWall(size, toEnd) + tolerance) continue;
+        if (glm::dot(toEnd, way) < std::cos(glm::radians(gapAngle))) continue;
+        if (!best || glm::distance(end, wanted) < glm::distance(*best, wanted)) best = end;
     }
     return best;
 }
 
 // At the end of a wall that is close to one of its own ends, or on the grid.
-static BuildPlace Snap(vox::Scene& scene, const BuildPlace& wanted)
+static BuildPlace Snap(vox::Scene& scene, const BuildPlace& wanted, float size)
 {
     const std::vector<glm::vec2> ends = GetAllWallEnds(scene);
     const auto [first, second] = GetWallEnds(wanted);
@@ -107,8 +112,8 @@ static BuildPlace Snap(vox::Scene& scene, const BuildPlace& wanted)
             const float distance = glm::distance(end, own);
             if (distance > closest) continue;
             closest = distance;
-            const auto other = FindOtherEnd(ends, end, direction, wanted.length);
-            snapped = other ? GetPlaceBetween(end, *other, wanted.length) : GetPlaceFrom(end, direction, wanted);
+            const auto other = FindOtherEnd(ends, end, direction, size);
+            snapped = other ? GetPlaceBetween(end, *other) : GetPlaceFrom(end, direction, wanted);
         }
     return snapped.value_or(GetPlaceFrom(glm::round(first / gridStep) * gridStep, way, wanted));
 }
@@ -157,9 +162,10 @@ static std::optional<BuildPlace> UpdatePreview(vox::Scene& scene, BuildMode& mod
     mode.preview.SetActive(mouse.has_value());
     if (!mouse) return {};
 
-    const BuildingType& type = scene.Get<BuildingTypes>().GetAll().at(*mode.type);
-    BuildPlace place{*mouse, glm::radians(360.0f / directions * static_cast<float>(mode.turn)), type.size.x};
-    if (IsDown(scene, Action::Snap)) place = Snap(scene, place);
+    const float size = scene.Get<BuildingTypes>().GetAll().at(*mode.type).size.x;
+    const float angle = glm::radians(360.0f / directions * static_cast<float>(mode.turn));
+    BuildPlace place{*mouse, angle, GetLongestWall(size, GetWallDirection(angle))};
+    if (IsDown(scene, Action::Snap)) place = Snap(scene, place, size);
     if (IsPlaced(scene, place)) // it is done, so it isn't a mistake that the place is taken
     {
         mode.preview.SetActive(false);

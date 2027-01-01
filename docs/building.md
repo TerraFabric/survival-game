@@ -1,11 +1,11 @@
 # Building: the plan
 
-**Step 1 is built**, see [design.md](design.md#in-the-game-now). The first part here is decided by the owner, the rest is how it could work.
+**Steps 1 to 3 are built**, see [design.md](design.md#in-the-game-now). The first part here is decided by the owner, the rest is how it could work.
 When a step is built, its rules move to [design.md](design.md). When all are, this page goes away.
 
 ## Decided
 
-- Building starts with a **blueprint**. Players bring the materials to it, and when all are there, someone builds it.
+- Building starts with a **blueprint**. Nothing is stored in it: players lay the materials around it, and building uses what is close by.
 - Everything can be placed **freely**, walls too. While he holds **Alt**, it snaps.
 - A wall snaps to the **end of a wall** close by, built or still a blueprint. If there is none, it snaps to a **grid**.
 - If the end of a second wall is not further than one wall from there, the new one snaps to **both**: it gets as long as the gap and turns with it. So every room can be closed.
@@ -13,6 +13,7 @@ When a step is built, its rules move to [design.md](design.md). When all are, th
 - While he places something, an **icon** shows that Alt snaps, and if it does right now.
 - What he can build is in the notebook of the recipes (C), behind a **tab at the top** next to Crafting.
 - Each piece says which **tools** it needs, one or several. The player has to have them with him.
+- On a **diagonal** a wall is longer, to fit the grid, and costs 10 % more materials.
 - Nobody starts with tools or materials. Everything is found as loot, or made out of it, as in Project Zomboid. While we develop, things can lie at the start.
 - Everything that was built can be **taken apart**. Each piece says itself how much of the materials comes back.
 
@@ -23,9 +24,8 @@ When a step is built, its rules move to [design.md](design.md). When all are, th
    A small paper at the edge of the screen has a magnet and "Alt", pale while it is free and bright while it snaps. R is on it too.
    It is green where it can stand and red where it can't, with the reason, such as "Something is in the way".
 3. A left click places the blueprint. It costs nothing, and the preview stays for the next one, until a right click or Esc.
-4. A blueprint is see-through and blocks nobody. Everyone sees it, and the mouse on it shows what is still missing, such as "planks 4 / 6".
-5. A left click on it does the next thing that is possible: he walks there and adds what he has for it, or builds it when nothing is missing.
-   A right click has both as rows, and Cancel. What isn't possible is pale and says why.
+4. A blueprint is see-through and blocks nobody. Everyone sees it, and the mouse on it shows how much of each material is there, such as "Plank 4 / 6".
+5. A left click on it builds it when nothing is missing: he walks there first. A right click has the same as a row, and Cancel. What isn't possible is pale and says why.
 6. Building takes time, with a bar above him. If he stops, the blueprint stays as it was. At the end the piece is there, and the one who built it gets the experience.
 
 **Why this fits our weights:** a wall needs 6 planks, and a weak player carries 4. So he walks twice, or two players walk once.
@@ -34,15 +34,14 @@ When a step is built, its rules move to [design.md](design.md). When all are, th
 
 | What | Suggestion |
 | --- | --- |
-| Who may use a blueprint | anyone may add materials, build and cancel, also if it isn't his own |
-| Canceling one | all that was added falls to the ground there |
-| Materials | adding takes what he has in his hands and containers, and also what lies next to the blueprint |
-| Tools | they can be in his backpack. For a piece with several, all have to be with him, and the first one goes into his hands |
+| Who may use a blueprint | anyone may build and cancel, also if it isn't his own |
+| Materials | what he has in his hands and containers, and what lies on the ground up to 3 units from the blueprint. Not what is in a crate |
+| Tools | they can be in his backpack. For a piece with several, all have to be with him. They don't go into his hands, so these can hold planks |
 | The level | only the one who builds needs it, not who places it or brings materials |
-| Someone stands in it | then it can't be finished |
+| Someone stands in it | he is pushed out when it is finished |
 | Grid | lines every 2 units, and the same for everyone. The first wall of a house goes from one crossing to another, and furniture snaps to half of that |
 | The end of a wall | catches the new one from 1 unit away. The direction stays what he chose with R |
-| A wall in a gap | 0.5 to 2 units long, for the same materials as a whole one |
+| A wall in a gap | at least 0.5 units long, for the same materials as a whole one |
 | Walls that touch | the ends of two walls may overlap a bit, or nobody could make a corner without the grid. More than that is "Something is in the way" |
 | Taking apart | needs time and the same tools. What comes back is rounded down, and a container has to be empty first |
 
@@ -65,8 +64,8 @@ A room of 3 x 3 walls with one door is 11 walls, a doorway and a door: 74 planks
 The game runs after each one.
 
 1. **Placing a blueprint. Built.** The tab, the preview, free and snapped with Alt, the 8 directions, the icon, and a blueprint of a wall that everyone sees. It can be canceled.
-2. **Materials.** Adding them, and seeing what is missing.
-3. **Building the wall.** Tools, time, level and experience, and then a wall that blocks the way. A hammer lies at the start.
+2. **Materials. Built.** Seeing what is there and what is missing.
+3. **Building the wall. Built.** Tools, time, level and experience, and then a wall that blocks the way. A stone hammer lies at the start.
 4. **More pieces.** The fence, the doorway and the opening for a window. Mostly data and models.
 5. **Walls in the way of the camera** are cut off low, or he can't be seen inside his own room.
 6. **Doors** that open and close, for everyone. He opens them by himself when he walks somewhere.
@@ -78,11 +77,10 @@ Not in these steps: floors, roofs and upper floors, zombies that break walls, wi
 ## How it would fit into the code
 
 - A folder `Game/src/building/`, and `buildings.json` with the name, mesh, size, materials, tools, skill, time and what comes back. It works like `Recipes` and the other data files, and its hash is part of the version.
-- A `Blueprint` component with its type and the materials that are in it, and a `Building` component with its type. Replication brings both to everyone. Only the building has a `Collider`, on both sides, so walking and `FindPath` go around it without a change.
-- Placing and canceling take no time, so each is a message of its own. Adding, building and taking apart are tasks.
+- A `Blueprint` component with its type and length, and a `Building` component with its type. Replication brings both to everyone. Only the building has a `Collider`, on both sides, so walking and `FindPath` go around it without a change.
+- Placing and canceling take no time, so each is a message of its own. Building and taking apart are tasks.
 - The server checks everything again: is the type real, is he near, is the place free and the length between 0.5 and 2, and at the end of a task also the materials, tools and level. It also needs a limit for blueprints, because they cost nothing and a cheater could send thousands.
 - "Can it stand here?" is one function for both sides. The preview asks it in every frame.
 - Snapping happens only in his game. What travels is the place, the angle and the length, so the server doesn't need to know about Alt.
 - Walls can stand anywhere, so a closed room can't be read from the grid. Roofs and rooms will need another way to find it, when they come.
-- A recipe has only one tool now, and it goes into his hands. Here a list of tools has to be found in all that he has with him.
 - `MeshRenderer::color` makes the preview and the blueprints see-through.

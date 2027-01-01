@@ -9,7 +9,7 @@
 #include <utility>
 
 // Takes as many as it can out of this pile, and returns how many are still needed.
-static int UseUp(Item& pile, const RecipePart& part, int needed)
+int UseUp(Item& pile, const RecipePart& part, int needed)
 {
     if (pile.type != part.type) return needed;
     const int used = std::min<int>(needed, pile.count);
@@ -26,7 +26,7 @@ static int UseUp(Container* container, const RecipePart& part, int needed)
 }
 
 // From the same places as FindUsableItems, and in the same order.
-static void UseUp(const Reach& reach, const RecipePart& part)
+int UseUp(const Reach& reach, const RecipePart& part)
 {
     int needed = part.count;
     if (std::optional<Item>& hands = reach.equipment.hands)
@@ -42,6 +42,7 @@ static void UseUp(const Reach& reach, const RecipePart& part)
         needed = UseUp(ground.item, part, needed);
         if (ground.item.count == 0) entity.Destroy();
     }
+    return needed;
 }
 
 TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const CraftTask& task)

@@ -200,6 +200,8 @@ Opening a can and filling a bottle are only recipes, with a text of their own fo
 What can be built is a block in `buildings.json`. `building/Building.h` draws the way from the preview to the `Blueprint`, which replication brings to everyone.
 `FindPlaceProblem` says why something can't be there: the game asks in every frame, and the server when it is placed. Snapping is only in `BuildModeClient.cpp`, because the server just gets a place.
 A wall can have any length, so `GetBuildingMesh` makes its mesh in code. Blueprints have no `Collider`, so `FindPlaceProblem` looks for them itself.
+A `BuildTask` ends in `BuildingServer.cpp`: it destroys the `Blueprint` and creates a `Building`. Both sides give that one a `Collider`, or the prediction would walk through it.
+`FindMissingToBuild` says what is missing, for the menu and for the server, and `GetNeeds` how much a wall of some length costs. Ask these, and not `BuildingType::needs`.
 
 ## The interface
 

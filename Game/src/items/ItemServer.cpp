@@ -272,6 +272,7 @@ void AddItemsToServer(ServerWorld& world)
     // Until there is loot in houses.
     const auto& types = world.scene.Get<ItemTypes>();
     CreateGroundItem(world.scene, CreateItem(types, "axe"), {3, 0, -3});
+    CreateGroundItem(world.scene, CreateItem(types, "stone_hammer"), {4, 0, -3});
     CreateGroundItem(world.scene, CreateItem(types, "nails", 25), {5, 0, -3});
     CreateGroundItem(world.scene, CreateItem(types, "backpack"), {1, 0, -5});
     CreateGroundItem(world.scene, CreateItem(types, "jeans"), {3, 0, -5});

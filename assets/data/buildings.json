@@ -3,6 +3,11 @@
     "name": "Wooden wall",
     "icon": "icon_wall",
     "size": [2, 2.5, 0.2],
-    "needs": { "plank": 6, "nails": 12 }
+    "needs": { "plank": 6, "nails": 12 },
+    "tools": ["hammering"],
+    "skill": "carpentry",
+    "level": 1,
+    "experience": 30,
+    "seconds": 10
   }
 }

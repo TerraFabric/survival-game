@@ -7,6 +7,7 @@
 #include "items/ItemTypes.h"
 #include "ui/ArtClient.h"
 #include "ui/SearchClient.h"
+#include "skills/SkillTypes.h"
 
 #include <algorithm>
 #include <string>
@@ -39,6 +40,15 @@ static void DrawMaterial(vox::Scene& scene, glm::ivec2 row, int pageWidth, const
     WriteText(scene, Font::Hand, row + glm::ivec2(pageWidth - bookSignRight - 7 - GetTextWidth(scene, Font::Hand, amount), 0), amount, softInk);
 }
 
+// What he needs but doesn't use up
+static std::vector<std::string> GetConditions(vox::Scene& scene, const BuildingType& type)
+{
+    std::vector<std::string> conditions;
+    for (const std::string& tool : type.tools) conditions.push_back("Tool for " + tool);
+    if (type.level > 0) conditions.push_back(scene.Get<SkillTypes>().Get(type.skill).name + " " + std::to_string(type.level));
+    return conditions;
+}
+
 static void UpdateDetails(vox::Scene& scene, glm::ivec2 page, glm::ivec2 size, std::uint16_t number)
 {
     const BuildingType& type = scene.Get<BuildingTypes>().GetAll()[number];
@@ -48,6 +58,11 @@ static void UpdateDetails(vox::Scene& scene, glm::ivec2 page, glm::ivec2 size, s
     for (const RecipePart& part : type.needs)
     {
         DrawMaterial(scene, row, size.x, part);
+        row.y += paperRowHeight;
+    }
+    for (const std::string& condition : GetConditions(scene, type))
+    {
+        WriteText(scene, Font::Hand, row + glm::ivec2(bookRightText, 0), condition, softInk);
         row.y += paperRowHeight;
     }
     if (!UpdateBookButton(scene, page, size, "PLACE", true)) return;

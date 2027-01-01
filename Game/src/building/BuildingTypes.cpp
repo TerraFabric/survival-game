@@ -2,13 +2,17 @@
 
 #include "building/Building.h"
 #include "data/DataFile.h"
+#include "items/ItemTypes.h"
+#include "skills/SkillTypes.h"
+#include "skills/Skills.h"
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <array>
 #include <stdexcept>
 
-static BuildingType ReadBuildingType(const std::string& id, const nlohmann::json& json, const ItemTypes& items)
+static BuildingType ReadBuildingType(const std::string& id, const nlohmann::json& json, const ItemTypes& items, const SkillTypes& skills)
 {
     BuildingType type;
     type.id = id;
@@ -17,12 +21,22 @@ static BuildingType ReadBuildingType(const std::string& id, const nlohmann::json
     const auto size = json.at("size").get<std::array<float, 3>>();
     type.size = {size[0], size[1], size[2]};
     type.needs = ReadParts(json.at("needs"), items);
+    type.tools = json.value("tools", std::vector<std::string>());
+    type.skill = skills.GetNumber(json.at("skill").get<std::string>()); // throws if there is no such skill
+    type.level = json.value("level", 0);
+    type.experience = json.value("experience", 0.0f);
+    type.seconds = json.at("seconds").get<float>();
 
     if (json.at("size").size() != 3 || type.size.x < shortestWall || type.size.y <= 0 || type.size.z <= 0) throw std::runtime_error("the size has to be 3 numbers, all more than 0, and the first one at least " + std::to_string(shortestWall));
+    if (type.seconds <= 0) throw std::runtime_error("the seconds have to be more than 0");
+    if (type.level < 0 || type.level > maxLevel) throw std::runtime_error("the level has to be from 0 to " + std::to_string(maxLevel));
+    for (const std::string& tool : type.tools)
+        if (std::none_of(items.GetAll().begin(), items.GetAll().end(), [&](const ItemType& item) { return HasUse(item, tool); })) // or a typo would make it impossible
+            throw std::runtime_error("no item has the use \"" + tool + "\"");
     return type;
 }
 
-BuildingTypes::BuildingTypes(const std::string& path, const ItemTypes& items)
+BuildingTypes::BuildingTypes(const std::string& path, const ItemTypes& items, const SkillTypes& skills)
 {
-    m_Hash = ReadDataFile(path, [&](const std::string& id, const nlohmann::json& json) { m_Types.push_back(ReadBuildingType(id, json, items)); });
+    m_Hash = ReadDataFile(path, [&](const std::string& id, const nlohmann::json& json) { m_Types.push_back(ReadBuildingType(id, json, items, skills)); });
 }

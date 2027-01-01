@@ -10,7 +10,7 @@
 #include <string>
 
 // What the game and the server have to agree on.
-inline constexpr const char* gameVersion = "0.26"; // change it when the messages change, so old games can't join
+inline constexpr const char* gameVersion = "0.27"; // change it when the messages change, so old games can't join
 inline constexpr int gamePort = 7777;
 inline constexpr float tickSeconds = 1.0f / 20; // a tick: the server updates the world this often
 
@@ -19,7 +19,7 @@ struct GameData
 {
     explicit GameData(const std::string& folder) // throws if something is wrong in a file
         : needTypes(folder + "/needs.json"), itemTypes(folder + "/items.json", needTypes), storageTypes(folder + "/storages.json", needTypes), skillTypes(folder + "/skills.json"),
-          recipes(folder + "/recipes.json", itemTypes, storageTypes, skillTypes), buildingTypes(folder + "/buildings.json", itemTypes)
+          recipes(folder + "/recipes.json", itemTypes, storageTypes, skillTypes), buildingTypes(folder + "/buildings.json", itemTypes, skillTypes)
     {
     }
 

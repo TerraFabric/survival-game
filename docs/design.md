@@ -18,7 +18,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - A small paper at the lower right edge, like the one for hunger, shows when less than half of his breath is left, in three levels.
 
 **Items and containers**
-- There are axes, a backpack, jeans, nails and materials such as logs, sticks and stones. A crate, a wardrobe and a workbench stand there to try containers.
+- There are axes, a stone hammer, a backpack, jeans, nails and materials such as logs, sticks and stones. A crate, a wardrobe and a workbench stand there to try containers.
 - A player is no container. He has hands and wears things, and some of those hold items: a backpack, or trousers with pockets. So does furniture.
 - Everyone starts with jeans, or he couldn't take a single nail. A container is full by weight.
 - The hands hold a tool that he uses, or something bulky that he carries. Small things such as nails never go into the hands.
@@ -49,18 +49,24 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - So far: a log becomes 4 planks (5 s), and a stick, a stone and a rope become a stone axe (6 s). At the workbench, a plank and 10 nails become a nailed club (8 s), with carpentry 1.
 
 **Building**
-- So far only blueprints of a wooden wall can be placed. Materials and building come next, see [building.md](building.md).
+- So far there is only a wooden wall. What comes next is in [building.md](building.md).
 - The notebook of the recipes has two tabs above it, Crafting and Building. PLACE closes it, and a preview follows the mouse.
 - The preview is green where it can stand. Where it can't it is red, with the reason. A click places a blueprint, and the preview stays for the next one until a right click or Esc.
 - R turns it by 45 degrees. It moves freely, and snaps while Alt is held: to the end of a wall close by, to two ends if there is a gap between them, or else to a grid.
-  In a gap the wall gets as long as the gap. Two small papers at the lower edge show both keys, and the magnet is bright while it snaps.
-- A blueprint is pale blue, costs nothing and blocks nobody, and everyone sees it. A right click opens a menu to cancel it, which anyone can do.
+  In a gap the wall gets as long as the gap. On a diagonal it is longer, so there too it reaches from one crossing of the grid to the next. Two small papers at the lower edge show both keys, and the magnet is bright while it snaps.
+- A blueprint is pale blue, costs nothing and blocks nobody, and everyone sees it. A right click opens a menu to build or cancel it, which anyone can do.
+- Nothing is stored in a blueprint. Players lay the materials around it, and the mouse on it shows how much is there, such as "Plank 4 / 6".
+  What he has in his hands and containers counts, and what lies on the ground near the blueprint, but not what is in a crate. His own is used up first.
+- A left click on it: he walks there and builds. If something is missing, he says what, such as "I need Plank x2". Nothing is used up before the time is over.
+- The tool, a hammer for the wall, only has to be with him, also in his backpack. So his hands can hold planks. It isn't used up.
+- Only the one who builds needs the level, and he gets the experience.
+- A built wall blocks the way for everyone. Who stands in its place is pushed out.
 - The ends of two walls may overlap, but nothing else may be in the way, such as furniture or the middle of another wall. What lies on the ground doesn't matter.
 
 **Skills**
 - He gets better at something by doing it, from level 0 to 10, and slowly. Only he knows his own levels.
 - A skill is added when the game has a use for it. So far there are three.
-- Carpentry: making planks and the nailed club gives experience.
+- Carpentry: making planks and the nailed club, and building, give experience.
 - Strength: how many bulky things he can carry. It grows when he walks with a heavy load, and a little when he runs. The paper of the hands shows how much he has and can carry.
 - Fitness: how long he can run. It grows when he runs.
 - A higher level of carpentry makes the work faster. Some recipes need a level, and are pale without it: "needs Carpentry 1". The notebook shows it too.
@@ -114,10 +120,12 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | Thirsty, very thirsty, parched | works at 90, 80, 65 %, walks at 100, 90, 80 %, and carries 80 % only when parched |
 | Sadness | 3, 4 or 6 more per minute for each of hunger and thirst, and 2 less by itself. Levels at 25, 50 and 80: works at 95, 85, 70 %. Chips take 12 away, beans 5 |
 | Placing a blueprint | up to 12 units away from him, also to cancel it. 100 for each player at most |
-| A wall | 2 units long, 2.5 high, 6 planks and 12 nails. In a gap 0.5 to 2 units, for the same materials |
+| A wall | 2 units long, 2.5 high, 6 planks and 12 nails, 10 s, carpentry 1, 30 experience. In a gap at least 0.5 units, for the same materials |
+| A wall on a diagonal | 2.83 units long, for 10 % more materials: 7 planks and 13 nails. What counts is the length, so a short one in a gap costs as much as a straight one |
+| Materials around a blueprint | on the ground, up to 3 units from its middle |
 | Snapping | an end catches from 1 unit away, and the grid has lines every 2 units. In a gap he has to turn the wall at least roughly that way, by less than 30 degrees |
 | Crate, wardrobe, workbench | 40 kg, 60 kg, 20 kg |
-| Reach | 1.5 for items, 2 for furniture |
+| Reach | 1.5 for items, 2 for furniture and blueprints |
 | Grab, stow, equip | 0.5 s, and 1.5 s for something out of the backpack on his back |
 | Wear and take off, drop | 1.5 s, 0.3 s |
 | Dropped things | join a pile of the same type close by, bulky ones up to 8. Tools and things with a container stay apart |
@@ -133,7 +141,7 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 - Multiplayer survival, seen from above at an angle, with the same pixelated look as the game on `old-main`.
 - Dedicated servers: a program of its own. Playing alone works too.
 - Later the server chooses the map, and a list of servers shows which map each one plays.
-- Building walls, doors and furniture, with blueprints that players bring the materials to. What is decided and what isn't is in [building.md](building.md).
+- Building walls, doors and furniture, with blueprints that use the materials around them. What is decided and what isn't is in [building.md](building.md).
 - Nobody starts with tools or materials. Everything is found as loot, or made out of it, as in Project Zomboid. What lies at the start now is only for trying things.
 - Strength will also grow in other ways, as in Project Zomboid, each one when its system exists: cutting trees, hitting zombies, and exercises. Exercises come after hunger and tiredness, so that they cost something. Food and tiredness may change how fast it grows.
 - Containers in more things, such as fridges, and cars with several.

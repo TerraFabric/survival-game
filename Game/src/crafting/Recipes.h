@@ -60,6 +60,7 @@ bool HasUse(const ItemType& type, const std::string& use);
 
 // What he can use: what he has, what is in the furniture and bags around him, and what lies there.
 std::vector<const Item*> FindUsableItems(const Reach& reach);
+int Count(const std::vector<const Item*>& usable, std::uint16_t type); // how many of this type are in all of them
 
 // What he still needs. Nothing: he can make it
 struct MissingParts

@@ -146,6 +146,15 @@ struct DrinkTask
     void Fields(auto& fields) { fields(source); }
 };
 
+// He builds what a blueprint shows, out of what he has and what lies around it.
+struct BuildTask
+{
+    static constexpr const char* name = "BuildTask";
+
+    vox::NetworkId blueprint = 0;
+    void Fields(auto& fields) { fields(blueprint); }
+};
+
 // How long a task of the server takes. The server decides with it, and the game draws the progress.
 template <typename T>
 float GetSeconds(const T&)
@@ -179,6 +188,7 @@ float GetSeconds(vox::Scene&, const Skills&, const Moods&, const T& task)
 float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const CraftTask& task); // the recipe, his level and how he feels say it, see Recipes.cpp
 float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const EatTask& task);   // items.json says it, see ItemPlaces.cpp
 float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const DrinkTask& task); // storages.json says it, see Storage.cpp
+float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const BuildTask& task); // buildings.json says it, see Building.cpp
 
 // Exactly one of these. A new king of task is a struct, a place in this list, and an UpdateTask in TaskClient.cpp
 using Task = std::variant<
@@ -193,7 +203,8 @@ using Task = std::variant<
     EquipTask,
     CraftTask,
     EatTask,
-    DrinkTask
+    DrinkTask,
+    BuildTask
 >;
 
 using ServerTask = std::variant<
@@ -206,7 +217,8 @@ using ServerTask = std::variant<
     EquipTask,
     CraftTask,
     EatTask,
-    DrinkTask
+    DrinkTask,
+    BuildTask
 >;
 
 // How a task of the server ended

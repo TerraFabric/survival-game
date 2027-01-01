@@ -65,6 +65,13 @@
     "equippable": true,
     "uses": ["cutting wood"]
   },
+    "stone_hammer": {
+    "name": "Stone hammer",
+    "mesh": "items/stone_hammer.glb",
+    "weight": 1.5,
+    "equippable": true,
+    "uses": ["hammering"]
+  },
   "water_bottle": {
     "name": "Bottle of water",
     "mesh": "items/water_bottle.glb",

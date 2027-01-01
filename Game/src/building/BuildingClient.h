@@ -31,6 +31,8 @@ struct BuildingMeshes
 std::shared_ptr<const vox::Mesh> GetBuildingMesh(vox::Scene& scene, std::uint16_t type, float length);
 vox::Entity FindPointedBlueprint(vox::Scene& scene); // not if an item or furniture is behind it: these are more important
 void OrderCancel(vox::Scene& scene, vox::Entity blueprint);
+void OrderBuild(vox::Scene& scene, vox::Entity blueprint); // he walks there and builds it
+void ClickBlueprint(vox::Scene& scene, float seconds); // system: a left click builds it. After the papers and before the menu, which closes with a click
 
 // BuildPagesClient.cpp
 void UpdateBuildPages(vox::Scene& scene, glm::ivec2 position, glm::ivec2 page); // the pages of the notebook that list what he can build. page: the size of one
