@@ -75,7 +75,8 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 **What he sees**
 - He sees what is in front of his face, and nothing behind him, however near. He himself is never dark. The rest of the world stays in the picture, but darker. So he can't watch his back and the way ahead at the same time.
 - Walls and everything as tall as him hide what is behind them, such as a wardrobe. He sees over a fence and furniture, and through windows, doors and the well.
-- It is only in his own picture so far. Hiding other players and zombies where he can't see them comes next.
+- Other players disappear where he can't see them, with what they hold, and fade in and out in 0.15 s. Who looks out behind a wall with a part of himself is seen. Zombies will follow the same rule.
+- It is only in his own picture. A changed game could still show where everyone is.
 
 **Skills**
 - He gets better at something by doing it, from level 0 to 10, and slowly. Only he knows his own levels.

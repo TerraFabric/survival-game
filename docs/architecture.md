@@ -208,7 +208,8 @@ A window or a door has no entity of its own when it is built: its blueprint know
 ### What he sees
 
 `UpdateSight` in `sight/SightClient.cpp` sends rays from our player to all sides. Each `Collider` of at least 1.8 units stops them, but not in the window of a wall. `Environment::fieldOfView` gets how far each one came, and the shader makes every pixel darker that they don't reach, or that isn't in front of him.
-How far to the sides he sees is in `GetSight`, from his perception. The server knows nothing about it.
+`HideUnseenPlayers` asks the same rays for each other player, and switches off his meshes if none reaches him.
+How far to the sides he sees is in `GetSight`, from his perception. The server knows nothing about it, and still sends the places of all players. To stop cheaters it would have to leave out those that a player can't see.
 
 ## The interface
 
