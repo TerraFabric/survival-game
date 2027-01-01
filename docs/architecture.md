@@ -138,7 +138,7 @@ Three types, all in `items/Item.h` and `items/Equipment.h`:
 
 An item that lies in the world is an entity with a `GroundItem`, and furniture is an entity with a `Storage`. What all items of one type have in common is in
 `assets/data/items.json`, read into `ItemTypes`. Items travel with the number of their type, so both sides need the same file. The same is true for
-`StorageTypes` from `storages.json`, which has the furniture, and for `Recipes` from `recipes.json`. All are in `GameData`, and their hashes are part of the version, see `GetFullVersion`.
+`StorageTypes` from `storages.json`, which has the furniture, for `SkillTypes` from `skills.json`, and for `Recipes` from `recipes.json`. All are in `GameData`, and their hashes are part of the version, see `GetFullVersion`.
 `ReadDataFile` in `data/DataFile.h` reads such a file: a block for each id.
 
 New furniture is a block in `storages.json` and a model in `assets/storages`. Its `size` has to be there too, because the server doesn't load models.
@@ -170,6 +170,13 @@ what is missing, and the server asks them again before `FinishTask` uses anythin
 A station is furniture whose `StorageType` has a `station`, and a recipe asks for it by that name.
 
 `RecipeBookClient.cpp` is the window with all recipes. It asks the same `FindMissingParts` and calls the same `OrderCraft` as the menu, so it has no rules of its own.
+
+### Skills
+
+A skill is a block in `skills.json`, and a recipe can name one, with the level that it needs and the experience that it gives. `skills/Skills.h` draws the way:
+`FinishTask` calls `AddExperience`, and `SendSkills` tells only that player. `FindMissing` and `GetSeconds` get the `Skills` too, so both sides agree on what he can make and how long it takes.
+
+What a level changes is written in C++, such as `GetWorkTime`. A new effect needs code, but another recipe for a skill only needs the file.
 
 ## The interface
 

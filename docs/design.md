@@ -39,7 +39,14 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - What he made goes to the same places as with Grab, and to the ground at his feet if it has no room.
 - C, or the round button next to the one of the inventory, opens a notebook with all recipes. The left page is the list, with what he can make first. The right page has what the chosen one needs,
   and the mouse on another one shows that one. Tabs choose all recipes, those by hand, or those of one station.
-- So far: a log becomes 4 planks (5 s), and a stick, a stone and a rope become a stone axe (6 s). At the workbench, a plank and 10 nails become a nailed club (8 s).
+- So far: a log becomes 4 planks (5 s), and a stick, a stone and a rope become a stone axe (6 s). At the workbench, a plank and 10 nails become a nailed club (8 s), with carpentry 1.
+
+**Skills**
+- He gets better at something by doing it, from level 0 to 7, and slowly. Only he knows his own levels.
+- A skill is added when the game has a use for it. So far there is carpentry: making planks and the nailed club gives experience.
+- A higher level makes the work faster. Some recipes need a level, and are pale without it: "needs Carpentry 1". The notebook shows it too.
+- A new level is a short text above him.
+- Nothing is saved yet, so he loses his skills when he leaves.
 
 **Actions take time**
 - They are a queue, as in Project Zomboid. He walks there by himself. A walking key stops everything, and a new order replaces the old ones.
@@ -71,6 +78,8 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | Dragging | moves the whole pile, or as many as fit |
 | Arranging papers | the tape moves a paper, and so does any free part of it. One end of the tape comes off under the mouse, and further while the paper moves. The lower right corner resizes it, in whole rows. A right click on the tape or the corner puts it back. A click brings it to the front |
 | Searching | the letters can be anywhere in the name, large or small. Enter or a click elsewhere ends writing, Esc or the cross ends the search. It is forgotten when its paper closes or another tab is chosen. He can't walk with WASD while he writes |
+| Experience for the next level | 300, 900, 2100, 4500, 9000, 16500, 30000, as on `old-main`. A log into planks gives 25, a nailed club 40 |
+| Faster with a level | the same step for each level, up to half the time at level 7 |
 | Tabs | at most 10: the ground, furniture, backpacks, then trousers. The inventory always opens on the ground |
 
 ## Decided, not built yet
@@ -78,8 +87,9 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 - Multiplayer survival, seen from above at an angle, with the same pixelated look as the game on `old-main`.
 - Dedicated servers: a program of its own. Playing alone works too.
 - Later the server chooses the map, and a list of servers shows which map each one plays.
-- Skills that get better and change crafting, building houses, and moods as in Project Zomboid (moodles).
-- How many bulky things he can carry depends on a skill, strength.
+- Building houses, and moods as in Project Zomboid (moodles).
+- A skill for strength: how many bulky things he can carry. It grows when he walks with a heavy load.
+- A paper that shows his skills and how far the next level is.
 - Containers in more things, such as fridges, and cars with several.
 
 ## Suggested, not confirmed
@@ -90,12 +100,9 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 
 ## Order that was suggested
 
-1. Skills
+1. The paper for the skills, then strength
 2. Hunger, thirst and moods
 3. Building
 
 Zombies can come in at any point.
 
-## Open
-
-- Are skills read from a file, as items and recipes are and as on `old-main`, or written in C++ at first?

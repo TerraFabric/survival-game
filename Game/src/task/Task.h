@@ -12,6 +12,7 @@
 #include <vector>
 
 class ServerWorld;
+struct Skills;
 
 // How a task gets done. The game of the player has the whole queue, the server only knows the one of now:
 //
@@ -148,14 +149,14 @@ inline float GetSeconds(const EquipTask& task)
     return task.item.worn == WearSlot::Back ? secondsFromBackpack : EquipTask::seconds;
 }
 
-// The same for all tasks: most of them don't need the scene.
+// The same for all tasks, with the skills of the player: most of them don't need these.
 template <typename T>
-float GetSeconds(vox::Scene&, const T& task)
+float GetSeconds(vox::Scene&, const Skills&, const T& task)
 {
     return GetSeconds(task);
 }
 
-float GetSeconds(vox::Scene& scene, const CraftTask& task); // the recipe says it, see Recipes.cpp
+float GetSeconds(vox::Scene& scene, const Skills& skills, const CraftTask& task); // the recipe and his level say it, see Recipes.cpp
 
 // Exactly one of these. A new king of task is a struct, a place in this list, and an UpdateTask in TaskClient.cpp
 using Task = std::variant<

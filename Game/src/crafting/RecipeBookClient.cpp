@@ -2,6 +2,8 @@
 
 #include "controls/Controls.h"
 #include "crafting/CraftClient.h"
+#include "skills/SkillTypes.h"
+#include "skills/Skills.h"
 #include "storage/Storage.h"
 #include "storage/StorageTypes.h"
 #include "task/TaskClient.h"
@@ -14,6 +16,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <sstream>
 #include <variant>
 #include <vector>
@@ -209,7 +212,8 @@ static void DrawTool(vox::Scene& scene, glm::ivec2 row, int pageWidth, const std
 static std::string GetSecondsText(float seconds)
 {
     std::ostringstream text;
-    text << seconds << (seconds == 1 ? " second" : " seconds");
+    const float rounded = std::round(seconds * 10) / 10; // his skill makes it something like 4.6428
+    text << rounded << (rounded == 1 ? " second" : " seconds");
     return text.str();
 }
 
@@ -243,7 +247,7 @@ static void UpdateMakeButton(vox::Scene& scene, glm::ivec2 position, std::uint16
 // How many rows the right page needs, so the book is never too small for a recipe
 static int CountRows(const Recipe& recipe)
 {
-    return 1 + static_cast<int>(recipe.needs.size()) + (recipe.tool.empty() ? 0 : 2) + (recipe.station.empty() ? 0 : 2);
+    return 1 + static_cast<int>(recipe.needs.size()) + (recipe.tool.empty() ? 0 : 2) + (recipe.station.empty() ? 0 : 2) + (recipe.level == 0 ? 0 : 2);
 }
 
 static void UpdateDetails(vox::Scene& scene, glm::ivec2 page, glm::ivec2 size, std::uint16_t number)
@@ -273,9 +277,17 @@ static void UpdateDetails(vox::Scene& scene, glm::ivec2 page, glm::ivec2 size, s
     {
         writeHeading("Place");
         DrawNeed(scene, row, size.x, station->icon, station->name, !missing.station);
+        goDown();
+    }
+    if (recipe.level > 0)
+    {
+        writeHeading("Skill");
+        const int level = scene.Get<Skills>().GetLevel(*recipe.skill);
+        const std::string amount = missing.level ? std::to_string(level) + " / " + std::to_string(recipe.level) : "";
+        DrawNeed(scene, row, size.x, scene.Get<SkillTypes>().Get(*recipe.skill).icon, GetNeededLevel(scene, recipe), !missing.level, amount);
     }
     const int bottom = size.y - belowRows;
-    DrawTime(scene, page + glm::ivec2(rightText, bottom), recipe.seconds);
+    DrawTime(scene, page + glm::ivec2(rightText, bottom), GetSeconds(scene, scene.Get<Skills>(), CraftTask{number}));
     UpdateMakeButton(scene, page + glm::ivec2(size.x - buttonSize.x - 22, bottom - 4), number, missing.IsEmpty());
 }
 

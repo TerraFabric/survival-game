@@ -4,6 +4,7 @@
 #include "crafting/CraftServer.h"
 #include "items/ItemServer.h"
 #include "player/Player.h"
+#include "skills/Skills.h"
 
 template <typename T>
 static void StartTask(vox::Scene& scene, vox::ClientId id, const StartTaskMessage<T>& message)
@@ -11,7 +12,7 @@ static void StartTask(vox::Scene& scene, vox::ClientId id, const StartTaskMessag
     auto player = FindPlayer(scene, id);
     if (!player.IsValid()) return;
     player.Remove<CurrentTask>(); // it replaces what he was doing
-    player.Add<CurrentTask>(message.task, message.request, GetSeconds(scene, message.task));
+    player.Add<CurrentTask>(message.task, message.request, GetSeconds(scene, player.Get<Skills>(), message.task));
 }
 
 static void StopTask(vox::Scene& scene, vox::ClientId id)

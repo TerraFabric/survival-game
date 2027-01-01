@@ -2,6 +2,7 @@
 
 #include "crafting/Recipes.h"
 #include "items/ItemServer.h"
+#include "skills/Skills.h"
 #include "storage/Storage.h"
 
 #include <algorithm>
@@ -52,7 +53,8 @@ TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const CraftTask& ta
     const Reach reach{scene, player, player.Get<Equipment>()};
     const std::optional<Item>& hands = reach.equipment.hands;
     if (!recipe->tool.empty() && !(hands && HasUse(types.Get(hands->type), recipe->tool))) return TaskResult::NotPossible; // near is not enough to work with it
-    if (!FindMissing(types, *recipe, FindUsableItems(reach), IsAtStation(reach, *recipe)).IsEmpty()) return TaskResult::Missing;
+    auto& skills = player.Get<Skills>();
+    if (!FindMissing(types, *recipe, FindUsableItems(reach), skills, IsAtStation(reach, *recipe)).IsEmpty()) return TaskResult::Missing;
 
     for (const RecipePart& part : recipe->needs) UseUp(reach, part);
     for (const RecipePart& part : recipe->makes)
@@ -61,5 +63,6 @@ TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const CraftTask& ta
         GrabFrom(types, reach.equipment, made); // made keeps what had no room
         if (made.count > 0) DropAtFeet(scene, player, std::move(made));
     }
+    if (recipe->skill) AddExperience(skills.list.at(*recipe->skill), recipe->experience);
     return TaskResult::Done;
 }

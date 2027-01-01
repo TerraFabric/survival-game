@@ -5,6 +5,7 @@
 #include "player/Player.h"
 #include "items/Item.h"
 #include "items/ItemTypes.h"
+#include "skills/Skills.h"
 #include "storage/Storage.h"
 #include "task/Task.h"
 
@@ -15,11 +16,13 @@ ServerWorld::ServerWorld(const vox::ServerConfig& config, const GameData& data)
 {
     scene.Add<ItemTypes>(data.itemTypes);
     scene.Add<StorageTypes>(data.storageTypes);
+    scene.Add<SkillTypes>(data.skillTypes);
     scene.Add<Recipes>(data.recipes);
 
     // Each part of the game adds itself here.
     AddPlayersToServer(*this);
     AddTasksToServer(*this); // after the players, so he is where his last steps brought him
+    AddSkillsToServer(*this);
     AddItemsToServer(*this);
     AddStorageToServer(*this);
 

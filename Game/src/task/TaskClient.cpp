@@ -3,6 +3,7 @@
 #include "items/ItemClient.h"
 #include "player/PlayerClient.h"
 #include "notice/NoticeClient.h"
+#include "skills/Skills.h"
 #include "storage/Storage.h"
 
 #include <vox/network/Client.h>
@@ -80,7 +81,7 @@ static TaskState UpdateTask(vox::Scene& scene, vox::Entity player, T& task, floa
     queue.secondsPassed += seconds;
     if (queue.state != TaskState::New) return queue.state;
 
-    queue.seconds = GetSeconds(scene, task);
+    queue.seconds = GetSeconds(scene, scene.Get<Skills>(), task);
     queue.secondsPassed = 0;
     scene.Get<vox::Client>().Send(StartTaskMessage<T>{++queue.lastRequest, task});
     return TaskState::Running;

@@ -1,5 +1,7 @@
 #include "crafting/CraftClient.h"
 
+#include "skills/SkillTypes.h"
+#include "skills/Skills.h"
 #include "storage/Storage.h"
 #include "storage/StorageTypes.h"
 #include "task/TaskClient.h"
@@ -23,16 +25,22 @@ static vox::Entity FindFarAway(vox::Scene& scene, const CraftTarget& target)
 MissingParts FindMissingParts(vox::Scene& scene, const Recipe& recipe, const CraftTarget& target)
 {
     const auto& types = scene.Get<ItemTypes>();
+    const auto& skills = scene.Get<Skills>();
     Reach reach = GetReach(scene);
     if (!FindFarAway(scene, target).IsValid())
-        return FindMissing(types, recipe, FindUsableItems(reach), IsAtStation(reach, recipe));
+        return FindMissing(types, recipe, FindUsableItems(reach), skills, IsAtStation(reach, recipe));
 
     // What is around him now stays behind. We only count on what he takes along, and on what he goes to.
     reach.player = {}; // reaches nothing
     std::vector<const Item*> usable = FindUsableItems(reach);
     if (target.material.ground.IsValid()) usable.push_back(FindItem(scene, target.material));
     const bool goesToStation = target.station.IsValid() && GetStorageType(scene, target.station).station == recipe.station;
-    return FindMissing(types, recipe, usable, goesToStation || IsAtStation(reach, recipe));
+    return FindMissing(types, recipe, usable, skills, goesToStation || IsAtStation(reach, recipe));
+}
+
+std::string GetNeededLevel(vox::Scene& scene, const Recipe& recipe)
+{
+    return scene.Get<SkillTypes>().Get(*recipe.skill).name + " " + std::to_string(recipe.level);
 }
 
 // "needs a, b"
@@ -45,6 +53,7 @@ std::string FindCraftProblem(vox::Scene& scene, const Recipe& recipe, const Craf
 {
     const MissingParts missing = FindMissingParts(scene, recipe, target);
     std::string text;
+    if (missing.level) AddProblem(text, GetNeededLevel(scene, recipe)); // first: the others don't help him without it
     for (const RecipePart& part : missing.needs)
         AddProblem(text, scene.Get<ItemTypes>().Get(part.type).name + (part.count > 1 ? " x" + std::to_string(part.count) : ""));
     if (missing.tool) AddProblem(text, "a tool for " + recipe.tool);

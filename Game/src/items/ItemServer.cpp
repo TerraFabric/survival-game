@@ -239,6 +239,7 @@ void AddItemsToServer(ServerWorld& world)
     CreateGroundItem(world.scene, CreateItem(types, "backpack"), {1, 0, -5});
     CreateGroundItem(world.scene, CreateItem(types, "jeans"), {3, 0, -5});
     CreateGroundItem(world.scene, CreateItem(types, "log"), {-1, 0, -7});
+    for (int i = 0; i < 2; ++i) CreateGroundItem(world.scene, CreateItem(types, "log", 8), {-4.0f - 2 * i, 0, -7}); // enough for the first level of carpentry, until there are trees
     CreateGroundItem(world.scene, CreateItem(types, "stick", 3), {1, 0, -7});
     CreateGroundItem(world.scene, CreateItem(types, "stone", 2), {2, 0, -7});
     CreateGroundItem(world.scene, CreateItem(types, "rope"), {3, 0, -7});
