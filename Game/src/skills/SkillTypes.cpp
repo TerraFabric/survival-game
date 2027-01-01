@@ -9,7 +9,8 @@
 SkillTypes::SkillTypes(const std::string& path)
 {
     m_Hash = ReadDataFile(path, [this](const std::string& id, const nlohmann::json& json) {
-        m_Types.push_back({id, json.at("name").get<std::string>(), json.at("icon").get<std::string>()}); // "at" throws if it isn't there
+        const auto read = [&](const char* name) { return json.at(name).get<std::string>(); }; // "at" throws if it isn't there
+        m_Types.push_back({id, read("name"), read("icon"), read("about")});
     });
 }
 

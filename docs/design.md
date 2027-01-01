@@ -37,7 +37,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - A recipe can need a tool for a use, such as cutting wood, so any axe is fine. He takes it into his hands by himself. It isn't used up.
 - Nothing is used up before the time is over.
 - What he made goes to the same places as with Grab, and to the ground at his feet if it has no room.
-- C, or the round button next to the one of the inventory, opens a notebook with all recipes. The left page is the list, with what he can make first. The right page has what the chosen one needs,
+- C, or the round button next to the one of the inventory, opens a notebook with all recipes. The left page is the list, with what he can make first. The right page has the materials of the chosen one with a picture and how many he has. Below them are the place, the tool and the level as a note. What is missing is red,
   and the mouse on another one shows that one. Tabs choose all recipes, those by hand, or those of one station.
 - So far: a log becomes 4 planks (5 s), and a stick, a stone and a rope become a stone axe (6 s). At the workbench, a plank and 10 nails become a nailed club (8 s), with carpentry 1.
 
@@ -45,7 +45,8 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - He gets better at something by doing it, from level 0 to 7, and slowly. Only he knows his own levels.
 - A skill is added when the game has a use for it. So far there is carpentry: making planks and the nailed club gives experience.
 - A higher level makes the work faster. Some recipes need a level, and are pale without it: "needs Carpentry 1". The notebook shows it too.
-- A new level is a short text above him.
+- A new level is a short text above him, or at the lower edge of the window if a paper is there.
+- K, or the third round button, opens a paper with his skills: one box for each level, and the next one fills up while he gets better.
 - Nothing is saved yet, so he loses his skills when he leaves.
 
 **Actions take time**
@@ -89,7 +90,6 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 - Later the server chooses the map, and a list of servers shows which map each one plays.
 - Building houses, and moods as in Project Zomboid (moodles).
 - A skill for strength: how many bulky things he can carry. It grows when he walks with a heavy load.
-- A paper that shows his skills and how far the next level is.
 - Containers in more things, such as fridges, and cars with several.
 
 ## Suggested, not confirmed
@@ -100,7 +100,7 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 
 ## Order that was suggested
 
-1. The paper for the skills, then strength
+1. Strength
 2. Hunger, thirst and moods
 3. Building
 

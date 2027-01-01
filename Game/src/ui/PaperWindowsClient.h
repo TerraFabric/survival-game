@@ -34,6 +34,12 @@ struct PaperWindow
     std::function<void(glm::ivec2 position, glm::ivec2 size)> draw;
 };
 
+struct Rectangle
+{
+    glm::ivec2 position;
+    glm::ivec2 size;
+};
+
 // Where the player put a paper. Nothing: where it belongs
 struct PaperPlace
 {
@@ -54,6 +60,7 @@ struct PaperGrab
 struct PaperWindows
 {
     std::vector<PaperWindow> shown;           // in this frame
+    std::vector<Rectangle> drawn;             // where they are since the last UpdatePaperWindows
     std::vector<std::string> order;           // the last one is in front
     std::map<std::string, PaperPlace> places; // kept in a file
     std::optional<PaperGrab> grab;
@@ -67,5 +74,8 @@ void AddPaperWindows(vox::Scene& scene); // before all that shows some
 void ShowPaper(vox::Scene& scene, PaperWindow window);                        // in every frame in which it is open
 glm::ivec2 GetWindowSize(vox::Scene& scene, const PaperWindow& window);       // the one that he chose, or its own
 void ClaimMouse(vox::Scene& scene); // while drawing a paper: a click here is for something on it, so it doesn't move the paper
+
+// For a short text above our player: the same position, or below the papers in the middle of the window if one of them is there.
+glm::ivec2 MoveOffPapers(vox::Scene& scene, glm::ivec2 position); // the middle of its lower edge
 
 void UpdatePaperWindows(vox::Scene& scene, float seconds); // system, after all ShowPaper

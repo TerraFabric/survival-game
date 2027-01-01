@@ -3,6 +3,7 @@
 #include "crafting/RecipeBookClient.h"
 #include "player/PlayerClient.h"
 #include "ui/ArtClient.h"
+#include "ui/PaperWindowsClient.h"
 
 #include <vox/ui/Ui.h>
 
@@ -50,12 +51,13 @@ static void DrawProgress(vox::Scene& scene, float)
     const auto progress = GetTaskProgress(scene);
     const auto head = GetHeadOnScreen(scene);
     if (!progress || !head) return;
+    const glm::ivec2 place = MoveOffPapers(scene, *head);
 
     auto& ui = scene.Get<vox::Ui>();
-    const glm::ivec2 position = *head - glm::ivec2(barSize.x / 2, barSize.y + gap);
+    const glm::ivec2 position = place - glm::ivec2(barSize.x / 2, barSize.y + gap);
     ui.Box(position + 1, barSize, shadowColor);
     ui.Box(position, barSize, paperColor);
-    WriteTextOverWorld(scene, {head->x, position.y - 2}, progress->text);
+    WriteTextOverWorld(scene, {place.x, position.y - 2}, progress->text);
     DrawPencilLine(scene, position + glm::ivec2(1, 2), static_cast<int>(progress->part * (barSize.x - 2)));
 }
 

@@ -6,6 +6,7 @@
 #include "player/Player.h"
 #include "camera/PlayerCamera.h"
 #include "items/Item.h"
+#include "skills/SkillPaperClient.h"
 #include "skills/Skills.h"
 #include "storage/Storage.h"
 #include "task/Task.h"
@@ -102,6 +103,7 @@ static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const GameData& d
     AddTasksToClient(scene);
     AddSkillsToClient(scene);
     AddRecipeBook(scene); // before the items, they draw all papers and then the menu in front of them
+    AddSkillPaper(scene);
     AddItemsToClient(scene, assets);
     AddStorageToClient(scene, assets); // after the inventory, which knows if the mouse is on the world
     AddPlayerCamera(scene); // after the players, it follows where ours is now

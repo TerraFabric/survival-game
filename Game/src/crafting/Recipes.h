@@ -59,6 +59,7 @@ std::vector<const Item*> FindUsableItems(const Reach& reach);
 struct MissingParts
 {
     std::vector<RecipePart> needs; // how many more of each
+    std::vector<int> has;          // not missing: how many there are of each of Recipe::needs, in the same order
     bool tool = false;
     bool station = false;
     bool level = false; // his skill is too low

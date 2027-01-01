@@ -103,7 +103,11 @@ MissingParts FindMissing(const ItemTypes& types, const Recipe& recipe, const std
     missing.station = !atStation;
     missing.level = recipe.skill && skills.GetLevel(*recipe.skill) < recipe.level;
     for (const RecipePart& part : recipe.needs)
-        if (const int count = Count(usable, part.type); count < part.count) missing.needs.push_back({part.type, part.count - count});
+    {
+        const int count = Count(usable, part.type);
+        missing.has.push_back(count);
+        if (count < part.count) missing.needs.push_back({part.type, part.count - count});
+    }
 
     const auto isTool = [&](const Item* item) { return HasUse(types.Get(item->type), recipe.tool); };
     missing.tool = !recipe.tool.empty() && std::none_of(usable.begin(), usable.end(), isTool);

@@ -2,6 +2,7 @@
 
 #include "controls/Controls.h"
 #include "crafting/RecipeBookClient.h"
+#include "skills/SkillPaperClient.h"
 #include "items/ItemTypes.h"
 #include "items/Equipment.h"
 #include "player/PlayerClient.h"
@@ -76,7 +77,7 @@ static bool CanBePointedAt(vox::Entity entity)
 
 bool IsMouseOnPaper(vox::Scene& scene)
 {
-    return scene.Get<PaperWindows>().pointed || scene.Get<Inventory>().pointed || scene.Get<RecipeBook>().pointed;
+    return scene.Get<PaperWindows>().pointed || scene.Get<Inventory>().pointed || scene.Get<RecipeBook>().pointed || scene.Get<SkillPaper>().pointed;
 }
 
 bool WasClicked(vox::Scene& scene)

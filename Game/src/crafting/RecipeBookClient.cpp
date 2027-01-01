@@ -2,7 +2,6 @@
 
 #include "controls/Controls.h"
 #include "crafting/CraftClient.h"
-#include "skills/SkillTypes.h"
 #include "skills/Skills.h"
 #include "storage/Storage.h"
 #include "storage/StorageTypes.h"
@@ -26,6 +25,7 @@ static constexpr int leastPageWidth = 180;
 static constexpr int roomBelow = 63;            // for the round buttons
 static constexpr int firstRow = 27;             // below the title
 static constexpr int rowHeight = paperRowHeight;
+static constexpr int firstDetail = firstRow + rowHeight; // on the right page, below the large picture
 static constexpr int belowRows = 43;            // from the last row to the lower edge, for the button
 static constexpr int leftText = 18;             // where the text starts on the left page
 static constexpr int rightText = 24;            // and on the right one
@@ -34,6 +34,7 @@ static constexpr int signRight = 30;            // from the right edge to where 
 static constexpr glm::ivec2 buttonSize(74, 23); // as large as its picture
 static constexpr int progressWidth = 48;        // as long as the pencil line can be
 static constexpr const char* searchName = "recipes";
+static constexpr glm::vec4 redPencil(0.70f, 0.18f, 0.14f, 1);
 static constexpr glm::vec4 yellowMarker(0.91f, 0.72f, 0.23f, 0.55f);
 
 static std::string Capitalize(std::string text)
@@ -175,38 +176,55 @@ static std::optional<std::uint16_t> UpdateList(vox::Scene& scene, glm::ivec2 pag
     return pointed;
 }
 
-// One thing on the right page that he needs. amount: such as "4 / 10", if he doesn't have enough
-static void DrawNeed(vox::Scene& scene, glm::ivec2 row, int pageWidth, const std::string& icon, const std::string& text, bool has, const std::string& amount = "")
+// A red cross at the right edge, for what is missing
+static void DrawCross(vox::Scene& scene, glm::ivec2 row, int pageWidth)
 {
-    DrawPicture(scene, icon, row + glm::ivec2(rightText + 2, 2));
-    WriteText(scene, Font::Hand, row + glm::ivec2(rightText + 2 + iconWidth, 0), text, ink);
-    const glm::ivec2 sign = row + glm::ivec2(pageWidth - signRight, 6);
-    DrawPicture(scene, has ? "sign_yes" : "sign_no", sign);
-    WriteText(scene, Font::Hand, {sign.x - 7 - GetTextWidth(scene, Font::Hand, amount), row.y}, amount, softInk);
+    DrawPicture(scene, "sign_no", row + glm::ivec2(pageWidth - signRight, 6));
 }
 
-static void DrawPart(vox::Scene& scene, glm::ivec2 row, int pageWidth, const RecipePart& part, const MissingParts& missing)
+// A material, which gets used up. Only these have a picture, and how many there are, such as "30 / 10"
+static void DrawMaterial(vox::Scene& scene, glm::ivec2 row, int pageWidth, const RecipePart& part, int has)
 {
     const ItemType& type = scene.Get<ItemTypes>().Get(part.type);
-    const std::string text = type.name + (part.count > 1 ? " x" + std::to_string(part.count) : "");
-    for (const RecipePart& more : missing.needs)
-        if (more.type == part.type)
-        {
-            DrawNeed(scene, row, pageWidth, GetIconName(type), text, false, std::to_string(part.count - more.count) + " / " + std::to_string(part.count));
-            return;
-        }
-    DrawNeed(scene, row, pageWidth, GetIconName(type), text, true);
+    const bool enough = has >= part.count;
+    const std::string amount = std::to_string(has) + " / " + std::to_string(part.count);
+    DrawPicture(scene, GetIconName(type), row + glm::ivec2(rightText + 2, 2));
+    WriteText(scene, Font::Hand, row + glm::ivec2(rightText + 2 + iconWidth, 0), type.name, ink);
+    WriteText(scene, Font::Hand, row + glm::ivec2(pageWidth - signRight - 7 - GetTextWidth(scene, Font::Hand, amount), 0), amount, enough ? softInk : redPencil);
+    if (!enough) DrawCross(scene, row, pageWidth);
 }
 
-// Any tool with this use is fine. The picture is of the first one that there is
-static void DrawTool(vox::Scene& scene, glm::ivec2 row, int pageWidth, const std::string& use, bool has)
+// Something that has to be true, but isn't used up
+struct Condition
 {
-    for (const ItemType& type : scene.Get<ItemTypes>().GetAll())
-        if (HasUse(type, use))
-        {
-            DrawNeed(scene, row, pageWidth, GetIconName(type), Capitalize(use), has);
-            return;
-        }
+    std::string text;
+    bool missing = false;
+};
+
+static std::vector<Condition> GetConditions(vox::Scene& scene, const Recipe& recipe, const MissingParts& missing)
+{
+    std::vector<Condition> conditions;
+    if (!recipe.station.empty()) conditions.push_back({"At a " + recipe.station, missing.station});
+    if (!recipe.tool.empty()) conditions.push_back({"Tool for " + recipe.tool, missing.tool});
+    if (recipe.level > 0)
+    {
+        const std::string has = " (you have " + std::to_string(scene.Get<Skills>().GetLevel(*recipe.skill)) + ")";
+        conditions.push_back({GetNeededLevel(scene, recipe) + (missing.level ? has : ""), missing.level});
+    }
+    return conditions;
+}
+
+// A note below the materials: what is missing is red
+static void DrawCondition(vox::Scene& scene, glm::ivec2 row, int pageWidth, const Condition& condition)
+{
+    WriteText(scene, Font::Hand, row + glm::ivec2(rightText, 0), condition.text, condition.missing ? redPencil : softInk);
+    if (condition.missing) DrawCross(scene, row, pageWidth);
+}
+
+// In pencil, across an empty row
+static void DrawDashes(vox::Scene& scene, glm::ivec2 row, int pageWidth)
+{
+    for (int x = rightText; x < pageWidth - signRight + 8; x += 7) scene.Get<vox::Ui>().Box(row + glm::ivec2(x, 8), {4, 1}, softInk);
 }
 
 static std::string GetSecondsText(float seconds)
@@ -245,9 +263,10 @@ static void UpdateMakeButton(vox::Scene& scene, glm::ivec2 position, std::uint16
 }
 
 // How many rows the right page needs, so the book is never too small for a recipe
-static int CountRows(const Recipe& recipe)
+static int CountRows(vox::Scene& scene, const Recipe& recipe)
 {
-    return 1 + static_cast<int>(recipe.needs.size()) + (recipe.tool.empty() ? 0 : 2) + (recipe.station.empty() ? 0 : 2) + (recipe.level == 0 ? 0 : 2);
+    const int conditions = static_cast<int>(GetConditions(scene, recipe, {}).size());
+    return static_cast<int>(recipe.needs.size()) + (conditions == 0 ? 0 : 1 + conditions);
 }
 
 static void UpdateDetails(vox::Scene& scene, glm::ivec2 page, glm::ivec2 size, std::uint16_t number)
@@ -257,35 +276,20 @@ static void UpdateDetails(vox::Scene& scene, glm::ivec2 page, glm::ivec2 size, s
     DrawTitle(scene, page + glm::ivec2(rightText, 4), GetTitle(recipe));
     DrawPicture(scene, GetIcon(scene, recipe), page + glm::ivec2(size.x - 48, 4), 2);
 
-    glm::ivec2 row = page + glm::ivec2(0, firstRow);
-    const auto goDown = [&] { row.y += rowHeight; };
-    const auto writeHeading = [&](const char* text) { WriteText(scene, Font::Hand, row + glm::ivec2(rightText, 0), text, softInk); goDown(); };
+    glm::ivec2 row = page + glm::ivec2(0, firstDetail);
+    for (std::size_t i = 0; i < recipe.needs.size(); ++i)
+    {
+        DrawMaterial(scene, row, size.x, recipe.needs[i], missing.has[i]);
+        row.y += rowHeight;
+    }
+    const std::vector<Condition> conditions = GetConditions(scene, recipe, missing);
+    if (!conditions.empty()) DrawDashes(scene, row, size.x);
+    for (const Condition& condition : conditions)
+    {
+        row.y += rowHeight;
+        DrawCondition(scene, row, size.x, condition);
+    }
 
-    writeHeading("Needs");
-    for (const RecipePart& part : recipe.needs)
-    {
-        DrawPart(scene, row, size.x, part, missing);
-        goDown();
-    }
-    if (!recipe.tool.empty())
-    {
-        writeHeading("Tool");
-        DrawTool(scene, row, size.x, recipe.tool, !missing.tool);
-        goDown();
-    }
-    if (const StorageType* station = scene.Get<StorageTypes>().FindStation(recipe.station))
-    {
-        writeHeading("Place");
-        DrawNeed(scene, row, size.x, station->icon, station->name, !missing.station);
-        goDown();
-    }
-    if (recipe.level > 0)
-    {
-        writeHeading("Skill");
-        const int level = scene.Get<Skills>().GetLevel(*recipe.skill);
-        const std::string amount = missing.level ? std::to_string(level) + " / " + std::to_string(recipe.level) : "";
-        DrawNeed(scene, row, size.x, scene.Get<SkillTypes>().Get(*recipe.skill).icon, GetNeededLevel(scene, recipe), !missing.level, amount);
-    }
     const int bottom = size.y - belowRows;
     DrawTime(scene, page + glm::ivec2(rightText, bottom), GetSeconds(scene, scene.Get<Skills>(), CraftTask{number}));
     UpdateMakeButton(scene, page + glm::ivec2(size.x - buttonSize.x - 22, bottom - 4), number, missing.IsEmpty());
@@ -316,7 +320,7 @@ static void UpdateBook(vox::Scene& scene, glm::ivec2 position, glm::ivec2 size)
 static void ShowBook(vox::Scene& scene)
 {
     int rows = 1;
-    for (const Recipe& recipe : scene.Get<Recipes>().GetAll()) rows = std::max(rows, CountRows(recipe));
+    for (const Recipe& recipe : scene.Get<Recipes>().GetAll()) rows = std::max(rows, CountRows(scene, recipe));
     const glm::ivec2 room = scene.Get<vox::Ui>().GetSize() - bookSize;
 
     PaperWindow window;
@@ -324,7 +328,7 @@ static void ShowBook(vox::Scene& scene)
     window.position = {room.x / 2, std::max((room.y - roomBelow) / 2, 12)};
     window.size = bookSize;
     window.withoutRows = firstRow + belowRows;
-    window.leastSize = {2 * leastPageWidth, window.withoutRows + rows * rowHeight};
+    window.leastSize = {2 * leastPageWidth, window.withoutRows + (rows + 1) * rowHeight};
     window.tabsHeight = GetTabPosition({0, 0}, CountTabs(scene)).y;
     window.tape = "tape1";
     window.tapePlace = 0.25f; // not on the wire
