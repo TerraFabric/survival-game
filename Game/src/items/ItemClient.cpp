@@ -9,6 +9,7 @@
 #include "task/TaskClient.h"
 #include "ui/ArtClient.h"
 #include "ui/PaperWindowsClient.h"
+#include "ui/SearchClient.h"
 
 #include <vox/assets/Assets.h>
 #include <vox/network/Replication.h>
@@ -240,6 +241,7 @@ void AddItemsToClient(vox::Scene& scene, vox::Assets& assets)
     scene.AddSystem(ShowHeldItems);
     scene.AddSystem(UpdateInventory);
     scene.AddSystem(UpdatePaperWindows); // after all that show papers
+    scene.AddSystem(UpdateSearches);     // after the papers, which have the searches
     scene.AddSystem(UpdateDrag);         // after the papers: the picture at the mouse is in front
     scene.AddSystem(OpenClickedStorage); // before the menu, which closes with a click
     scene.AddSystem(UpdateItemMenu); // after the inventory, to be in front of it

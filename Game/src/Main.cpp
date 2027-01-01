@@ -10,6 +10,7 @@
 #include "task/Task.h"
 #include "ui/ArtClient.h"
 #include "ui/PaperWindowsClient.h"
+#include "ui/SearchClient.h"
 #include "notice/NoticeClient.h"
 
 #include <vox/core/Application.h>
@@ -92,6 +93,7 @@ static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const GameData& d
 
     AddArt(scene, assets);
     AddPaperWindows(scene);
+    AddSearches(scene);
     AddNetwork(scene, data, address, port); // first, the others need the client
     AddControls(scene);
     AddPlayersToClient(scene);

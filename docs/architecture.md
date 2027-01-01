@@ -186,7 +186,10 @@ A paper that the player can move and resize is a `PaperWindow` in `ui/PaperWindo
 If a press on the paper means something, such as the start of a drag, call `ClaimMouse`, or the paper moves with it.
 What the player arranged is saved on his computer, in `papers.json` in `%APPDATA%/survival-game`, or in `~/.config/survival-game` on Linux.
 
-The state is in the scene too: `Inventory`, `RecipeBook`, `PaperWindows` and `ItemMenu`. While `IsMouseOnPaper` is true the world and the zoom don't react to the mouse.
+A list gets a search with `DrawSearch` and `IsFound` from `ui/SearchClient.h`. What he types comes from `Input::GetTypedText`: letters, as the keyboard and Shift make them. A `Key` is only a place on the keyboard.
+While he types, `Controls::typing` is true and an `Action` with a key that makes a letter does nothing. So ask for an `Action`, never for the key, or writing "wood" makes him walk.
+
+The state is in the scene too: `Inventory`, `RecipeBook`, `PaperWindows`, `Searches` and `ItemMenu`. While `IsMouseOnPaper` is true the world and the zoom don't react to the mouse.
 For a left click ask `WasClicked`, which leaves the click to the menu while it is open.
 
 What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycast`.
@@ -203,7 +206,7 @@ What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycas
 
 1. The network: the own server if we play alone, the `Client`, and the `ClientReplication`
 2. The player: `PreparePlayers`, `ReadPlayerIntent`, `UpdateTasks`, `SendInput`, `InterpolatePlayer`. The tasks are between the keys and the input, because they also walk
-3. The recipe book and the inventory say which papers they show, and `UpdatePaperWindows` draws them. Then what he drags and the menu, which are in front of them. Furniture after them: they know if the mouse is on the world
+3. The recipe book and the inventory say which papers they show, and `UpdatePaperWindows` draws them. Then `UpdateSearches`, what he drags and the menu, which are in front of them. Furniture after them: they know if the mouse is on the world
 4. The camera, because it follows where our player is now
 5. What is drawn above our player, such as the progress of a task and notices. Before the camera it would shake while he walks
 

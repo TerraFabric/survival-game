@@ -8,6 +8,7 @@
 #include "storage/StorageTypes.h"
 #include "ui/ArtClient.h"
 #include "ui/PaperWindowsClient.h"
+#include "ui/SearchClient.h"
 #include "ui/WidgetsClient.h"
 
 #include <vox/ui/Ui.h>
@@ -32,15 +33,15 @@ struct PaperStyle
     const char* paper;
     const char* tape;
     float tilt;
-    int width;
+    int width;    // room for the title, the search and the weight, or the tabs would jump when he chooses another container
     int left;     // where the text starts
     int mostRows; // it scrolls if there are more, until he makes it larger. All papers together fit into the smallest window
 };
 
 static constexpr PaperStyle handsStyle{"paper_card", "tape4", -0.05f, 112, 12, 1};
-static constexpr PaperStyle backStyle{"paper_lined", "tape1", -0.02f, 196, 25, 8};
-static constexpr PaperStyle groundStyle{"paper_ground", "tape2", 0.025f, 180, 16, 12};
-static constexpr PaperStyle clothesStyle{"paper_crumpled", "tape5", 0.045f, 136, 12, 3};
+static constexpr PaperStyle backStyle{"paper_lined", "tape1", -0.02f, 208, 25, 8};
+static constexpr PaperStyle groundStyle{"paper_ground", "tape2", 0.025f, 212, 16, 12};
+static constexpr PaperStyle clothesStyle{"paper_crumpled", "tape5", 0.045f, 154, 12, 3};
 
 std::string GetIconName(const ItemType& type)
 {
@@ -98,6 +99,14 @@ static bool IsRinged(vox::Scene& scene, const ItemRef& item, glm::ivec2 position
     return inventory.IsDragging() ? inventory.drag->item == item : pointed;
 }
 
+// Each container has its own search, also if the same sheet shows them.
+static std::string GetSearchName(const Paper& paper)
+{
+    if (paper.kind == Paper::Kind::Ground) return "ground";
+    if (paper.container.world != 0) return "container " + std::to_string(paper.container.world);
+    return "worn " + std::to_string(int(paper.container.worn));
+}
+
 // What a paper says above its items
 struct PaperTitle
 {
@@ -107,8 +116,35 @@ struct PaperTitle
     const char* withoutItems = "empty";
 };
 
+// The title, or the search instead of it. Hands have none, there is only one thing in them
+static void UpdateTitle(vox::Scene& scene, const Paper& paper, const PaperStyle& style, glm::ivec2 position, glm::ivec2 size, const PaperTitle& title)
+{
+    const auto& inventory = scene.Get<Inventory>();
+    const glm::ivec2 titlePosition = position + glm::ivec2(style.left, 4);
+    const int weightLeft = size.x - 15 - GetTextWidth(scene, Font::Hand, title.weight);
+    WriteText(scene, Font::Hand, position + glm::ivec2(weightLeft, 6), title.weight, softInk);
+
+    SearchLook search;
+    if (paper.kind != Paper::Kind::Hands)
+        search = DrawSearch(scene, GetSearchName(paper), titlePosition, GetTitleWidth(scene, title.text), weightLeft - style.left - 8);
+    if (search.replacesTitle) return;
+
+    bool ringed = !search.pointed && title.item.IsValid() && IsRinged(scene, title.item, position, {size.x, firstRow});
+    const bool isNewPlace = inventory.IsDragging() && !IsOn(inventory.drag->item, paper);
+    if (isNewPlace && inventory.pointedPaper == paper && !FindProblem(scene, inventory.drag->item, paper)) ringed = true; // it would go here
+    DrawTitle(scene, titlePosition, title.text, ringed);
+}
+
+// Without those that he doesn't search for
+static std::vector<ItemRow> FindRows(vox::Scene& scene, const Paper& paper, std::vector<ItemRow> rows)
+{
+    if (paper.kind == Paper::Kind::Hands) return rows;
+    std::erase_if(rows, [&](const ItemRow& row) { return !IsFound(scene, GetSearchName(paper), scene.Get<ItemTypes>().Get(row.item->type).name); });
+    return rows;
+}
+
 static void DrawItemPaper(
-    vox::Scene& scene, const Paper& paper, const PaperStyle& style, glm::ivec2 position, glm::ivec2 size, const PaperTitle& title, const std::vector<ItemRow>& rows)
+    vox::Scene& scene, const Paper& paper, const PaperStyle& style, glm::ivec2 position, glm::ivec2 size, const PaperTitle& title, const std::vector<ItemRow>& allRows)
 {
     auto& ui = scene.Get<vox::Ui>();
     auto& inventory = scene.Get<Inventory>();
@@ -116,14 +152,11 @@ static void DrawItemPaper(
     if (pointed) inventory.pointedPaper = paper;
 
     DrawPaper(scene, style.paper, position, size);
-    bool titleRinged = title.item.IsValid() && IsRinged(scene, title.item, position, {size.x, firstRow});
-    const bool isNewPlace = inventory.IsDragging() && !IsOn(inventory.drag->item, paper);
-    if (isNewPlace && pointed && !FindProblem(scene, inventory.drag->item, paper)) titleRinged = true; // it would go here
-    DrawTitle(scene, position + glm::ivec2(style.left, 4), title.text, titleRinged);
-    WriteText(scene, Font::Hand, position + glm::ivec2(size.x - 15 - GetTextWidth(scene, Font::Hand, title.weight), 6), title.weight, softInk);
+    UpdateTitle(scene, paper, style, position, size, title);
+    const std::vector<ItemRow> rows = FindRows(scene, paper, allRows);
 
     glm::ivec2 row = position + glm::ivec2(0, firstRow);
-    if (rows.empty()) WriteText(scene, Font::Hand, row + glm::ivec2(style.left, 0), title.withoutItems, paleInk);
+    if (rows.empty()) WriteText(scene, Font::Hand, row + glm::ivec2(style.left, 0), allRows.empty() ? title.withoutItems : "not found", paleInk);
     const int count = static_cast<int>(rows.size());
     const int shown = std::min(count, (size.y - firstRow - belowRows) / rowHeight);
     const int first = Scroll(scene, inventory.scrolled[paper], pointed, count - shown);
@@ -174,7 +207,7 @@ static std::string GetContainerName(vox::Scene& scene, vox::NetworkId id)
 // So wide that no text leaves the paper
 static int GetLeastWidth(vox::Scene& scene, const PaperStyle& style, const PaperTitle& title, const std::vector<ItemRow>& rows)
 {
-    int width = style.left + GetTextWidth(scene, Font::Marker, title.text) + 12 + GetTextWidth(scene, Font::Hand, title.weight) + 15;
+    int width = style.left + GetTitleWidth(scene, title.text) + searchWidth + 12 + GetTextWidth(scene, Font::Hand, title.weight) + 15;
     for (const ItemRow& row : rows)
     {
         std::string text = scene.Get<ItemTypes>().Get(row.item->type).name;

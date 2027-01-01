@@ -52,6 +52,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
   and a red pencil goes around what the mouse is on. New windows should follow this look.
 - Items can be dragged between all papers, and to and from the world.
 - The inventory and the recipes can be open at the same time. Each paper can be moved and resized on its own, so everyone arranges them as he likes, and the game remembers it.
+- A magnifying glass next to the title searches in each container and in the recipes. He writes in the place of the title. A recipe is also found by what it needs.
 - The sheet on the left is shared by the ground and all containers around him. Tabs at its edge choose one, and the chosen tab is yellow.
 - A right click on a tab opens the menu of that thing at its place in the world. So he can put on a backpack without looking for it between many items.
 
@@ -69,6 +70,7 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | Dropped things | join a pile of the same type close by, bulky ones up to 8. Tools and things with a container stay apart |
 | Dragging | moves the whole pile, or as many as fit |
 | Arranging papers | the tape moves a paper, and so does any free part of it. One end of the tape comes off under the mouse, and further while the paper moves. The lower right corner resizes it, in whole rows. A right click on the tape or the corner puts it back. A click brings it to the front |
+| Searching | the letters can be anywhere in the name, large or small. Enter or a click elsewhere ends writing, Esc or the cross ends the search. It is forgotten when its paper closes or another tab is chosen. He can't walk with WASD while he writes |
 | Tabs | at most 10: the ground, furniture, backpacks, then trousers. The inventory always opens on the ground |
 
 ## Decided, not built yet

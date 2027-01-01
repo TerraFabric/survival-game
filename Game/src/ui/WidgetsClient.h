@@ -11,6 +11,8 @@ enum class Action;
 
 void DrawTitle(vox::Scene& scene, glm::ivec2 position, std::string title, bool ringed = false); // in capitals, and underlined
 
+int GetTitleWidth(vox::Scene& scene, std::string title);
+
 // Tabs are below each other at the right edge of a paper. Draw them before the paper, it covers a bit of them.
 inline constexpr int tabStep = 27;                           // from one to the next
 glm::ivec2 GetTabPosition(glm::ivec2 corner, int tab);       // corner: the right upper one of the paper

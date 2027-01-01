@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <utility>
 
 static constexpr glm::ivec2 tabSize(34, 25); // in pixels of the ui
 static constexpr int firstTab = 8;           // below the upper edge of the paper
@@ -22,9 +23,20 @@ static constexpr int iconSize = 24;
 static constexpr int labelHeight = 16;
 static constexpr int labelOverlap = 11; // this much of the label lies on the button
 
+static std::string ToCapitals(std::string text)
+{
+    for (char& letter : text) letter = static_cast<char>(std::toupper(static_cast<unsigned char>(letter)));
+    return text;
+}
+
+int GetTitleWidth(vox::Scene& scene, std::string title)
+{
+    return GetTextWidth(scene, Font::Marker, ToCapitals(std::move(title)));
+}
+
 void DrawTitle(vox::Scene& scene, glm::ivec2 position, std::string title, bool ringed)
 {
-    for (char& letter : title) letter = static_cast<char>(std::toupper(static_cast<unsigned char>(letter)));
+    title = ToCapitals(std::move(title));
     WriteText(scene, Font::Marker, position, title, ink);
     const int width = GetTextWidth(scene, Font::Marker, title);
     DrawUnderline(scene, position + glm::ivec2(-3, 18), width + 6);

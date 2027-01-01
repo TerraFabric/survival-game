@@ -7,6 +7,7 @@
 #include "task/TaskClient.h"
 #include "ui/ArtClient.h"
 #include "ui/PaperWindowsClient.h"
+#include "ui/SearchClient.h"
 #include "ui/WidgetsClient.h"
 
 #include <vox/ui/Ui.h>
@@ -29,6 +30,7 @@ static constexpr int iconWidth = 21;            // with the space after it
 static constexpr int signRight = 30;            // from the right edge to where the signs start
 static constexpr glm::ivec2 buttonSize(74, 23); // as large as its picture
 static constexpr int progressWidth = 48;        // as long as the pencil line can be
+static constexpr const char* searchName = "recipes";
 static constexpr glm::vec4 yellowMarker(0.91f, 0.72f, 0.23f, 0.55f);
 
 static std::string Capitalize(std::string text)
@@ -71,6 +73,13 @@ static bool IsOrdered(vox::Scene& scene, std::uint16_t recipe)
     return false;
 }
 
+// By its name, or by what it needs. So "nails" finds everything that he can make with them
+static bool IsSearched(vox::Scene& scene, const Recipe& recipe)
+{
+    if (IsFound(scene, searchName, recipe.name)) return true;
+    return std::any_of(recipe.needs.begin(), recipe.needs.end(), [&](const RecipePart& part) { return IsFound(scene, searchName, scene.Get<ItemTypes>().Get(part.type).name); });
+}
+
 // What is on the left page, as places in Recipes. What he can make comes first
 static std::vector<std::uint16_t> FindRecipes(vox::Scene& scene)
 {
@@ -78,7 +87,7 @@ static std::vector<std::uint16_t> FindRecipes(vox::Scene& scene)
     const std::optional<std::string>& station = scene.Get<RecipeBook>().station;
     std::vector<std::uint16_t> found;
     for (std::size_t i = 0; i < recipes.size(); ++i)
-        if (!station || recipes[i].station == *station) found.push_back(static_cast<std::uint16_t>(i));
+        if ((!station || recipes[i].station == *station) && IsSearched(scene, recipes[i])) found.push_back(static_cast<std::uint16_t>(i));
     std::stable_partition(found.begin(), found.end(), [&](std::uint16_t i) { return IsPossible(scene, recipes[i]); });
     return found;
 }
@@ -143,7 +152,9 @@ static bool DrawRecipe(vox::Scene& scene, glm::ivec2 row, int pageWidth, const R
 static std::optional<std::uint16_t> UpdateList(vox::Scene& scene, glm::ivec2 page, glm::ivec2 size, const std::vector<std::uint16_t>& found)
 {
     auto& book = scene.Get<RecipeBook>();
-    DrawTitle(scene, page + glm::ivec2(leftText, 4), "Crafting");
+    const std::string title = "Crafting";
+    const glm::ivec2 titlePosition = page + glm::ivec2(leftText, 4);
+    if (!DrawSearch(scene, searchName, titlePosition, GetTitleWidth(scene, title), size.x - 2 * leftText).replacesTitle) DrawTitle(scene, titlePosition, title);
 
     const int count = static_cast<int>(found.size());
     const int shown = std::min(count, (size.y - firstRow - belowRows) / rowHeight);
@@ -157,7 +168,7 @@ static std::optional<std::uint16_t> UpdateList(vox::Scene& scene, glm::ivec2 pag
         if (DrawRecipe(scene, row, size.x, scene.Get<Recipes>().GetAll()[found[i]], found[i] == book.chosen)) pointed = found[i];
         row.y += rowHeight;
     }
-    if (count == 0) WriteText(scene, Font::Hand, row + glm::ivec2(leftText, 0), "nothing yet", paleInk);
+    if (count == 0) WriteText(scene, Font::Hand, row + glm::ivec2(leftText, 0), IsSearching(scene, searchName) ? "not found" : "nothing yet", paleInk);
     return pointed;
 }
 

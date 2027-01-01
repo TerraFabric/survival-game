@@ -34,6 +34,8 @@ struct Controls
         vox::Key::Tab,
         vox::Key::C,
     }; // in the order of Action
+
+    bool typing = false; // he writes a text. Keys that make a letter are for that text then, and do nothing else
 };
 
 void AddControls(vox::Scene& scene);

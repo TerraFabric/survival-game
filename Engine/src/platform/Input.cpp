@@ -50,6 +50,10 @@ namespace vox
 
         glfwSetKeyCallback(window, [](GLFWwindow* window, int key, int, int action, int) {
             Get(window).SetKey(key, action);
+            if (key == GLFW_KEY_BACKSPACE && action != GLFW_RELEASE) Get(window).m_TypedText += '\b';
+        });
+        glfwSetCharCallback(window, [](GLFWwindow* window, unsigned int letter) {
+            if (letter >= ' ' && letter <= '~') Get(window).m_TypedText += static_cast<char>(letter);
         });
         glfwSetMouseButtonCallback(window, [](GLFWwindow* window, int button, int action, int) {
             Get(window).SetKey(int(Key::MouseLeft) + button, action);
@@ -64,6 +68,7 @@ namespace vox
         std::fill(std::begin(m_Pressed), std::end(m_Pressed), false);
         std::fill(std::begin(m_Released), std::end(m_Released), false);
         m_Wheel = 0;
+        m_TypedText.clear();
 
         glfwPollEvents(); // calls the functions above for everything that happened
 
