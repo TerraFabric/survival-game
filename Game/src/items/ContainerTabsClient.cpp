@@ -1,8 +1,9 @@
 #include "items/ItemClient.h"
 
 #include "items/ItemTypes.h"
-#include "storage/StorageClient.h"
+#include "storage/Storage.h"
 #include "storage/StorageTypes.h"
+#include "ui/PaperWindowsClient.h"
 #include "ui/WidgetsClient.h"
 
 #include <algorithm>
@@ -36,7 +37,7 @@ static std::vector<Tab> GetTabs(vox::Scene& scene)
 
 Paper GetSharedPaper(vox::Scene& scene)
 {
-    const vox::NetworkId open = scene.Get<OpenContainer>().id;
+    const vox::NetworkId open = scene.Get<Inventory>().openContainer;
     return open == 0 ? Paper{Paper::Kind::Ground} : Paper{Paper::Kind::Container, {.world = open}};
 }
 
@@ -62,11 +63,12 @@ void UpdateContainerTabs(vox::Scene& scene, glm::ivec2 corner)
         const bool pointed = IsTabPointed(scene, position);
         if (pointed)
         {
+            ClaimMouse(scene);
             inventory.pointedPaper = tab.paper; // also to drop something there
             inventory.pointedTab = tab.container;
         }
         if (pointed && WasClicked(scene)) chosen = tab.paper;
         DrawTab(scene, position, tab.icon, isChosen(tab), pointed && (!inventory.IsDragging() || !FindProblem(scene, inventory.drag->item, tab.paper)));
     }
-    LookInto(scene, chosen.container.world); // 0 for the ground
+    inventory.openContainer = chosen.container.world; // 0 for the ground
 }

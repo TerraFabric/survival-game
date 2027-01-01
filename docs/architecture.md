@@ -106,9 +106,10 @@ and neither sends what is inside. The rest goes to one player with a message of 
 | Message | Who gets it |
 | --- | --- |
 | `EquipmentMessage` | each player, what he has himself. Others only see his hands, `HeldItem` |
-| `ContainerMessage` | who looks into that container and is near. The game asks with `LookIntoMessage` |
+| `ContainerMessage` | everyone who can reach that container. Nobody has to ask for it |
 
 Both work the same: a system on the server compares the bytes with the last ones it sent, and sends them when they are different.
+Before the first message the game doesn't know what is inside, and `FindContainer` returns nullptr, as for a container that is too far away.
 
 ### Prediction: our own player doesn't wait
 
@@ -164,7 +165,7 @@ A new kind of task for the server is a struct in `Task.h`, a place in the lists 
 
 ### Crafting
 
-`CraftTask` only says which recipe, and which container is open. `FindUsableItems` and `FindMissing` in `crafting/Recipes.h` are the rule for both sides: the menu shows with them
+`CraftTask` only says which recipe. `FindUsableItems` and `FindMissing` in `crafting/Recipes.h` are the rule for both sides: the menu shows with them
 what is missing, and the server asks them again before `FinishTask` uses anything up. `OrderCraft` puts what comes before it into the queue: walk, free the hands, take the tool.
 A station is furniture whose `StorageType` has a `station`, and a recipe asks for it by that name.
 
@@ -176,10 +177,16 @@ A station is furniture whose `StorageType` has a `station`, and a recipe asks fo
 There are no buttons or windows that stay: a function draws something and asks in the same moment if the mouse is on it.
 
 The engine knows nothing about our look. That is in `ui/ArtClient.h`: papers, pictures and handwriting from `assets/ui/notebook.png`, where `notebook.json` says what is where.
+The middle of a paper continues without a seam where it starts again, and `fade` is how much of its right and lower edge has gaps, so the middle is seen through them. A new paper needs both, or a resized one shows a line.
 
 Parts that several windows have, such as tabs, round buttons and scrolling, are in `ui/WidgetsClient.h`.
 
-The state is in the scene too: `Inventory`, `RecipeBook`, `ItemMenu` and `OpenContainer`. While `IsMouseOnPaper` is true the world and the zoom don't react to the mouse.
+A paper that the player can move and resize is a `PaperWindow` in `ui/PaperWindowsClient.h`. Each frame its system calls `ShowPaper` with a name, a usual place and size, and a function that draws it.
+`UpdatePaperWindows` draws them all after that, from the back to the front, at the place that the player chose. Only the paper in front gets the mouse, so the function just asks where the mouse is.
+If a press on the paper means something, such as the start of a drag, call `ClaimMouse`, or the paper moves with it.
+What the player arranged is saved on his computer, in `papers.json` in `%APPDATA%/survival-game`, or in `~/.config/survival-game` on Linux.
+
+The state is in the scene too: `Inventory`, `RecipeBook`, `PaperWindows` and `ItemMenu`. While `IsMouseOnPaper` is true the world and the zoom don't react to the mouse.
 For a left click ask `WasClicked`, which leaves the click to the menu while it is open.
 
 What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycast`.
@@ -196,7 +203,7 @@ What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycas
 
 1. The network: the own server if we play alone, the `Client`, and the `ClientReplication`
 2. The player: `PreparePlayers`, `ReadPlayerIntent`, `UpdateTasks`, `SendInput`, `InterpolatePlayer`. The tasks are between the keys and the input, because they also walk
-3. The recipe book, then items, the inventory and the menu, which is in front of them. Furniture after them: they know if the mouse is on the world
+3. The recipe book and the inventory say which papers they show, and `UpdatePaperWindows` draws them. Then what he drags and the menu, which are in front of them. Furniture after them: they know if the mouse is on the world
 4. The camera, because it follows where our player is now
 5. What is drawn above our player, such as the progress of a task and notices. Before the camera it would shake while he walks
 

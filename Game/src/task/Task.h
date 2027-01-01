@@ -33,7 +33,7 @@ struct WalkToTask
     float untilNewPath = 0;         // seconds
 };
 
-// He looks into furniture or a backpack on the ground: the inventory opens. Only in the game, the server hears of it with a LookIntoMessage.
+// He looks into furniture or a backpack on the ground: the inventory opens. Only in the game, the server sends what is inside anyway.
 struct OpenTask
 {
     vox::NetworkId container = 0;
@@ -121,9 +121,8 @@ struct CraftTask
 {
     static constexpr const char* name = "CraftTask";
 
-    std::uint16_t recipe = 0;         // its place in Recipes
-    vox::NetworkId openContainer = 0; // he also uses what is in this one. 0: none
-    void Fields(auto& fields) { fields(recipe, openContainer); }
+    std::uint16_t recipe = 0; // its place in Recipes
+    void Fields(auto& fields) { fields(recipe); }
 };
 
 // How long a task of the server takes. The server decides with it, and the game draws the progress.

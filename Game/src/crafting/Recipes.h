@@ -46,9 +46,8 @@ private:
 
 bool HasUse(const ItemType& type, const std::string& use);
 
-// What he can use: what he has, what lies around him, and what is in the container in the world that he looks into.
-// Not what is in other furniture, because his game doesn't know it. openContainer: 0 for none
-std::vector<const Item*> FindUsableItems(const Reach& reach, vox::NetworkId openContainer);
+// What he can use: what he has, what is in the furniture and bags around him, and what lies there.
+std::vector<const Item*> FindUsableItems(const Reach& reach);
 
 // What he still needs. Nothing: he can make it
 struct MissingParts

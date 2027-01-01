@@ -67,9 +67,10 @@ struct ItemDrag
 struct Inventory
 {
     bool open = false;
-    bool pointed = false; // the mouse is on it, so it isn't on the world behind it
+    bool pointed = false; // the mouse is on its button or drags something, so it isn't on the world
     ItemRef pointedItem;
     std::optional<Paper> pointedPaper;
+    vox::NetworkId openContainer = 0; // what the sheet on the left shows. 0: the ground
     vox::Entity pointedTab; // the furniture or the backpack on the ground that this tab is for
     std::optional<ItemDrag> drag;
     std::map<Paper, float> scrolled; // how many rows are above the first one that is shown. A touchpad also makes parts of a row
@@ -113,17 +114,16 @@ void ShowHeldItems(vox::Scene& scene, float seconds); // system: puts the model 
 // InventoryDragClient.cpp
 bool IsOn(const ItemRef& item, const Paper& paper);                                  // is it there already?
 const char* FindProblem(vox::Scene& scene, const ItemRef& item, const Paper& paper); // why it can't go there, for the player. nullptr if it can
-void UpdateDrag(vox::Scene& scene);                                                  // after all papers, the picture at the mouse is in front
+void UpdateDrag(vox::Scene& scene, float seconds);                                   // system: takes items from one paper to another
 
 // ContainerTabsClient.cpp: one sheet is for the ground and for all containers around him. Tabs at its right edge choose what is on it
 Paper GetSharedPaper(vox::Scene& scene);                            // what is on it now
 int GetTabsHeight(vox::Scene& scene);                               // the sheet has to be this high, or tabs would hang in the air
-void UpdateContainerTabs(vox::Scene& scene, glm::ivec2 corner);     // before the sheet, it covers a bit of them. corner: its right upper one
+void UpdateContainerTabs(vox::Scene& scene, glm::ivec2 corner);     // draws them, before the sheet that covers a bit of them. corner: its right upper one
 
 // InventoryClient.cpp
 std::string GetIconName(const ItemType& type);          // of its picture in notebook.json
-std::string GetContainerName(vox::Scene& scene, vox::NetworkId id); // in the world. Empty if it is gone
-void UpdateInventory(vox::Scene& scene, float seconds); // system: opens, draws and closes the Inventory
+void UpdateInventory(vox::Scene& scene, float seconds); // system: opens and closes the Inventory, and shows its papers
 void ShowContainer(vox::Scene& scene, vox::NetworkId id); // opens the Inventory with this one on the sheet on the left
 
 // ItemMenuClient.cpp

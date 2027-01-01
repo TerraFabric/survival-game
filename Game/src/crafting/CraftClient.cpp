@@ -1,6 +1,6 @@
 #include "crafting/CraftClient.h"
 
-#include "storage/StorageClient.h"
+#include "storage/Storage.h"
 #include "storage/StorageTypes.h"
 #include "task/TaskClient.h"
 
@@ -20,23 +20,16 @@ static vox::Entity FindFarAway(vox::Scene& scene, const CraftTarget& target)
     return thing.IsValid() && !IsInReach(FindOwnPlayer(scene), thing) ? thing : vox::Entity();
 }
 
-// 0 if there is none that we know
-static vox::NetworkId GetOpenContainer(vox::Scene& scene)
-{
-    const OpenContainer& open = scene.Get<OpenContainer>();
-    return open.known ? open.id : 0;
-}
-
 MissingParts FindMissingParts(vox::Scene& scene, const Recipe& recipe, const CraftTarget& target)
 {
     const auto& types = scene.Get<ItemTypes>();
     Reach reach = GetReach(scene);
     if (!FindFarAway(scene, target).IsValid())
-        return FindMissing(types, recipe, FindUsableItems(reach, GetOpenContainer(scene)), IsAtStation(reach, recipe));
+        return FindMissing(types, recipe, FindUsableItems(reach), IsAtStation(reach, recipe));
 
     // What is around him now stays behind. We only count on what he takes along, and on what he goes to.
     reach.player = {}; // reaches nothing
-    std::vector<const Item*> usable = FindUsableItems(reach, 0);
+    std::vector<const Item*> usable = FindUsableItems(reach);
     if (target.material.ground.IsValid()) usable.push_back(FindItem(scene, target.material));
     const bool goesToStation = target.station.IsValid() && GetStorageType(scene, target.station).station == recipe.station;
     return FindMissing(types, recipe, usable, goesToStation || IsAtStation(reach, recipe));
@@ -75,8 +68,8 @@ static std::optional<ItemPlace> FindTool(vox::Scene& scene, const ContainerPlace
     return {};
 }
 
-// How the tool gets into his hands: first from what he wears, then from the open container, then from the ground.
-static std::deque<Task> GetTasksForTool(vox::Scene& scene, const std::string& use, vox::NetworkId openContainer)
+// How the tool gets into his hands: first from what he wears, then from the containers around him, then from the ground.
+static std::deque<Task> GetTasksForTool(vox::Scene& scene, const std::string& use)
 {
     const auto& types = scene.Get<ItemTypes>();
     const std::optional<Item>& hands = scene.Get<Equipment>().hands;
@@ -85,7 +78,8 @@ static std::deque<Task> GetTasksForTool(vox::Scene& scene, const std::string& us
     std::deque<Task> tasks = GetTasksToFreeHands(scene);
     std::optional<ItemPlace> tool;
     for (int i = 0; i < int(WearSlot::Count) && !tool; ++i) tool = FindTool(scene, {static_cast<WearSlot>(i)}, use);
-    if (!tool && openContainer != 0) tool = FindTool(scene, {.world = openContainer}, use);
+    for (vox::Entity container : FindContainersInReach(scene, FindOwnPlayer(scene)))
+        if (!tool) tool = FindTool(scene, {.world = container.Get<vox::Networked>().id}, use);
     if (tool)
     {
         tasks.push_back(EquipTask{*tool});
@@ -103,9 +97,8 @@ static std::deque<Task> GetTasksForTool(vox::Scene& scene, const std::string& us
 void OrderCraft(vox::Scene& scene, std::uint16_t recipe, const CraftTarget& target)
 {
     const vox::Entity farAway = FindFarAway(scene, target);
-    const vox::NetworkId openContainer = farAway.IsValid() ? 0 : GetOpenContainer(scene); // or he leaves it behind
-    std::deque<Task> tasks = GetTasksForTool(scene, scene.Get<Recipes>().Find(recipe)->tool, openContainer);
+    std::deque<Task> tasks = GetTasksForTool(scene, scene.Get<Recipes>().Find(recipe)->tool);
     if (farAway.IsValid()) tasks.push_front(WalkToTask{farAway.Get<vox::Networked>().id}); // first, because he may drop a load for the tool
-    tasks.push_back(CraftTask{recipe, openContainer});
+    tasks.push_back(CraftTask{recipe});
     ReplaceTasks(scene, std::move(tasks));
 }

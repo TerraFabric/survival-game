@@ -1,13 +1,13 @@
 #include "items/ItemClient.h"
 
 #include "controls/Controls.h"
-#include "crafting/RecipeBookClient.h"
 #include "items/Containers.h"
 #include "items/Equipment.h"
 #include "items/ItemTypes.h"
-#include "storage/StorageClient.h"
+#include "storage/Storage.h"
 #include "storage/StorageTypes.h"
 #include "ui/ArtClient.h"
+#include "ui/PaperWindowsClient.h"
 #include "ui/WidgetsClient.h"
 
 #include <vox/ui/Ui.h>
@@ -22,7 +22,8 @@
 static constexpr int margin = 12;    // to the edge of the window
 static constexpr int gap = 14;       // between two papers
 static constexpr int firstRow = 27;  // below the title
-static constexpr int rowHeight = 20; // the same as the blue lines of the lined paper
+static constexpr int rowHeight = paperRowHeight;
+static constexpr int belowRows = 15;
 static constexpr int iconWidth = 21; // with the space after it
 
 // Each place where things are is a paper of its own, and we know it by its look.
@@ -33,8 +34,7 @@ struct PaperStyle
     float tilt;
     int width;
     int left;     // where the text starts
-    int mostRows; // it scrolls if there are more. All papers together fit into the smallest window
-    int leastHeight = 0;
+    int mostRows; // it scrolls if there are more, until he makes it larger. All papers together fit into the smallest window
 };
 
 static constexpr PaperStyle handsStyle{"paper_card", "tape4", -0.05f, 112, 12, 1};
@@ -67,12 +67,6 @@ struct ItemRow
     const Item* item;
 };
 
-static glm::ivec2 GetPaperSize(const PaperStyle& style, const std::vector<ItemRow>& rows)
-{
-    const int lines = std::clamp(static_cast<int>(rows.size()), 1, style.mostRows); // without items it says "empty"
-    return {style.width, std::max(firstRow + lines * rowHeight + 15, style.leastHeight)};
-}
-
 static void DrawItem(vox::Scene& scene, glm::ivec2 position, const Item& item, bool ringed)
 {
     const ItemType& type = scene.Get<ItemTypes>().Get(item.type);
@@ -95,7 +89,11 @@ static bool IsRinged(vox::Scene& scene, const ItemRef& item, glm::ivec2 position
 {
     const bool pointed = scene.Get<vox::Ui>().IsMouseOver(position, size);
     auto& inventory = scene.Get<Inventory>();
-    if (pointed) inventory.pointedItem = item;
+    if (pointed)
+    {
+        inventory.pointedItem = item;
+        ClaimMouse(scene);
+    }
     if (const ItemRef& inMenu = scene.Get<ItemMenu>().item; inMenu.IsValid()) return inMenu == item;
     return inventory.IsDragging() ? inventory.drag->item == item : pointed;
 }
@@ -110,17 +108,14 @@ struct PaperTitle
 };
 
 static void DrawItemPaper(
-    vox::Scene& scene, const Paper& paper, const PaperStyle& style, glm::ivec2 position, const PaperTitle& title, const std::vector<ItemRow>& rows)
+    vox::Scene& scene, const Paper& paper, const PaperStyle& style, glm::ivec2 position, glm::ivec2 size, const PaperTitle& title, const std::vector<ItemRow>& rows)
 {
     auto& ui = scene.Get<vox::Ui>();
     auto& inventory = scene.Get<Inventory>();
-    const glm::ivec2 size = GetPaperSize(style, rows);
-    ui.SetTilt(position + size / 2, style.tilt);
     const bool pointed = ui.IsMouseOver(position, size);
     if (pointed) inventory.pointedPaper = paper;
 
     DrawPaper(scene, style.paper, position, size);
-    DrawPicture(scene, style.tape, position + glm::ivec2(size.x / 2 - 14, -6));
     bool titleRinged = title.item.IsValid() && IsRinged(scene, title.item, position, {size.x, firstRow});
     const bool isNewPlace = inventory.IsDragging() && !IsOn(inventory.drag->item, paper);
     if (isNewPlace && pointed && !FindProblem(scene, inventory.drag->item, paper)) titleRinged = true; // it would go here
@@ -130,7 +125,7 @@ static void DrawItemPaper(
     glm::ivec2 row = position + glm::ivec2(0, firstRow);
     if (rows.empty()) WriteText(scene, Font::Hand, row + glm::ivec2(style.left, 0), title.withoutItems, paleInk);
     const int count = static_cast<int>(rows.size());
-    const int shown = std::min(count, style.mostRows);
+    const int shown = std::min(count, (size.y - firstRow - belowRows) / rowHeight);
     const int first = Scroll(scene, inventory.scrolled[paper], pointed, count - shown);
     if (shown < count) DrawScrollBar(scene, row + glm::ivec2(size.x - 12, 3), shown * rowHeight - 6, first, shown, count);
     for (int i = first; i < first + shown; ++i)
@@ -140,7 +135,6 @@ static void DrawItemPaper(
         DrawItem(scene, row + glm::ivec2(style.left + carelessly, 0), *rows[i].item, ringed);
         row.y += rowHeight;
     }
-    ui.ResetTilt();
 }
 
 // What lies in reach. The oldest first, so the lines don't jump around while he walks
@@ -169,7 +163,7 @@ static std::vector<ItemRow> GetRows(const Container& container, const ContainerP
     return rows;
 }
 
-std::string GetContainerName(vox::Scene& scene, vox::NetworkId id)
+static std::string GetContainerName(vox::Scene& scene, vox::NetworkId id)
 {
     const vox::Entity thing = FindThing(scene, id);
     if (!thing.IsValid()) return "";
@@ -177,35 +171,70 @@ std::string GetContainerName(vox::Scene& scene, vox::NetworkId id)
     return scene.Get<ItemTypes>().Get(thing.Get<GroundItem>().item.type).name;
 }
 
-// The sheet on the left: the ground, or the container of the chosen tab.
-static void DrawSharedPaper(vox::Scene& scene)
+// So wide that no text leaves the paper
+static int GetLeastWidth(vox::Scene& scene, const PaperStyle& style, const PaperTitle& title, const std::vector<ItemRow>& rows)
 {
-    const glm::ivec2 position(margin);
-    PaperStyle style = groundStyle;
-    style.leastHeight = GetTabsHeight(scene);
-    UpdateContainerTabs(scene, position + glm::ivec2(style.width, 0));
-
-    const Paper paper = GetSharedPaper(scene);
-    if (paper.kind == Paper::Kind::Ground)
+    int width = style.left + GetTextWidth(scene, Font::Marker, title.text) + 12 + GetTextWidth(scene, Font::Hand, title.weight) + 15;
+    for (const ItemRow& row : rows)
     {
-        DrawItemPaper(scene, paper, style, position, {"Ground"}, GetGroundRows(scene));
-        return;
+        std::string text = scene.Get<ItemTypes>().Get(row.item->type).name;
+        if (row.item->count > 1) text += " x" + std::to_string(row.item->count);
+        width = std::max(width, style.left + iconWidth + GetTextWidth(scene, Font::Hand, text) + 20);
     }
-    const std::string name = GetContainerName(scene, paper.container.world);
-    const Container* container = FindContainer(GetReach(scene), paper.container);
-    if (container && scene.Get<OpenContainer>().known)
-        DrawItemPaper(scene, paper, style, position, {name, GetWeightText(scene.Get<ItemTypes>(), *container)}, GetRows(*container, paper.container));
-    else
-        DrawItemPaper(scene, paper, style, position, {.text = name, .withoutItems = "..."}, {}); // the answer of the server is on its way
+    return width;
 }
 
-static void DrawPapers(vox::Scene& scene)
+// A paper with these items. It still has to get a position
+static PaperWindow CreateItemPaper(
+    vox::Scene& scene, const std::string& id, const Paper& paper, const PaperStyle& style, const PaperTitle& title, const std::vector<ItemRow>& rows)
+{
+    const int lines = std::clamp(static_cast<int>(rows.size()), 1, style.mostRows); // without items it says "empty"
+    PaperWindow window;
+    window.id = id;
+    window.withoutRows = firstRow + belowRows;
+    window.size = {style.width, window.withoutRows + lines * rowHeight};
+    window.leastSize = {GetLeastWidth(scene, style, title, rows), window.withoutRows + rowHeight};
+    window.tape = style.tape;
+    window.tilt = style.tilt;
+    window.draw = [&scene, paper, style, title, rows](glm::ivec2 position, glm::ivec2 size) { DrawItemPaper(scene, paper, style, position, size, title, rows); };
+    return window;
+}
+
+static PaperWindow CreateSharedPaper(vox::Scene& scene)
+{
+    const Paper paper = GetSharedPaper(scene);
+    if (paper.kind == Paper::Kind::Ground) return CreateItemPaper(scene, "ground", paper, groundStyle, {"Ground"}, GetGroundRows(scene));
+
+    const std::string name = GetContainerName(scene, paper.container.world);
+    const Container* container = FindContainer(GetReach(scene), paper.container);
+    if (!container) return CreateItemPaper(scene, "ground", paper, groundStyle, {.text = name, .withoutItems = "..."}, {}); // the message of the server is on its way
+    return CreateItemPaper(scene, "ground", paper, groundStyle, {name, GetWeightText(scene.Get<ItemTypes>(), *container)}, GetRows(*container, paper.container));
+}
+
+// The sheet on the left: the ground, or the container of the chosen tab.
+static void ShowSharedPaper(vox::Scene& scene)
+{
+    PaperWindow window = CreateSharedPaper(scene);
+    window.position = glm::ivec2(margin);
+    window.tabsHeight = GetTabsHeight(scene);
+    window.leastSize.y = std::max(window.leastSize.y, window.tabsHeight);
+    window.draw = [&scene, drawSheet = window.draw](glm::ivec2 position, glm::ivec2 size) {
+        UpdateContainerTabs(scene, position + glm::ivec2(size.x, 0));
+        drawSheet(position, size);
+    };
+    ShowPaper(scene, window);
+}
+
+static constexpr const char* wornPaperIds[int(WearSlot::Count)] = {"back", "legs", "feet", "head", "torso"}; // in the order of WearSlot
+
+static void ShowPapers(vox::Scene& scene)
 {
     const auto& types = scene.Get<ItemTypes>();
     const auto& equipment = scene.Get<Equipment>();
-    DrawSharedPaper(scene);
+    ShowSharedPaper(scene);
 
     // What he wears is on the right side, from the top down, in the order in which Grab looks for room.
+    // One that he moved away keeps its room there, or the others would jump.
     const int right = scene.Get<vox::Ui>().GetSize().x - margin;
     glm::ivec2 last(right, margin); // the top left corner of the last paper
     int y = margin;
@@ -216,23 +245,27 @@ static void DrawPapers(vox::Scene& scene)
         const auto slot = static_cast<WearSlot>(i);
         const PaperStyle& style = slot == WearSlot::Back ? backStyle : clothesStyle;
 
-        const std::vector<ItemRow> rows = GetRows(*worn->container, {slot});
         const PaperTitle title{types.Get(worn->type).name, GetWeightText(types, *worn->container), {.place = ItemPlace{slot, std::nullopt, worn->type}}};
-        last = {right - style.width, y};
-        DrawItemPaper(scene, {Paper::Kind::Container, {slot}}, style, last, title, rows);
-        y += GetPaperSize(style, rows).y + gap;
+        PaperWindow window = CreateItemPaper(scene, wornPaperIds[i], {Paper::Kind::Container, {slot}}, style, title, GetRows(*worn->container, {slot}));
+        const glm::ivec2 size = GetWindowSize(scene, window);
+        last = window.position = {right - size.x, y};
+        ShowPaper(scene, window);
+        y += size.y + gap;
     }
 
     // The hands are next to the last one, a bit lower.
     std::vector<ItemRow> inHands;
     if (equipment.hands) inHands.push_back({{.place = ItemPlace{.type = equipment.hands->type}}, &*equipment.hands});
-    DrawItemPaper(scene, {Paper::Kind::Hands}, handsStyle, last + glm::ivec2(-handsStyle.width - gap, 16), {"Hands"}, inHands);
+    PaperWindow window = CreateItemPaper(scene, "hands", {Paper::Kind::Hands}, handsStyle, {"Hands"}, inHands);
+    window.position = last + glm::ivec2(-GetWindowSize(scene, window).x - gap, 16);
+    ShowPaper(scene, window);
 }
 
 void ShowContainer(vox::Scene& scene, vox::NetworkId id)
 {
-    scene.Get<Inventory>().open = true;
-    LookInto(scene, id);
+    auto& inventory = scene.Get<Inventory>();
+    inventory.open = true;
+    inventory.openContainer = id;
 }
 
 void UpdateInventory(vox::Scene& scene, float)
@@ -246,11 +279,9 @@ void UpdateInventory(vox::Scene& scene, float)
     if (!inventory.open)
     {
         inventory.drag.reset();
-        if (!scene.Get<RecipeBook>().open) LookInto(scene, 0);
+        inventory.openContainer = 0;
         return;
     }
 
-    DrawPapers(scene);
-    if (inventory.pointedPaper) inventory.pointed = true;
-    UpdateDrag(scene); // last, so the picture at the mouse is in front
+    ShowPapers(scene);
 }

@@ -25,7 +25,7 @@ static int UseUp(Container* container, const RecipePart& part, int needed)
 }
 
 // From the same places as FindUsableItems, and in the same order.
-static void UseUp(const Reach& reach, vox::NetworkId openContainer, const RecipePart& part)
+static void UseUp(const Reach& reach, const RecipePart& part)
 {
     int needed = part.count;
     if (std::optional<Item>& hands = reach.equipment.hands)
@@ -34,7 +34,7 @@ static void UseUp(const Reach& reach, vox::NetworkId openContainer, const Recipe
         if (hands->count == 0) hands.reset();
     }
     for (int i = 0; i < int(WearSlot::Count); ++i) needed = UseUp(FindContainer(reach, {static_cast<WearSlot>(i)}), part, needed);
-    if (openContainer != 0) needed = UseUp(FindContainer(reach, {.world = openContainer}), part, needed);
+    for (vox::Entity container : FindContainersInReach(reach.scene, reach.player)) needed = UseUp(FindContainer(reach, {.world = container.Get<vox::Networked>().id}), part, needed);
     for (auto [entity, ground] : reach.scene.Each<GroundItem>())
     {
         if (!IsInReach(reach.player, entity)) continue;
@@ -52,9 +52,9 @@ TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const CraftTask& ta
     const Reach reach{scene, player, player.Get<Equipment>()};
     const std::optional<Item>& hands = reach.equipment.hands;
     if (!recipe->tool.empty() && !(hands && HasUse(types.Get(hands->type), recipe->tool))) return TaskResult::NotPossible; // near is not enough to work with it
-    if (!FindMissing(types, *recipe, FindUsableItems(reach, task.openContainer), IsAtStation(reach, *recipe)).IsEmpty()) return TaskResult::Missing;
+    if (!FindMissing(types, *recipe, FindUsableItems(reach), IsAtStation(reach, *recipe)).IsEmpty()) return TaskResult::Missing;
 
-    for (const RecipePart& part : recipe->needs) UseUp(reach, task.openContainer, part);
+    for (const RecipePart& part : recipe->needs) UseUp(reach, part);
     for (const RecipePart& part : recipe->makes)
     {
         Item made = CreateItem(types, types.Get(part.type).id, static_cast<std::uint16_t>(part.count));

@@ -123,6 +123,7 @@ namespace vox
 
     bool Ui::IsMouseOver(glm::ivec2 position, glm::ivec2 size) const
     {
+        if (m_MouseHidden) return false;
         const glm::ivec2 mouse = GetMouse();
         return mouse.x >= position.x && mouse.y >= position.y && mouse.x < position.x + size.x && mouse.y < position.y + size.y;
     }
@@ -131,6 +132,7 @@ namespace vox
     {
         m_Groups.clear();
         ResetTilt();
+        m_MouseHidden = false;
         m_Scale = std::max(1, std::min(windowSize.x / smallestSize.x, windowSize.y / smallestSize.y));
         m_Size = windowSize / m_Scale;
         m_Mouse = glm::ivec2(glm::floor(mouse / static_cast<float>(m_Scale)));

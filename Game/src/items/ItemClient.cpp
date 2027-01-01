@@ -5,9 +5,10 @@
 #include "items/ItemTypes.h"
 #include "items/Equipment.h"
 #include "player/PlayerClient.h"
-#include "storage/StorageClient.h"
+#include "storage/Storage.h"
 #include "task/TaskClient.h"
 #include "ui/ArtClient.h"
+#include "ui/PaperWindowsClient.h"
 
 #include <vox/assets/Assets.h>
 #include <vox/network/Replication.h>
@@ -74,7 +75,7 @@ static bool CanBePointedAt(vox::Entity entity)
 
 bool IsMouseOnPaper(vox::Scene& scene)
 {
-    return scene.Get<Inventory>().pointed || scene.Get<RecipeBook>().pointed;
+    return scene.Get<PaperWindows>().pointed || scene.Get<Inventory>().pointed || scene.Get<RecipeBook>().pointed;
 }
 
 bool WasClicked(vox::Scene& scene)
@@ -106,8 +107,7 @@ vox::Entity FindPointedItem(vox::Scene& scene)
 const Item* FindItem(vox::Scene& scene, const ItemRef& item)
 {
     if (item.ground.IsValid()) return &item.ground.Get<GroundItem>().item;
-    if (!item.place || (item.place->world != 0 && item.place->world != scene.Get<OpenContainer>().id)) return nullptr; // we only know the open one
-    return FindItem(GetReach(scene), *item.place);
+    return item.place ? FindItem(GetReach(scene), *item.place) : nullptr;
 }
 
 // What the player thinks about now: what is in the menu, or what he drags, or what is under the mouse.
@@ -124,7 +124,7 @@ static void HighlightPointedItem(vox::Scene& scene, float)
 {
     const vox::Entity marked = FindMarkedItem(scene).ground;
     const vox::Entity player = FindOwnPlayer(scene);
-    const vox::NetworkId open = scene.Get<OpenContainer>().id;
+    const vox::NetworkId open = scene.Get<Inventory>().openContainer;
     for (auto [entity, networked, groundItem, renderer] : scene.Each<vox::Networked, GroundItem, vox::MeshRenderer>())
     {
         renderer.highlight = networked.id == open ? farHighlight : 0;
@@ -239,6 +239,8 @@ void AddItemsToClient(vox::Scene& scene, vox::Assets& assets)
     scene.AddSystem(PrepareGroundItems);
     scene.AddSystem(ShowHeldItems);
     scene.AddSystem(UpdateInventory);
+    scene.AddSystem(UpdatePaperWindows); // after all that show papers
+    scene.AddSystem(UpdateDrag);         // after the papers: the picture at the mouse is in front
     scene.AddSystem(OpenClickedStorage); // before the menu, which closes with a click
     scene.AddSystem(UpdateItemMenu); // after the inventory, to be in front of it
     scene.AddSystem(HighlightPointedItem);

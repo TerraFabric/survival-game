@@ -31,7 +31,8 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 **Crafting**
 - The menu of an item lists what can be made with it as a material. What isn't possible is pale and says what is missing.
 - Some recipes are made by hand. Others need a station that he is near, such as the workbench. Its own menu lists them too, and he walks there.
-- He can use what he has, what lies around him, and what is in the container that is open. Not what is in closed furniture.
+- He can use what he has, and what is in the furniture and bags around him or lies there. He doesn't have to open them.
+  First what he has is used up, then what is in furniture, then in bags, then what lies there.
   If he has to walk first, only what he takes along and the material that he goes to count.
 - A recipe can need a tool for a use, such as cutting wood, so any axe is fine. He takes it into his hands by himself. It isn't used up.
 - Nothing is used up before the time is over.
@@ -50,6 +51,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - It is loose papers with tape, and each place has a paper of its own: a lined page for the backpack, crumpled paper for trousers, cardboard for the hands. The menu is a yellow note,
   and a red pencil goes around what the mouse is on. New windows should follow this look.
 - Items can be dragged between all papers, and to and from the world.
+- The inventory and the recipes can be open at the same time. Each paper can be moved and resized on its own, so everyone arranges them as he likes, and the game remembers it.
 - The sheet on the left is shared by the ground and all containers around him. Tabs at its edge choose one, and the chosen tab is yellow.
 - A right click on a tab opens the menu of that thing at its place in the world. So he can put on a backpack without looking for it between many items.
 
@@ -66,6 +68,7 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | Wear and take off, drop | 1.5 s, 0.3 s |
 | Dropped things | join a pile of the same type close by, bulky ones up to 8. Tools and things with a container stay apart |
 | Dragging | moves the whole pile, or as many as fit |
+| Arranging papers | the tape moves a paper, and so does any free part of it. One end of the tape comes off under the mouse, and further while the paper moves. The lower right corner resizes it, in whole rows. A right click on the tape or the corner puts it back. A click brings it to the front |
 | Tabs | at most 10: the ground, furniture, backpacks, then trousers. The inventory always opens on the ground |
 
 ## Decided, not built yet

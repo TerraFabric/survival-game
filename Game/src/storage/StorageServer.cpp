@@ -5,37 +5,32 @@
 #include "storage/Storage.h"
 #include "storage/StorageTypes.h"
 
+#include <map>
 #include <utility>
 
-// Component of a player: which container he sees now
-struct LooksInto
+// Component of a player: the last ContainerMessage for each container in his reach, to see if something is different now
+struct SentContainers
 {
-    vox::NetworkId id = 0; // 0: none
-    vox::Bytes sent;       // the last ContainerMessage, to see if something is different now
+    std::map<vox::NetworkId, vox::Bytes> messages;
 };
 
-// It can be any number. SendContainers looks if there is such a container, and if he is near.
-static void ReceiveLookInto(vox::Scene& scene, vox::ClientId id, const LookIntoMessage& message)
-{
-    if (auto player = FindPlayer(scene, id); player.IsValid()) player.Get<LooksInto>() = {message.id};
-}
-
-// System: everyone hears what is in the container that he looks into, and nobody else.
+// System: everyone hears what is in the containers that he can reach, and in no others.
 static void SendContainers(vox::Scene& scene, vox::Server& server)
 {
-    for (auto [entity, player, looks] : scene.Each<Player, LooksInto>())
+    for (auto [entity, player, sent] : scene.Each<Player, SentContainers>())
     {
-        const Container* container = looks.id == 0 ? nullptr : FindContainerInReach(scene, entity, looks.id);
-        if (!container)
+        std::map<vox::NetworkId, vox::Bytes> messages; // without those that he left, so he gets all of it again if he comes back
+        for (vox::Entity thing : FindContainersInReach(scene, entity))
         {
-            looks.sent.clear(); // if he comes back, he needs all of it again
-            continue;
+            const vox::NetworkId id = thing.Get<vox::Networked>().id;
+            if (id == 0) continue; // it is new, and the games don't have it yet. In the next tick they do
+            const ContainerMessage message{id, *FindContainerInReach(scene, entity, id)};
+            vox::Bytes bytes = vox::ToBytes(message);
+            const auto last = sent.messages.find(id);
+            if (last == sent.messages.end() || last->second != bytes) server.Send(player.id, message);
+            messages[id] = std::move(bytes);
         }
-        const ContainerMessage message{looks.id, *container};
-        vox::Bytes bytes = vox::ToBytes(message);
-        if (bytes == looks.sent) continue;
-        server.Send(player.id, message);
-        looks.sent = std::move(bytes);
+        sent.messages = std::move(messages);
     }
 }
 
@@ -48,7 +43,7 @@ static void CreateStorage(vox::Scene& scene, const std::string& id, glm::vec3 po
     auto entity = scene.CreateEntity();
     entity.Get<vox::Transform>().localPosition = position;
     auto& storage = entity.Add<Storage>(number, Container{type.holds});
-    for (const Item& item : items) Store(scene.Get<ItemTypes>(), storage.container, item);
+    for (const Item& item : items) Store(scene.Get<ItemTypes>(), *storage.container, item);
     AddCollider(entity, type);
     entity.Add<vox::Networked>();
 }
@@ -56,8 +51,7 @@ static void CreateStorage(vox::Scene& scene, const std::string& id, glm::vec3 po
 void AddStorageToServer(ServerWorld& world)
 {
     world.replication.Register<Storage>();
-    world.server.OnJoin([&world](vox::ClientId id) { FindPlayer(world.scene, id).Add<LooksInto>(); }); // after the one in PlayerServer.cpp, which creates him
-    world.server.On<LookIntoMessage>([&world](vox::ClientId id, const LookIntoMessage& message) { ReceiveLookInto(world.scene, id, message); });
+    world.server.OnJoin([&world](vox::ClientId id) { FindPlayer(world.scene, id).Add<SentContainers>(); }); // after the one in PlayerServer.cpp, which creates him
 
     world.scene.AddSystem([&world](vox::Scene& scene, float) { SendContainers(scene, world.server); });
 

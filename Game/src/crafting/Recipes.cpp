@@ -64,12 +64,12 @@ static void AddItems(std::vector<const Item*>& usable, const Container* containe
     for (const Item& item : container->items) usable.push_back(&item);
 }
 
-std::vector<const Item*> FindUsableItems(const Reach& reach, vox::NetworkId openContainer)
+std::vector<const Item*> FindUsableItems(const Reach& reach)
 {
     std::vector<const Item*> usable;
     if (reach.equipment.hands) usable.push_back(&*reach.equipment.hands);
     for (int i = 0; i < int(WearSlot::Count); ++i) AddItems(usable, FindContainer(reach, {static_cast<WearSlot>(i)})); // not the clothes themselves
-    if (openContainer != 0) AddItems(usable, FindContainer(reach, {.world = openContainer}));
+    for (vox::Entity container : FindContainersInReach(reach.scene, reach.player)) AddItems(usable, FindContainer(reach, {.world = container.Get<vox::Networked>().id}));
     for (auto [entity, ground] : reach.scene.Each<GroundItem>())
         if (IsInReach(reach.player, entity)) usable.push_back(&ground.item);
     return usable;

@@ -33,6 +33,9 @@ void DrawPicture(vox::Scene& scene, const std::string& name, glm::ivec2 position
 // A paper of any size. Its edges stay as they are, and only as much of the middle is used as there is room for.
 void DrawPaper(vox::Scene& scene, const std::string& name, glm::ivec2 position, glm::ivec2 size); // with a shadow below it
 
+// Sticky tape. peeled: 0 is flat, and up to 1 its right end comes off the paper
+void DrawTape(vox::Scene& scene, const std::string& name, glm::ivec2 position, float peeled);
+
 void DrawUnderline(vox::Scene& scene, glm::ivec2 position, int width); // in red pencil
 
 void DrawPencilLine(vox::Scene& scene, glm::ivec2 position, int length);   // the same, up to 48 long: it can grow

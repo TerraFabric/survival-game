@@ -2,6 +2,7 @@
 
 #include "controls/Controls.h"
 #include "ui/ArtClient.h"
+#include "ui/PaperWindowsClient.h"
 
 #include <vox/ui/Ui.h>
 
@@ -64,7 +65,8 @@ bool DrawRoundButton(vox::Scene& scene, int place, const std::string& icon, Acti
     const auto& ui = scene.Get<vox::Ui>();
     const glm::ivec2 position(margin + place * buttonStep, ui.GetSize().y - margin - buttonSize - labelHeight + labelOverlap);
     const glm::ivec2 middle = position + buttonSize / 2;
-    const bool pointed = glm::distance(glm::vec2(ui.GetMouse()), glm::vec2(middle)) < buttonSize / 2.0f; // it is round
+    const bool isNear = glm::distance(glm::vec2(ui.GetMouse()), glm::vec2(middle)) < buttonSize / 2.0f; // it is round
+    const bool pointed = isNear && !scene.Get<PaperWindows>().pointed; // or a paper lies on it
 
     DrawPaper(scene, "button_round", position, {buttonSize, buttonSize});
     DrawPicture(scene, icon, middle - iconSize / 2);

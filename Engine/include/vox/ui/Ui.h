@@ -51,6 +51,7 @@ namespace vox
         glm::ivec2 GetSize() const { return m_Size; }
         glm::ivec2 GetMouse() const; // while something is tilted: where it would be on the straight one
         bool IsMouseOver(glm::ivec2 position, glm::ivec2 size) const;
+        void HideMouse(bool hidden) { m_MouseHidden = hidden; } // while it is, IsMouseOver is false, such as for what lies below something else
         glm::ivec2 GetWindowSize() const { return m_WindowSize; } // in window pixels
         int GetScale() const { return m_Scale; }                  // how many window pixels one of ours covers
 
@@ -69,5 +70,6 @@ namespace vox
         glm::ivec2 m_WindowSize{0};
         glm::ivec2 m_TiltMiddle{0};
         float m_Tilt = 0;
+        bool m_MouseHidden = false;
     };
 }
