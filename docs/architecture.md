@@ -161,7 +161,8 @@ A new kind of task for the server is a struct in `Task.h`, a place in the lists 
 ### Crafting
 
 `CraftTask` only says which recipe, and which container is open. `FindUsableItems` and `FindMissing` in `crafting/Recipes.h` are the rule for both sides: the menu shows with them
-what is missing, and the server asks them again before `FinishTask` uses anything up. `OrderCraft` puts what comes before it into the queue: free the hands, take the tool, walk.
+what is missing, and the server asks them again before `FinishTask` uses anything up. `OrderCraft` puts what comes before it into the queue: walk, free the hands, take the tool.
+A station is furniture whose `StorageInfo` has a `station`, and a recipe asks for it by that name.
 
 ## The interface
 

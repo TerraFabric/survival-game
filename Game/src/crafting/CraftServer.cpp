@@ -52,7 +52,7 @@ TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const CraftTask& ta
     const Reach reach{scene, player, player.Get<Equipment>()};
     const std::optional<Item>& hands = reach.equipment.hands;
     if (!recipe->tool.empty() && !(hands && HasUse(types.Get(hands->type), recipe->tool))) return TaskResult::NotPossible; // near is not enough to work with it
-    if (!FindMissing(types, *recipe, FindUsableItems(reach, task.openContainer)).IsEmpty()) return TaskResult::Missing;
+    if (!FindMissing(types, *recipe, FindUsableItems(reach, task.openContainer), IsAtStation(reach, *recipe)).IsEmpty()) return TaskResult::Missing;
 
     for (const RecipePart& part : recipe->needs) UseUp(reach, task.openContainer, part);
     for (const RecipePart& part : recipe->makes)

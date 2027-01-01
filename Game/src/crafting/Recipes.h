@@ -21,6 +21,7 @@ struct Recipe
     std::string name;              // for the players, in a sentence such as "Make planks"
     std::vector<RecipePart> needs; // used up
     std::string tool;              // he needs something with this use, see ItemType::uses. It isn't used up. Empty: no tool
+    std::string station;           // furniture that he has to be near, see StorageInfo::station. Empty: he makes it by hand
     float seconds = 0;
     std::vector<RecipePart> makes;
 };
@@ -52,8 +53,10 @@ struct MissingParts
 {
     std::vector<RecipePart> needs; // how many more of each
     bool tool = false;
+    bool station = false;
 
-    bool IsEmpty() const { return needs.empty() && !tool; }
+    bool IsEmpty() const { return needs.empty() && !tool && !station; }
 };
 
-MissingParts FindMissing(const ItemTypes& types, const Recipe& recipe, const std::vector<const Item*>& usable);
+bool IsAtStation(const Reach& reach, const Recipe& recipe); // also if it needs none
+MissingParts FindMissing(const ItemTypes& types, const Recipe& recipe, const std::vector<const Item*>& usable, bool atStation);

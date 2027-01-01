@@ -148,16 +148,24 @@ static int DrawCountMenu(vox::Scene& scene, glm::ivec2 row, int menuWidth, const
     return pointed;
 }
 
-// What he can make with it
-static void AddCraftOptions(vox::Scene& scene, std::vector<MenuOption>& options, const ItemRef& ref, const Item& item)
+// What he can make there. belongs: is this recipe for the menu?
+static void AddCraftOptions(vox::Scene& scene, std::vector<MenuOption>& options, const CraftTarget& target, const std::function<bool(const Recipe&)>& belongs)
 {
     const std::vector<Recipe>& recipes = scene.Get<Recipes>().GetAll();
     for (std::size_t i = 0; i < recipes.size(); ++i)
     {
-        if (!IsMaterial(recipes[i], item)) continue;
+        if (!belongs(recipes[i])) continue;
         const auto number = static_cast<std::uint16_t>(i);
-        options.push_back({"Make " + recipes[i].name, 1, [&scene, number, ref](int) { OrderCraft(scene, number, ref); }, FindCraftProblem(scene, recipes[i], ref)});
+        options.push_back({"Make " + recipes[i].name, 1, [&scene, number, target](int) { OrderCraft(scene, number, target); }, FindCraftProblem(scene, recipes[i], target)});
     }
+}
+
+static std::vector<MenuOption> GetStorageOptions(vox::Scene& scene, vox::Entity storage)
+{
+    std::vector<MenuOption> options{{"Open", 1, [&scene, storage](int) { OrderOpen(scene, storage); }}};
+    const std::string& station = GetInfo(storage.Get<Storage>().type).station;
+    if (!station.empty()) AddCraftOptions(scene, options, {.station = storage}, [&](const Recipe& recipe) { return recipe.station == station; });
+    return options;
 }
 
 static std::vector<MenuOption> GetOptions(vox::Scene& scene, const ItemRef& ref, const Item& item)
@@ -168,7 +176,7 @@ static std::vector<MenuOption> GetOptions(vox::Scene& scene, const ItemRef& ref,
         options = GetWorldOptions(scene, ref.ground, item);
     else
         options = ref.place->world != 0 ? GetContainerOptions(scene, *ref.place, item) : GetInventoryOptions(scene, *ref.place, item);
-    AddCraftOptions(scene, options, ref, item);
+    AddCraftOptions(scene, options, {.material = ref}, [&](const Recipe& recipe) { return IsMaterial(recipe, item); });
     return options;
 }
 
@@ -188,7 +196,7 @@ struct MenuContent
 static MenuContent GetContent(vox::Scene& scene, const ItemMenu& menu)
 {
     if (const vox::Entity storage = menu.storage; storage.IsValid())
-        return {GetInfo(storage.Get<Storage>().type).name, {{"Open", 1, [&scene, storage](int) { OrderOpen(scene, storage); }}}};
+        return {GetInfo(storage.Get<Storage>().type).name, GetStorageOptions(scene, storage)};
 
     if (menu.item.place && !scene.Get<Inventory>().open) return {};
     const Item* item = FindItem(scene, menu.item);

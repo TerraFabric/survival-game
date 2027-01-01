@@ -1,4 +1,12 @@
 {
+  "nailed_club": {
+    "name": "nailed club",
+    "needs": { "plank": 1, "nails": 10 },
+    "tool": "cutting wood",
+    "station": "workbench",
+    "seconds": 8,
+    "makes": { "nailed_club": 1 }
+  },
   "planks": {
     "name": "planks",
     "needs": { "log": 1 },

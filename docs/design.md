@@ -11,7 +11,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - W always walks up on the screen, however the camera is turned.
 
 **Items and containers**
-- There are axes, a backpack, jeans, nails and materials such as logs, sticks and stones. One crate and one wardrobe stand there to try containers.
+- There are axes, a backpack, jeans, nails and materials such as logs, sticks and stones. A crate, a wardrobe and a workbench stand there to try containers.
 - A player is no container. He has hands and wears things, and some of those hold items: a backpack, or trousers with pockets. So does furniture.
 - Everyone starts with jeans, or he couldn't take a single nail. A container is full by weight.
 - The hands hold a tool that he uses, or something bulky that he carries. Small things such as nails never go into the hands.
@@ -30,11 +30,13 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 
 **Crafting**
 - The menu of an item lists what can be made with it as a material. What isn't possible is pale and says what is missing.
+- Some recipes are made by hand. Others need a station that he is near, such as the workbench. Its own menu lists them too, and he walks there.
 - He can use what he has, what lies around him, and what is in the container that is open. Not what is in closed furniture.
+  If he has to walk first, only what he takes along and the material that he goes to count.
 - A recipe can need a tool for a use, such as cutting wood, so any axe is fine. He takes it into his hands by himself. It isn't used up.
 - Nothing is used up before the time is over.
 - What he made goes to the same places as with Grab, and to the ground at his feet if it has no room.
-- So far: a log becomes 4 planks (5 s), and a stick, a stone and a rope become a stone axe (6 s).
+- So far: a log becomes 4 planks (5 s), and a stick, a stone and a rope become a stone axe (6 s). At the workbench, a plank and 10 nails become a nailed club (8 s).
 
 **Actions take time**
 - They are a queue, as in Project Zomboid. He walks there by himself. A walking key stops everything, and a new order replaces the old ones.
@@ -56,7 +58,7 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | What | Now |
 | --- | --- |
 | The most that he carries in his hands | 14 kg, so 4 planks |
-| Crate, wardrobe | 40 kg, 60 kg |
+| Crate, wardrobe, workbench | 40 kg, 60 kg, 20 kg |
 | Reach | 1.5 for items, 2 for furniture |
 | Grab, stow, equip | 0.5 s, and 1.5 s for something out of the backpack on his back |
 | Wear and take off, drop | 1.5 s, 0.3 s |
@@ -69,7 +71,6 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 - Multiplayer survival, seen from above at an angle, with the same pixelated look as the game on `old-main`.
 - Dedicated servers: a program of its own. Playing alone works too.
 - Later the server chooses the map, and a list of servers shows which map each one plays.
-- Some recipes are made by hand, others need a station, such as a workbench.
 - Skills that get better and change crafting, building houses, and moods as in Project Zomboid (moodles).
 - How many bulky things he can carry depends on a skill, strength.
 - Containers in more things, such as fridges, and cars with several.
@@ -82,7 +83,7 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 
 ## Order that was suggested
 
-1. A workbench, then a window with all recipes, then skills
+1. A window with all recipes, then skills
 2. Hunger, thirst and moods
 3. Building
 

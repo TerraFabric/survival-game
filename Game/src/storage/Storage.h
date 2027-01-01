@@ -25,6 +25,7 @@ enum class StorageType
 {
     Crate,
     Wardrobe,
+    Workbench,
     Count
 };
 
@@ -36,9 +37,11 @@ struct StorageInfo
     float maxWeight = 0; // in kg
     glm::vec3 size{1};
     glm::vec3 color{1};
+    std::string station = {}; // recipes can ask for this one, see Recipe::station. Empty: nothing is made here
 };
 
 const StorageInfo& GetInfo(StorageType type);
+bool IsStation(const std::string& name); // is there a type for it?
 
 // Component, on both sides: furniture that holds items
 struct Storage
@@ -77,6 +80,8 @@ bool IsInReach(vox::Entity player, vox::Entity thing);
 
 // The container of furniture, or of a backpack on the ground. nullptr if it has none, or if it is gone or too far away
 Container* FindContainerInReach(vox::Scene& scene, vox::Entity player, vox::NetworkId id);
+
+bool IsStationInReach(vox::Scene& scene, vox::Entity player, const std::string& name);
 
 void AddCollider(vox::Entity storage); // on both sides, or he would walk through it in his own game
 

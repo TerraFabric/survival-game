@@ -34,6 +34,7 @@ static Recipe ReadRecipe(const std::string& id, const nlohmann::json& json, cons
     recipe.name = json.at("name").get<std::string>(); // "at" throws if it isn't there
     recipe.needs = ReadParts(json.at("needs"), types);
     recipe.tool = json.value("tool", ""); // "value" takes the second one if it isn't there
+    recipe.station = json.value("station", "");
     recipe.seconds = json.at("seconds").get<float>();
     recipe.makes = ReadParts(json.at("makes"), types);
 
@@ -41,6 +42,7 @@ static Recipe ReadRecipe(const std::string& id, const nlohmann::json& json, cons
     const auto isTool = [&](const ItemType& type) { return HasUse(type, recipe.tool); };
     if (!recipe.tool.empty() && std::none_of(types.GetAll().begin(), types.GetAll().end(), isTool)) // or a typo would make it impossible
         throw std::runtime_error("no item has the use \"" + recipe.tool + "\"");
+    if (!recipe.station.empty() && !IsStation(recipe.station)) throw std::runtime_error("there is no station \"" + recipe.station + "\"");
     return recipe;
 }
 
@@ -97,9 +99,15 @@ static int Count(const std::vector<const Item*>& usable, std::uint16_t type)
     return count;
 }
 
-MissingParts FindMissing(const ItemTypes& types, const Recipe& recipe, const std::vector<const Item*>& usable)
+bool IsAtStation(const Reach& reach, const Recipe& recipe)
+{
+    return recipe.station.empty() || IsStationInReach(reach.scene, reach.player, recipe.station);
+}
+
+MissingParts FindMissing(const ItemTypes& types, const Recipe& recipe, const std::vector<const Item*>& usable, bool atStation)
 {
     MissingParts missing;
+    missing.station = !atStation;
     for (const RecipePart& part : recipe.needs)
         if (const int count = Count(usable, part.type); count < part.count) missing.needs.push_back({part.type, part.count - count});
 

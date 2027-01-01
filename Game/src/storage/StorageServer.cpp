@@ -60,4 +60,5 @@ void AddStorageToServer(ServerWorld& world)
     const auto& types = world.scene.Get<ItemTypes>();
     CreateStorage(world.scene, StorageType::Crate, {6, 0, 2}, {CreateItem(types, "nails", 200), CreateItem(types, "axe")});
     CreateStorage(world.scene, StorageType::Wardrobe, {7.5f, 0, 2}, {CreateItem(types, "jeans"), CreateItem(types, "jeans"), CreateItem(types, "backpack")});
+    CreateStorage(world.scene, StorageType::Workbench, {9.5f, 0, 2}, {});
 }
