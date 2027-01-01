@@ -1,6 +1,7 @@
 #include "storage/Storage.h"
 
 #include "items/ItemTypes.h"
+#include "storage/Carry.h"
 #include "storage/StorageTypes.h"
 #include "task/Task.h"
 #include "building/Building.h"
@@ -31,7 +32,7 @@ float GetReachOf(vox::Entity thing)
 
 bool IsInReach(vox::Entity player, vox::Entity thing)
 {
-    if (!player.IsValid()) return false;
+    if (!player.IsValid() || thing.Has<CarriedBy>()) return false; // nobody opens what someone carries
     return glm::distance(thing.GetWorldPosition(), player.GetWorldPosition()) <= GetReachOf(thing);
 }
 

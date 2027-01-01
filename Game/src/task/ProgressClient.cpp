@@ -35,6 +35,8 @@ static std::string GetText(vox::Scene& scene, const EatTask& task) { return scen
 static std::string GetText(vox::Scene&, const DrinkTask&) { return "Drinking"; }
 static std::string GetText(vox::Scene&, const BuildTask&) { return "Building"; }
 static std::string GetText(vox::Scene&, const TakeApartTask&) { return "Taking apart"; }
+static std::string GetText(vox::Scene&, const PickUpTask&) { return "Picking up"; }
+static std::string GetText(vox::Scene&, const PutDownTask&) { return "Putting down"; }
 
 std::optional<TaskProgress> GetTaskProgress(vox::Scene& scene)
 {

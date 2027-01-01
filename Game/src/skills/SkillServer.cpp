@@ -7,6 +7,7 @@
 #include "player/Player.h"
 #include "skills/SkillTypes.h"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -50,7 +51,7 @@ static void AddSkills(vox::Scene& scene, vox::ClientId id)
 static void TrainStrength(const ItemTypes& types, const Equipment& equipment, Skill& strength, float distance)
 {
     // Of what he can carry at his best. So he doesn't learn faster when he is hungry
-    const float load = GetLoad(types, equipment, GetMaxWeightInHands(strength.level));
+    const float load = std::min(GetLoad(types, equipment, GetMaxWeightInHands(strength.level)), 1.0f); // a full wardrobe is no better than what he can just carry
     if (load >= heavyPart) AddExperience(strength, distance * load * strengthPerUnit);
 }
 

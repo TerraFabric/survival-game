@@ -4,6 +4,7 @@
 #include "items/Containers.h"
 #include "items/Equipment.h"
 #include "items/ItemTypes.h"
+#include "storage/Carry.h"
 #include "storage/Storage.h"
 #include "storage/StorageTypes.h"
 #include "ui/ArtClient.h"
@@ -11,6 +12,7 @@
 #include "ui/SearchClient.h"
 #include "ui/WidgetsClient.h"
 
+#include <vox/network/Client.h>
 #include <vox/ui/Ui.h>
 
 #include <algorithm>
@@ -292,6 +294,8 @@ static void ShowPapers(vox::Scene& scene)
     PaperTitle title{"Hands"};
     if (equipment.hands && types.Get(equipment.hands->type).isBulky) // a tool doesn't count
         title.weight = GetWeightText(GetWeight(types, *equipment.hands)) + " / " + GetWeightText(equipment.maxWeightInHands) + " kg";
+    if (const vox::Entity furniture = FindCarried(scene, scene.Get<vox::Client>().GetId()); furniture.IsValid())
+        title = {GetStorageType(scene, furniture).name, GetWeightText(equipment.furnitureWeight) + " / " + GetWeightText(equipment.maxWeightInHands) + " kg", {}, ""};
     PaperWindow window = CreateItemPaper(scene, "hands", {Paper::Kind::Hands}, handsStyle, title, inHands);
     window.position = last + glm::ivec2(-GetWindowSize(scene, window).x - gap, 16);
     ShowPaper(scene, window);

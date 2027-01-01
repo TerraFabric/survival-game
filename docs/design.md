@@ -11,7 +11,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - W always walks up on the screen, however the camera is turned.
 - He looks where he walks. While the right mouse button is held he looks towards the mouse: then he walks slowly, 2.5 units per second, in any direction, and can't run. A pale box is his face, until there is a real model.
 - With the mouse near an edge of the window, the camera then goes up to 9 units that way, to see what is further ahead.
-- On an item, furniture or a blueprint, and while he places something, the right button opens a menu or cancels instead.
+- On an item, furniture or a blueprint, and while he places something, the right button opens a menu or cancels instead. On a building only a short click opens one.
 - Where a wall or something else hides his own player, his shape shows in a pale blue, with what he holds. Other players stay hidden.
 
 **Running and breath**
@@ -76,6 +76,13 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - Until there are real houses, one with two rooms stands at the start.
 - A built wall blocks the way for everyone. Who stands in its place is pushed out.
 - The ends of two walls may overlap, but nothing else may be in the way, such as furniture or the middle of another wall. What lies on the ground doesn't matter.
+
+**Moving furniture**
+- He can take a crate, a wardrobe or a workbench to another place, such as out of a house into his own: Pick up in its menu. His hands get free first, and are full while he carries it. It needs no tool and no level. A well stays where it is.
+- It never becomes an item, so he can't drop it, only put it down. Nobody can open or use it while someone carries it.
+- Everything inside comes along and counts with its weight. So it is better to empty it first. He can carry any furniture, but with more than he can carry he gets slower.
+- While he carries it, a sign shows R: then a preview follows the mouse, as for a blueprint. R turns it, and Alt snaps it to a grid that is fine enough to stand at a wall. A click: he walks there and puts it down. A right click or Esc ends the preview, and he still carries it.
+- If he leaves the game, it stays where he was.
 
 **What he sees**
 - He sees what is in front of his face, and nothing behind him, however near. He himself is never dark. The rest of the world stays in the picture, but darker. So he can't watch his back and the way ahead at the same time.
@@ -153,7 +160,9 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | A short right click on a building | up to 0.25 s |
 | Materials around a blueprint | on the ground, up to 3 units from its middle |
 | Snapping | an end catches from 1 unit away, and the grid has lines every 2 units. In a gap he has to turn the wall at least roughly that way, by less than 30 degrees |
-| Crate, wardrobe, workbench | 40 kg, 60 kg, 20 kg |
+| Crate, wardrobe, workbench | hold 40, 60, 20 kg. Weigh 12, 35, 25 kg when they are empty, and picking them up takes 2, 4, 3 s. Putting down takes 1 s |
+| More than he can carry | twice as much makes him half as fast, and 40 % of the speed is always left. That also counts for a log when he is weak |
+| Grid for furniture | 0.5 units |
 | Reach | 1.5 for items, 2 for furniture, blueprints and doors |
 | Opening a door | at once, and it turns in 0.25 s. When he walks by himself he asks for it from 1.5 units away |
 | Grab, stow, equip | 0.5 s, and 1.5 s for something out of the backpack on his back |

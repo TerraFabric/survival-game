@@ -12,10 +12,11 @@ struct Equipment
     std::optional<Item> hands;                      // a tool that he uses, or something bulky that he carries
     std::optional<Item> worn[int(WearSlot::Count)]; // in the order of WearSlot
     float maxWeightInHands = 0;                     // kg of something bulky. The server sets it from his strength and his moods. One piece is always possible
+    float furnitureWeight = 0;                      // kg of the furniture that he carries, see Carry.h. 0: none
 
     void Fields(auto& fields)
     {
-        fields(hands, maxWeightInHands);
+        fields(hands, maxWeightInHands, furnitureWeight);
         for (std::optional<Item>& item : worn) fields(item);
     }
 };
@@ -50,6 +51,8 @@ struct GrabTarget
     int count = 0;                  // how many of the pile go there
     WearSlot slot = WearSlot::Back; // only for Container: whose
 };
+
+bool HasFreeHands(const Equipment& equipment); // no item and no furniture
 
 // How much of mostWeight is in his hands: 0.5 is half. It can be more than 1, one heavy piece is always possible. A tool is no load
 float GetLoad(const ItemTypes& types, const Equipment& equipment, float mostWeight);

@@ -18,7 +18,8 @@
 // Data of the scene: he is placing something. A preview of it follows the mouse until a right click or Esc.
 struct BuildMode
 {
-    std::optional<std::uint16_t> type; // its place in BuildingTypes. Nothing: he isn't placing anything
+    std::optional<std::uint16_t> type; // its place in BuildingTypes
+    vox::Entity furniture;             // or what he carries, and it stands there without a blueprint. With none of both he isn't placing anything
     int turn = 0;                      // one of the 8 directions, in steps of 45 degrees
     vox::Entity preview;               // only in this game
     bool ends = false;                 // in the next frame, so the click that ends it does nothing else

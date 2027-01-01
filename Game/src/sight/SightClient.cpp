@@ -5,6 +5,7 @@
 #include "player/PlayerClient.h"
 #include "skills/SkillTypes.h"
 #include "skills/Skills.h"
+#include "storage/Carry.h"
 
 #include <vox/physics/Collision.h>
 #include <vox/scene/Components.h>
@@ -190,6 +191,7 @@ static void HideUnseenPlayers(vox::Scene& scene, float seconds)
         float& part = entity.Get<Visibility>().part;
         part += std::clamp(wanted - part, -seconds / fadeSeconds, seconds / fadeSeconds);
         SetVisiblePart(entity, part);
+        if (const vox::Entity furniture = FindCarried(scene, player.id); furniture.IsValid()) SetVisiblePart(furniture, part);
     }
 }
 

@@ -52,19 +52,21 @@ static void OpenDoorOnWay(vox::Scene& scene, WalkToTask& task, glm::vec3 positio
 static TaskState UpdateTask(vox::Scene& scene, vox::Entity player, WalkToTask& task, float seconds)
 {
     const vox::Entity target = FindThing(scene, task.target);
-    if (!target.IsValid())
+    if (!target.IsValid() && !task.place)
     {
         ShowNotice(scene, GetText(TaskResult::Gone));
         return TaskState::Failed;
     }
     const glm::vec3 position = player.Get<Prediction>().movement.position;
+    const glm::vec3 goal = task.place ? *task.place : target.GetWorldPosition();
+    const float reach = task.place ? storageReach : GetReachOf(target);
 
     task.untilNewPath -= seconds;
     if (task.untilNewPath <= 0)
     {
         task.untilNewPath = newPathSeconds;
         task.askedDoor = 0; // he asks again if it is still closed
-        task.corners = vox::FindPath(scene, {.from = position, .to = target.GetWorldPosition(), .radius = playerRadius, .height = playerHeight, .stopDistance = GetReachOf(target) - stopMargin, .canPass = [](vox::Entity thing) { return thing.Has<ClosedDoor>(); }});
+        task.corners = vox::FindPath(scene, {.from = position, .to = goal, .radius = playerRadius, .height = playerHeight, .stopDistance = reach - stopMargin, .canPass = [](vox::Entity thing) { return thing.Has<ClosedDoor>(); }});
         if (task.corners.empty())
         {
             ShowNotice(scene, "I can't get there");

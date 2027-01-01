@@ -7,6 +7,7 @@
 #include "player/Player.h"
 #include "skills/Skills.h"
 #include "building/BuildingServer.h"
+#include "storage/Carry.h"
 
 template <typename T>
 static void StartTask(vox::Scene& scene, vox::ClientId id, const StartTaskMessage<T>& message)
@@ -62,6 +63,8 @@ void AddTasksToServer(ServerWorld& world)
     AllowTask<DrinkTask>(world);
     AllowTask<BuildTask>(world);
     AllowTask<TakeApartTask>(world);
+    AllowTask<PickUpTask>(world);
+    AllowTask<PutDownTask>(world);
     world.server.On<StopTaskMessage>([&world](vox::ClientId id, const StopTaskMessage&) { StopTask(world.scene, id); });
 
     world.scene.AddSystem("UpdateCurrentTasks", [&world](vox::Scene& scene, float seconds) { UpdateCurrentTasks(scene, world.server, seconds); });

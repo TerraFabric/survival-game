@@ -19,6 +19,7 @@ static constexpr float secondsToRecoverWalking = 60;
 static constexpr float breathToRunAgain = 0.3f;         // once he was exhausted. Or he would start and stop all the time
 
 static constexpr float mostLoadToRun = 0.5f;            // with more he can only walk
+static constexpr float leastSpeed = 0.4f;               // the part of the speed that is left with the heaviest load
 static constexpr float costOfMostLoad = 2;              // with that load, running takes so many times the breath
 
 glm::vec2 GetFront(float angle)
@@ -31,6 +32,12 @@ vox::Entity FindPlayer(vox::Scene& scene, vox::ClientId id)
     for (auto [entity, player] : scene.Each<Player>())
         if (player.id == id) return entity;
     return {};
+}
+
+// With more than he can carry he gets slower: twice as much, half as fast
+static float GetSpeedWithLoad(float load)
+{
+    return load > 1 ? std::max(1 / load, leastSpeed) : 1;
 }
 
 // Changes his breath by one tick. Returns if he really runs
@@ -54,9 +61,10 @@ static bool UpdateBreath(Breath& breath, const PlayerInput& input, const MoveLim
 MoveLimits GetMoveLimits(vox::Scene& scene, const Equipment& equipment, const Moods& moods, const Skills& skills)
 {
     const std::uint16_t fitness = scene.Get<SkillTypes>().GetNumber("fitness");
+    const float load = GetLoad(scene.Get<ItemTypes>(), equipment, equipment.maxWeightInHands);
     return {
-        .speed = GetEffects(scene, moods).walking,
-        .load = GetLoad(scene.Get<ItemTypes>(), equipment, equipment.maxWeightInHands),
+        .speed = GetEffects(scene, moods).walking * GetSpeedWithLoad(load),
+        .load = load,
         .secondsOfRunning = GetSecondsOfRunning(skills.GetLevel(fitness)),
     };
 }

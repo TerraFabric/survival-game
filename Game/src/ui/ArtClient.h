@@ -27,6 +27,7 @@ inline constexpr glm::vec4 paleInk(0.23f, 0.20f, 0.25f, 0.45f); // not possible 
 
 void AddArt(vox::Scene& scene, vox::Assets& assets); // before all that draws. Throws a std::runtime_error if something is wrong in the files
 
+glm::ivec2 GetPictureSize(vox::Scene& scene, const std::string& name);
 void CheckPicture(vox::Scene& scene, const std::string& name); // throws a std::runtime_error if there is none
 void DrawPicture(vox::Scene& scene, const std::string& name, glm::ivec2 position, int scale = 1, glm::vec4 tint = glm::vec4(1)); // tint: multiplied with its colors
 

@@ -9,6 +9,7 @@
 #include "items/ItemTypes.h"
 #include "items/Equipment.h"
 #include "player/PlayerClient.h"
+#include "storage/Carry.h"
 #include "storage/Storage.h"
 #include "storage/StorageTypes.h"
 #include "task/TaskClient.h"
@@ -76,7 +77,7 @@ Reach GetReach(vox::Scene& scene)
 bool CanBePointedAt(vox::Entity entity)
 {
     const vox::Entity parent = entity.GetParent();
-    return !entity.Has<Player>() && !entity.Has<Blueprint>() && !(parent.IsValid() && parent.Has<Player>());
+    return !entity.Has<Player>() && !entity.Has<Blueprint>() && !entity.Has<CarriedBy>() && !(parent.IsValid() && parent.Has<Player>());
 }
 
 bool IsMouseOnPaper(vox::Scene& scene)

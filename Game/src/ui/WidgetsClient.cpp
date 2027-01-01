@@ -107,7 +107,7 @@ void DrawKeySign(vox::Scene& scene, glm::ivec2 position, const std::string& icon
 {
     DrawPicture(scene, "sign", position + glm::ivec2(2, 3), 1, {0, 0, 0, 0.35f}); // its shadow
     DrawPicture(scene, "sign", position, 1, bright ? glm::vec4(1, 0.84f, 0.38f, 1) : glm::vec4(1));
-    DrawPicture(scene, icon, position + 5, 1, {1, 1, 1, bright ? 1.0f : 0.55f});
+    DrawPicture(scene, icon, position + (34 - GetPictureSize(scene, icon)) / 2, 1, {1, 1, 1, bright ? 1.0f : 0.55f});
     DrawKey(scene, position, glm::ivec2(34, 44), action); // a bit more than the picture, or it would cover the icon
 }
 

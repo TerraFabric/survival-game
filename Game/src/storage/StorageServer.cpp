@@ -2,6 +2,7 @@
 #include "items/Containers.h"
 #include "items/ItemTypes.h"
 #include "player/Player.h"
+#include "storage/Carry.h"
 #include "storage/Storage.h"
 #include "storage/StorageTypes.h"
 
@@ -55,6 +56,8 @@ void AddStorageToServer(ServerWorld& world)
     world.server.OnJoin([&world](vox::ClientId id) { FindPlayer(world.scene, id).Add<SentContainers>(); }); // after the one in PlayerServer.cpp, which creates him
 
     world.scene.AddSystem("SendContainers", [&world](vox::Scene& scene, float) { SendContainers(scene, world.server); });
+
+    AddCarryToServer(world);
 
     // Until there are houses.
     const auto& types = world.scene.Get<ItemTypes>();

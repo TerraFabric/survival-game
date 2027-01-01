@@ -78,7 +78,7 @@ struct Movement
 // What makes him slower or tired sooner. It doesn't change with every input, so it doesn't travel with it: both sides know it already
 struct MoveLimits
 {
-    float speed = 1;                // the part of the full one that he has now, see MoodEffects::walking
+    float speed = 1;                // the part of the full one that he has now, from his moods and his load
     float load = 0;                 // the part of what he can carry that is in his hands, see GetLoad
     float secondsOfRunning = 30;    // with full breath and empty hands, see GetSecondsOfRunning
 };

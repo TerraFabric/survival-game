@@ -229,7 +229,7 @@ TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const EquipTask& ta
     const Reach reach = GetReach(scene, player);
     const Item* item = FindItem(reach, task.item);
     if (!item) return GetMissing(reach, task.item);
-    if (reach.equipment.hands || !scene.Get<ItemTypes>().Get(item->type).equippable) return TaskResult::NotPossible;
+    if (!HasFreeHands(reach.equipment) || !scene.Get<ItemTypes>().Get(item->type).equippable) return TaskResult::NotPossible;
 
     reach.equipment.hands = TakeOut(reach, task.item, 1);
     return TaskResult::Done;

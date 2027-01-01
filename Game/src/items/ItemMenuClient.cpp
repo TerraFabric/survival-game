@@ -7,6 +7,7 @@
 #include "crafting/RecipeBookClient.h"
 #include "items/ItemTypes.h"
 #include "items/Equipment.h"
+#include "storage/Carry.h"
 #include "storage/Storage.h"
 #include "storage/StorageTypes.h"
 #include "ui/ArtClient.h"
@@ -174,6 +175,8 @@ static std::vector<MenuOption> GetStorageOptions(vox::Scene& scene, vox::Entity 
     std::vector<MenuOption> options;
     if (GetStorageType(scene, storage).drink) options.push_back({"Drink", 1, [&scene, storage](int) { OrderDrink(scene, storage); }});
     if (GetStorageType(scene, storage).holds > 0) options.push_back({"Open", 1, [&scene, storage](int) { OrderOpen(scene, storage); }});
+    if (GetStorageType(scene, storage).weight > 0)
+        options.push_back({"Pick up", 1, [&scene, storage](int) { OrderPickUp(scene, storage); }, scene.Get<Equipment>().furnitureWeight > 0 ? "hands full" : ""});
     const std::string& station = GetStorageType(scene, storage).station;
     if (station.empty()) return options;
     options.push_back({"Recipes", 1, [&scene, storage](int) { OpenRecipeBook(scene, storage); }});

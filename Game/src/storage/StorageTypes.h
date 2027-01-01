@@ -18,6 +18,8 @@ struct StorageType
     std::string mesh;    // path in assets
     glm::vec3 size{1};   // how much room it takes: nobody walks through it. The server doesn't load the mesh, so it can't see it there
     float holds = 0;     // kg that fit inside. 0: it is no container, such as a well
+    float weight = 0;    // kg, while it is empty. 0: nobody can carry it away, such as a well
+    float liftSeconds = 0; // until he has picked it up
     std::optional<Meal> drink; // he can drink here, as often as he wants
     std::string station; // recipes can ask for this one, see Recipe::station. Empty: nothing is made here
 };

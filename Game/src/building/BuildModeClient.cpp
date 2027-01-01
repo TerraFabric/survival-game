@@ -4,6 +4,8 @@
 #include "camera/PlayerCamera.h"
 #include "controls/Controls.h"
 #include "items/ItemClient.h"
+#include "storage/Carry.h"
+#include "storage/StorageTypes.h"
 #include "ui/ArtClient.h"
 #include "ui/WidgetsClient.h"
 
@@ -17,6 +19,7 @@
 
 static constexpr int directions = 8;
 static constexpr float gridStep = 2;      // in units, from one crossing to the next
+static constexpr float furnitureGridStep = 0.5f; // finer, so it can stand close to a wall on the other grid
 static constexpr float snapDistance = 1;  // from an end of the preview to the end of a wall that catches it
 static constexpr float gapAngle = 30;     // in degrees. To fill a gap he only has to turn the wall roughly that way
 static constexpr glm::vec4 possibleColor(0.55f, 2.0f, 1.0f, 0.6f);
@@ -25,19 +28,25 @@ static constexpr int textAboveMouse = 14; // in pixels of the ui
 
 bool IsPlacing(vox::Scene& scene)
 {
-    return scene.Get<BuildMode>().type.has_value();
+    const auto& mode = scene.Get<BuildMode>();
+    return mode.type || mode.furniture.IsValid();
+}
+
+static void CreatePreview(vox::Scene& scene, BuildMode& mode)
+{
+    mode.preview = scene.CreateEntity();
+    mode.preview.Add<vox::MeshRenderer>();
+    mode.preview.Get<vox::MeshRenderer>().castsShadows = false;
+    mode.preview.SetActive(false);
 }
 
 void StartPlacing(vox::Scene& scene, std::uint16_t type)
 {
     auto& mode = scene.Get<BuildMode>();
     mode.type = type;
+    mode.furniture = {};
     mode.ends = false;
-    if (mode.preview.IsValid()) return;
-    mode.preview = scene.CreateEntity();
-    mode.preview.Add<vox::MeshRenderer>();
-    mode.preview.Get<vox::MeshRenderer>().castsShadows = false;
-    mode.preview.SetActive(false);
+    if (!mode.preview.IsValid()) CreatePreview(scene, mode);
 }
 
 static void StopPlacing(BuildMode& mode)
@@ -129,15 +138,17 @@ static bool IsPlaced(vox::Scene& scene, const BuildPlace& place)
 
 // ---- What he sees ----
 
-static void ShowPreview(vox::Scene& scene, BuildMode& mode, const BuildPlace& place, bool possible)
+static void ShowPreview(BuildMode& mode, std::shared_ptr<const vox::Mesh> mesh, const BuildPlace& place, bool possible)
 {
     auto& transform = mode.preview.Get<vox::Transform>();
     transform.localPosition = {place.position.x, 0, place.position.y};
     transform.localRotation.y = place.angle;
     auto& renderer = mode.preview.Get<vox::MeshRenderer>();
-    renderer.mesh = GetBuildingMesh(scene, *mode.type, place.length);
+    renderer.mesh = std::move(mesh);
     renderer.color = possible ? possibleColor : problemColor;
 }
+
+static float GetAngle(const BuildMode& mode) { return glm::radians(360.0f / directions * static_cast<float>(mode.turn)); }
 
 // At the lower edge: what the keys do. The magnet is bright while it snaps
 static void DrawHints(vox::Scene& scene)
@@ -156,7 +167,7 @@ static std::optional<BuildPlace> UpdatePreview(vox::Scene& scene, BuildMode& mod
     if (!mouse) return {};
 
     const float size = scene.Get<BuildingTypes>().GetAll().at(*mode.type).size.x;
-    const float angle = glm::radians(360.0f / directions * static_cast<float>(mode.turn));
+    const float angle = GetAngle(mode);
     BuildPlace place{*mouse, angle, GetLongestWall(size, GetWallDirection(angle))};
     if (IsDown(scene, Action::Snap)) place = Snap(scene, place, size);
     if (IsPlaced(scene, place)) // it is done, so it isn't a mistake that the place is taken
@@ -165,7 +176,7 @@ static std::optional<BuildPlace> UpdatePreview(vox::Scene& scene, BuildMode& mod
         return {};
     }
     const char* problem = FindPlaceProblem(scene, FindOwnPlayer(scene), *mode.type, place);
-    ShowPreview(scene, mode, place, !problem);
+    ShowPreview(mode, GetBuildingMesh(scene, *mode.type, place.length), place, !problem);
     if (!problem) return place;
     WriteTextOverWorld(scene, scene.Get<vox::Ui>().GetMouse() - glm::ivec2(0, textAboveMouse), problem);
     return {};
@@ -182,7 +193,8 @@ static vox::Entity UpdateOpeningPreview(vox::Scene& scene, BuildMode& mode)
     if (!mouse || isPlaced) return {};
 
     const char* problem = FindOpeningProblem(scene, FindOwnPlayer(scene), *mode.type, pointed);
-    ShowPreview(scene, mode, pointed.IsValid() ? GetBuildPlace(pointed) : BuildPlace{*mouse}, !problem);
+    const BuildPlace place = pointed.IsValid() ? GetBuildPlace(pointed) : BuildPlace{*mouse};
+    ShowPreview(mode, GetBuildingMesh(scene, *mode.type, place.length), place, !problem);
     if (!problem) return pointed;
     WriteTextOverWorld(scene, scene.Get<vox::Ui>().GetMouse() - glm::ivec2(0, textAboveMouse), problem);
     return {};
@@ -203,17 +215,54 @@ static void UpdateFreePlace(vox::Scene& scene, BuildMode& mode)
     if (place && WasClicked(scene)) scene.Get<vox::Client>().Send(PlaceBlueprintMessage{*mode.type, *place});
 }
 
+// What he carries. A click puts it down there, and then he places nothing anymore
+static void UpdateFurniturePlace(vox::Scene& scene, BuildMode& mode)
+{
+    if (WasPressed(scene, Action::Turn)) mode.turn = (mode.turn + 1) % directions;
+    DrawHints(scene);
+    const auto mouse = IsMouseOnPaper(scene) ? std::nullopt : GetMouseOnGround(scene);
+    mode.preview.SetActive(mouse.has_value());
+    if (!mouse) return;
+
+    const glm::vec2 position = IsDown(scene, Action::Snap) ? glm::round(*mouse / furnitureGridStep) * furnitureGridStep : *mouse;
+    const char* problem = FindPutDownProblem(scene, FindOwnPlayer(scene), mode.furniture.Get<Storage>().type, position, GetAngle(mode));
+    ShowPreview(mode, mode.furniture.Get<vox::MeshRenderer>().mesh, {position, GetAngle(mode)}, !problem);
+    if (problem) WriteTextOverWorld(scene, scene.Get<vox::Ui>().GetMouse() - glm::ivec2(0, textAboveMouse), problem);
+    if (problem || !WasClicked(scene)) return;
+    OrderPutDown(scene, position, GetAngle(mode));
+    mode.ends = true;
+}
+
+// While he carries furniture: a sign with its picture and the key that starts to place it
+static void OfferToPlace(vox::Scene& scene, BuildMode& mode)
+{
+    const vox::Entity furniture = FindCarried(scene, scene.Get<vox::Client>().GetId());
+    if (!furniture.IsValid()) return;
+    const glm::ivec2 room = scene.Get<vox::Ui>().GetSize();
+    DrawKeySign(scene, {(room.x - keySignStep) / 2, room.y - keySignHeight}, GetStorageType(scene, furniture).icon, Action::Turn, true);
+    if (!WasPressed(scene, Action::Turn)) return;
+    mode.furniture = furniture;
+    CreatePreview(scene, mode);
+}
+
 void UpdateBuildMode(vox::Scene& scene, float)
 {
     auto& mode = scene.Get<BuildMode>();
     if (mode.ends) StopPlacing(mode);
-    if (!mode.type) return;
+    if (mode.furniture.IsValid() && !mode.furniture.Has<CarriedBy>()) StopPlacing(mode); // it stands somewhere by now
+    if (!IsPlacing(scene))
+    {
+        OfferToPlace(scene, mode);
+        return;
+    }
 
-    if (IsOpening(scene.Get<BuildingTypes>().GetAll().at(*mode.type)))
+    if (mode.furniture.IsValid())
+        UpdateFurniturePlace(scene, mode);
+    else if (IsOpening(scene.Get<BuildingTypes>().GetAll().at(*mode.type)))
         UpdateOpening(scene, mode);
     else
         UpdateFreePlace(scene, mode);
 
     const bool rightClick = WasPressed(scene, Action::OpenMenu) && !IsMouseOnPaper(scene) && !scene.Get<ItemMenu>().IsOpen();
-    mode.ends = rightClick || WasPressed(scene, Action::Cancel);
+    mode.ends = mode.ends || rightClick || WasPressed(scene, Action::Cancel);
 }
