@@ -138,7 +138,7 @@ Three types, all in `items/Item.h` and `items/Equipment.h`:
 
 An item that lies in the world is an entity with a `GroundItem`, and furniture is an entity with a `Storage`. What all items of one type have in common is in
 `assets/data/items.json`, read into `ItemTypes`. Items travel with the number of their type, so both sides need the same file. The same is true for
-`StorageTypes` from `storages.json`, which has the furniture, for `SkillTypes` from `skills.json`, and for `Recipes` from `recipes.json`. All are in `GameData`, and their hashes are part of the version, see `GetFullVersion`.
+`StorageTypes` from `storages.json`, which has the furniture, for `SkillTypes` from `skills.json`, for `NeedTypes` from `needs.json`, and for `Recipes` from `recipes.json`. All are in `GameData`, and their hashes are part of the version, see `GetFullVersion`.
 `ReadDataFile` in `data/DataFile.h` reads such a file: a block for each id.
 
 New furniture is a block in `storages.json` and a model in `assets/storages`. Its `size` has to be there too, because the server doesn't load models.
@@ -179,6 +179,13 @@ A skill is a block in `skills.json`, and a recipe can name one, with the level t
 
 What a level changes is written in C++, such as `GetWorkTime`. A new effect needs code, but another recipe for a skill only needs the file.
 `SkillPaperClient.cpp` shows all skills, so a new block in `skills.json` appears there by itself.
+
+## Needs
+
+Hunger and thirst are blocks in `needs.json`: how fast each one grows, and its moods, such as "Hungry" from 50. `needs/Needs.h` draws the way.
+The server keeps a number from 0 to 100 for each need of a player. The mood is never stored as a rule of its own, it is calculated from that number with `GetMoodLevel`.
+Only this level is sent, only to that player, and only when it changes. So the game can't show the exact number, and nobody can read it out of the messages.
+`NeedSignsClient.cpp` shows a sign for each need, so a new block in `needs.json` appears there by itself.
 
 ## The interface
 

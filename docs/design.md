@@ -51,6 +51,11 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - K, or the third round button, opens a paper with his skills: one box for each level, and the next one fills up while he gets better.
 - Nothing is saved yet, so he loses his skills when he leaves.
 
+**Hunger and thirst**
+- Both grow with time, thirst faster. Each has four levels, such as peckish, hungry, very hungry and starving.
+- A small paper at the lower right edge shows each one that he should do something about. The worse it is, the redder it is and the more marks it has, and it shakes for a moment when it gets worse. The mouse on it shows its name and what helps. There are no numbers.
+- So far they do nothing else, and there is nothing to eat or drink. He can't die of them yet, because there is no health.
+
 **Actions take time**
 - They are a queue, as in Project Zomboid. He walks there by himself. A walking key stops everything, and a new order replaces the old ones.
 - A bar above him shows the progress of the current action, not of the whole queue, with a general text such as "Grabbing".
@@ -74,6 +79,7 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | --- | --- |
 | The most that he carries in his hands | 14 kg, so 4 planks, and 3 kg more with each level of strength, which is a plank: 2 logs at level 5, 3 at level 10 |
 | Strength grows | from half of what he can carry. Walking one unit with as much as he can carry gives 0.125, so the first level takes about ten minutes |
+| Hunger and thirst | 1.5 and 2.5 per minute, as on `old-main`. The levels start at 30, 50, 75 and 95 of 100, so the first sign comes after 20 minutes for hunger and 12 for thirst |
 | Crate, wardrobe, workbench | 40 kg, 60 kg, 20 kg |
 | Reach | 1.5 for items, 2 for furniture |
 | Grab, stow, equip | 0.5 s, and 1.5 s for something out of the backpack on his back |
@@ -98,12 +104,11 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 ## Suggested, not confirmed
 
 - Eating and building are tasks too.
-- Moods are calculated from needs such as hunger, and not stored.
 - Dear ImGui only for tools.
 
 ## Order that was suggested
 
-1. Hunger, thirst and moods
+1. Eating and drinking, then what hunger and thirst do, and sadness
 2. Building
 
 Zombies can come in at any point.

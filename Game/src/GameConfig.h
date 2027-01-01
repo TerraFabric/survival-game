@@ -2,13 +2,14 @@
 
 #include "crafting/Recipes.h"
 #include "items/ItemTypes.h"
+#include "needs/NeedTypes.h"
 #include "skills/SkillTypes.h"
 #include "storage/StorageTypes.h"
 
 #include <string>
 
 // What the game and the server have to agree on.
-inline constexpr const char* gameVersion = "0.21"; // change it when the messages change, so old games can't join
+inline constexpr const char* gameVersion = "0.22"; // change it when the messages change, so old games can't join
 inline constexpr int gamePort = 7777;
 inline constexpr float tickSeconds = 1.0f / 20; // a tick: the server updates the world this often
 
@@ -17,6 +18,7 @@ struct GameData
 {
     explicit GameData(const std::string& folder) // throws if something is wrong in a file
         : itemTypes(folder + "/items.json"), storageTypes(folder + "/storages.json"), skillTypes(folder + "/skills.json"),
+          needTypes(folder + "/needs.json"),
           recipes(folder + "/recipes.json", itemTypes, storageTypes, skillTypes)
     {
     }
@@ -24,11 +26,12 @@ struct GameData
     ItemTypes itemTypes;
     StorageTypes storageTypes;
     SkillTypes skillTypes;
+    NeedTypes needTypes;
     Recipes recipes; // the last, because they name the others
 };
 
-// The numbers of item types, storage types, skills and recipes travel, so both sides also need the same files.
+// The numbers of item types, storage types, skills, needs and recipes travel, so both sides also need the same files.
 inline std::string GetFullVersion(const GameData& data)
 {
-    return std::string(gameVersion) + "-" + data.itemTypes.GetHash() + "-" + data.storageTypes.GetHash() + "-" + data.skillTypes.GetHash() + "-" + data.recipes.GetHash();
+    return std::string(gameVersion) + "-" + data.itemTypes.GetHash() + "-" + data.storageTypes.GetHash() + "-" + data.skillTypes.GetHash() + "-" + data.needTypes.GetHash() + "-" + data.recipes.GetHash();
 }

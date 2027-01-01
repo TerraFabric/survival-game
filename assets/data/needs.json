@@ -1,0 +1,22 @@
+{
+  "hunger": {
+    "icon": "icon_hunger",
+    "perMinute": 1.5,
+    "levels": [
+      { "from": 30, "name": "Peckish", "about": "You could eat something." },
+      { "from": 50, "name": "Hungry", "about": "You should eat something." },
+      { "from": 75, "name": "Very hungry", "about": "Your stomach hurts. Eat something." },
+      { "from": 95, "name": "Starving", "about": "Find something to eat, now." }
+    ]
+  },
+  "thirst": {
+    "icon": "icon_thirst",
+    "perMinute": 2.5,
+    "levels": [
+      { "from": 30, "name": "A bit thirsty", "about": "You could drink something." },
+      { "from": 50, "name": "Thirsty", "about": "You should drink something." },
+      { "from": 75, "name": "Very thirsty", "about": "Your mouth is dry. Drink something." },
+      { "from": 95, "name": "Parched", "about": "Find something to drink, now." }
+    ]
+  }
+}
