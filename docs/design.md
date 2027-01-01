@@ -65,8 +65,11 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - The tool, a hammer for the wall, only has to be with him, also in his backpack. So his hands can hold planks. It isn't used up.
 - Only the one who builds needs the level, and he gets the experience.
 - A window or a door goes into a wall that is already built, in its middle, and there can be one in each wall. The preview sticks to the wall under the mouse, so R and Alt do nothing. The wall stays whole until it is built.
-  A window has no glass yet. One can see through it, but nobody gets through. A door is only an open passage so far.
-- While he is in a closed room, its walls on the side of the camera are low, 0.5 units, so he sees all of it. Of a door the opening is left, and of a window nothing. It is only in his own picture: the wall still blocks the way, and its shadow stays whole. From outside a house is whole.
+  A window has no glass yet. One can see through it, but nobody gets through.
+- A door is closed when it is new. A left click on it opens or closes it, and from further away he walks there first. E does it with the nearest one, also while he walks.
+  While it is closed nobody gets through or sees through. While someone stands in it, it doesn't close. It has no lock yet.
+- With the walking keys a closed door stops him. Only when he walks somewhere by himself, after an order, he opens the doors on his way. They stay open: a door closes only when someone closes it.
+- While he is in a closed room, its walls on the side of the camera are low, 0.5 units, so he sees all of it. Of a door the opening is left with the lower part of the door in it, and of a window nothing. It is only in his own picture: the wall still blocks the way, and its shadow stays whole. From outside a house is whole.
 - A room is closed when walls stand all around it, with doors and windows. It can reach up to 30 units away from him.
 - Until there are real houses, one with two rooms stands at the start.
 - A built wall blocks the way for everyone. Who stands in its place is pushed out.
@@ -74,7 +77,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 
 **What he sees**
 - He sees what is in front of his face, and nothing behind him, however near. He himself is never dark. The rest of the world stays in the picture, but darker. So he can't watch his back and the way ahead at the same time.
-- Walls and everything as tall as him hide what is behind them, such as a wardrobe. He sees over a fence and furniture, and through windows, doors and the well.
+- Walls and everything as tall as him hide what is behind them, such as a wardrobe. He sees over a fence and furniture, and through windows, open doors and the well.
 - Other players disappear where he can't see them, with what they hold, and fade in and out in 0.15 s. Who looks out behind a wall with a part of himself is seen. Zombies will follow the same rule.
 - It is only in his own picture. A changed game could still show where everyone is.
 
@@ -147,7 +150,8 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | Materials around a blueprint | on the ground, up to 3 units from its middle |
 | Snapping | an end catches from 1 unit away, and the grid has lines every 2 units. In a gap he has to turn the wall at least roughly that way, by less than 30 degrees |
 | Crate, wardrobe, workbench | 40 kg, 60 kg, 20 kg |
-| Reach | 1.5 for items, 2 for furniture and blueprints |
+| Reach | 1.5 for items, 2 for furniture, blueprints and doors |
+| Opening a door | at once, and it turns in 0.25 s. When he walks by himself he asks for it from 1.5 units away |
 | Grab, stow, equip | 0.5 s, and 1.5 s for something out of the backpack on his back |
 | Wear and take off, drop | 1.5 s, 0.3 s |
 | Dropped things | join a pile of the same type close by, bulky ones up to 8. Tools and things with a container stay apart |

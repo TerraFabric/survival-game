@@ -4,6 +4,7 @@
 #include "storage/StorageTypes.h"
 #include "task/Task.h"
 #include "building/Building.h"
+#include "building/Door.h"
 
 #include <vox/physics/Collision.h>
 
@@ -25,6 +26,7 @@ vox::Entity FindThing(vox::Scene& scene, vox::NetworkId id)
 
 float GetReachOf(vox::Entity thing)
 {
+    if (thing.Has<Building>()) return doorReach; // only the one with a door is a thing to do something with
     return thing.Has<Storage>() || thing.Has<Blueprint>() ? storageReach : itemReach;
 }
 

@@ -1,6 +1,7 @@
 #include "building/BuildingClient.h"
 
 #include "building/BuildingTypes.h"
+#include "building/Door.h"
 #include "items/ItemClient.h"
 #include "ui/ArtClient.h"
 #include "items/ItemTypes.h"
@@ -137,4 +138,5 @@ void AddBuildingToClient(vox::Scene& scene, vox::Assets& assets)
     scene.AddSystem("PrepareBuildings", PrepareBuildings);
     scene.AddSystem("HighlightBlueprint", HighlightBlueprint);
     scene.AddSystem("ShowMaterials", ShowMaterials);
+    AddDoorsToClient(scene);
 }

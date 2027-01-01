@@ -1,6 +1,7 @@
 #include "building/Building.h"
 
 #include "building/BuildingTypes.h"
+#include "building/Door.h"
 #include "crafting/Recipes.h"
 #include "items/Item.h"
 #include "items/ItemTypes.h"
@@ -151,6 +152,16 @@ static void AddCollider(vox::Entity entity, const BuildingType& type, float leng
     collider.height = type.size.y;
 }
 
+// An entity has only one collider, so each part of a wall with a door is a child.
+static vox::Entity AddPart(vox::Scene& scene, vox::Entity wall, const BuildingType& type, float middle, float length)
+{
+    auto part = scene.CreateEntity();
+    part.SetParent(wall);
+    part.Get<vox::Transform>().localPosition.x = middle;
+    AddCollider(part, type, length);
+    return part;
+}
+
 void UpdateColliders(vox::Scene& scene, vox::Entity entity)
 {
     const auto& types = scene.Get<BuildingTypes>();
@@ -163,16 +174,15 @@ void UpdateColliders(vox::Scene& scene, vox::Entity entity)
         if (!entity.Has<vox::Collider>()) AddCollider(entity, type, building.length);
         return;
     }
-    if (!entity.GetChildren().empty()) return; // done
 
-    // An entity has only one collider, so each side is a child.
-    if (entity.Has<vox::Collider>()) entity.Remove<vox::Collider>();
-    const float length = (building.length - opening->size.x) / 2;
-    for (float side : {-0.5f, 0.5f})
+    if (entity.GetChildren().empty()) // the first time
     {
-        auto part = scene.CreateEntity();
-        part.SetParent(entity);
-        part.Get<vox::Transform>().localPosition.x = side * (building.length - length);
-        AddCollider(part, type, length);
+        if (entity.Has<vox::Collider>()) entity.Remove<vox::Collider>();
+        const float length = (building.length - opening->size.x) / 2;
+        for (float side : {-0.5f, 0.5f}) AddPart(scene, entity, type, side * (building.length - length), length);
     }
+
+    vox::Entity closed = FindClosedDoor(entity);
+    if (building.isOpen && closed.IsValid()) closed.Destroy();
+    if (!building.isOpen && !closed.IsValid()) AddPart(scene, entity, type, 0, opening->size.x).Add<ClosedDoor>();
 }

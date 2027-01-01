@@ -19,6 +19,7 @@ enum class Action
     OpenInventory,
     OpenRecipes,
     OpenSkills,
+    UseDoor, // opens or closes the nearest one
     Run,
     Turn,   // what he is placing, by 45 degrees
     Snap,   // while it is held
@@ -41,6 +42,7 @@ struct Controls
         vox::Key::Tab,
         vox::Key::C,
         vox::Key::K,
+        vox::Key::E,
         vox::Key::Shift,
         vox::Key::R,
         vox::Key::Alt,

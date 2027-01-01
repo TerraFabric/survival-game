@@ -67,10 +67,11 @@ namespace vox
         return { center.x + result.x, position.y, center.z + result.y}; // y of the vec2 is z in the world
     }
 
-    std::vector<Obstacle> GetObstacles(Scene& scene)
+    std::vector<Obstacle> GetObstacles(Scene& scene, const std::function<bool(Entity)>& ignores)
     {
         std::vector<Obstacle> obstacles;
-        for (auto [entity, collider] : scene.Each<Collider>()) obstacles.push_back(GetObstacle(entity, collider));
+        for (auto [entity, collider] : scene.Each<Collider>())
+            if (!ignores || !ignores(entity)) obstacles.push_back(GetObstacle(entity, collider));
         return obstacles;
     }
 

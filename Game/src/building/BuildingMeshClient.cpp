@@ -113,6 +113,19 @@ static std::shared_ptr<const vox::Mesh> CreateBuildingMesh(const vox::MeshDataPi
     return nullptr;
 }
 
+std::shared_ptr<const vox::Mesh> GetDoorLeafMesh(vox::Scene& scene, std::uint16_t type, bool isLow)
+{
+    auto& buildings = scene.Get<BuildingMeshes>();
+    auto& mesh = buildings.doorLeaves[{type, isLow}];
+    if (!mesh)
+    {
+        vox::MeshBuilder builder;
+        builder.Add(GetPiece(buildings.pieces, scene.Get<BuildingTypes>().GetAll().at(type).id + (isLow ? "_leaf_low" : "_leaf")));
+        mesh = builder.Build();
+    }
+    return mesh;
+}
+
 std::shared_ptr<const vox::Mesh> GetBuildingMesh(vox::Scene& scene, std::uint16_t type, float length, std::optional<std::uint16_t> opening, bool isLow)
 {
     const int hundredths = static_cast<int>(std::round(length * 100));

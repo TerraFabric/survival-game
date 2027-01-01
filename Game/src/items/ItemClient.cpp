@@ -1,6 +1,7 @@
 #include "items/ItemClient.h"
 
 #include "building/BuildingClient.h"
+#include "building/DoorClient.h"
 #include "controls/Controls.h"
 #include "crafting/RecipeBookClient.h"
 #include "needs/NeedSignsClient.h"
@@ -72,7 +73,7 @@ Reach GetReach(vox::Scene& scene)
 }
 
 // A wall hides what is behind it, but a player doesn't, or you couldn't point at what is behind your own. A blueprint is see-through.
-static bool CanBePointedAt(vox::Entity entity)
+bool CanBePointedAt(vox::Entity entity)
 {
     const vox::Entity parent = entity.GetParent();
     return !entity.Has<Player>() && !entity.Has<Blueprint>() && !(parent.IsValid() && parent.Has<Player>());
@@ -273,6 +274,7 @@ void AddItemsToClient(vox::Scene& scene, vox::Assets& assets)
     scene.AddSystem("UpdateDrag", UpdateDrag);         // after the papers: the picture at the mouse is in front
     scene.AddSystem("OpenClickedStorage", OpenClickedStorage); // before the menu, which closes with a click
     scene.AddSystem("ClickBlueprint", ClickBlueprint);     // the same
+    scene.AddSystem("UseDoors", UseDoors);           // the same
     scene.AddSystem("UpdateBuildMode", UpdateBuildMode);    // the same
     scene.AddSystem("UpdateItemMenu", UpdateItemMenu); // after the inventory, to be in front of it
     scene.AddSystem("HighlightPointedItem", HighlightPointedItem);

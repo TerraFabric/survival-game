@@ -1,5 +1,6 @@
 #include "task/TaskClient.h"
 
+#include "building/DoorClient.h"
 #include "items/ItemClient.h"
 #include "player/PlayerClient.h"
 #include "needs/Needs.h"
@@ -37,6 +38,16 @@ static std::string GetText(TaskResult result)
     return "";
 }
 
+// Only when he walks by himself. With the keys a closed door stops him.
+static void OpenDoorOnWay(vox::Scene& scene, WalkToTask& task, glm::vec3 position)
+{
+    const vox::Entity wall = FindClosedDoorOnWay(scene, position, task.corners);
+    if (!wall.IsValid()) return;
+    const vox::NetworkId id = wall.Get<vox::Networked>().id;
+    if (id != task.askedDoor) AskForDoor(scene, wall, true);
+    task.askedDoor = id;
+}
+
 // Walks as if someone pressed the keys, so the prediction and the server don't notice a difference.
 static TaskState UpdateTask(vox::Scene& scene, vox::Entity player, WalkToTask& task, float seconds)
 {
@@ -52,7 +63,8 @@ static TaskState UpdateTask(vox::Scene& scene, vox::Entity player, WalkToTask& t
     if (task.untilNewPath <= 0)
     {
         task.untilNewPath = newPathSeconds;
-        task.corners = vox::FindPath(scene, {position, target.GetWorldPosition(), playerRadius, playerHeight, GetReachOf(target) - stopMargin});
+        task.askedDoor = 0; // he asks again if it is still closed
+        task.corners = vox::FindPath(scene, {.from = position, .to = target.GetWorldPosition(), .radius = playerRadius, .height = playerHeight, .stopDistance = GetReachOf(target) - stopMargin, .canPass = [](vox::Entity thing) { return thing.Has<ClosedDoor>(); }});
         if (task.corners.empty())
         {
             ShowNotice(scene, "I can't get there");
@@ -64,6 +76,7 @@ static TaskState UpdateTask(vox::Scene& scene, vox::Entity player, WalkToTask& t
         task.corners.erase(task.corners.begin());
     if (task.corners.empty()) return TaskState::Done; // the last one is close enough
 
+    OpenDoorOnWay(scene, task, position);
     player.Get<PlayerIntent>().direction = glm::normalize(GetFlatWay(position, task.corners.front()));
     return TaskState::Running;
 }
@@ -72,6 +85,12 @@ static TaskState UpdateTask(vox::Scene& scene, vox::Entity, OpenTask& task, floa
 {
     ShowContainer(scene, task.container);
     return TaskState::Done;
+}
+
+static TaskState UpdateTask(vox::Scene& scene, vox::Entity, DoorTask& task, float)
+{
+    const vox::Entity wall = FindThing(scene, task.wall);
+    return wall.IsValid() && AskForDoor(scene, wall, task.isOpen) ? TaskState::Done : TaskState::Failed;
 }
 
 // All others: the server does them. We ask once, and wait until ReceiveTaskEnded changes the state.

@@ -93,6 +93,7 @@ vox::Entity FindOwnPlayer(vox::Scene& scene);      // not valid before the serve
 Reach GetReach(vox::Scene& scene);                 // of our player
 vox::Entity FindPointedItem(vox::Scene& scene);    // in the world
 vox::Entity FindPointedStorage(vox::Scene& scene); // the same for furniture
+bool CanBePointedAt(vox::Entity entity);            // can it be in front of something else for the mouse? Players and blueprints can't
 bool IsMouseOnPaper(vox::Scene& scene);            // on a paper or a round button, so it isn't on the world
 bool WasClicked(vox::Scene& scene);                // with the left button. Not if the menu is open, then the click is for it
 const Item* FindItem(vox::Scene& scene, const ItemRef& item); // nullptr if it isn't there anymore

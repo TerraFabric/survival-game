@@ -67,13 +67,13 @@ The game runs after each one.
 1. **Placing a blueprint. Built.** The tab, the preview, free and snapped with Alt, the 8 directions, the icon, and a blueprint of a wall that everyone sees. It can be canceled.
 2. **Materials. Built.** Seeing what is there and what is missing.
 3. **Building the wall. Built.** Tools, time, level and experience, and then a wall that blocks the way. A stone hammer lies at the start.
-4. **More pieces. Built.** The fence, the window, and the door, which is only an opening until step 6. A wall needs at least 1.6 units for one of them.
+4. **More pieces. Built.** The fence, the window, and the door, which was only an opening until step 6. A wall needs at least 1.6 units for one of them.
 5. **Seeing inside a house. Built**, as in Project Zomboid, in four parts:
    - His own player shows as a shape behind walls and other things. **Built.**
    - Knowing that he is inside of a closed room. Walls stand anywhere, so the game fills the place around him on a fine grid, and if it doesn't run out, he is inside. A door counts as closed. **Built.**
    - The walls of that room that are in the way of the camera are cut off low. From outside, a house stays whole. **Built.**
    - What he can't see gets darker: what is behind him, and behind walls. First it was everything outside of his room. **Built.**
-6. **Doors** that open and close, for everyone. He opens them by himself when he walks somewhere.
+6. **Doors** that open and close, for everyone. **Built.** He opens them by himself only when he walks somewhere on his own. Locks come later.
 7. **Taking apart**, in the menu of a right click.
 8. **Furniture**, such as a crate and a workbench.
 

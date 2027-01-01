@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 // What the Client.cpp files of the buildings share
@@ -28,6 +29,7 @@ struct BuildingMeshes
 {
     vox::MeshDataPieces pieces; // what they are put together from: those of all files in assets/buildings
     std::map<std::tuple<std::uint16_t, int, std::optional<std::uint16_t>, bool>, std::shared_ptr<const vox::Mesh>> meshes; // the length in hundredths of a unit, and last if it is low
+    std::map<std::pair<std::uint16_t, bool>, std::shared_ptr<const vox::Mesh>> doorLeaves; // the type of the door, and if it is low
 };
 
 // Data of the scene: the room that our player is in, new in every frame
@@ -40,6 +42,7 @@ struct Room
 // BuildingMeshClient.cpp
 // isLow: only for a wall, what is left of it when it would hide the room behind it
 std::shared_ptr<const vox::Mesh> GetBuildingMesh(vox::Scene& scene, std::uint16_t type, float length, std::optional<std::uint16_t> opening = {}, bool isLow = false);
+std::shared_ptr<const vox::Mesh> GetDoorLeafMesh(vox::Scene& scene, std::uint16_t type, bool isLow); // the part of a door that turns
 
 // RoomClient.cpp
 void AddRoom(vox::Scene& scene); // before the system that gives the buildings their meshes

@@ -73,7 +73,8 @@ struct Building
     std::uint16_t type = 0;
     float length = 0;
     std::optional<std::uint16_t> opening; // the type of the window or door in it
-    void Fields(auto& fields) { fields(type, length, opening); }
+    bool isOpen = false;                  // its door, see Door.h
+    void Fields(auto& fields) { fields(type, length, opening, isOpen); }
 };
 
 // From the game to the server
@@ -125,7 +126,8 @@ std::vector<const Item*> FindMaterials(const Reach& reach, vox::Entity blueprint
 // The first thing that is missing to build it, such as "Carpentry 1" or "Plank x2". Empty if he can. The game asks before, and the server at the end
 std::string FindMissingToBuild(const Reach& reach, const Skills& skills, vox::Entity blueprint);
 
-// On both sides, or he would walk through it in his own game. Call it again when the wall gets a door: then there is one collider on each side of it
+// On both sides, or he would walk through it in his own game. Call it again when the wall gets a door: then there is one collider on each side of it,
+// and when the door opens or closes: then there is one in the middle, or not
 void UpdateColliders(vox::Scene& scene, vox::Entity building);
 
 void AddBuildingToServer(ServerWorld& world);

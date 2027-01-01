@@ -3,6 +3,7 @@
 #include "ServerWorld.h"
 #include "building/Building.h"
 #include "building/BuildingTypes.h"
+#include "building/Door.h"
 #include "crafting/CraftServer.h"
 #include "player/Player.h"
 #include "skills/Skills.h"
@@ -141,6 +142,7 @@ void AddBuildingToServer(ServerWorld& world)
     world.replication.Register<Blueprint>();
     world.replication.Register<Building>();
 
+    AddDoorsToServer(world);
     world.server.On<PlaceBlueprintMessage>([&world](vox::ClientId id, const PlaceBlueprintMessage& message) { PlaceBlueprint(world.scene, id, message); });
     world.server.On<PlaceOpeningMessage>([&world](vox::ClientId id, const PlaceOpeningMessage& message) { PlaceOpening(world.scene, id, message); });
     world.server.On<CancelBlueprintMessage>([&world](vox::ClientId id, const CancelBlueprintMessage& message) { CancelBlueprint(world.scene, id, message); });

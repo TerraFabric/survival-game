@@ -41,7 +41,7 @@ struct Visibility
     float part = 1;
 };
 
-// How much of the wall is open for the eyes, in units. A door has colliders only beside it, so it needs nothing here
+// How much of the wall is open for the eyes, in units. A door has colliders of its own, so it needs nothing here
 static float GetWindowWidth(vox::Scene& scene, vox::Entity entity)
 {
     if (!entity.Has<Building>() || !entity.Get<Building>().opening) return 0;

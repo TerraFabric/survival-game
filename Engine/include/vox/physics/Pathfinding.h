@@ -2,6 +2,7 @@
 
 #include "vox/scene/Scene.h"
 
+#include <functional>
 #include <glm/glm.hpp>
 #include <vector>
 
@@ -14,6 +15,7 @@ namespace vox
         float radius = 0.5f;
         float height = 2.0f;
         float stopDistance = 0.5f;     // close enough to the goal
+        std::function<bool(Entity)> canPass = {}; // colliders that don't count, such as a door that he will open. Empty: all count
     };
     
     // The corners on the way around all colliders, with straight lines between them. The last one is close enough to the goal.
