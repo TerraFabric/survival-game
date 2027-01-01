@@ -38,10 +38,10 @@ namespace vox
         m_FogFrom = from;
     }
 
-    void Renderer::AddToDraw(const Mesh& mesh, const glm::mat4& transform, bool edgeLines, bool castsShadows)
+    void Renderer::AddToDraw(const Mesh& mesh, const glm::mat4& transform, bool edgeLines, bool castsShadows, float highlight)
     {
         const glm::vec3 middle(transform * glm::vec4(mesh.GetMiddle(), 1));
-        m_DrawCalls.push_back({&mesh, transform, middle, mesh.GetRadius(), edgeLines, castsShadows});
+        m_DrawCalls.push_back({&mesh, transform, middle, mesh.GetRadius(), edgeLines, castsShadows, highlight});
     }
 
     void Renderer::AddLight(const Light& light, const glm::mat4& transform)
@@ -69,27 +69,30 @@ namespace vox
         m_Lights.push_back(data);
     }
 
-    // How many window pixels each pixel of the picture covers. A whole number when the zoom is one, so all of them are equal squares.
-    float Renderer::GetScale(glm::ivec2 windowSize) const
+    float GetPictureScale(const Camera& camera, glm::ivec2 windowSize)
     {
         const int normal = std::max(1, std::min(windowSize.x / smallestPicture.x, windowSize.y / smallestPicture.y));
-        if (m_Camera.type == Camera::Type::Perspective)
+        if (camera.type == Camera::Type::Perspective)
             return static_cast<float>(normal);
 
         const int smallest = std::min(normal, 2); // with less than 2, it would no longer look pixelated
-        return std::max(static_cast<float>(smallest), normal + m_Camera.zoom);
+        return std::max(static_cast<float>(smallest), normal + camera.zoom);
+    }
+
+    glm::ivec2 GetPictureSize(glm::ivec2 windowSize, float scale)
+    {
+        // Rounded up to an even number, or the middle would be half a pixel off.
+        return glm::ivec2(glm::ceil(glm::vec2(windowSize) / (2 * scale))) * 2;
     }
 
     void Renderer::Draw(glm::ivec2 windowSize)
     {
         if (windowSize.x > 0 && windowSize.y > 0) // it is 0 when the window is minimized
         {
-            const float scale = GetScale(windowSize);
-
-            // Enough pixels to fill the window. Rounded up to an even number, or the middle would be half a pixel off.
-            const glm::ivec2 half(glm::ceil(glm::vec2(windowSize) / (2 * scale)));
-            m_Picture.Resize(half * 2);
-            m_Finished.Resize(half * 2);
+            const float scale = GetPictureScale(m_Camera, windowSize);
+            const glm::ivec2 pictureSize = GetPictureSize(windowSize, scale);
+            m_Picture.Resize(pictureSize);
+            m_Finished.Resize(pictureSize);
 
             // The transform goes from the camera to the world. We need the way back.
             const glm::mat4 view = glm::inverse(m_CameraTransform);
@@ -107,6 +110,23 @@ namespace vox
         m_DrawCalls.clear();
         m_Lights.clear();
         m_Fog.reset();
+    }
+
+    MouseRay Renderer::GetMouseRay(glm::vec2 mouse, glm::ivec2 windowSize) const
+    {
+        const glm::vec2 pictureSize(m_Picture.GetSize());
+        if (pictureSize.x <= 0 || pictureSize.y <= 0) return {}; // nothing was drawn yet
+
+        // From the middle of the window, first in pixels of the picture, then from -1 to 1. On the screen y goes up.
+                glm::vec2 place = (mouse - glm::vec2(windowSize / 2)) / GetPictureScale(m_Camera, windowSize);
+        place = place / (pictureSize / 2.0f) * glm::vec2(1, -1);
+
+        // The way back from the screen to the world, for the closest and the furthest place that the camera sees there.
+        const glm::mat4 toWorld = m_CameraTransform * glm::inverse(m_Camera.GetProjection(m_Picture.GetSize()));
+        const glm::vec4 close = toWorld * glm::vec4(place, -1, 1);
+        const glm::vec4 far = toWorld * glm::vec4(place, 1, 1);
+        const glm::vec3 origin = glm::vec3(close) / close.w;
+        return {origin, glm::normalize(glm::vec3(far) / far.w - origin)};
     }
 
     void Renderer::DrawShadows(const glm::mat4& toScreen)
@@ -156,6 +176,7 @@ namespace vox
         {
             m_MeshShader.Set("model", call.transform);
             m_MeshShader.Set("edgeLines", call.edgeLines);
+            m_MeshShader.Set("highlight", call.highlight);
             call.mesh->Bind();
             for (const Surface& surface : call.mesh->GetSurfaces())
             {

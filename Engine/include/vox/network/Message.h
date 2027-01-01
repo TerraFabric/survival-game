@@ -12,6 +12,7 @@
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <optional>
 
 namespace vox
 {
@@ -25,8 +26,8 @@ namespace vox
     //         void Fields(auto &fields) { fields(tree, strength); }
     //     };
     //
-    // A field can be a number, bool, enum, string, glm vector, a std::vector of those, or a struct that has Fields itself.
-    // Not "long", because it has another size on Linux.
+    // A field can be a number, bool, enum, string, glm vector, a std::vector or std::optional of those,
+    // or a struct that has Fields itself.
     template <typename T>
     concept Message = requires { { T::name } -> std::convertible_to<const char *>; };
 
@@ -83,6 +84,13 @@ namespace vox
         {
             Write(static_cast<std::uint32_t>(values.size()));
             for (const T& value : values) Write(value);
+        }
+
+        template <typename T>
+        void Write(const std::optional<T>& value)
+        {
+            Write(value.has_value());
+            if (value) Write(*value);
         }
 
         template <int size, typename T>
@@ -171,6 +179,13 @@ namespace vox
             values.clear();
             for (std::uint32_t i = 0; i < count && !m_Failed; ++i)
                 values.push_back(ReadAs<T>());
+        }
+
+        template <typename T>
+        void Read(std::optional<T>& value)
+        {
+            value.reset();
+            if (ReadAs<bool>()) value = ReadAs<T>();
         }
 
         template <int size, typename T>

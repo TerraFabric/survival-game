@@ -23,6 +23,7 @@ that take time, building houses, and moods as in Project Zomboid (moodles).
 
 **Taking items**
 - A right click on an item in the world opens a menu. The first and only option for now is **Grab**. There is no key to pick things up.
+- An item under the mouse gets a bright outline, and a weaker one when it is too far away to take. Its name is not shown.
 - Grab on something that can be equipped, such as an axe, puts it into the hand and equips it.
 - Grab puts anything else into the first container that has room, and prefers things made for storing, such as a backpack.
 - The goal is a window with the containers, as in Project Zomboid.

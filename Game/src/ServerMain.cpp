@@ -1,5 +1,6 @@
 #include "GameConfig.h"
 #include "ServerWorld.h"
+#include "items/ItemTypes.h"
 
 #include <chrono>
 #include <csignal>
@@ -23,7 +24,8 @@ int main(int count, char** arguments)
             return 1;
         }
 
-        ServerWorld world({.port = port, .version = gameVersion, .address = count > 2 ? arguments[2] : ""});
+        const ItemTypes itemTypes(ASSET_FOLDER "/data/items.json"); // set in Game/CMakeLists.txt
+        ServerWorld world({.port = port, .version = GetFullVersion(itemTypes), .address = count > 2 ? arguments[2] : ""}, itemTypes);
         world.server.OnJoin([](vox::ClientId player) { std::cout << "Player " << player << " joined" << std::endl; });
         world.server.OnLeave([](vox::ClientId player) { std::cout << "Player " << player << " left" << std::endl; });
 

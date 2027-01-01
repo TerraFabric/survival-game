@@ -10,6 +10,7 @@
 #include "vox/rendering/Texture.h"
 #include "vox/scene/Components.h"
 #include "vox/scene/Environment.h"
+#include "vox/scene/Raycast.h"
 
 #include <glm/glm.hpp>
 #include <optional>
@@ -17,6 +18,10 @@
 
 namespace vox
 {
+    // How many window pixels each pixel of the picture covers. A whole number when the zoom is one, so all of them are equal squares.
+    float GetPictureScale(const Camera& camera, glm::ivec2 windowSize);
+    glm::ivec2 GetPictureSize(glm::ivec2 windowSize, float scale); // enough pixels to fill the window
+
     // Draws the world into a small picture, then enlarges it to fill the window. That is the pixelated look.
     // It needs OpenGL, so create it after the Window and destroy it before.
     class Renderer
@@ -31,16 +36,18 @@ namespace vox
         void SetSun(const Sun& sun) { m_Sun = sun; }
         void SetSky(glm::vec3 color) { m_Sky = color; }
         void SetFog(const Fog& fog, glm::vec3 from);                      // only for the next Draw. The distance counts from there
-        void AddToDraw(const Mesh& mesh, const glm::mat4& transform, bool edgeLines = true, bool castsShadows = true); // the mesh has to exist until Draw
+        void AddToDraw(const Mesh& mesh, const glm::mat4& transform, bool edgeLines = true, bool castsShadows = true, float highlight = 0); // the mesh has to exist until Draw
         void AddLight(const Light& light, const glm::mat4& transform);    // the transform says where it is and where it points
         void Draw(glm::ivec2 windowSize);                                 // draws all that was added, and forgets it
+
+        // The line under this pixel of the window, in the picture of the last Draw.
+        MouseRay GetMouseRay(glm::vec2 mouse, glm::ivec2 windowSize) const;
 
     private:
         void DrawShadows(const glm::mat4& toScreen);            // into the shadow map, as the sun sees the world
         void DrawWorld(const glm::mat4& toScreen);              // into the small picture
         void DrawFinish();                                      // the small picture again, now with the edge lines
         void DrawToWindow(glm::ivec2 windowSize, float scale);  // the finished picture, enlarged
-        float GetScale(glm::ivec2 windowSize) const;
 
         Camera m_Camera;
         glm::mat4 m_CameraTransform{1};

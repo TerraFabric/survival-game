@@ -21,13 +21,6 @@ static constexpr int maxAllowed = 10;           // half a second that he can cat
 static constexpr std::size_t normalWaiting = 2; // with more than this he catches up
 static constexpr std::size_t maxWaiting = 4;    // more than this is skipped, and his game puts him back to where he really is
 
-static vox::Entity FindPlayer(vox::Scene& scene, vox::ClientId id)
-{
-    for (auto [entity, player] : scene.Each<Player>())
-        if (player.id == id) return entity;
-    return {};
-}
-
 static void CreatePlayer(vox::Scene& scene, vox::ClientId id)
 {
     auto entity = scene.CreateEntity();
@@ -90,6 +83,7 @@ static void UpdatePlayers(vox::Scene& scene, vox::Server& server)
         server.Send(player.id, PlayerCorrectionMessage{transform.localPosition, queue.lastProcessed}, vox::Send::Fast);
     }
 }
+
 void AddPlayersToServer(ServerWorld& world)
 {
     world.replication.Register<Player>();

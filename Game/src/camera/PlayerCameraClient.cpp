@@ -1,6 +1,7 @@
 #include "camera/PlayerCamera.h"
 
 #include "controls/Controls.h"
+#include "items/ItemClient.h"
 #include "player/PlayerClient.h"
 
 #include <vox/scene/Components.h>
@@ -48,7 +49,8 @@ static void SmoothAngles(PlayerCamera& camera, float seconds)
 static void ZoomWithWheel(vox::Scene& scene, PlayerCamera& camera, float seconds)
 {
     const float furthest = -2, closest = 3;
-    camera.zoomTarget = std::clamp(camera.zoomTarget + scene.Get<vox::Input>().GetWheel(), furthest, closest);
+    if (!scene.Get<Inventory>().pointed) // there the wheel scrolls
+        camera.zoomTarget = std::clamp(camera.zoomTarget + scene.Get<vox::Input>().GetWheel(), furthest, closest);
 
     const float whole = glm::round(camera.zoomTarget); // a touchpad also makes parts of a step
     const float left = whole - camera.zoom;

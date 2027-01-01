@@ -62,5 +62,6 @@ namespace vox
         std::shared_ptr<const Mesh> mesh; // many entities can share one, so nobody may change it
         bool edgeLines = true;            // off for leaves, or every leaf gets an outline
         bool castsShadows = true;         // off for a lamp with a Light inside of it, or it blocks its own light
+        float highlight = 0;             // a bright outline, such as for what the mouse is on. 1 is the strongest
     };
 }

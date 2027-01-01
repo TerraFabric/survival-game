@@ -15,6 +15,7 @@ namespace vox
         float radius;
         bool edgeLines;
         bool castsShadows;
+        float highlight;
     };
 
     // A light in this frame, the same as in mesh.frag. The shader reads the memory as it is, so the order and the sizes matter.

@@ -3,14 +3,23 @@
 #include "GameConfig.h"
 #include "map/Map.h"
 #include "player/Player.h"
+#include "items/Item.h"
+#include "items/ItemTypes.h"
+#include "storage/Storage.h"
+#include "task/Task.h"
 
 #include <algorithm>
 
-ServerWorld::ServerWorld(const vox::ServerConfig& config)
+ServerWorld::ServerWorld(const vox::ServerConfig& config, const ItemTypes& itemTypes)
     : server(config), replication(scene, server)
 {
+    scene.Add<ItemTypes>(itemTypes);
+
     // Each part of the game adds itself here.
     AddPlayersToServer(*this);
+    AddTasksToServer(*this); // after the players, so he is where his last steps brought him
+    AddItemsToServer(*this);
+    AddStorageToServer(*this);
 
     BuildMap(scene);
 }

@@ -3,6 +3,7 @@
 #include "Font.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace vox
 {
@@ -46,7 +47,7 @@ namespace vox
     void Ui::Box(glm::ivec2 position, glm::ivec2 size, glm::vec4 color)
     {
         const glm::vec2 white(glyphCount * glyphWidth, 0); // the filled place after the letters
-        m_Quads.push_back({position, size, color, white, {0, 0}});
+        Add(nullptr, {position, size, color, white, {0, 0}});
     }
 
     void Ui::Text(glm::ivec2 position, const std::string& text, glm::vec4 color)
@@ -57,16 +58,84 @@ namespace vox
             const glm::vec2 size(glyph.width, glyphHeight);
             const glm::vec2 inImage(glyph.number * glyphWidth + glyph.firstColumn, 0);
             if (letter != ' ')
-                m_Quads.push_back({position, size, color, inImage, size});
+                Add(nullptr, {position, size, color, inImage, size});
             position.x += glyph.width + 1;
         }
     }
 
+    void Ui::Image(glm::ivec2 position, const std::shared_ptr<const Texture>& image, glm::ivec2 imagePosition, glm::ivec2 size, glm::vec4 tint)
+    {
+        Add(image, {position, size, tint, imagePosition, size});
+    }
+
+    void Ui::Add(const std::shared_ptr<const Texture>& image, const UiQuad& quad)
+    {
+        if (m_Groups.empty() || m_Groups.back().image != image) m_Groups.push_back({image, {}});
+        std::vector<UiQuad>& quads = m_Groups.back().quads;
+        if (m_Tilt == 0)
+        {
+            quads.push_back(quad);
+            return;
+        }
+
+        // Each column moves down or up, then each row to the side. What moves equally far stays in one piece.
+        const glm::ivec2 start(quad.position), size(quad.size);
+        for (int x = 0, nextX = 0; x < size.x; x = nextX)
+        {
+            const int down = GetShift(start.x + x - m_TiltMiddle.x);
+            while (nextX < size.x && GetShift(start.x + nextX - m_TiltMiddle.x) == down) ++nextX;
+            for (int y = 0, nextY = 0; y < size.y; y = nextY)
+            {
+                const int top = start.y + down - m_TiltMiddle.y;
+                const int left = GetShift(top + y);
+                while (nextY < size.y && GetShift(top + nextY) == left) ++nextY;
+
+                UiQuad piece = quad;
+                piece.position = start + glm::ivec2(x - left, y + down);
+                piece.size = glm::ivec2(nextX - x, nextY - y);
+                if (quad.imageSize.x > 0) // not for a box, it has the same color everywhere
+                {
+                    piece.imagePosition += glm::vec2(x, y);
+                    piece.imageSize = piece.size;
+                }
+                quads.push_back(piece);
+            }
+        }
+    }
+
+    void Ui::SetTilt(glm::ivec2 middle, float tilt)
+    {
+        m_TiltMiddle = middle;
+        m_Tilt = tilt;
+    }
+
+    int Ui::GetShift(int distance) const
+    {
+        return static_cast<int>(std::round(static_cast<float>(distance) * m_Tilt));
+    }
+
+    glm::ivec2 Ui::GetMouse() const
+    {
+        // The two steps of Add backwards
+        glm::ivec2 mouse = m_Mouse;
+        mouse.x += GetShift(mouse.y - m_TiltMiddle.y);
+        mouse.y -= GetShift(mouse.x - m_TiltMiddle.x);
+        return mouse;
+    }
+
+    bool Ui::IsMouseOver(glm::ivec2 position, glm::ivec2 size) const
+    {
+        const glm::ivec2 mouse = GetMouse();
+        return mouse.x >= position.x && mouse.y >= position.y && mouse.x < position.x + size.x && mouse.y < position.y + size.y;
+    }
+
     void Ui::Begin(glm::ivec2 windowSize, glm::vec2 mouse)
     {
-        m_Quads.clear();
+        m_Groups.clear();
+        ResetTilt();
         m_Scale = std::max(1, std::min(windowSize.x / smallestSize.x, windowSize.y / smallestSize.y));
         m_Size = windowSize / m_Scale;
         m_Mouse = glm::ivec2(glm::floor(mouse / static_cast<float>(m_Scale)));
+        m_WindowSize = windowSize;
     }
 }

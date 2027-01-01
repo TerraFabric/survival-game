@@ -28,7 +28,7 @@ namespace vox
         {
             if (renderable.mesh)
             {
-                renderer.AddToDraw(*renderable.mesh, entity.GetWorldMatrix(), renderable.edgeLines, renderable.castsShadows);
+                renderer.AddToDraw(*renderable.mesh, entity.GetWorldMatrix(), renderable.edgeLines, renderable.castsShadows, renderable.highlight);
             }
         }
     }

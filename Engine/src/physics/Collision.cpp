@@ -34,49 +34,62 @@ namespace vox
         return offset;
     }
 
-    static glm::vec2 ResolveRotatedBox(glm::vec2 offset, glm::vec2 size, float radius, const glm::mat4& matrix)
+    static glm::vec2 ResolveRotatedBox(glm::vec2 offset, const Obstacle& obstacle, float radius)
     {
-        const glm::vec2 right(matrix[0].x, matrix[0].z);    // where x of the box points to in the world
-        const glm::vec2 forward(matrix[2].x, matrix[2].z);   // and its z
+        const glm::vec2 local(glm::dot(offset, obstacle.right), glm::dot(offset, obstacle.forward));
+        const glm::vec2 result = ResolveBox(local, obstacle.collider.size, radius);
 
-        const glm::vec2 local(glm::dot(offset, right), glm::dot(offset, forward));
-        const glm::vec2 result = ResolveBox(local, size, radius);
-
-        if (result == local) return offset;  // no collision. Turning it back would change it a tiny bit
-        return right * result.x + forward * result.y;
+        if (result == local) return offset; // no collision. Turning it back would change it a tiny bit
+        return obstacle.right * result.x + obstacle.forward * result.y;
     }
 
-    // Moves the position out of all colliders, and returns the new position.
+    static Obstacle GetObstacle(Entity entity, const Collider& collider)
+    {
+        const glm::mat4 matrix = entity.GetWorldMatrix();
+        return {collider, glm::vec3(matrix[3]), { matrix[0].x, matrix[0].z}, {matrix[2].x, matrix[2].z}};
+    }
+
+    // Where someone has to be instead, or the same position if the don't touch
+    static glm::vec3 MoveOut(const Obstacle& obstacle, glm::vec3 position, float radius, float height)
+    {
+        const Collider& collider = obstacle.collider;
+        const glm::vec3 center = obstacle.center;
+        if (position.y >= center.y + collider.height || position.y + height <= center.y) return position; // above or below it
+
+        const glm::vec2 offset(position.x - center.x, position.z - center.z);
+        glm::vec2 result = offset;
+        if(collider.shape == Collider::Shape::Circle)
+            result = ResolveCircle(offset, collider.radius, radius);
+        else if (collider.shape == Collider::Shape::Box)
+            result = ResolveRotatedBox(offset, obstacle, radius);
+
+        if (result == offset) return position;
+        return { center.x + result.x, position.y, center.z + result.y}; // y of the vec2 is z in the world
+    }
+
+    std::vector<Obstacle> GetObstacles(Scene& scene)
+    {
+        std::vector<Obstacle> obstacles;
+        for (auto [entity, collider] : scene.Each<Collider>()) obstacles.push_back(GetObstacle(entity, collider));
+        return obstacles;
+    }
+
+    bool IsFree(const std::vector<Obstacle>& obstacles, glm::vec3 position, float radius, float height)
+    {
+        for (const Obstacle& obstacle : obstacles)
+            if (MoveOut(obstacle, position, radius, height) != position) return false;
+        return true;
+    }
+
     glm::vec3 ResolveCollision(Scene& scene, glm::vec3 position, float radius, float height)
     {
         for (int pass = 0; pass < maxPasses; ++pass)
         {
-            bool moved = false;
+            const glm::vec3 before = position;
             for (auto [entity, collider] : scene.Each<Collider>())
-            {
-                const glm::vec3 center = entity.GetWorldPosition();
-
-                if (position.y >= center.y + collider.height || position.y + height <= center.y) continue; // no collision in the y axis
-
-                const glm::vec2 offset(position.x - center.x, position.z - center.z);
-
-                glm::vec2 result = offset;
-                if (collider.shape == Collider::Shape::Circle)
-                    result = ResolveCircle(offset, collider.radius, radius);
-                else if (collider.shape == Collider::Shape::Box)
-                    result = ResolveRotatedBox(offset, collider.size, radius, entity.GetWorldMatrix());
-
-                if (result == offset) continue; // no collision
-
-                position.x = center.x + result.x;
-                position.z = center.z + result.y; // y of the vec2 is z in the world
-
-                moved = true;
-            }
-
-            if (!moved) break; // no more collisions
+                position = MoveOut(GetObstacle(entity, collider), position, radius, height);
+            if (position == before) break; // no more collisions
         }
-
         return position;
     }
 }

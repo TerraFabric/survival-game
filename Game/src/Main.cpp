@@ -4,6 +4,12 @@
 #include "controls/Controls.h"
 #include "player/Player.h"
 #include "camera/PlayerCamera.h"
+#include "items/Item.h"
+#include "items/ItemTypes.h"
+#include "storage/Storage.h"
+#include "task/Task.h"
+#include "ui/ArtClient.h"
+#include "notice/NoticeClient.h"
 
 #include <vox/core/Application.h>
 #include <vox/network/Client.h>
@@ -48,10 +54,13 @@ static const char* GetText(vox::Reason reason)
 // address: empty to play alone.
 static void AddNetwork(vox::Scene& scene, const std::string& address, int port)
 {
-    auto& client = scene.Add<vox::Client>(gameVersion);
+    const auto& itemTypes = scene.Get<ItemTypes>();
+    const std::string version = GetFullVersion(itemTypes);
+
+    auto& client = scene.Add<vox::Client>(version);
     scene.Add<vox::ClientReplication>(scene, client);
     if (address.empty())
-        client.Connect(scene.Add<ServerWorld>(vox::ServerConfig{.version = gameVersion}).server);
+        client.Connect(scene.Add<ServerWorld>(vox::ServerConfig{.version = version}, itemTypes).server);
     else
         client.Connect(address, port);
 
@@ -68,18 +77,27 @@ static void AddNetwork(vox::Scene& scene, const std::string& address, int port)
     });
 }
 
-static void BuildWorld(vox::Scene& scene, const std::string& address, int port)
+static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const ItemTypes& itemTypes, const std::string& address, int port)
 {
+    scene.Add<ItemTypes>(itemTypes);
+
     auto ground = scene.CreateEntity();
     ground.Add<vox::MeshRenderer>(CreateGround());
+    ground.Get<vox::MeshRenderer>().edgeLines = false; // or it gets a bright line around everything that lies on it
 
     BuildMap(scene);
     AddMapMeshes(scene);
 
+    AddArt(scene, assets);
     AddNetwork(scene, address, port); // first, the others need the client
     AddControls(scene);
     AddPlayersToClient(scene);
-    AddPlayerCamera(scene); // last, it follows where our player is now
+    AddTasksToClient(scene);
+    AddStorageToClient(scene);
+    AddItemsToClient(scene, assets);
+    AddPlayerCamera(scene); // after the players, it follows where ours is now
+    AddTaskProgress(scene); // after the camera
+    AddNotices(scene); // after the camera, or the text would shake while he walks
 }
 
 // game.exe                   to play alone
@@ -90,9 +108,10 @@ int main(int count, char** arguments)
     {
         const std::string address = count > 1 ? arguments[1] : "";
         const int port = count > 2 ? std::atoi(arguments[2]) : gamePort;
+        const ItemTypes itemTypes(ASSET_FOLDER "/data/items.json"); // set in Game/CMakeLists.txt
 
-        vox::Application app({.assetFolder = ASSET_FOLDER}); // set in Game/CMakeLists.txt
-        app.Run([&](vox::Scene& scene, vox::SceneManager&, vox::Assets&) { BuildWorld(scene, address, port); });
+        vox::Application app({.assetFolder = ASSET_FOLDER});
+        app.Run([&](vox::Scene& scene, vox::SceneManager&, vox::Assets& assets) { BuildWorld(scene, assets, itemTypes, address, port); });
         return 0;
     }
     catch (const std::exception& error)

@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <glm/glm.hpp>
+#include <optional>
 #include <vector>
 
 // What the Client.cpp files of the player share. The three components are only on our own player.
@@ -33,6 +34,9 @@ struct Prediction
     std::uint32_t lastInput = 0;     // the number of the newest one
     float waiting = 0;               // seconds that were too short for a tick
 };
+
+// PlayerClient.cpp
+std::optional<glm::ivec2> GetHeadOnScreen(vox::Scene& scene); // of our player, in pixels of the ui. Ask after the camera has moved
 
 // PlayerIntentClient.cpp
 void ReadPlayerIntent(vox::Scene& scene, float seconds); // system: from the keys to PlayerIntent

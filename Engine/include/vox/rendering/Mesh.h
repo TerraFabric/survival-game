@@ -41,6 +41,7 @@ namespace vox
         // A ball around all of it, in its own space.
         glm::vec3 GetMiddle() const { return m_Middle; }
         float GetRadius() const { return m_Radius; }
+        glm::vec3 GetSize() const { return m_Size; }
 
         // Never used again for another mesh, not even after this one is deleted.
         std::uint64_t GetNumber() const { return m_Number; }
@@ -51,6 +52,7 @@ namespace vox
         int m_VertexCount = 0;
         glm::vec3 m_Middle{0};
         float m_Radius = 0;
+        glm::vec3 m_Size{0};
         std::uint64_t m_Number = 0;
         std::vector<Surface> m_Surfaces;
     };

@@ -37,18 +37,21 @@ namespace vox
 
     void UiRenderer::Draw(const Ui& ui, glm::ivec2 windowSize)
     {
-        if (ui.m_Quads.empty() || windowSize.x <= 0 || windowSize.y <= 0) return;
+        if (windowSize.x <= 0 || windowSize.y <= 0) return; // the window is minimized
 
         m_Shader.Use();
         m_Shader.Set("pixelSize", 2.0f * static_cast<float>(ui.m_Scale) / glm::vec2(windowSize)); // the screen goes from -1 to 1
-        m_Letters.Bind(0); // "binding = 0" in ui.frag
-        m_QuadBuffer.SetData(ui.m_Quads.data(), ui.m_Quads.size() * sizeof(UiQuad));
-        m_QuadBuffer.Bind(0); // "binding = 0" in ui.vert
-
         glEnable(GL_BLEND); // mixes with what is behind it
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glBindVertexArray(m_EmptyVertexArray);
-        glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<GLsizei>(ui.m_Quads.size())); // 4 corners for each
+
+        for (const UiGroup& group : ui.m_Groups) // in their order, so what was added later is in front
+        {
+            (group.image ? *group.image : m_Letters).Bind(0); // "binding = 0" in ui.frag
+            m_QuadBuffer.SetData(group.quads.data(), group.quads.size() * sizeof(UiQuad));
+            m_QuadBuffer.Bind(0); // "binding = 0" in ui.vert
+            glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<GLsizei>(group.quads.size())); // 4 corners for each
+        }
         glDisable(GL_BLEND);
     }
 }

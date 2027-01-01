@@ -1,0 +1,56 @@
+#include "task/TaskClient.h"
+
+#include "player/PlayerClient.h"
+#include "ui/ArtClient.h"
+
+#include <vox/ui/Ui.h>
+
+#include <algorithm>
+#include <variant>
+
+static constexpr glm::ivec2 barSize(50, 7); // in pixels of the ui. The pencil line is 48 long at most
+static constexpr int gap = 4;               // between his head and the bar
+
+static constexpr glm::vec4 paperColor(0.89f, 0.83f, 0.67f, 1);
+static constexpr glm::vec4 shadowColor(0, 0, 0, 0.35f);
+
+// What he is doing, for each kind of task. A new kind needs one too, or it doesn't compile.
+static const char* GetText(const WalkToTask&) { return "Walking"; } // not shown now, walking has no progress
+static const char* GetText(const GrabTask&) { return "Grabbing"; }
+static const char* GetText(const TakeTask&) { return "Grabbing"; }
+static const char* GetText(const WearTask&) { return "Putting on"; }
+static const char* GetText(const WearOwnTask&) { return "Putting on"; }
+static const char* GetText(const DropTask& task) { return task.item.IsWorn() ? "Taking off" : "Dropping"; }
+static const char* GetText(const StowTask& task) { return task.item.IsWorn() ? "Taking off" : "Stowing"; }
+static const char* GetText(const EquipTask&) { return "Equipping"; }
+
+bool IsTaskRunning(vox::Scene& scene)
+{
+    for (auto [entity, queue] : scene.Each<TaskQueue>()) // only our player
+        return queue.seconds > 0;
+    return false;
+}
+
+// System: a strip of paper with a pencil line that gets longer, and what he does above it. Only for the task of now, not for the whole queue.
+static void DrawProgress(vox::Scene& scene, float)
+{
+    for (auto [entity, queue] : scene.Each<TaskQueue>()) // only our player
+    {
+        const auto head = GetHeadOnScreen(scene);
+        if (queue.seconds <= 0 || !head) continue;
+
+        auto& ui = scene.Get<vox::Ui>();
+        const glm::ivec2 position = *head - glm::ivec2(barSize.x / 2, barSize.y + gap);
+        ui.Box(position + 1, barSize, shadowColor);
+        ui.Box(position, barSize, paperColor);
+
+        const float part = std::min(queue.secondsPassed / queue.seconds, 1.0f); // it waits at the end if the answer takes longer
+        WriteTextOverWorld(scene, {head->x, position.y - 2}, std::visit([](const auto& task) { return GetText(task); }, queue.tasks.front()));
+        DrawPencilLine(scene, position + glm::ivec2(1, 2), static_cast<int>(part * (barSize.x - 2)));
+    }
+}
+
+void AddTaskProgress(vox::Scene& scene)
+{
+    scene.AddSystem(DrawProgress);
+}

@@ -33,6 +33,7 @@ namespace vox
             Scene& scene = m_Scenes.GetCurrent();
             scene.Get<Input>() = m_Window->GetInput(); // a copy, for the systems
             scene.Get<Ui>().Begin(m_Window->GetFramebufferSize(), m_Window->GetInput().GetMouse());
+            scene.Get<MouseRay>() = m_Renderer->GetMouseRay(m_Window->GetInput().GetMouse(), m_Window->GetFramebufferSize());
             scene.Update(seconds);
             RenderScene(scene, *m_Renderer);
 

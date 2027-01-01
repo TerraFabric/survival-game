@@ -2,9 +2,42 @@
 
 #include <GLFW/glfw3.h>
 #include <algorithm>
+#include <cctype>
 
 namespace vox
 {
+    std::string GetKeyName(Key key)
+    {
+        switch (key)
+        {
+        case Key::Space: return "Space";
+        case Key::Escape: return "Esc";
+        case Key::Enter: return "Enter";
+        case Key::Tab: return "Tab";
+        case Key::Backspace: return "Backspace";
+        case Key::Insert: return "Insert";
+        case Key::Delete: return "Delete";
+        case Key::Right: return "Right";
+        case Key::Left: return "Left";
+        case Key::Down: return "Down";
+        case Key::Up: return "Up";
+        case Key::Shift: return "Shift";
+        case Key::Control: return "Ctrl";
+        case Key::Alt: return "Alt";
+        case Key::MouseLeft: return "Mouse left";
+        case Key::MouseRight: return "Mouse right";
+        case Key::MouseMiddle: return "Mouse middle";
+        default: break;
+        }
+        if (key >= Key::F1 && key <= Key::F12) return "F" + std::to_string(int(key) - int(Key::F1) + 1);
+
+        const char* name = int(key) < int(Key::MouseLeft) ? glfwGetKeyName(int(key), 0) : nullptr; // only for letters and numbers
+        if (!name) return "?";
+        std::string text = name;
+        for (char& letter : text) letter = static_cast<char>(std::toupper(static_cast<unsigned char>(letter)));
+        return text;
+    }
+
     static Input& Get(GLFWwindow* window)
     {
         return *static_cast<Input*>(glfwGetWindowUserPointer(window));

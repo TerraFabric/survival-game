@@ -2,6 +2,9 @@
 
 #define NOMINMAX
 #include <enet/enet.h>
+#ifdef _WIN32
+#include <MSWSock.h>
+#endif
 #include <stdexcept>
 
 namespace vox
@@ -17,6 +20,17 @@ namespace vox
             if (!started) throw std::runtime_error("Could not start the network");
         }
 
+        // When we send to a program that is gone, Windows reports it the next time that we receive. ENet stops receiving then,
+        // so one game that crashed would keep the messages of all others waiting.
+        void IgnoreGonePrograms([[maybe_unused]] ENetSocket socket)
+        {
+#ifdef _WIN32
+            BOOL report = FALSE;
+            DWORD unused = 0;
+            WSAIoctl(socket, SIO_UDP_CONNRESET, &report, sizeof(report), nullptr, 0, &unused, nullptr, nullptr);
+#endif
+        }
+
         class EnetConnection : public Connection
         {
         public:
@@ -25,6 +39,7 @@ namespace vox
                 // Don't let anyone fill our memory. By itself, ENet allows 32 MB.
                 m_Host->maximumPacketSize = largestMessage;
                 m_Host->maximumWaitingData = largestMessage;
+                IgnoreGonePrograms(m_Host->socket);
             }
 
             ~EnetConnection() override

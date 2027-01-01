@@ -27,6 +27,7 @@ namespace vox
                 highest = glm::max(highest, vertex.position);
             }
             m_Middle = (lowest + highest) / 2.0f;
+            m_Size = highest - lowest;
             for (const Vertex& vertex : vertices)
                 m_Radius = std::max(m_Radius, glm::distance(vertex.position, m_Middle));
         }

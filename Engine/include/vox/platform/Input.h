@@ -3,6 +3,7 @@
 #include "vox/core/ClientOnly.h"
 
 #include <glm/glm.hpp>
+#include <string>
 
 struct GLFWwindow;
 
@@ -22,6 +23,9 @@ namespace vox
         Count = 408
     };
     // clang-format on
+
+    // For the player, such as "Tab" or "W". For a letter it is the one that is printed on his keyboard.
+    std::string GetKeyName(Key key);
 
     // What the keyboard and the mouse did in this frame.
     class Input

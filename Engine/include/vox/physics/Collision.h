@@ -3,6 +3,7 @@
 #include "vox/scene/Scene.h"
 
 #include <glm/glm.hpp>
+#include <vector>
 
 namespace vox
 {
@@ -22,5 +23,18 @@ namespace vox
         glm::vec2 size{1.0f, 1.0f}; // for box shape
     };
 
+    // A Collider and where it is in the world. To ask many times at once, collect them first: that is the slow part
+    struct Obstacle
+    {
+        Collider collider;
+        glm::vec3 center{0};
+        glm::vec2 right{1, 0};      // where x of the collider points to in the world
+        glm::vec2 forward{0, 1};    // and its z
+    };
+
+    std::vector<Obstacle> GetObstacles(Scene& scene);
+    bool IsFree(const std::vector<Obstacle>& obstacles, glm::vec3 position, float radius, float height); // does someone fit here?
+
+    // Moves the position out of all colliders, and returns the new position
     glm::vec3 ResolveCollision(Scene& scene, glm::vec3 position, float radius, float height);
 }

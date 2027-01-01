@@ -4,8 +4,13 @@
 #include "GameConfig.h"
 
 static constexpr float walkSpeed = 4; // units per second
-static constexpr float playerRadius = 0.5f;
-static constexpr float playerHeight = 2.0f;
+
+vox::Entity FindPlayer(vox::Scene& scene, vox::ClientId id)
+{
+    for (auto [entity, player] : scene.Each<Player>())
+        if (player.id == id) return entity;
+    return {};
+}
 
 glm::vec3 MovePlayer(vox::Scene& scene, glm::vec3 position, glm::vec2 direction)
 {
