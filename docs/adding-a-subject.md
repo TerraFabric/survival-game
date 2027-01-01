@@ -11,6 +11,8 @@ Answer these. They decide which files you need.
 | --- | --- |
 | Do others see it? | a component with `name` and `Fields`, and `Register` on both sides |
 | Does the player ask for it? | a message from the client, and a check on the server |
+| Does it take time? | a task instead of a message of its own, see [architecture](architecture.md#tasks-what-takes-time) |
+| May only one player know it? | not in `Fields` of the component, but a message to him, see [architecture](architecture.md#what-only-one-player-may-know) |
 | Does it only change how things look? | only a `...Client.cpp` |
 | Is it the same on both sides, such as walls? | a `.cpp` without an ending, used by both. See `BuildMap` |
 | Could another game use it? | then it is part of the engine |

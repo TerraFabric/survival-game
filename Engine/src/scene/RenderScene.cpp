@@ -5,9 +5,9 @@
 
 namespace vox
 {
-    void RenderScene(Scene &scene, Renderer &renderer)
+    void RenderScene(Scene& scene, Renderer& renderer)
     {
-        const Environment &environment = scene.Get<Environment>();
+        const Environment& environment = scene.Get<Environment>();
         const Entity camera = environment.mainCamera;
         if (!camera.IsValid() || !camera.IsEnabled<Camera>()) return;
 
@@ -28,7 +28,7 @@ namespace vox
         {
             if (renderable.mesh)
             {
-                renderer.AddToDraw(*renderable.mesh, entity.GetWorldMatrix(), renderable.edgeLines, renderable.castsShadows);
+                renderer.AddToDraw(*renderable.mesh, entity.GetWorldMatrix(), renderable.edgeLines, renderable.castsShadows, renderable.highlight);
             }
         }
     }

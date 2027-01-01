@@ -24,23 +24,24 @@ namespace vox
         int firstVertex = 0;
         int vertexCount = 0;
     };
-    
+
     class Mesh
     {
     public:
-        Mesh(const std::vector<Vertex> &vertices); // without textures
-        Mesh(const std::vector<Vertex> &vertices, std::vector<Surface> surfaces);
+        Mesh(const std::vector<Vertex>& vertices); // without textures
+        Mesh(const std::vector<Vertex>& vertices, std::vector<Surface> surfaces);
         ~Mesh();
-        Mesh(const Mesh &) = delete;
-        Mesh &operator=(const Mesh &) = delete;
+        Mesh(const Mesh&) = delete;
+        Mesh& operator=(const Mesh&) = delete;
 
         void Bind() const;
         int GetVertexCount() const { return m_VertexCount; }
-        const std::vector<Surface> &GetSurfaces() const { return m_Surfaces; }
+        const std::vector<Surface>& GetSurfaces() const { return m_Surfaces; }
 
         // A ball around all of it, in its own space.
         glm::vec3 GetMiddle() const { return m_Middle; }
         float GetRadius() const { return m_Radius; }
+        glm::vec3 GetSize() const { return m_Size; }
 
         // Never used again for another mesh, not even after this one is deleted.
         std::uint64_t GetNumber() const { return m_Number; }
@@ -51,6 +52,7 @@ namespace vox
         int m_VertexCount = 0;
         glm::vec3 m_Middle{0};
         float m_Radius = 0;
+        glm::vec3 m_Size{0};
         std::uint64_t m_Number = 0;
         std::vector<Surface> m_Surfaces;
     };

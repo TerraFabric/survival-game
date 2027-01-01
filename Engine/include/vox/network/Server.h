@@ -25,9 +25,9 @@ namespace vox
     class Server
     {
     public:
-        explicit Server(const ServerConfig &config = {}); // throws if the port is taken
-        Server(const Server &) = delete;
-        Server &operator=(const Server &) = delete;
+        explicit Server(const ServerConfig& config = {}); // throws if the port is taken
+        Server(const Server&) = delete;
+        Server& operator=(const Server&) = delete;
 
         void Update(); // calls the functions below for everything that arrived. Often, such as 20 times per second
 
@@ -37,13 +37,19 @@ namespace vox
 
         // One function for each type of message. Check what is in it: the player may cheat.
         template <Message T>
-        void On(std::function<void(ClientId, const T &)> function) { m_Handlers.Add<T>(std::move(function)); }
+        void On(std::function<void(ClientId, const T&)> function)
+        {
+            m_Handlers.Add<T>(std::move(function));
+        }
 
         template <Message T>
-        void Send(ClientId to, const T &message, vox::Send how = vox::Send::Reliable) { SendBytes(to, ToBytes(message), how); }
+        void Send(ClientId to, const T& message, vox::Send how = vox::Send::Reliable)
+        {
+            SendBytes(to, ToBytes(message), how);
+        }
 
         template <Message T>
-        void SendToAll(const T &message, vox::Send how = vox::Send::Reliable)
+        void SendToAll(const T& message, vox::Send how = vox::Send::Reliable)
         {
             const Bytes bytes = ToBytes(message);
             for (ClientId player : GetClients()) SendBytes(player, bytes, how);
@@ -57,7 +63,7 @@ namespace vox
 
         struct Client
         {
-            Connection *connection;
+            Connection* connection;
             int peer;
             bool joined = false; // after a good Hello
             int mistakes = 0;    // messages that made no sense
@@ -65,10 +71,10 @@ namespace vox
         };
 
         std::unique_ptr<Connection> CreateLocalConnection(); // the end for a Client in the same program
-        void Handle(Connection &connection, const ConnectionEvent &event);
-        void Receive(ClientId id, const Bytes &bytes);
-        void SendBytes(ClientId to, const Bytes &bytes, vox::Send how);
-        ClientId Find(const Connection &connection, int peer) const; // 0 if we don't know him
+        void Handle(Connection& connection, const ConnectionEvent& event);
+        void Receive(ClientId id, const Bytes& bytes);
+        void SendBytes(ClientId to, const Bytes& bytes, vox::Send how);
+        ClientId Find(const Connection& connection, int peer) const; // 0 if we don't know him
         void Forget(ClientId id);
 
         ServerConfig m_Config;

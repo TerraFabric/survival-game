@@ -1,0 +1,33 @@
+{
+  "axe": {
+    "name": "Axe",
+    "mesh": "items/axe.glb",
+    "weight": 2,
+    "equippable": true
+  },
+  "backpack": {
+    "name": "Backpack",
+    "mesh": "items/backpack.glb",
+    "wear": "back",
+    "weight": 1.2,
+    "holds": 15
+  },
+  "jeans": {
+    "name": "Jeans",
+    "mesh": "items/jeans.glb",
+    "wear": "legs",
+    "weight": 0.6,
+    "holds": 1
+  },
+  "nails": {
+    "name": "Nails",
+    "mesh": "items/nails.glb",
+    "weight": 0.01
+  },
+  "plank": {
+    "name": "Plank",
+    "mesh": "items/plank.glb",
+    "weight": 3,
+    "bulky": true
+  }
+}

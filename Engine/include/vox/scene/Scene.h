@@ -42,25 +42,31 @@ namespace vox
         //     for (auto [entity, transform, player] : scene.Each<Transform, Player>())
         // Write "auto", the components are references anyway. One without data, such as "struct Enemy {};", is not in the list.
         template <typename... T>
-        EntityRange<T...> Each() { return EntityRange<T...>(m_Registry); }
+        EntityRange<T...> Each()
+        {
+            return EntityRange<T...>(m_Registry);
+        }
 
         // Data of the whole scene, one of each type, such as the time of day. What each entity has of its own is a component.
         template <typename T, typename... Args>
-        T &Add(Args &&...args)
+        T& Add(Args&&... args)
         {
             assert(!Has<T>());
             return m_Registry.ctx().emplace<T>(std::forward<Args>(args)...);
         }
 
         template <typename T>
-        T &Get()
+        T& Get()
         {
             assert(Has<T>());
             return m_Registry.ctx().get<T>();
         }
 
         template <typename T>
-        bool Has() const { return m_Registry.ctx().contains<T>(); }
+        bool Has() const
+        {
+            return m_Registry.ctx().contains<T>();
+        }
 
         void Update(float seconds); // runs all systems once
 

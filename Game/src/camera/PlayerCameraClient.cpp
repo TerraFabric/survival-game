@@ -1,6 +1,7 @@
 #include "camera/PlayerCamera.h"
 
 #include "controls/Controls.h"
+#include "items/ItemClient.h"
 #include "player/PlayerClient.h"
 
 #include <vox/scene/Components.h>
@@ -10,7 +11,7 @@
 
 // While the key is held, the mouse turns the camera to the sides and tilts it up and down.
 // A click without moving puts it back.
-static void RotateWithMouse(vox::Scene &scene, PlayerCamera &camera)
+static void RotateWithMouse(vox::Scene& scene, PlayerCamera& camera)
 {
     const float yawPerPixel = glm::radians(0.2f), pitchPerPixel = glm::radians(0.13f);
     const float lowest = glm::radians(25.0f), highest = glm::radians(75.0f);
@@ -48,7 +49,8 @@ static void SmoothAngles(PlayerCamera& camera, float seconds)
 static void ZoomWithWheel(vox::Scene& scene, PlayerCamera& camera, float seconds)
 {
     const float furthest = -2, closest = 3;
-    camera.zoomTarget = std::clamp(camera.zoomTarget + scene.Get<vox::Input>().GetWheel(), furthest, closest);
+    if (!scene.Get<Inventory>().pointed) // there the wheel scrolls
+        camera.zoomTarget = std::clamp(camera.zoomTarget + scene.Get<vox::Input>().GetWheel(), furthest, closest);
 
     const float whole = glm::round(camera.zoomTarget); // a touchpad also makes parts of a step
     const float left = whole - camera.zoom;
@@ -65,8 +67,8 @@ static void LookAtMyPlayer(vox::Scene& scene, PlayerCamera& camera)
 static void Place(vox::Transform& transform, const PlayerCamera& camera)
 {
     const glm::vec3 back(glm::sin(camera.yaw) * glm::cos(camera.pitch), // from the player to the camera
-                         glm::sin(camera.pitch),
-                         glm::cos(camera.yaw) * glm::cos(camera.pitch));
+        glm::sin(camera.pitch),
+        glm::cos(camera.yaw) * glm::cos(camera.pitch));
     transform.localPosition = camera.lookAt + back * camera.distance;
     transform.localRotation = {-camera.pitch, camera.yaw, 0};
 }

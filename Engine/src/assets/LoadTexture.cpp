@@ -10,16 +10,16 @@
 
 namespace vox
 {
-    std::shared_ptr<Texture> LoadTexture(const std::string &path)
+    std::shared_ptr<Texture> LoadTexture(const std::string& path)
     {
         std::ifstream file(path, std::ios::binary);
         if (!file.is_open()) throw std::runtime_error("Failed to open image: " + path);
 
         const std::vector<char> bytes{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-        return ReadTexture(reinterpret_cast<const unsigned char *>(bytes.data()), bytes.size(), path);
+        return ReadTexture(reinterpret_cast<const unsigned char*>(bytes.data()), bytes.size(), path);
     }
 
-    std::shared_ptr<Texture> ReadTexture(const unsigned char *file, std::size_t size, const std::string &name)
+    std::shared_ptr<Texture> ReadTexture(const unsigned char* file, std::size_t size, const std::string& name)
     {
         glm::ivec2 imageSize;
         const int channels = 4; // also for images without alpha

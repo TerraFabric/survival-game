@@ -9,12 +9,13 @@ namespace vox
     // A mesh that has to be drawn in this frame.
     struct DrawCall
     {
-        const Mesh *mesh;
+        const Mesh* mesh;
         glm::mat4 transform;
         glm::vec3 middle; // a ball around it, in the world
         float radius;
         bool edgeLines;
         bool castsShadows;
+        float highlight;
     };
 
     // A light in this frame, the same as in mesh.frag. The shader reads the memory as it is, so the order and the sizes matter.
@@ -35,5 +36,5 @@ namespace vox
     static_assert(sizeof(LightData) == 64);
 
     // Can a camera see some of this ball? toScreen is its projection * view. Sometimes true for one just outside of a corner.
-    bool IsInView(const glm::mat4 &toScreen, glm::vec3 middle, float radius);
+    bool IsInView(const glm::mat4& toScreen, glm::vec3 middle, float radius);
 }

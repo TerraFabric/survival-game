@@ -12,6 +12,7 @@
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <optional>
 
 namespace vox
 {
@@ -25,8 +26,8 @@ namespace vox
     //         void Fields(auto &fields) { fields(tree, strength); }
     //     };
     //
-    // A field can be a number, bool, enum, string, glm vector, a std::vector of those, or a struct that has Fields itself.
-    // Not "long", because it has another size on Linux.
+    // A field can be a number, bool, enum, string, glm vector, a std::vector or std::optional of those,
+    // or a struct that has Fields itself.
     template <typename T>
     concept Message = requires { { T::name } -> std::convertible_to<const char *>; };
 
@@ -39,13 +40,16 @@ namespace vox
     {
     public:
         template <typename... T>
-        void operator()(const T &...values) { (Write(values), ...); }
+        void operator()(const T&... values)
+        {
+            (Write(values), ...);
+        }
 
         Bytes bytes;
 
     private:
         template <typename T>
-        void Write(const T &value)
+        void Write(const T& value)
         {
             if constexpr (std::is_enum_v<T>)
                 Write(static_cast<std::underlying_type_t<T>>(value));
@@ -69,21 +73,28 @@ namespace vox
             }
         }
 
-        void Write(const std::string &value)
+        void Write(const std::string& value)
         {
             Write(static_cast<std::uint32_t>(value.size()));
             for (char letter : value) Write(letter);
         }
 
         template <typename T>
-        void Write(const std::vector<T> &values)
+        void Write(const std::vector<T>& values)
         {
             Write(static_cast<std::uint32_t>(values.size()));
-            for (const T &value : values) Write(value);
+            for (const T& value : values) Write(value);
+        }
+
+        template <typename T>
+        void Write(const std::optional<T>& value)
+        {
+            Write(value.has_value());
+            if (value) Write(*value);
         }
 
         template <int size, typename T>
-        void Write(const glm::vec<size, T> &value)
+        void Write(const glm::vec<size, T>& value)
         {
             for (int i = 0; i < size; ++i) Write(value[i]);
         }
@@ -93,10 +104,13 @@ namespace vox
     class Reader
     {
     public:
-        explicit Reader(const Bytes &bytes) : m_Bytes(bytes) {}
+        explicit Reader(const Bytes& bytes) : m_Bytes(bytes) {}
 
         template <typename... T>
-        void operator()(T &...values) { (Read(values), ...); }
+        void operator()(T&... values)
+        {
+            (Read(values), ...);
+        }
 
         // Was everything there, and nothing more?
         bool IsValid() const { return !m_Failed && m_Place == m_Bytes.size(); }
@@ -105,7 +119,7 @@ namespace vox
         std::size_t GetLeft() const { return m_Bytes.size() - m_Place; }
 
         template <typename T>
-        void Read(T &value)
+        void Read(T& value)
         {
             if constexpr (std::is_enum_v<T>) // can be a number that is not in the enum
                 value = static_cast<T>(ReadAs<std::underlying_type_t<T>>());
@@ -152,14 +166,14 @@ namespace vox
             return 0;
         }
 
-        void Read(std::string &value)
+        void Read(std::string& value)
         {
             value.resize(ReadCount());
-            for (char &letter : value) Read(letter);
+            for (char& letter : value) Read(letter);
         }
 
         template <typename T>
-        void Read(std::vector<T> &values)
+        void Read(std::vector<T>& values)
         {
             const std::uint32_t count = ReadCount();
             values.clear();
@@ -167,19 +181,26 @@ namespace vox
                 values.push_back(ReadAs<T>());
         }
 
+        template <typename T>
+        void Read(std::optional<T>& value)
+        {
+            value.reset();
+            if (ReadAs<bool>()) value = ReadAs<T>();
+        }
+
         template <int size, typename T>
-        void Read(glm::vec<size, T> &value)
+        void Read(glm::vec<size, T>& value)
         {
             for (int i = 0; i < size; ++i) Read(value[i]);
         }
 
-        const Bytes &m_Bytes;
+        const Bytes& m_Bytes;
         std::size_t m_Place = 0;
         bool m_Failed = false;
     };
 
     template <Message T>
-    Bytes ToBytes(const T &message)
+    Bytes ToBytes(const T& message)
     {
         Writer writer;
         writer(messageNumber<T>, message);
@@ -194,20 +215,20 @@ namespace vox
     {
     public:
         template <Message T>
-        void Add(std::function<void(From..., const T &)> handler)
+        void Add(std::function<void(From..., const T&)> handler)
         {
-            const bool added = m_Handlers.emplace(messageNumber<T>, [handler = std::move(handler)](From... from, Reader &reader)
-            {
-                T message;
-                reader(message);
-                if (reader.IsValid()) handler(from..., message);
-                return reader.IsValid();
-            }).second;
+            const bool added = m_Handlers.emplace(messageNumber<T>, [handler = std::move(handler)](From... from, Reader& reader) {
+                                             T message;
+                                             reader(message);
+                                             if (reader.IsValid()) handler(from..., message);
+                                             return reader.IsValid();
+                                         })
+                                   .second;
             if (!added) throw std::logic_error(std::string("There are two functions for the message ") + T::name + ", or two messages with this name");
         }
 
         // False if the bytes are not a message that we know.
-        bool Handle(const Bytes &bytes, From... from) const
+        bool Handle(const Bytes& bytes, From... from) const
         {
             Reader reader(bytes);
             std::uint32_t number = 0;
@@ -217,6 +238,6 @@ namespace vox
         }
 
     private:
-        std::map<std::uint32_t, std::function<bool(From..., Reader &)>> m_Handlers;
+        std::map<std::uint32_t, std::function<bool(From..., Reader&)>> m_Handlers;
     };
 }

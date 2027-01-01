@@ -25,9 +25,9 @@ namespace vox
     // Which entities there are. Always all of them, but only sent when that changes
     struct EntitiesMessage
     {
-        static constexpr const char *name = "vox::EntitiesMessage";
+        static constexpr const char* name = "vox::EntitiesMessage";
         std::vector<NetworkId> ids;
-        void Fields(auto &fields) { fields(ids); }
+        void Fields(auto& fields) { fields(ids); }
     };
 
     // The new values of one type of component. T needs a name and Fields, the same as a message
@@ -38,13 +38,13 @@ namespace vox
         {
             NetworkId id = 0;
             T value;
-            void Fields(auto &fields) { fields(id, value); }
+            void Fields(auto& fields) { fields(id, value); }
         };
 
-        static constexpr const char *name = T::name;
+        static constexpr const char* name = T::name;
         std::vector<Item> changed;
         std::vector<NetworkId> removed;
-        void Fields(auto &fields) { fields(changed, removed); }
+        void Fields(auto& fields) { fields(changed, removed); }
     };
 
     // Where entities are. Transforms have their own message, because they change all the time.
@@ -80,35 +80,33 @@ namespace vox
     class ServerReplication
     {
     public:
-        ServerReplication(Scene &scene, Server &server);
-        ServerReplication(const ServerReplication &) = delete;
+        ServerReplication(Scene& scene, Server& server);
+        ServerReplication(const ServerReplication&) = delete;
 
         void Update(float seconds); // in every tick, after the scene
 
         template <Message T>
         void Register()
         {
-            m_SendChanges.push_back([this, sent = std::map<NetworkId, Bytes>()]() mutable
-                                    { SendChanges<T>(sent); });
-            m_SendAll.push_back([this](ClientId client)
-                                { SendAll<T>(client); });
+            m_SendChanges.push_back([this, sent = std::map<NetworkId, Bytes>()]() mutable { SendChanges<T>(sent); });
+            m_SendAll.push_back([this](ClientId client) { SendAll<T>(client); });
         }
 
     private:
         // sent: the bytes of each component that the clients have
         template <Message T>
-        void SendChanges(std::map<NetworkId, Bytes> &sent)
+        void SendChanges(std::map<NetworkId, Bytes>& sent)
         {
             ComponentsMessage<T> message;
             std::map<NetworkId, Bytes> now;
             for (auto [entity, networked, value] : m_Scene.Each<Networked, T>())
             {
-                const Bytes &bytes = now[networked.id] = ToBytes(value);
+                const Bytes& bytes = now[networked.id] = ToBytes(value);
                 const auto before = sent.find(networked.id);
                 if (before == sent.end() || before->second != bytes)
                     message.changed.push_back({networked.id, value});
             }
-            for (const auto &[id, bytes] : sent)
+            for (const auto& [id, bytes] : sent)
                 if (!now.contains(id))
                     message.removed.push_back(id);
 
@@ -138,8 +136,8 @@ namespace vox
         void SendTransforms();
         void SendAllTransforms(ClientId client); // for someone new
 
-        Scene &m_Scene;
-        Server &m_Server;
+        Scene& m_Scene;
+        Server& m_Server;
         double m_Time = 0; // seconds
         std::map<NetworkId, SentTransform> m_SentTransforms;
         NetworkId m_LastId = 0;
@@ -152,8 +150,8 @@ namespace vox
     class ClientReplication
     {
     public:
-        ClientReplication(Scene &scene, Client &client);
-        ClientReplication(const ClientReplication &) = delete;
+        ClientReplication(Scene& scene, Client& client);
+        ClientReplication(const ClientReplication&) = delete;
 
         void Update(float seconds); // in every frame, after the client. Moves the entities
 
@@ -161,18 +159,17 @@ namespace vox
         template <Message T>
         void Register()
         {
-            m_Client.On<ComponentsMessage<T>>([this](const ComponentsMessage<T> &message)
-                                              { Receive(message); });
+            m_Client.On<ComponentsMessage<T>>([this](const ComponentsMessage<T>& message) { Receive(message); });
         }
 
     private:
-        void Receive(const EntitiesMessage &message);
+        void Receive(const EntitiesMessage& message);
         void Receive(const TransformsMessage& message);
 
         template <Message T>
-        void Receive(const ComponentsMessage<T> &message)
+        void Receive(const ComponentsMessage<T>& message)
         {
-            for (const auto &item : message.changed)
+            for (const auto& item : message.changed)
             {
                 const auto found = m_Entities.find(item.id);
                 if (found == m_Entities.end())
@@ -193,8 +190,8 @@ namespace vox
             }
         }
 
-        Scene &m_Scene;
-        Client &m_Client;
+        Scene& m_Scene;
+        Client& m_Client;
         std::map<NetworkId, Entity> m_Entities;
 
         double m_Time = 0;      // of the server, that we show now. A little in the past

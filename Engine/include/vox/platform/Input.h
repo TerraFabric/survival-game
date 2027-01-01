@@ -3,12 +3,14 @@
 #include "vox/core/ClientOnly.h"
 
 #include <glm/glm.hpp>
+#include <string>
 
 struct GLFWwindow;
 
 namespace vox
 {
     // The numbers are those of GLFW. A key is its place on a US keyboard, not its letter, so WASD stays together on any layout.
+    // clang-format off: or each key gets a line of its own
     enum class Key
     {
         Space = 32,
@@ -20,6 +22,10 @@ namespace vox
         MouseLeft = 400, MouseRight, MouseMiddle, // ours: 400 + the button of GLFW
         Count = 408
     };
+    // clang-format on
+
+    // For the player, such as "Tab" or "W". For a letter it is the one that is printed on his keyboard.
+    std::string GetKeyName(Key key);
 
     // What the keyboard and the mouse did in this frame.
     class Input
@@ -33,11 +39,11 @@ namespace vox
 
     private:
         friend class Window;
-        void Connect(GLFWwindow *window);
+        void Connect(GLFWwindow* window);
         void Poll(); // starts a new frame
         void SetKey(int key, int action);
 
-        GLFWwindow *m_Window = nullptr;
+        GLFWwindow* m_Window = nullptr;
         bool m_Down[int(Key::Count)] = {};
         bool m_Pressed[int(Key::Count)] = {};
         bool m_Released[int(Key::Count)] = {};

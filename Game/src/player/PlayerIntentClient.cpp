@@ -10,7 +10,7 @@ static glm::vec2 ReadDirection(vox::Scene& scene)
     if (IsDown(scene, Action::Left)) direction.x -= 1;
     if (IsDown(scene, Action::Down)) direction.y += 1; // towards the camera
     if (IsDown(scene, Action::Up)) direction.y -= 1;
-    if(direction == glm::vec2(0)) return direction;
+    if (direction == glm::vec2(0)) return direction;
     return GetWorldDirection(scene, glm::normalize(direction)); // normalized, or walking diagonally would be faster
 }
 

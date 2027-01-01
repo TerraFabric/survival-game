@@ -15,10 +15,10 @@ namespace vox
 {
     using File = std::unique_ptr<cgltf_data, decltype(&cgltf_free)>; // frees itself, also after an error
 
-    static File Open(const std::string &path)
+    static File Open(const std::string& path)
     {
         cgltf_options options{};
-        cgltf_data *data = nullptr;
+        cgltf_data* data = nullptr;
         if (cgltf_parse_file(&options, path.c_str(), &data) != cgltf_result_success)
             throw std::runtime_error("Failed to open model: " + path);
 
@@ -29,41 +29,41 @@ namespace vox
     }
 
     // The value of one corner in a list, such as its position.
-    static glm::vec3 Read(const cgltf_accessor *list, cgltf_size corner)
+    static glm::vec3 Read(const cgltf_accessor* list, cgltf_size corner)
     {
         glm::vec4 value(0); // colors can have 4 numbers
         cgltf_accessor_read_float(list, corner, glm::value_ptr(value), 4);
         return glm::vec3(value);
     }
 
-    static glm::vec3 GetColor(const cgltf_material *material)
+    static glm::vec3 GetColor(const cgltf_material* material)
     {
         if (!material || !material->has_pbr_metallic_roughness) return glm::vec3(1);
         return glm::make_vec3(material->pbr_metallic_roughness.base_color_factor);
     }
 
     // The image that gives a material its color. Null if it has none.
-    static const cgltf_texture_view *GetImage(const cgltf_material *material)
+    static const cgltf_texture_view* GetImage(const cgltf_material* material)
     {
         if (!material || !material->has_pbr_metallic_roughness) return nullptr;
-        const cgltf_texture_view &view = material->pbr_metallic_roughness.base_color_texture;
+        const cgltf_texture_view& view = material->pbr_metallic_roughness.base_color_texture;
         return view.texture && view.texture->image ? &view : nullptr;
     }
 
-    static std::shared_ptr<Texture> ReadImage(const cgltf_image &image, const std::string &path)
+    static std::shared_ptr<Texture> ReadImage(const cgltf_image& image, const std::string& path)
     {
         if (!image.buffer_view) throw std::runtime_error("Export the model as .glb, so its images are inside: " + path);
         return ReadTexture(cgltf_buffer_view_data(image.buffer_view), image.buffer_view->size, path);
     }
 
     // A part is all triangles of an object that have the same material.
-    static void AddPart(std::vector<Vertex> &vertices, const cgltf_primitive &part, const glm::mat4 &transform)
+    static void AddPart(std::vector<Vertex>& vertices, const cgltf_primitive& part, const glm::mat4& transform)
     {
-        const cgltf_accessor *positions = cgltf_find_accessor(&part, cgltf_attribute_type_position, 0);
-        const cgltf_accessor *normals = cgltf_find_accessor(&part, cgltf_attribute_type_normal, 0);
-        const cgltf_accessor *colors = cgltf_find_accessor(&part, cgltf_attribute_type_color, 0);
-        const cgltf_texture_view *image = GetImage(part.material);
-        const cgltf_accessor *uvs = image ? cgltf_find_accessor(&part, cgltf_attribute_type_texcoord, image->texcoord) : nullptr;
+        const cgltf_accessor* positions = cgltf_find_accessor(&part, cgltf_attribute_type_position, 0);
+        const cgltf_accessor* normals = cgltf_find_accessor(&part, cgltf_attribute_type_normal, 0);
+        const cgltf_accessor* colors = cgltf_find_accessor(&part, cgltf_attribute_type_color, 0);
+        const cgltf_texture_view* image = GetImage(part.material);
+        const cgltf_accessor* uvs = image ? cgltf_find_accessor(&part, cgltf_attribute_type_texcoord, image->texcoord) : nullptr;
         if (part.type != cgltf_primitive_type_triangles || !positions) return; // such as loose lines and points
         if (part.has_draco_mesh_compression) throw std::runtime_error("Export the model without compression");
 
@@ -97,30 +97,30 @@ namespace vox
         }
     }
 
-    using Groups = std::map<const cgltf_image *, std::vector<Vertex>>; // what shares an image is drawn together. Null: no image
-    using Images = std::map<const cgltf_image *, std::shared_ptr<Texture>>;
+    using Groups = std::map<const cgltf_image*, std::vector<Vertex>>; // what shares an image is drawn together. Null: no image
+    using Images = std::map<const cgltf_image*, std::shared_ptr<Texture>>;
 
-    static void AddObject(Groups &groups, const cgltf_node &object)
+    static void AddObject(Groups& groups, const cgltf_node& object)
     {
         glm::mat4 transform; // where it was put in Blender
         cgltf_node_transform_world(&object, glm::value_ptr(transform));
         for (cgltf_size i = 0; i < object.mesh->primitives_count; ++i)
         {
-            const cgltf_primitive &part = object.mesh->primitives[i];
-            const cgltf_texture_view *image = GetImage(part.material);
+            const cgltf_primitive& part = object.mesh->primitives[i];
+            const cgltf_texture_view* image = GetImage(part.material);
             AddPart(groups[image ? image->texture->image : nullptr], part, transform);
         }
     }
 
     // Puts the groups one after another into a single mesh. Null if they are empty. Pieces of a file share its images.
-    static std::shared_ptr<Mesh> MakeMesh(const Groups &groups, Images &images, const std::string &path)
+    static std::shared_ptr<Mesh> MakeMesh(const Groups& groups, Images& images, const std::string& path)
     {
         std::vector<Vertex> vertices;
         std::vector<Surface> surfaces;
-        for (const auto &[image, group] : groups)
+        for (const auto& [image, group] : groups)
         {
             if (group.empty()) continue;
-            std::shared_ptr<Texture> &texture = images[image];
+            std::shared_ptr<Texture>& texture = images[image];
             if (image && !texture) texture = ReadImage(*image, path);
             surfaces.push_back({texture, static_cast<int>(vertices.size()), static_cast<int>(group.size())});
             vertices.insert(vertices.end(), group.begin(), group.end());
@@ -128,7 +128,7 @@ namespace vox
         return vertices.empty() ? nullptr : std::make_shared<Mesh>(vertices, std::move(surfaces));
     }
 
-    std::shared_ptr<Mesh> LoadMesh(const std::string &path)
+    std::shared_ptr<Mesh> LoadMesh(const std::string& path)
     {
         const File file = Open(path);
 
@@ -142,7 +142,7 @@ namespace vox
         return mesh;
     }
 
-    std::shared_ptr<MeshPieces> LoadMeshPieces(const std::string &path)
+    std::shared_ptr<MeshPieces> LoadMeshPieces(const std::string& path)
     {
         const File file = Open(path);
 
@@ -150,7 +150,7 @@ namespace vox
         Images images;
         for (cgltf_size i = 0; i < file->nodes_count; ++i)
         {
-            const cgltf_node &object = file->nodes[i];
+            const cgltf_node& object = file->nodes[i];
             if (!object.mesh || !object.name) continue;
 
             Groups groups;

@@ -10,15 +10,15 @@ namespace vox
     // The first messages of a connection. The engine sends them itself.
     struct Hello // from the client
     {
-        static constexpr const char *name = "vox::Hello";
+        static constexpr const char* name = "vox::Hello";
         std::string version;
-        void Fields(auto &fields) { fields(version); }
+        void Fields(auto& fields) { fields(version); }
     };
 
     struct Welcome // the answer of the server
     {
-        static constexpr const char *name = "vox::Welcome";
+        static constexpr const char* name = "vox::Welcome";
         ClientId you = 0;
-        void Fields(auto &fields) { fields(you); }
+        void Fields(auto& fields) { fields(you); }
     };
 }

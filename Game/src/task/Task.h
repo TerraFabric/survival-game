@@ -1,0 +1,229 @@
+#pragma once
+
+#include "items/ItemPlaces.h"
+
+#include <vox/network/Replication.h>
+
+#include <glm/glm.hpp>
+
+#include <vector>
+#include <deque>
+#include <variant>
+#include <vector>
+
+class ServerWorld;
+
+// How a task gets done. The game of the player has the whole queue, the server only knows the one of now:
+//
+//     CLIENT, TaskClient.cpp                       SERVER, TaskServer.cpp
+//     ReplaceTasks: fills the TaskQueue
+//     UpdateTasks: does the first one.
+//       WalkToTask and OpenTask are done
+//       here, the others are asked for with a
+//       StartTaskMessage               ------->    StartTask: CurrentTask, the time runs
+//                                                  UpdateCurrentTasks: at the end it checks if
+//     on to the next one, or all are   <-------      it is allowed, does it and answers with a
+//       dropped     
+
+// To an item on the ground, or to furniture.
+struct WalkToTask
+{
+    vox::NetworkId target = 0;
+    std::vector<glm::vec3> corners; // still to wal, the next one first
+    float untilNewPath = 0;         // seconds
+};
+
+// He looks into furniture or a backpack on the ground: the inventory opens. Only in the game, the server hears of it with a LookIntoMessage.
+struct OpenTask
+{
+    vox::NetworkId container = 0;
+};
+
+struct GrabTask
+{
+    static constexpr const char* name = "GrabTask";
+    static constexpr float seconds = 0.5f;
+
+    vox::NetworkId item = 0;
+    int count = 1;                      // how many of the pile
+    std::optional<ContainerPlace> into; // None: wherever he has room
+    void Fields(auto& fields) { fields(item, count, into); }
+};
+
+// The same out of a container in the world.
+struct TakeTask
+{
+    static constexpr const char* name = "TakeTask";
+    static constexpr float seconds = GrabTask::seconds;
+
+    ItemPlace item;
+    int count = 1; // how many of the pile
+    void Fields(auto& fields) { fields(item, count); }
+};
+
+// Clothes or a backpack from the ground.
+struct WearTask
+{
+    static constexpr const char* name = "WearTask";
+    static constexpr float seconds = 1.5f;
+
+    vox::NetworkId item = 0;
+    void Fields(auto& fields) { fields(item); }
+};
+
+// The same for one in a container, such as his backpack.
+struct WearOwnTask
+{
+    static constexpr const char* name = "WearOwnTask";
+    static constexpr float seconds = WearTask::seconds;
+
+    ItemPlace item;
+    void Fields(auto& fields) { fields(item); }
+};
+
+// Something from his hands or a container goes to the ground at his feet. What he wears too, with everything that is inside.
+struct DropTask
+{
+    static constexpr const char* name = "DropTask";
+    static constexpr float seconds = 0.3f;
+    static constexpr float secondsToTakeOff = WearTask::seconds; // for what he wears
+
+    ItemPlace item;
+    int count = 1; // how many of the pile
+    void Fields(auto& fields) { fields(item, count); }
+};
+
+inline constexpr float secondsFromBackpack = 1.5f; // he has to take it off to look for something
+
+// Something from his hands or a container goes into another container, as many of the pile as fit.
+struct StowTask
+{
+    static constexpr const char* name = "StowTask";
+    static constexpr float seconds = 0.5f;
+
+    ItemPlace item;
+    ContainerPlace to;
+    void Fields(auto& fields) { fields(item, to); }
+};
+
+// A tool goes from a container into his hands, which have to be free.
+struct EquipTask
+{
+    static constexpr const char* name = "EquipTask";
+    static constexpr float seconds = 0.5f;
+
+    ItemPlace item;
+    void Fields(auto& fields) { fields(item); }
+};
+
+// How long a task of the server takes. The server decides with it, and the game draws the progress.
+template <typename T>
+float GetSeconds(const T&)
+{
+    return T::seconds;
+}
+
+inline float GetSeconds(const DropTask& task)
+{
+    return task.item.IsWorn() ? DropTask::secondsToTakeOff : DropTask::seconds;
+}
+
+inline float GetSeconds(const StowTask& task)
+{
+    if (task.item.IsWorn()) return DropTask::secondsToTakeOff;
+    return task.item.worn == WearSlot::Back ? secondsFromBackpack : StowTask::seconds;
+}
+
+inline float GetSeconds(const EquipTask& task)
+{
+    return task.item.worn == WearSlot::Back ? secondsFromBackpack : EquipTask::seconds;
+}
+
+// Exactly one of these. A new king of task is a struct, a place in this list, and an UpdateTask in TaskClient.cpp
+using Task = std::variant<
+    WalkToTask,
+    OpenTask,
+    GrabTask,
+    TakeTask,
+    WearTask,
+    WearOwnTask,
+    DropTask,
+    StowTask,
+    EquipTask
+>;
+
+using ServerTask = std::variant<
+    GrabTask,
+    TakeTask,
+    WearTask,
+    WearOwnTask,
+    DropTask,
+    StowTask,
+    EquipTask
+>;
+
+// How a task of the server ended
+enum class TaskResult
+{
+    Done,
+    Partly,         // a part of the pile had no room
+    NoRoom,
+    Gone,           // someone else took it
+    NotPossible     // too far away, or his game asked for something wrong
+};
+
+enum class TaskState
+{
+    New,
+    Running,
+    Done,
+    Failed
+};
+
+// Component, only on our own player
+struct TaskQueue
+{
+    std::deque<Task> tasks;
+    TaskState state = TaskState::New;
+    std::uint32_t lastRequest = 0;
+    float seconds = 0;       // how long the server needs for the first one. 0: it isn't for the server, or not asked for yet
+    float secondsPassed = 0; // since we asked
+};
+
+// Component, on the server: what a player is doing now
+struct CurrentTask
+{
+    ServerTask task;
+    std::uint32_t request = 0;
+    float secondsLeft = 0;
+};
+
+// From the game to the server. It replaces what he was doing.
+template<typename T>
+struct StartTaskMessage
+{
+    static constexpr const char* name = T::name;
+    std::uint32_t request = 0;
+    T task;
+    void Fields(auto& fields) { fields(request, task); }
+};
+
+// From the game to the server: he does something else.
+struct StopTaskMessage
+{
+    static constexpr const char* name = "StopTaskMessage";
+    void Fields(auto&) {}
+};
+
+// From the server to the player.
+struct TaskEndedMessage
+{
+    static constexpr const char* name = "TaskEndedMessage";
+    std::uint32_t request = 0;
+    TaskResult result = TaskResult::Done;
+    void Fields(auto& fields) { fields(request, result); }
+};
+
+void AddTasksToServer(ServerWorld& world);
+void AddTasksToClient(vox::Scene& scene); // the scene needs a vox::Client
+void AddTaskProgress(vox::Scene& scene);  // a bar above our player. After the camera, it follows him on the screen

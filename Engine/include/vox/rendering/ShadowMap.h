@@ -12,17 +12,17 @@ namespace vox
     public:
         ShadowMap();
         ~ShadowMap();
-        ShadowMap(const ShadowMap &) = delete;
-        ShadowMap &operator=(const ShadowMap &) = delete;
+        ShadowMap(const ShadowMap&) = delete;
+        ShadowMap& operator=(const ShadowMap&) = delete;
 
         // Moves it to where the camera looks. toScreen is the camera's projection * view.
         // It covers the part of the ground at height 0 that is on the screen, and what stands on it.
-        void Follow(const glm::mat4 &toScreen, glm::vec3 toSun);
+        void Follow(const glm::mat4& toScreen, glm::vec3 toSun);
 
         void Bind() const;                        // empties it, and from here on everything is drawn into it
         void BindDepth(unsigned int slot) const;  // so a shader can read it
 
-        const glm::mat4 &GetMatrix() const { return m_Matrix; }   // from the world to the map
+        const glm::mat4& GetMatrix() const { return m_Matrix; }   // from the world to the map
         float GetPixelSize() const { return m_PixelSize; }        // in units of the world
 
     private:

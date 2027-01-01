@@ -37,7 +37,7 @@ namespace vox
     }
 
     // The place on the ground that is drawn at this place of the screen, from -1 to 1. Nothing if we see the sky there.
-    static std::optional<glm::vec3> FindGround(const glm::mat4 &toWorld, glm::vec2 screen)
+    static std::optional<glm::vec3> FindGround(const glm::mat4& toWorld, glm::vec2 screen)
     {
         const glm::vec4 a = toWorld * glm::vec4(screen, -1, 1);
         const glm::vec4 b = toWorld * glm::vec4(screen, 1, 1);
@@ -49,7 +49,7 @@ namespace vox
         return glm::mix(nearby, distant, way);
     }
 
-    void ShadowMap::Follow(const glm::mat4 &toScreen, glm::vec3 toSun)
+    void ShadowMap::Follow(const glm::mat4& toScreen, glm::vec3 toSun)
     {
         const glm::mat4 toWorld = glm::inverse(toScreen);
         const glm::vec3 middle = FindGround(toWorld, {0, 0}).value_or(glm::vec3(0));
@@ -71,7 +71,8 @@ namespace vox
         center.x = glm::round(center.x / m_PixelSize) * m_PixelSize;
         center.y = glm::round(center.y / m_PixelSize) * m_PixelSize;
         m_Matrix = glm::ortho(center.x - radius, center.x + radius, center.y - radius, center.y + radius,
-                              -center.z - depthRange, -center.z + depthRange) * view;
+                       -center.z - depthRange, -center.z + depthRange) *
+                   view;
     }
 
     void ShadowMap::Bind() const

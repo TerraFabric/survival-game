@@ -18,8 +18,8 @@ namespace vox
 
         explicit Framebuffer(Kind kind);
         ~Framebuffer();
-        Framebuffer(const Framebuffer &) = delete;
-        Framebuffer &operator=(const Framebuffer &) = delete;
+        Framebuffer(const Framebuffer&) = delete;
+        Framebuffer& operator=(const Framebuffer&) = delete;
 
         void Resize(glm::ivec2 size);              // does nothing if it already has this size
         void Bind() const;                         // from here on, everything is drawn into it

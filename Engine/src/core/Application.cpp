@@ -12,6 +12,7 @@ namespace vox
     {
         m_Window = std::make_unique<Window>(config.width, config.height, config.title);
         m_Renderer = std::make_unique<Renderer>();
+        m_UiRenderer = std::make_unique<UiRenderer>();
     }
 
     void Application::Run(SceneManager::Builder firstScene)
@@ -31,10 +32,13 @@ namespace vox
             m_Scenes.ApplyLoad(m_Assets);
             Scene& scene = m_Scenes.GetCurrent();
             scene.Get<Input>() = m_Window->GetInput(); // a copy, for the systems
+            scene.Get<Ui>().Begin(m_Window->GetFramebufferSize(), m_Window->GetInput().GetMouse());
+            scene.Get<MouseRay>() = m_Renderer->GetMouseRay(m_Window->GetInput().GetMouse(), m_Window->GetFramebufferSize());
             scene.Update(seconds);
             RenderScene(scene, *m_Renderer);
 
             m_Renderer->Draw(m_Window->GetFramebufferSize());
+            m_UiRenderer->Draw(scene.Get<Ui>(), m_Window->GetFramebufferSize()); // over the world
             m_Window->SwapBuffers();
         }
     }

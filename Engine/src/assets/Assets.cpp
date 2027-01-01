@@ -6,17 +6,17 @@
 
 namespace vox
 {
-    Assets::Assets(const std::string &folder)
+    Assets::Assets(const std::string& folder)
         : m_Folder(folder), m_Meshes(LoadMesh), m_Pieces(LoadMeshPieces), m_Textures(LoadTexture)
     {
     }
 
-    std::shared_ptr<const Mesh> Assets::GetMesh(const std::string &path)
+    std::shared_ptr<const Mesh> Assets::GetMesh(const std::string& path)
     {
         return m_Meshes.Get(GetFullPath(path));
     }
 
-    std::shared_ptr<const Mesh> Assets::GetMesh(const std::string &path, const std::string &piece)
+    std::shared_ptr<const Mesh> Assets::GetMesh(const std::string& path, const std::string& piece)
     {
         const std::shared_ptr<const MeshPieces> file = m_Pieces.Get(GetFullPath(path)); // read only once for all its pieces
         const auto found = file->find(piece);
@@ -26,7 +26,7 @@ namespace vox
         return std::shared_ptr<const Mesh>(file, found->second.get());
     }
 
-    std::shared_ptr<const Texture> Assets::GetTexture(const std::string &path)
+    std::shared_ptr<const Texture> Assets::GetTexture(const std::string& path)
     {
         return m_Textures.Get(GetFullPath(path));
     }
@@ -39,7 +39,7 @@ namespace vox
     }
 
     // Without parts such as "./", so each file has only one path and is loaded only once.
-    std::string Assets::GetFullPath(const std::string &path) const
+    std::string Assets::GetFullPath(const std::string& path) const
     {
         return (m_Folder / path).lexically_normal().generic_string();
     }

@@ -41,43 +41,43 @@ namespace vox
     }
 
     // One map can't look to all sides at once, and gets coarse long before that.
-    static int CountMaps(const LightData &light)
+    static int CountMaps(const LightData& light)
     {
         return light.shadowAngle > glm::radians(150.0f) ? 6 : 1;
     }
 
-    bool LightShadows::Place::IsFor(const LightData &light) const
+    bool LightShadows::Place::IsFor(const LightData& light) const
     {
         if (CountMaps(light) != mapCount || light.position != position || light.range != range) return false;
         return mapCount == 6 || (light.direction == direction && light.shadowAngle == angle);
     }
 
-    void LightShadows::Update(std::vector<LightData> &lights, const std::vector<DrawCall> &calls, const Shader &shader, const glm::mat4 &toScreen)
+    void LightShadows::Update(std::vector<LightData>& lights, const std::vector<DrawCall>& calls, const Shader& shader, const glm::mat4& toScreen)
     {
         ++m_Frame;
 
         // Those that want shadows, the ones closest to the middle of the screen first.
-        std::vector<std::pair<float, LightData *>> wanting;
-        for (LightData &light : lights)
+        std::vector<std::pair<float, LightData*>> wanting;
+        for (LightData& light : lights)
         {
             if (light.shadowAngle <= 0) continue;
             const glm::vec4 place = toScreen * glm::vec4(light.position, 1);
             wanting.push_back({glm::length(glm::vec2(place)) / std::max(place.w, 0.001f), &light});
         }
         if (wanting.empty()) return;
-        std::stable_sort(wanting.begin(), wanting.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+        std::stable_sort(wanting.begin(), wanting.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
         int left[] = {placesForOne, placesForSix};
-        std::erase_if(wanting, [&](const auto &entry) { return left[CountMaps(*entry.second) == 6]-- <= 0; });
+        std::erase_if(wanting, [&](const auto& entry) { return left[CountMaps(*entry.second) == 6]-- <= 0; });
 
         if (!m_Maps) CreateMaps(); // only now, because a game without these shadows doesn't need the memory
 
         // First those that still have their maps, so the others don't take them away.
-        std::vector<std::pair<Place *, LightData *>> chosen;
+        std::vector<std::pair<Place*, LightData*>> chosen;
         for (bool haveMaps : {true, false})
-            for (auto &[distance, light] : wanting)
+            for (auto& [distance, light] : wanting)
             {
                 if (!light) continue; // it has its place
-                Place *place = FindPlace(*light);
+                Place* place = FindPlace(*light);
                 if (place->IsFor(*light) != haveMaps) continue;
                 place->lastUsed = m_Frame;
                 chosen.push_back({place, light});
@@ -96,10 +96,10 @@ namespace vox
     }
 
     // The place with the maps of this light, or else the one that was not used for the longest time.
-    LightShadows::Place *LightShadows::FindPlace(const LightData &light)
+    LightShadows::Place* LightShadows::FindPlace(const LightData& light)
     {
-        Place *oldest = nullptr;
-        for (Place &place : m_Places)
+        Place* oldest = nullptr;
+        for (Place& place : m_Places)
         {
             if (place.mapCount != CountMaps(light) || place.lastUsed == m_Frame) continue;
             if (place.IsFor(light)) return &place;
@@ -108,7 +108,7 @@ namespace vox
         return oldest; // never null: there are not more lights than places
     }
 
-    void LightShadows::Fill(Place &place, const LightData &light, const std::vector<DrawCall> &calls, const Shader &shader)
+    void LightShadows::Fill(Place& place, const LightData& light, const std::vector<DrawCall>& calls, const Shader& shader)
     {
         // A bit wider than the light, so its edge doesn't fall on the edge of the map.
         const float angle = place.mapCount == 6 ? glm::radians(90.0f) : light.shadowAngle + 0.05f;
@@ -130,8 +130,8 @@ namespace vox
 
         // What can put a shadow into its light?
         std::vector<Caster> casters;
-        std::vector<const DrawCall *> close;
-        for (const DrawCall &call : calls)
+        std::vector<const DrawCall*> close;
+        for (const DrawCall& call : calls)
         {
             if (!call.castsShadows || glm::distance(call.middle, light.position) > light.range + call.radius) continue;
             if (place.mapCount == 1 && !IsInView(m_Matrices[place.firstMap], call.middle, call.radius)) continue;
@@ -150,7 +150,7 @@ namespace vox
                 glNamedFramebufferTextureLayer(m_Framebuffer, GL_DEPTH_ATTACHMENT, m_Maps, 0, map);
                 glClear(GL_DEPTH_BUFFER_BIT);
                 shader.Set("shadowMap", m_Matrices[map]);
-                for (const DrawCall *call : close)
+                for (const DrawCall* call : close)
                 {
                     if (!IsInView(m_Matrices[map], call->middle, call->radius)) continue;
                     shader.Set("model", call->transform);

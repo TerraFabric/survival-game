@@ -7,7 +7,7 @@
 
 namespace vox
 {
-    Shader::Shader(const std::string &vertexPath, const std::string &fragmentPath)
+    Shader::Shader(const std::string& vertexPath, const std::string& fragmentPath)
     {
         auto vertexShaderSource = ReadFile(vertexPath);
         auto fragmentShaderSource = ReadFile(fragmentPath);
@@ -43,37 +43,37 @@ namespace vox
         glUseProgram(m_ID);
     }
 
-    void Shader::Set(const char *name, const glm::mat4 &value) const
+    void Shader::Set(const char* name, const glm::mat4& value) const
     {
         glProgramUniformMatrix4fv(m_ID, GetUniformLocation(name), 1, GL_FALSE, &value[0][0]);
     }
 
-    void Shader::Set(const char *name, glm::vec2 value) const
+    void Shader::Set(const char* name, glm::vec2 value) const
     {
         glProgramUniform2fv(m_ID, GetUniformLocation(name), 1, &value[0]);
     }
 
-    void Shader::Set(const char *name, glm::vec3 value) const
+    void Shader::Set(const char* name, glm::vec3 value) const
     {
         glProgramUniform3fv(m_ID, GetUniformLocation(name), 1, &value[0]);
     }
 
-    void Shader::Set(const char *name, float value) const
+    void Shader::Set(const char* name, float value) const
     {
         glProgramUniform1f(m_ID, GetUniformLocation(name), value);
     }
 
-    void Shader::Set(const char *name, int value) const
+    void Shader::Set(const char* name, int value) const
     {
         glProgramUniform1i(m_ID, GetUniformLocation(name), value);
     }
 
-    void Shader::Set(const char *name, bool value) const
+    void Shader::Set(const char* name, bool value) const
     {
         glProgramUniform1i(m_ID, GetUniformLocation(name), value);
     }
 
-    std::string Shader::ReadFile(const std::string &filePath)
+    std::string Shader::ReadFile(const std::string& filePath)
     {
         std::ifstream file(filePath);
         if (!file.is_open())
@@ -86,10 +86,10 @@ namespace vox
         return buffer.str();
     }
 
-    unsigned int Shader::CompileShader(const std::string &source, unsigned int shaderType)
+    unsigned int Shader::CompileShader(const std::string& source, unsigned int shaderType)
     {
         GLuint shader = glCreateShader(shaderType);
-        const char *sourceCStr = source.c_str();
+        const char* sourceCStr = source.c_str();
         glShaderSource(shader, 1, &sourceCStr, nullptr);
         glCompileShader(shader);
 
@@ -105,7 +105,7 @@ namespace vox
         return shader;
     }
 
-    int Shader::GetUniformLocation(const std::string &name) const
+    int Shader::GetUniformLocation(const std::string& name) const
     {
         auto it = m_UniformLocationCache.find(name);
         if (it != m_UniformLocationCache.end())

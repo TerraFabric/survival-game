@@ -55,7 +55,7 @@ namespace vox
         virtual ~Connection() = default; // tells the others that we are gone, with closeReason
 
         virtual std::vector<ConnectionEvent> Poll() = 0; // what happened since the last time
-        virtual void Send(int peer, const Bytes &data, vox::Send how) = 0;
+        virtual void Send(int peer, const Bytes& data, vox::Send how) = 0;
         virtual void Disconnect(int peer, Reason reason) = 0; // after what was sent has arrived
         virtual bool IsUseful() const { return true; }        // false when nothing can happen on it anymore
 
@@ -63,8 +63,8 @@ namespace vox
     };
 
     // Over the network. address: of this computer, or empty to be reached at all of its addresses.
-    std::unique_ptr<Connection> Listen(const std::string &address, int port, int maxPeers); // throws if the port is taken
-    std::unique_ptr<Connection> ConnectTo(const std::string &address, int port);            // null if there is no such computer
+    std::unique_ptr<Connection> Listen(const std::string& address, int port, int maxPeers); // throws if the port is taken
+    std::unique_ptr<Connection> ConnectTo(const std::string& address, int port);            // null if there is no such computer
 
     // Two ends in the same program. What one sends, the other gets. Both have to be used by the same thread.
     std::pair<std::unique_ptr<Connection>, std::unique_ptr<Connection>> CreateMemoryConnection();

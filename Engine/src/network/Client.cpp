@@ -4,7 +4,7 @@
 
 namespace vox
 {
-    void Client::Connect(const std::string &address, int port)
+    void Client::Connect(const std::string& address, int port)
     {
         Disconnect();
         if (auto connection = ConnectTo(address, port))
@@ -13,7 +13,7 @@ namespace vox
             End(Reason::UnknownAddress);
     }
 
-    void Client::Connect(Server &server)
+    void Client::Connect(Server& server)
     {
         Disconnect();
         Start(server.CreateLocalConnection());
@@ -41,15 +41,15 @@ namespace vox
     void Client::Update()
     {
         if (!m_Connection) return;
-        const Connection *current = m_Connection.get();
-        for (const ConnectionEvent &event : m_Connection->Poll())
+        const Connection* current = m_Connection.get();
+        for (const ConnectionEvent& event : m_Connection->Poll())
         {
             Handle(event);
             if (m_Connection.get() != current) return; // a function disconnected us, the rest is from the old server
         }
     }
 
-    void Client::Handle(const ConnectionEvent &event)
+    void Client::Handle(const ConnectionEvent& event)
     {
         switch (event.kind)
         {
@@ -66,8 +66,7 @@ namespace vox
                 break;
             }
             MessageHandlers<> first;
-            first.Add<Welcome>([this](const Welcome &welcome)
-            {
+            first.Add<Welcome>([this](const Welcome& welcome) {
                 m_Id = welcome.you;
                 m_State = State::Connected;
             });

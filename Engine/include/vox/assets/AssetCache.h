@@ -13,11 +13,11 @@ namespace vox
     class AssetCache
     {
     public:
-        using Loader = std::function<std::shared_ptr<T>(const std::string &path)>; // throws if it can't
+        using Loader = std::function<std::shared_ptr<T>(const std::string& path)>; // throws if it can't
 
         explicit AssetCache(Loader loader) : m_Loader(std::move(loader)) {}
 
-        std::shared_ptr<const T> Get(const std::string &path)
+        std::shared_ptr<const T> Get(const std::string& path)
         {
             if (auto found = m_Assets.find(path); found != m_Assets.end())
                 return found->second;
@@ -30,7 +30,7 @@ namespace vox
         // Deletes what nobody but this cache holds.
         void RemoveUnused()
         {
-            std::erase_if(m_Assets, [](const auto &entry) { return entry.second.use_count() == 1; });
+            std::erase_if(m_Assets, [](const auto& entry) { return entry.second.use_count() == 1; });
         }
 
     private:

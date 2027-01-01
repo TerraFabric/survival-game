@@ -6,7 +6,7 @@
 
 namespace vox
 {
-    Texture::Texture(glm::ivec2 size, const unsigned char *pixels)
+    Texture::Texture(glm::ivec2 size, const unsigned char* pixels)
         : m_Size(size)
     {
         // Smaller copies, each half as large, down to one pixel. Without them, it would flicker when it is drawn smaller.

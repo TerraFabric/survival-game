@@ -2,26 +2,59 @@
 
 #include <GLFW/glfw3.h>
 #include <algorithm>
+#include <cctype>
 
 namespace vox
 {
-    static Input &Get(GLFWwindow *window)
+    std::string GetKeyName(Key key)
     {
-        return *static_cast<Input *>(glfwGetWindowUserPointer(window));
+        switch (key)
+        {
+        case Key::Space: return "Space";
+        case Key::Escape: return "Esc";
+        case Key::Enter: return "Enter";
+        case Key::Tab: return "Tab";
+        case Key::Backspace: return "Backspace";
+        case Key::Insert: return "Insert";
+        case Key::Delete: return "Delete";
+        case Key::Right: return "Right";
+        case Key::Left: return "Left";
+        case Key::Down: return "Down";
+        case Key::Up: return "Up";
+        case Key::Shift: return "Shift";
+        case Key::Control: return "Ctrl";
+        case Key::Alt: return "Alt";
+        case Key::MouseLeft: return "Mouse left";
+        case Key::MouseRight: return "Mouse right";
+        case Key::MouseMiddle: return "Mouse middle";
+        default: break;
+        }
+        if (key >= Key::F1 && key <= Key::F12) return "F" + std::to_string(int(key) - int(Key::F1) + 1);
+
+        const char* name = int(key) < int(Key::MouseLeft) ? glfwGetKeyName(int(key), 0) : nullptr; // only for letters and numbers
+        if (!name) return "?";
+        std::string text = name;
+        for (char& letter : text) letter = static_cast<char>(std::toupper(static_cast<unsigned char>(letter)));
+        return text;
     }
 
-    void Input::Connect(GLFWwindow *window)
+    static Input& Get(GLFWwindow* window)
+    {
+        return *static_cast<Input*>(glfwGetWindowUserPointer(window));
+    }
+
+    void Input::Connect(GLFWwindow* window)
     {
         m_Window = window;
         glfwSetWindowUserPointer(window, this); // so the functions below find this Input
 
-        glfwSetKeyCallback(window, [](GLFWwindow *window, int key, int, int action, int) {
+        glfwSetKeyCallback(window, [](GLFWwindow* window, int key, int, int action, int) {
             Get(window).SetKey(key, action);
         });
-        glfwSetMouseButtonCallback(window, [](GLFWwindow *window, int button, int action, int) {
+        glfwSetMouseButtonCallback(window, [](GLFWwindow* window, int button, int action, int) {
             Get(window).SetKey(int(Key::MouseLeft) + button, action);
         });
-        glfwSetScrollCallback(window, [](GLFWwindow *window, double, double steps) {
+        glfwSetScrollCallback(window, [](GLFWwindow* window, double, double steps) {
             Get(window).m_Wheel += static_cast<float>(steps);
         });
     }

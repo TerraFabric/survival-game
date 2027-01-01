@@ -10,6 +10,9 @@
 
 class ServerWorld;
 
+inline constexpr float playerRadius = 0.5f; // in units
+inline constexpr float playerHeight = 2.0f;
+
 // How a player walks, from the key to the picture:
 //
 //     CLIENT                                       SERVER, PlayerServer.cpp
@@ -61,6 +64,8 @@ struct PlayerInputMessage
     std::vector<PlayerInput> inputs;             // the oldest one first
     void Fields(auto& fields) { fields(inputs); }
 };
+
+vox::Entity FindPlayer(vox::Scene& scene, vox::ClientId id); // not valid if he left
 
 // Where he is after one tick. The game shows the result of this at once, and the server does it again to decide.
 // So it may only use what both of them know, or the player would be pulled back all the time.

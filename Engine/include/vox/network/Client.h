@@ -24,11 +24,11 @@ namespace vox
         };
 
         explicit Client(std::string version = "") : m_Version(std::move(version)) {} // of the game, the same as in ServerConfig
-        Client(const Client &) = delete;
-        Client &operator=(const Client &) = delete;
+        Client(const Client&) = delete;
+        Client& operator=(const Client&) = delete;
 
-        void Connect(const std::string &address, int port); // takes a while, see GetState
-        void Connect(Server &server);                       // in the same program, to play alone
+        void Connect(const std::string& address, int port); // takes a while, see GetState
+        void Connect(Server& server);                       // in the same program, to play alone
         void Disconnect();
 
         void Update(); // calls the functions of On for everything that arrived. Once per frame
@@ -39,11 +39,14 @@ namespace vox
 
         // One function for each type of message.
         template <Message T>
-        void On(std::function<void(const T &)> function) { m_Handlers.Add<T>(std::move(function)); }
+        void On(std::function<void(const T&)> function)
+        {
+            m_Handlers.Add<T>(std::move(function));
+        }
 
         // Does nothing before we are connected.
         template <Message T>
-        void Send(const T &message, vox::Send how = vox::Send::Reliable)
+        void Send(const T& message, vox::Send how = vox::Send::Reliable)
         {
             if (m_State == State::Connected) m_Connection->Send(0, ToBytes(message), how);
         }
@@ -51,7 +54,7 @@ namespace vox
     private:
         void Start(std::unique_ptr<Connection> connection);
         void End(Reason reason);
-        void Handle(const ConnectionEvent &event);
+        void Handle(const ConnectionEvent& event);
 
         std::string m_Version;
         std::unique_ptr<Connection> m_Connection;
