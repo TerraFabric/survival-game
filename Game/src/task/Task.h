@@ -12,6 +12,8 @@
 #include <vector>
 
 class ServerWorld;
+struct Moods;
+struct Skills;
 
 // How a task gets done. The game of the player has the whole queue, the server only knows the one of now:
 //
@@ -125,6 +127,25 @@ struct CraftTask
     void Fields(auto& fields) { fields(recipe); }
 };
 
+// He eats or drinks one of it. It can stay where it is: what he has, in a container near him, or on the ground.
+struct EatTask
+{
+    static constexpr const char* name = "EatTask";
+
+    ItemPlace item;            // on the ground only its type counts
+    vox::NetworkId ground = 0; // 0: it isn't there
+    void Fields(auto& fields) { fields(item, ground); }
+};
+
+// He drinks out of furniture such as a well.
+struct DrinkTask
+{
+    static constexpr const char* name = "DrinkTask";
+
+    vox::NetworkId source = 0;
+    void Fields(auto& fields) { fields(source); }
+};
+
 // How long a task of the server takes. The server decides with it, and the game draws the progress.
 template <typename T>
 float GetSeconds(const T&)
@@ -148,14 +169,16 @@ inline float GetSeconds(const EquipTask& task)
     return task.item.worn == WearSlot::Back ? secondsFromBackpack : EquipTask::seconds;
 }
 
-// The same for all tasks: most of them don't need the scene.
+// The same for all tasks, with the skills and moods of the player: most of them don't need these.
 template <typename T>
-float GetSeconds(vox::Scene&, const T& task)
+float GetSeconds(vox::Scene&, const Skills&, const Moods&, const T& task)
 {
     return GetSeconds(task);
 }
 
-float GetSeconds(vox::Scene& scene, const CraftTask& task); // the recipe says it, see Recipes.cpp
+float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const CraftTask& task); // the recipe, his level and how he feels say it, see Recipes.cpp
+float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const EatTask& task);   // items.json says it, see ItemPlaces.cpp
+float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const DrinkTask& task); // storages.json says it, see Storage.cpp
 
 // Exactly one of these. A new king of task is a struct, a place in this list, and an UpdateTask in TaskClient.cpp
 using Task = std::variant<
@@ -168,7 +191,9 @@ using Task = std::variant<
     DropTask,
     StowTask,
     EquipTask,
-    CraftTask
+    CraftTask,
+    EatTask,
+    DrinkTask
 >;
 
 using ServerTask = std::variant<
@@ -179,7 +204,9 @@ using ServerTask = std::variant<
     DropTask,
     StowTask,
     EquipTask,
-    CraftTask
+    CraftTask,
+    EatTask,
+    DrinkTask
 >;
 
 // How a task of the server ended

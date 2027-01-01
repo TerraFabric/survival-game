@@ -8,6 +8,7 @@
 #include <vector>
 
 static constexpr float layerHeight = 0.16f; // from one plank to the one on top of it. With less they look like one thick plank
+static constexpr float besideEachOther = 0.3f; // in his hands. With only one in each layer, 14 planks would hide him
 
 // Component: the entities that show what a player holds, one for each piece. They are children of the player, so they move with him.
 struct HeldItemModels
@@ -25,7 +26,7 @@ static void PlaceInHands(vox::Transform& transform, const ItemType& type, int in
 {
     if (type.isBulky)
     {
-        transform.localPosition = glm::vec3(0, 0.7f, 0.5f) + GetPieceOffset(index); // across in front of him
+        transform.localPosition = glm::vec3(0, 0.7f, 0.5f) + GetPieceOffset(index / 2) + glm::vec3(0, 0, index % 2 * besideEachOther); // across in front of him, two in each layer
         transform.localRotation = {0, 0, 0};
     }
     else

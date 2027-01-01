@@ -3,6 +3,7 @@
 #include "ServerWorld.h"
 #include "items/Equipment.h"
 #include "items/ItemTypes.h"
+#include "needs/Needs.h"
 #include "player/Player.h"
 #include "storage/Storage.h"
 
@@ -170,6 +171,12 @@ void DropAtFeet(vox::Scene& scene, vox::Entity player, Item item)
         CreateGroundItem(scene, std::move(item), FindDropPosition(scene, feet));
 }
 
+void GiveTo(vox::Scene& scene, vox::Entity player, Item item)
+{
+    GrabFrom(scene.Get<ItemTypes>(), player.Get<Equipment>(), item); // item keeps what had no room
+    if (item.count > 0) DropAtFeet(scene, player, std::move(item));
+}
+
 TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const WearOwnTask& task)
 {
     const auto& types = scene.Get<ItemTypes>();
@@ -224,6 +231,36 @@ TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const EquipTask& ta
     return TaskResult::Done;
 }
 
+// Takes away what he eats. Only if the result is Done
+static TaskResult TakeFood(vox::Scene& scene, vox::Entity player, const EatTask& task)
+{
+    if (task.ground != 0)
+    {
+        const vox::Entity ground = FindGroundItem(scene, task.ground);
+        if (!ground.IsValid()) return TaskResult::Gone;
+        if (!IsInReach(player, ground) || ground.Get<GroundItem>().item.type != task.item.type) return TaskResult::NotPossible;
+        TakeFromGround(ground, 1);
+        return TaskResult::Done;
+    }
+    const Reach reach = GetReach(scene, player);
+    if (!FindItem(reach, task.item)) return GetMissing(reach, task.item);
+    TakeOut(reach, task.item, 1);
+    return TaskResult::Done;
+}
+
+TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const EatTask& task)
+{
+    const auto& types = scene.Get<ItemTypes>();
+    if (task.item.type >= types.GetAll().size() || !types.Get(task.item.type).meal) return TaskResult::NotPossible;
+    const TaskResult result = TakeFood(scene, player, task);
+    if (result != TaskResult::Done) return result;
+
+    const Meal& meal = *types.Get(task.item.type).meal;
+    Eat(player, meal);
+    if (!meal.leaves.empty()) GiveTo(scene, player, CreateItem(types, meal.leaves));
+    return TaskResult::Done;
+}
+
 void AddItemsToServer(ServerWorld& world)
 {
     world.replication.Register<GroundItem>();
@@ -239,8 +276,13 @@ void AddItemsToServer(ServerWorld& world)
     CreateGroundItem(world.scene, CreateItem(types, "backpack"), {1, 0, -5});
     CreateGroundItem(world.scene, CreateItem(types, "jeans"), {3, 0, -5});
     CreateGroundItem(world.scene, CreateItem(types, "log"), {-1, 0, -7});
+    for (int i = 0; i < 2; ++i) CreateGroundItem(world.scene, CreateItem(types, "log", 8), {-4.0f - 2 * i, 0, -7}); // enough for the first level of carpentry, until there are trees
     CreateGroundItem(world.scene, CreateItem(types, "stick", 3), {1, 0, -7});
     CreateGroundItem(world.scene, CreateItem(types, "stone", 2), {2, 0, -7});
     CreateGroundItem(world.scene, CreateItem(types, "rope"), {3, 0, -7});
+    CreateGroundItem(world.scene, CreateItem(types, "chips", 2), {5, 0, -5});
+    CreateGroundItem(world.scene, CreateItem(types, "canned_beans", 3), {7, 0, -5});
+    CreateGroundItem(world.scene, CreateItem(types, "can_opener"), {7, 0, -7});
+    CreateGroundItem(world.scene, CreateItem(types, "water_bottle"), {5, 0, -7});
     for (int i = 0; i < 4; ++i) CreateGroundItem(world.scene, CreateItem(types, "plank"), {-3, 0, -2.0f - i});
 }

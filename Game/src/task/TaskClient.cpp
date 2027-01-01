@@ -2,7 +2,9 @@
 
 #include "items/ItemClient.h"
 #include "player/PlayerClient.h"
+#include "needs/Needs.h"
 #include "notice/NoticeClient.h"
+#include "skills/Skills.h"
 #include "storage/Storage.h"
 
 #include <vox/network/Client.h>
@@ -44,7 +46,7 @@ static TaskState UpdateTask(vox::Scene& scene, vox::Entity player, WalkToTask& t
         ShowNotice(scene, GetText(TaskResult::Gone));
         return TaskState::Failed;
     }
-    const glm::vec3 position = player.Get<Prediction>().position;
+    const glm::vec3 position = player.Get<Prediction>().movement.position;
 
     task.untilNewPath -= seconds;
     if (task.untilNewPath <= 0)
@@ -80,7 +82,7 @@ static TaskState UpdateTask(vox::Scene& scene, vox::Entity player, T& task, floa
     queue.secondsPassed += seconds;
     if (queue.state != TaskState::New) return queue.state;
 
-    queue.seconds = GetSeconds(scene, task);
+    queue.seconds = GetSeconds(scene, scene.Get<Skills>(), scene.Get<Moods>(), task);
     queue.secondsPassed = 0;
     scene.Get<vox::Client>().Send(StartTaskMessage<T>{++queue.lastRequest, task});
     return TaskState::Running;

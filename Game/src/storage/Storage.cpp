@@ -2,6 +2,7 @@
 
 #include "items/ItemTypes.h"
 #include "storage/StorageTypes.h"
+#include "task/Task.h"
 
 #include <vox/physics/Collision.h>
 
@@ -58,7 +59,8 @@ std::vector<vox::Entity> FindContainersInReach(vox::Scene& scene, vox::Entity pl
     for (auto [entity, networked] : scene.Each<vox::Networked>())
     {
         const bool isBag = entity.Has<GroundItem>() && scene.Get<ItemTypes>().Get(entity.Get<GroundItem>().item.type).holds > 0;
-        if ((isBag || entity.Has<Storage>()) && IsInReach(player, entity)) found.push_back(entity);
+        const bool isChest = entity.Has<Storage>() && GetStorageType(scene, entity).holds > 0;
+        if ((isBag || isChest) && IsInReach(player, entity)) found.push_back(entity);
     }
     const auto getOrder = [&](vox::Entity container) { return std::pair(GetRank(scene, container), container.Get<vox::Networked>().id); };
     std::sort(found.begin(), found.end(), [&](vox::Entity a, vox::Entity b) { return getOrder(a) < getOrder(b); });
@@ -71,6 +73,14 @@ bool IsStationInReach(vox::Scene& scene, vox::Entity player, const std::string& 
     for (auto [entity, storage] : scene.Each<Storage>())
         if (types.Get(storage.type).station == name && IsInReach(player, entity)) return true;
     return false;
+}
+
+float GetSeconds(vox::Scene& scene, const Skills&, const Moods&, const DrinkTask& task)
+{
+    const vox::Entity source = FindThing(scene, task.source); // from the network it can be anything. FinishTask says no to it
+    if (!source.IsValid() || !source.Has<Storage>()) return 0;
+    const std::optional<Meal>& drink = GetStorageType(scene, source).drink;
+    return drink ? drink->seconds : 0;
 }
 
 void AddCollider(vox::Entity storage, const StorageType& type)

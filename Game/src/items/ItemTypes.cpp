@@ -15,7 +15,7 @@ static WearSlot ReadWearSlot(const std::string& name)
     throw std::runtime_error("nothing can be worn on \"" + name + "\"");
 }
 
-static ItemType ReadItemType(const std::string& id, const nlohmann::json& json)
+static ItemType ReadItemType(const std::string& id, const nlohmann::json& json, const NeedTypes& needs)
 {
     ItemType type;
     type.id = id;
@@ -29,15 +29,20 @@ static ItemType ReadItemType(const std::string& id, const nlohmann::json& json)
 
     if (json.contains("wear")) type.wear = ReadWearSlot(json.at("wear").get<std::string>());
 
+    if (json.contains("eat")) type.meal = ReadMeal(json.at("eat"), false, needs);
+    if (json.contains("drink")) type.meal = ReadMeal(json.at("drink"), true, needs);
+
     type.uses = json.value("uses", std::vector<std::string>());
 
     if(type.weight <= 0) throw std::runtime_error("the weight has to be more than 0");
     return type;
 }
 
-ItemTypes::ItemTypes(const std::string& path)
+ItemTypes::ItemTypes(const std::string& path, const NeedTypes& needs)
 {
-    m_Hash = ReadDataFile(path, [this](const std::string& id, const nlohmann::json& json) { m_Types.push_back(ReadItemType(id, json)); });
+    m_Hash = ReadDataFile(path, [&](const std::string& id, const nlohmann::json& json) { m_Types.push_back(ReadItemType(id, json, needs)); });
+    for (const ItemType& type : m_Types)
+        if (type.meal && !type.meal->leaves.empty()) GetNumber(type.meal->leaves); // throws if there is no such item
 }
 
 std::uint16_t ItemTypes::GetNumber(const std::string& id) const

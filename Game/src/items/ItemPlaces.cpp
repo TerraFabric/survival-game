@@ -1,7 +1,9 @@
 #include "items/ItemPlaces.h"
 
 #include "items/Containers.h"
+#include "items/ItemTypes.h"
 #include "storage/Storage.h"
+#include "task/Task.h"
 
 #include <cassert>
 #include <utility>
@@ -76,4 +78,12 @@ int PutInto(const Reach& reach, const ContainerPlace& place, Item& pile)
     pile.count -= part.count;
     Store(reach.scene.Get<ItemTypes>(), *FindContainer(reach, place), std::move(part));
     return count;
+}
+
+float GetSeconds(vox::Scene& scene, const Skills&, const Moods&, const EatTask& task)
+{
+    const std::vector<ItemType>& types = scene.Get<ItemTypes>().GetAll();
+    if (task.item.type >= types.size() || !types[task.item.type].meal) return 0; // from the network it can be anything. FinishTask says no to it
+    const bool inBackpack = task.ground == 0 && task.item.world == 0 && task.item.worn == WearSlot::Back;
+    return types[task.item.type].meal->seconds + (inBackpack ? secondsFromBackpack : 0);
 }

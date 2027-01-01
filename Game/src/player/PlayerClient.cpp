@@ -39,7 +39,7 @@ static void PreparePlayers(vox::Scene& scene, float)
         entity.Remove<vox::TransformHistory>(); // from here on we move him, not the replication
         entity.Add<PlayerIntent>();
         entity.Add<TaskQueue>();
-        entity.Add<Prediction>(transform.localPosition);
+        entity.Add<Prediction>(Movement{transform.localPosition});
         entity.Add<Interpolation>(transform.localPosition, transform.localPosition);
     }
 }
@@ -59,6 +59,7 @@ void AddPlayersToClient(vox::Scene& scene)
     scene.AddSystem(PreparePlayers);
     scene.AddSystem(ReadPlayerIntent);
     scene.AddSystem(UpdateTasks);
+    scene.AddSystem(SayTooHeavy);
     scene.AddSystem(SendInput);
     scene.AddSystem(InterpolatePlayer);
 }

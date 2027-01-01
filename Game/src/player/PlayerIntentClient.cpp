@@ -2,6 +2,7 @@
 
 #include "controls/Controls.h"
 #include "camera/PlayerCamera.h"
+#include "notice/NoticeClient.h"
 
 static glm::vec2 ReadDirection(vox::Scene& scene)
 {
@@ -17,5 +18,24 @@ static glm::vec2 ReadDirection(vox::Scene& scene)
 void ReadPlayerIntent(vox::Scene& scene, float)
 {
     for (auto [entity, intent] : scene.Each<PlayerIntent>())
+    {
         intent.direction = ReadDirection(scene);
+        intent.wantsToRun = IsDown(scene, Action::Run);
+    }
+}
+
+void SayTooHeavy(vox::Scene& scene, float)
+{
+    for (auto [entity, intent] : scene.Each<PlayerIntent>())
+    {
+        if (!intent.wantsToRun || !IsTooHeavyToRun(GetOwnMoveLimits(scene)))
+        {
+            intent.saidTooHeavy = false; // the next time he says it again
+            continue;
+        }
+
+        if (intent.saidTooHeavy || intent.direction == glm::vec2(0)) continue;
+        ShowNotice(scene, "Too heavy to run");
+        intent.saidTooHeavy = true;
+    }
 }

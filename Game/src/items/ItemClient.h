@@ -36,6 +36,9 @@ struct ItemMenu
     vox::Entity storage;
     glm::ivec2 position{0}; // its top left corner, in pixels of the ui
     int openOption = -1;    // this one shows how many next to it, such as "Grab 1". -1 for none
+    float seconds = 0;        // since it is open
+    int pointedOption = -1;   // the row with the mouse, and for how long. -1: none
+    float pointedSeconds = 0;
 
     bool IsOpen() const { return item.IsValid() || storage.IsValid(); }
 };
@@ -89,7 +92,7 @@ vox::Entity FindOwnPlayer(vox::Scene& scene);      // not valid before the serve
 Reach GetReach(vox::Scene& scene);                 // of our player
 vox::Entity FindPointedItem(vox::Scene& scene);    // in the world
 vox::Entity FindPointedStorage(vox::Scene& scene); // the same for furniture
-bool IsMouseOnPaper(vox::Scene& scene);            // on the inventory or the recipes, so it isn't on the world
+bool IsMouseOnPaper(vox::Scene& scene);            // on a paper or a round button, so it isn't on the world
 bool WasClicked(vox::Scene& scene);                // with the left button. Not if the menu is open, then the click is for it
 const Item* FindItem(vox::Scene& scene, const ItemRef& item); // nullptr if it isn't there anymore
 
@@ -104,6 +107,8 @@ void OrderWear(vox::Scene& scene, const ItemPlace& place); // something in a con
 void OrderDrop(vox::Scene& scene, const ItemPlace& place, int count); // also to take off what he wears
 void OrderStow(vox::Scene& scene, const ItemPlace& place, const ContainerPlace& to);
 void OrderEquip(vox::Scene& scene, const ItemPlace& place); // his hands get free first
+void OrderEat(vox::Scene& scene, const ItemRef& item); // or drink. What lies on the ground stays there, he walks to it
+void OrderDrink(vox::Scene& scene, vox::Entity source); // he walks there, to a well for example
 void OrderOpen(vox::Scene& scene, vox::Entity container); // furniture, or a backpack on the ground: he walks there and looks into it
 
 // HeldItemClient.cpp

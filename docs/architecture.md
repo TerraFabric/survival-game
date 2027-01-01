@@ -76,9 +76,9 @@ A message is a struct with a `name` and `Fields`. `Fields` lists what travels, a
 struct PlayerCorrectionMessage
 {
     static constexpr const char* name = "PlayerCorrectionMessage";
-    glm::vec3 position{0};
+    Movement movement;
     std::uint32_t lastInput = 0;
-    void Fields(auto& fields) { fields(position, lastInput); }
+    void Fields(auto& fields) { fields(movement, lastInput); }
 };
 ```
 
@@ -119,12 +119,17 @@ With only replication, our own player would move after the way to the server and
 2. `ReadPlayerIntent` turns that into `PlayerIntent`. The direction is already turned by the camera, so the server never needs to know about it.
 3. In each tick, `SendInput` makes a numbered `PlayerInput` from it, moves our player with `MovePlayer`, and sends all inputs that are not confirmed.
 4. The server puts them into the `InputQueue`, uses them with the same `MovePlayer`, and answers with `PlayerCorrectionMessage`.
-5. `CorrectPrediction` starts from that place, and does the inputs again that the server didn't know yet.
+5. `CorrectPrediction` starts from that `Movement`, and does the inputs again that the server didn't know yet.
 
 `PlayerIntent` is what we want now: there is one, it changes every frame, and it never leaves the computer.
 `PlayerInput` is what we did in one tick: it has a number, waits for the answer, and travels.
 
-`MovePlayer` may only use what both sides know, or our player is pulled back all the time. Only movement is predicted. For most other things, waiting for the answer is simpler and not noticeable.
+`MovePlayer` may only use what both sides know, or our player is pulled back all the time. There are two kinds of that:
+
+- `Movement` changes with every input: his position and his `Breath`. So it is predicted, and travels in every `PlayerCorrectionMessage`.
+- `MoveLimits` changes seldom: his speed, his load and how long he can run. Both sides make it with `GetMoveLimits` from his `Equipment`, `Moods` and `Skills`, which the game has already from other messages.
+
+Something new that changes how he moves belongs into one of them. Only movement is predicted. For most other things, waiting for the answer is simpler and not noticeable.
 
 ## Items and containers
 
@@ -138,10 +143,10 @@ Three types, all in `items/Item.h` and `items/Equipment.h`:
 
 An item that lies in the world is an entity with a `GroundItem`, and furniture is an entity with a `Storage`. What all items of one type have in common is in
 `assets/data/items.json`, read into `ItemTypes`. Items travel with the number of their type, so both sides need the same file. The same is true for
-`StorageTypes` from `storages.json`, which has the furniture, and for `Recipes` from `recipes.json`. All are in `GameData`, and their hashes are part of the version, see `GetFullVersion`.
+`StorageTypes` from `storages.json`, which has the furniture, for `SkillTypes` from `skills.json`, for `NeedTypes` from `needs.json`, and for `Recipes` from `recipes.json`. All are in `GameData`, and their hashes are part of the version, see `GetFullVersion`.
 `ReadDataFile` in `data/DataFile.h` reads such a file: a block for each id.
 
-New furniture is a block in `storages.json` and a model in `assets/storages`. Its `size` has to be there too, because the server doesn't load models.
+New furniture is a block in `storages.json` and a model in `assets/storages`. Without `holds` it is no container, such as the well, and then it has to be a `station` or have a `drink`. Furniture with a `drink` is a water source: he can drink there, and as the station "water source" he can also fill bottles. So a new one, such as a sink, needs no code. Its `size` has to be there too, because the server doesn't load models.
 
 An `ItemPlace` says where an item is: in the hands, worn, in the container of what he wears, or in one of the world. `FindItem`, `TakeOut` and `PutInto`
 in `items/ItemPlaces.h` work with all of them, so a new kind of container needs no new rules. The place also has the type that the player saw there,
@@ -170,13 +175,32 @@ what is missing, and the server asks them again before `FinishTask` uses anythin
 A station is furniture whose `StorageType` has a `station`, and a recipe asks for it by that name.
 
 `RecipeBookClient.cpp` is the window with all recipes. It asks the same `FindMissingParts` and calls the same `OrderCraft` as the menu, so it has no rules of its own.
+On its right page only what gets used up has a picture and an amount. What only has to be true, such as the station, the tool and the level, is a note below it, see `GetConditions`.
+
+### Skills
+
+A skill is a block in `skills.json`, and a recipe can name one, with the level that it needs and the experience that it gives. `skills/Skills.h` draws the way:
+`FinishTask` calls `AddExperience`, and `SendSkills` tells only that player. `TrainByMoving` looks at how far each player really walked with a load or ran, for strength and fitness, and writes `Equipment::maxWeightInHands`. `FindMissing` and `GetSeconds` get the `Skills` too, so both sides agree on what he can make and how long it takes.
+
+What a level changes is written in C++, such as `GetWorkTime` and `GetSecondsOfRunning`. A new effect needs code, but another recipe for a skill only needs the file.
+`SkillPaperClient.cpp` shows all skills, so a new block in `skills.json` appears there by itself.
+
+## Needs
+
+Hunger, thirst and sadness are blocks in `needs.json`: how fast each one grows, and its moods, such as "Hungry" from 50. A mood can make him weaker (`carrying`, `working`, `walking`: the part that is left), and let another need grow with `adds`. `needs/Needs.h` draws the way.
+The server keeps a number from 0 to 100 for each need of a player. The mood is never stored as a rule of its own, it is calculated from that number with `GetMoodLevel`.
+Only this level is sent, only to that player, and only when it changes. So the game can't show the exact number, and nobody can read it out of the messages.
+The levels are enough for what moods do: `GetEffects` multiplies all of them, and both sides get the same result. `GetSeconds` and `GetMoveLimits` use it, and `TrainByMoving` for `Equipment::maxWeightInHands`. A new kind of effect needs code, its numbers are in the file.
+Food and drinks are items with `eat` or `drink` in `items.json`: how long it takes, which needs it `lowers`, and what it `leaves`, such as an empty bottle. The menu offers it by itself, and `EatTask` is the task for both. Drinking out of a water source is a `DrinkTask`.
+Opening a can and filling a bottle are only recipes, with a text of their own for the menu (`order`) and above the player (`doing`).
+`NeedSignsClient.cpp` shows a sign for each need, so a new block in `needs.json` appears there by itself.
 
 ## The interface
 
 `vox::Ui` is data of the scene and empty at the start of each frame. Systems draw boxes, images and text into it, in pixels of its own, and what comes later is in front.
 There are no buttons or windows that stay: a function draws something and asks in the same moment if the mouse is on it.
 
-The engine knows nothing about our look. That is in `ui/ArtClient.h`: papers, pictures and handwriting from `assets/ui/notebook.png`, where `notebook.json` says what is where.
+The engine knows nothing about our look. That is in `ui/ArtClient.h`: papers, pictures and handwriting from `assets/ui/notebook.png`, where `notebook.json` says what is where. A text that may be too long for its place is written with `WriteTextInRoom`: it ends with "...", or rolls by.
 The middle of a paper continues without a seam where it starts again, and `fade` is how much of its right and lower edge has gaps, so the middle is seen through them. A new paper needs both, or a resized one shows a line.
 
 Parts that several windows have, such as tabs, round buttons and scrolling, are in `ui/WidgetsClient.h`.
@@ -189,7 +213,7 @@ What the player arranged is saved on his computer, in `papers.json` in `%APPDATA
 A list gets a search with `DrawSearch` and `IsFound` from `ui/SearchClient.h`. What he types comes from `Input::GetTypedText`: letters, as the keyboard and Shift make them. A `Key` is only a place on the keyboard.
 While he types, `Controls::typing` is true and an `Action` with a key that makes a letter does nothing. So ask for an `Action`, never for the key, or writing "wood" makes him walk.
 
-The state is in the scene too: `Inventory`, `RecipeBook`, `PaperWindows`, `Searches` and `ItemMenu`. While `IsMouseOnPaper` is true the world and the zoom don't react to the mouse.
+The state is in the scene too: `Inventory`, `RecipeBook`, `PaperWindows`, `SkillPaper`, `Searches` and `ItemMenu`. While `IsMouseOnPaper` is true the world and the zoom don't react to the mouse.
 For a left click ask `WasClicked`, which leaves the click to the menu while it is open.
 
 What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycast`.
@@ -206,9 +230,9 @@ What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycas
 
 1. The network: the own server if we play alone, the `Client`, and the `ClientReplication`
 2. The player: `PreparePlayers`, `ReadPlayerIntent`, `UpdateTasks`, `SendInput`, `InterpolatePlayer`. The tasks are between the keys and the input, because they also walk
-3. The recipe book and the inventory say which papers they show, and `UpdatePaperWindows` draws them. Then `UpdateSearches`, what he drags and the menu, which are in front of them. Furniture after them: they know if the mouse is on the world
+3. The recipe book, the skills and the inventory say which papers they show, and `UpdatePaperWindows` draws them. Then `UpdateSearches`, what he drags and the menu, which are in front of them. Furniture after them: they know if the mouse is on the world
 4. The camera, because it follows where our player is now
-5. What is drawn above our player, such as the progress of a task and notices. Before the camera it would shake while he walks
+5. What is drawn above our player, such as the progress of a task and notices. Before the camera it would shake while he walks. If a paper is there, `MoveOffPapers` puts it at the lower edge of the window
 
 Then the engine draws the scene.
 

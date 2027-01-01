@@ -1,16 +1,22 @@
 #include "items/Equipment.h"
 
 #include "items/Containers.h"
+#include "skills/Skills.h"
 
 #include <algorithm>
 #include <cassert>
 #include <utility>
 
-static constexpr float maxWeightInHands = 14; // kg of something bulky, such as 4 planks. Later his strength changes it
+float GetLoad(const ItemTypes& types, const Equipment& equipment, float mostWeight)
+{
+    if (!equipment.hands || !types.Get(equipment.hands->type).isBulky) return 0;
+    return GetWeight(types, *equipment.hands) / mostWeight;
+}
 
 Equipment CreateStartEquipment(const ItemTypes& types)
 {
     Equipment equipment;
+    equipment.maxWeightInHands = GetMaxWeightInHands(0);
     Wear(types, equipment, CreateItem(types, "jeans")); // or he couldn't take a single nail
     return equipment;
 }
@@ -23,7 +29,7 @@ static int GetRoomInHands(const ItemTypes& types, const Equipment& equipment, co
 
     if (equipment.hands && equipment.hands->type != pile.type) return 0; // his hands are full
     const int held = equipment.hands ? equipment.hands->count : 0;
-    const int most = static_cast<int>(maxWeightInHands / type.weight);
+    const int most = std::max(1, static_cast<int>(equipment.maxWeightInHands / type.weight)); // he can always drag one along, also when he is weak
     return std::clamp<int>(most - held, 0, pile.count);
 }
 

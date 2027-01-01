@@ -1,5 +1,7 @@
 #pragma once
 
+#include "needs/Meal.h"
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -29,6 +31,7 @@ struct ItemType
     bool isBulky = false;           // too large for any container, only the hands can carry it
 
     std::optional<WearSlot> wear;   // for clothes and backpacks
+    std::optional<Meal> meal;       // for food and drinks
     std::vector<std::string> uses;  // what it is good for as a tool, such as "cutting wood". A recipe asks for the use, so any axe is fine
 };
 
@@ -36,7 +39,7 @@ struct ItemType
 class ItemTypes
 {
 public:
-    explicit ItemTypes(const std::string& path); // throws a std::runtime_error that says what is wrong in the file
+    ItemTypes(const std::string& path, const NeedTypes& needs); // throws a std::runtime_error that says what is wrong in the file
 
     // The number of a type is its place in the list. It changes when the file changes, so only ids belong in files.
     std::uint16_t GetNumber(const std::string& id) const; // throws if there is no such type

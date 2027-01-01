@@ -1,0 +1,40 @@
+{
+  "hunger": {
+    "icon": "icon_hunger",
+    "perMinute": 1.5,
+    "levels": [
+      { "from": 30, "name": "Peckish", "about": "You could eat something." },
+      { "from": 50, "name": "Hungry", "about": "You can carry less. Eat something.",
+        "carrying": 0.9, "adds": { "sadness": 3 } },
+      { "from": 75, "name": "Very hungry", "about": "You carry less and work slower. Eat something.",
+        "carrying": 0.75, "working": 0.85, "adds": { "sadness": 4 } },
+      { "from": 95, "name": "Starving", "about": "You are weak and slow. Find something to eat, now.",
+        "carrying": 0.6, "working": 0.7, "walking": 0.85, "adds": { "sadness": 6 } }
+    ]
+  },
+  "thirst": {
+    "icon": "icon_thirst",
+    "perMinute": 2.5,
+    "levels": [
+      { "from": 30, "name": "A bit thirsty", "about": "You could drink something." },
+      { "from": 50, "name": "Thirsty", "about": "You work slower. Drink something.",
+        "working": 0.9, "adds": { "sadness": 3 } },
+      { "from": 75, "name": "Very thirsty", "about": "You work and walk slower. Drink something.",
+        "working": 0.8, "walking": 0.9, "adds": { "sadness": 4 } },
+      { "from": 95, "name": "Parched", "about": "You are weak and slow. Find something to drink, now.",
+        "carrying": 0.8, "working": 0.65, "walking": 0.8, "adds": { "sadness": 6 } }
+    ]
+  },
+  "sadness": {
+    "icon": "icon_sadness",
+    "perMinute": -2,
+    "levels": [
+      { "from": 25, "name": "Gloomy", "about": "You work a bit slower. Don't stay hungry or thirsty.",
+        "working": 0.95 },
+      { "from": 50, "name": "Sad", "about": "You work slower. Don't stay hungry or thirsty.",
+        "working": 0.85 },
+      { "from": 80, "name": "Miserable", "about": "You work much slower. Don't stay hungry or thirsty.",
+        "working": 0.7 }
+    ]
+  }
+}

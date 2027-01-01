@@ -17,16 +17,12 @@
 
 static constexpr int edge = 6;       // this much stays free around a paper, for its tape and its shadow
 static constexpr float peelSeconds = 0.15f; // until the tape is off
+static constexpr glm::ivec2 textRoom(130, 50); // for a text above our player, with the progress of his task
+static constexpr int textFromBottom = 14;     // if it has to go to the lower edge of the window
 static constexpr int cornerSize = 16;
 static constexpr int tabsWidth = 34;
 static constexpr glm::ivec2 tapeSize(42, 17); // as the largest one
 static constexpr int tapeAbove = 6;           // this much of it is above the paper
-
-struct Rectangle
-{
-    glm::ivec2 position;
-    glm::ivec2 size;
-};
 
 enum class PaperPart
 {
@@ -288,7 +284,21 @@ void UpdatePaperWindows(vox::Scene& scene, float seconds)
     windows.claimed = false;
     for (int i = 0; i < static_cast<int>(windows.shown.size()); ++i) DrawWindow(scene, windows.shown[i], i == pointed ? part : PaperPart::None, seconds);
     if (pointed >= 0) UpdateClicks(scene, windows.shown[pointed], part);
+    windows.drawn.clear();
+    for (const PaperWindow& window : windows.shown) windows.drawn.push_back(GetRectangle(scene, window));
     windows.shown.clear();
+}
+
+glm::ivec2 MoveOffPapers(vox::Scene& scene, glm::ivec2 position)
+{
+    const glm::ivec2 corner = position - glm::ivec2(textRoom.x / 2, textRoom.y);
+    const auto covers = [&](const Rectangle& paper) {
+        return glm::all(glm::lessThan(corner, paper.position + paper.size)) && glm::all(glm::lessThan(paper.position, corner + textRoom));
+    };
+    const std::vector<Rectangle>& drawn = scene.Get<PaperWindows>().drawn;
+    if (std::none_of(drawn.begin(), drawn.end(), covers)) return position;
+    const glm::ivec2 room = scene.Get<vox::Ui>().GetSize();
+    return {room.x / 2, room.y - textFromBottom};
 }
 
 void ShowPaper(vox::Scene& scene, PaperWindow window)

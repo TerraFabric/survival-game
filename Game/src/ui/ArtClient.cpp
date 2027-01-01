@@ -6,6 +6,8 @@
 #include <glm/gtc/constants.hpp>
 #include <nlohmann/json.hpp>
 
+#include <limits>
+#include <cmath>
 #include <algorithm>
 #include <fstream>
 #include <map>
@@ -93,11 +95,11 @@ void CheckPicture(vox::Scene& scene, const std::string& name)
     FindPicture(scene.Get<Art>(), name);
 }
 
-void DrawPicture(vox::Scene& scene, const std::string& name, glm::ivec2 position, int scale)
+void DrawPicture(vox::Scene& scene, const std::string& name, glm::ivec2 position, int scale, glm::vec4 tint)
 {
     const auto& art = scene.Get<Art>();
     const Picture& picture = FindPicture(art, name);
-    scene.Get<vox::Ui>().Image(position, art.image, picture.position, picture.size, glm::vec4(1), scale);
+    scene.Get<vox::Ui>().Image(position, art.image, picture.position, picture.size, tint, scale);
 }
 
 // A part of one side of a paper.
@@ -224,6 +226,10 @@ static const Letter& FindLetter(const Art& art, Font font, char letter)
     return found != letters.end() ? found->second : letters.at('?');
 }
 
+static constexpr float rollWait = 0.8f; // seconds until a text that is too long starts to roll
+static constexpr float rollSpeed = 45; // pixels of the ui per second
+static constexpr int rollGap = 24;      // between its end and its next start
+
 int GetTextWidth(vox::Scene& scene, Font font, const std::string& text)
 {
     int width = 0;
@@ -231,16 +237,46 @@ int GetTextWidth(vox::Scene& scene, Font font, const std::string& text)
     return width;
 }
 
-void WriteText(vox::Scene& scene, Font font, glm::ivec2 position, const std::string& text, glm::vec4 color)
+// Only what is between left and right, so a letter can be cut off.
+static void WriteTextBetween(vox::Scene& scene, Font font, glm::ivec2 position, const std::string& text, glm::vec4 color, int left, int right)
 {
     const auto& art = scene.Get<Art>();
     for (char character : text)
     {
         const Letter& letter = FindLetter(art, font, character);
-        if (letter.picture.size.x > 0)
-            scene.Get<vox::Ui>().Image(position + letter.offset, art.image, letter.picture.position, letter.picture.size, color);
+        const glm::ivec2 corner = position + letter.offset;
+        const int cut = std::max(left - corner.x, 0); // from its left side
+        const int width = std::min(letter.picture.size.x, right - corner.x) - cut;
+        if (width > 0)
+            scene.Get<vox::Ui>().Image(corner + glm::ivec2(cut, 0), art.image, letter.picture.position + glm::ivec2(cut, 0), {width, letter.picture.size.y}, color);
         position.x += letter.advance;
     }
+}
+
+void WriteText(vox::Scene& scene, Font font, glm::ivec2 position, const std::string& text, glm::vec4 color)
+{
+    WriteTextBetween(scene, font, position, text, color, std::numeric_limits<int>::min() / 2, std::numeric_limits<int>::max() / 2);
+}
+
+static std::string Shorten(vox::Scene& scene, Font font, std::string text, int room)
+{
+    while (!text.empty() && GetTextWidth(scene, font, text + "...") > room) text.pop_back();
+    while (!text.empty() && text.back() == ' ') text.pop_back();
+    return text + "...";
+}
+
+void WriteTextInRoom(vox::Scene& scene, Font font, glm::ivec2 position, int room, const std::string& text, glm::vec4 color, float rollSeconds)
+{
+    const int width = GetTextWidth(scene, font, text);
+    if (width <= room) return WriteText(scene, font, position, text, color);
+    if (rollSeconds <= 0) return WriteText(scene, font, position, Shorten(scene, font, text, room), color);
+
+    // Each round it waits at the start, and then moves until the next copy of the text is there.
+    const int round = width + rollGap;
+    const float seconds = std::fmod(rollSeconds, rollWait + static_cast<float>(round) / rollSpeed);
+    const int moved = static_cast<int>(std::max(seconds - rollWait, 0.0f) * rollSpeed);
+    for (int copy = 0; copy < 2; ++copy)
+        WriteTextBetween(scene, font, position + glm::ivec2(copy * round - moved, 0), text, color, position.x, position.x + room);
 }
 
 void WriteTextOverWorld(vox::Scene& scene, glm::ivec2 position, const std::string& text, float solid)

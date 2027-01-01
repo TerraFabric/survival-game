@@ -28,7 +28,7 @@ inline constexpr glm::vec4 paleInk(0.23f, 0.20f, 0.25f, 0.45f); // not possible 
 void AddArt(vox::Scene& scene, vox::Assets& assets); // before all that draws. Throws a std::runtime_error if something is wrong in the files
 
 void CheckPicture(vox::Scene& scene, const std::string& name); // throws a std::runtime_error if there is none
-void DrawPicture(vox::Scene& scene, const std::string& name, glm::ivec2 position, int scale = 1);
+void DrawPicture(vox::Scene& scene, const std::string& name, glm::ivec2 position, int scale = 1, glm::vec4 tint = glm::vec4(1)); // tint: multiplied with its colors
 
 // A paper of any size. Its edges stay as they are, and only as much of the middle is used as there is room for.
 void DrawPaper(vox::Scene& scene, const std::string& name, glm::ivec2 position, glm::ivec2 size); // with a shadow below it
@@ -45,6 +45,10 @@ void DrawRing(vox::Scene& scene, glm::ivec2 position, glm::ivec2 size);
 
 int GetTextWidth(vox::Scene& scene, Font font, const std::string& text);
 void WriteText(vox::Scene& scene, Font font, glm::ivec2 position, const std::string& text, glm::vec4 color); // only English letters
+
+// The same in limited room. A text that is too long ends with "...". Once rollSeconds is above 0 it rolls by instead, again and again (a marquee).
+// rollSeconds: for how long it does already, such as since the mouse is on it
+void WriteTextInRoom(vox::Scene& scene, Font font, glm::ivec2 position, int room, const std::string& text, glm::vec4 color, float rollSeconds);
 
 // Bright and with a shadow, to be read over the world. position: the middle of its lower edge. solid: 0 can't be seen
 void WriteTextOverWorld(vox::Scene& scene, glm::ivec2 position, const std::string& text, float solid = 1);

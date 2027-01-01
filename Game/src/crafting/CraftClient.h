@@ -16,6 +16,9 @@ bool IsMaterial(const Recipe& recipe, const Item& item);
 
 MissingParts FindMissingParts(vox::Scene& scene, const Recipe& recipe, const CraftTarget& target);
 
+// Such as "Carpentry 1". Only for a recipe with a skill
+std::string GetNeededLevel(vox::Scene& scene, const Recipe& recipe);
+
 // Why he can't make it now, such as "needs Rope, Stone". Empty if he can
 std::string FindCraftProblem(vox::Scene& scene, const Recipe& recipe, const CraftTarget& target);
 

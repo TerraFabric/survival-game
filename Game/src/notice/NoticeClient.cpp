@@ -3,6 +3,7 @@
 #include "player/PlayerClient.h"
 #include "task/TaskClient.h"
 #include "ui/ArtClient.h"
+#include "ui/PaperWindowsClient.h"
 
 #include <algorithm>
 
@@ -32,10 +33,11 @@ static void DrawNotice(vox::Scene& scene, float seconds)
 
     const auto head = GetHeadOnScreen(scene);
     if (!head) return;
+    const glm::ivec2 place = MoveOffPapers(scene, *head);
 
     const int up = static_cast<int>((showSeconds - notice.secondsLeft) * pixelsPerSecond);
     const int room = IsTaskRunning(scene) ? progressHeight : gap; // the progress of a task is there
-    WriteTextOverWorld(scene, *head - glm::ivec2(0, room + up), notice.text, std::min(notice.secondsLeft / fadeSeconds, 1.0f));
+    WriteTextOverWorld(scene, place - glm::ivec2(0, room + up), notice.text, std::min(notice.secondsLeft / fadeSeconds, 1.0f));
 }
 
 void AddNotices(vox::Scene& scene)

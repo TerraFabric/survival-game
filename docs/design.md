@@ -10,6 +10,13 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - The camera follows from above. The middle mouse button turns and tilts it, a click puts it back, and the wheel zooms.
 - W always walks up on the screen, however the camera is turned.
 
+**Running and breath**
+- He runs while Shift is held. That costs breath, and walking or standing gives it back, standing faster.
+- Without any breath he only walks, until he has enough of it again.
+- A load in his hands costs more breath, the heavier the more. With more than half of what he can carry he only walks, and says "Too heavy to run". A tool is no load.
+- What he can carry depends on his strength and on hunger, so a stronger player can run with a log, and a hungry one sooner can't.
+- A small paper at the lower right edge, like the one for hunger, shows when less than half of his breath is left, in three levels.
+
 **Items and containers**
 - There are axes, a backpack, jeans, nails and materials such as logs, sticks and stones. A crate, a wardrobe and a workbench stand there to try containers.
 - A player is no container. He has hands and wears things, and some of those hold items: a backpack, or trousers with pockets. So does furniture.
@@ -20,7 +27,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 
 **Taking and using**
 - An item or furniture under the mouse gets a bright outline, and a weaker one when it is too far away to take. Its name is not shown.
-- A right click opens a menu, in the world and in the inventory: Grab, Wear, Open, Equip, Stow, Drop, Take off. What isn't possible is pale and says why. There is no key to pick things up.
+- A right click opens a menu, in the world and in the inventory: Grab, Wear, Open, Equip, Stow, Drop, Take off. What isn't possible is pale and says why. There is no key to pick things up. A row that is too long ends with "..." and rolls by while the mouse is on it.
 - A left click on furniture: he walks there, and the inventory opens with what is inside. A right click opens a menu with Open, which does the same.
 - Grab puts a tool or something bulky into the free hands, and anything else into the first container with room, the backpack before the pockets.
 - Grab on something bulky with a tool in the hands stows the tool first. If it fits nowhere, Grab is pale.
@@ -37,9 +44,31 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - A recipe can need a tool for a use, such as cutting wood, so any axe is fine. He takes it into his hands by himself. It isn't used up.
 - Nothing is used up before the time is over.
 - What he made goes to the same places as with Grab, and to the ground at his feet if it has no room.
-- C, or the round button next to the one of the inventory, opens a notebook with all recipes. The left page is the list, with what he can make first. The right page has what the chosen one needs,
+- C, or the round button next to the one of the inventory, opens a notebook with all recipes. The left page is the list, with what he can make first. The right page has the materials of the chosen one with a picture and how many he has. Below them are the place, the tool and the level as a note. What is missing is red,
   and the mouse on another one shows that one. Tabs choose all recipes, those by hand, or those of one station.
-- So far: a log becomes 4 planks (5 s), and a stick, a stone and a rope become a stone axe (6 s). At the workbench, a plank and 10 nails become a nailed club (8 s).
+- So far: a log becomes 4 planks (5 s), and a stick, a stone and a rope become a stone axe (6 s). At the workbench, a plank and 10 nails become a nailed club (8 s), with carpentry 1.
+
+**Skills**
+- He gets better at something by doing it, from level 0 to 10, and slowly. Only he knows his own levels.
+- A skill is added when the game has a use for it. So far there are three.
+- Carpentry: making planks and the nailed club gives experience.
+- Strength: how many bulky things he can carry. It grows when he walks with a heavy load, and a little when he runs. The paper of the hands shows how much he has and can carry.
+- Fitness: how long he can run. It grows when he runs.
+- A higher level of carpentry makes the work faster. Some recipes need a level, and are pale without it: "needs Carpentry 1". The notebook shows it too.
+- A new level is a short text above him, or at the lower edge of the window if a paper is there.
+- K, or the third round button, opens a paper with his skills: one box for each level, and the next one fills up while he gets better.
+- Nothing is saved yet, so he loses his skills when he leaves.
+
+**Hunger, thirst and sadness**
+- Hunger and thirst grow with time, thirst faster. Each has four levels, such as peckish, hungry, very hungry and starving.
+- A small paper at the lower right edge shows each one that he should do something about. The worse it is, the redder it is and the more marks it has, and it shakes for a moment when it gets worse. The mouse on it shows its name and what helps. There are no numbers.
+- Eat and Drink are in the menu of a right click, and take time. It works with what he has, what is in a container near him, and what lies on the ground.
+- Chips can be eaten right away, but make him thirsty. Canned beans have to be opened first, and that needs a can opener in his hands, which is not used up.
+- An empty bottle stays, and he fills it at a well. A left click on the well shows what he can do there.
+- He can also drink straight from a well or any other water source, until he isn't thirsty at all.
+- Being hungry makes him carry less in his hands, and later also work and walk slower. Being thirsty makes him work slower, and later also walk slower. One bulky thing, such as a log, he can always carry.
+- Being hungry or thirsty makes him sad, and being sad makes him work slower. Sadness goes away by itself when he is fine, and food helps, chips more than beans.
+- He can't die of hunger or thirst yet, because there is no health.
 
 **Actions take time**
 - They are a queue, as in Project Zomboid. He walks there by himself. A walking key stops everything, and a new order replaces the old ones.
@@ -62,7 +91,19 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 
 | What | Now |
 | --- | --- |
-| The most that he carries in his hands | 14 kg, so 4 planks |
+| The most that he carries in his hands | 14 kg, so 4 planks, and 3 kg more with each level of strength, which is a plank: 2 logs at level 5, 3 at level 10 |
+| Strength grows | from half of what he can carry. Walking one unit with as much as he can carry gives 0.125, so the first level takes about ten minutes. Running one unit gives 0.02, so only with running it takes about 38 minutes |
+| Walking and running | 4 and 6.5 units per second |
+| Breath | lasts for 30 s of running, and 3 s more with each level of fitness, so 60 s at level 10. All of it comes back in 30 s of standing or 60 s of walking. Without any he can run again from 30 % |
+| Running with a load | up to half of what he can carry, and there it costs twice the breath. So a log stops him below strength 5, and then he runs about 15 s with it |
+| Fitness grows | 0.15 for running one unit, so the first level takes about five minutes of running |
+| Hunger and thirst | 1.5 and 2.5 per minute, as on `old-main`. The levels start at 30, 50, 75 and 95 of 100, so the first sign comes after 20 minutes for hunger and 12 for thirst |
+| Food and drinks | chips: hunger 15 better, thirst 10 worse, 4 s. Beans: hunger 40 better, 5 s. Water: thirst 50 better, 3 s. All as on `old-main`. Out of the backpack it takes 1.5 s more |
+| Opening a can, filling a bottle | 3 s each |
+| Drinking from a well | 5 s, and all thirst is gone |
+| Hungry, very hungry, starving | carries 90, 75, 60 %. Works at 100, 85, 70 %, and walks at 85 % only when starving |
+| Thirsty, very thirsty, parched | works at 90, 80, 65 %, walks at 100, 90, 80 %, and carries 80 % only when parched |
+| Sadness | 3, 4 or 6 more per minute for each of hunger and thirst, and 2 less by itself. Levels at 25, 50 and 80: works at 95, 85, 70 %. Chips take 12 away, beans 5 |
 | Crate, wardrobe, workbench | 40 kg, 60 kg, 20 kg |
 | Reach | 1.5 for items, 2 for furniture |
 | Grab, stow, equip | 0.5 s, and 1.5 s for something out of the backpack on his back |
@@ -71,6 +112,8 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | Dragging | moves the whole pile, or as many as fit |
 | Arranging papers | the tape moves a paper, and so does any free part of it. One end of the tape comes off under the mouse, and further while the paper moves. The lower right corner resizes it, in whole rows. A right click on the tape or the corner puts it back. A click brings it to the front |
 | Searching | the letters can be anywhere in the name, large or small. Enter or a click elsewhere ends writing, Esc or the cross ends the search. It is forgotten when its paper closes or another tab is chosen. He can't walk with WASD while he writes |
+| Experience for the next level | 300, 600, 1200, 2100, 3500, 5500, 8000, 11000, 14000, 17100. All together that is as much as on `old-main`, which had 7 levels. A log into planks gives 25, a nailed club 40 |
+| Faster with a level | the same step for each level, up to half the time at level 10 |
 | Tabs | at most 10: the ground, furniture, backpacks, then trousers. The inventory always opens on the ground |
 
 ## Decided, not built yet
@@ -78,24 +121,18 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 - Multiplayer survival, seen from above at an angle, with the same pixelated look as the game on `old-main`.
 - Dedicated servers: a program of its own. Playing alone works too.
 - Later the server chooses the map, and a list of servers shows which map each one plays.
-- Skills that get better and change crafting, building houses, and moods as in Project Zomboid (moodles).
-- How many bulky things he can carry depends on a skill, strength.
+- Building houses, and moods as in Project Zomboid (moodles).
+- Strength will also grow in other ways, as in Project Zomboid, each one when its system exists: cutting trees, hitting zombies, and exercises. Exercises come after hunger and tiredness, so that they cost something. Food and tiredness may change how fast it grows.
 - Containers in more things, such as fridges, and cars with several.
 
 ## Suggested, not confirmed
 
-- Eating and building are tasks too.
-- Moods are calculated from needs such as hunger, and not stored.
+- Building is a task too.
 - Dear ImGui only for tools.
 
 ## Order that was suggested
 
-1. Skills
-2. Hunger, thirst and moods
-3. Building
+1. Building
 
 Zombies can come in at any point.
 
-## Open
-
-- Are skills read from a file, as items and recipes are and as on `old-main`, or written in C++ at first?

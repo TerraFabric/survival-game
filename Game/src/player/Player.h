@@ -9,6 +9,9 @@
 #include <vector>
 
 class ServerWorld;
+struct Equipment;
+struct Moods;
+struct Skills;
 
 inline constexpr float playerRadius = 0.5f; // in units
 inline constexpr float playerHeight = 2.0f;
@@ -43,16 +46,41 @@ struct PlayerInput
 {
     std::uint32_t number = 0; // 1, 2, 3 and so on, so both sides know which one they talk about
     glm::vec2 direction{0};   // x and z in the world
-    void Fields(auto& fields) { fields(number, direction); }
+    bool wantsToRun = false;
+    void Fields(auto& fields) { fields(number, direction, wantsToRun); }
+};
+
+// Running costs breath, and walking or resting gives it back. On the server a component of each player
+struct Breath
+{
+    float left = 1;            // from 0 to 1
+    bool exhausted = false;    // it was all gone, and he can't run until he has enough again
+    void Fields(auto& fields) { fields(left, exhausted); }
+};
+
+// All that changes with every PlayerInput. The game predicts it, and the server decides
+struct Movement
+{
+    glm::vec3 position{0};
+    Breath breath;
+    void Fields(auto& fields) { fields(position, breath); }
+};
+
+// What makes him slower or tired sooner. It doesn't change with every input, so it doesn't travel with it: both sides know it already
+struct MoveLimits
+{
+    float speed = 1;                // the part of the full one that he has now, see MoodEffects::walking
+    float load = 0;                 // the part of what he can carry that is in his hands, see GetLoad
+    float secondsOfRunning = 30;    // with full breath and empty hands, see GetSecondsOfRunning
 };
 
 // From the server to one player, in every tick: where he really is, so his game can correct its Prediction.
 struct PlayerCorrectionMessage
 {
     static constexpr const char* name = "PlayerCorrectionMessage";
-    glm::vec3 position{0};
+    Movement movement;
     std::uint32_t lastInput = 0; // the number of his newest input that is already in the position
-    void Fields(auto& fields) { fields(position, lastInput); }
+    void Fields(auto& fields) { fields(movement, lastInput); }
 };
 
 // From the game to the server, in every tick. The game never says where its player is, only what he does.
@@ -69,7 +97,9 @@ vox::Entity FindPlayer(vox::Scene& scene, vox::ClientId id); // not valid if he 
 
 // Where he is after one tick. The game shows the result of this at once, and the server does it again to decide.
 // So it may only use what both of them know, or the player would be pulled back all the time.
-glm::vec3 MovePlayer(vox::Scene& scene, glm::vec3 position, glm::vec2 direction);
+Movement MovePlayer(vox::Scene& scene, Movement movement, const PlayerInput& input, const MoveLimits& limits);
+MoveLimits GetMoveLimits(vox::Scene& scene, const Equipment& equipment, const Moods& moods, const Skills& skills);
+bool IsTooHeavyToRun(const MoveLimits& limits);
 
 void AddPlayersToServer(ServerWorld& world);
 void AddPlayersToClient(vox::Scene& scene); // the scene needs a vox::Client
