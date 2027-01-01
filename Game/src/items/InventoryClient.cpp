@@ -38,7 +38,7 @@ struct PaperStyle
     int mostRows; // it scrolls if there are more, until he makes it larger. All papers together fit into the smallest window
 };
 
-static constexpr PaperStyle handsStyle{"paper_card", "tape4", -0.05f, 112, 12, 1};
+static constexpr PaperStyle handsStyle{"paper_card", "tape4", -0.05f, 144, 12, 1};
 static constexpr PaperStyle backStyle{"paper_lined", "tape1", -0.02f, 208, 25, 8};
 static constexpr PaperStyle groundStyle{"paper_ground", "tape2", 0.025f, 212, 16, 12};
 static constexpr PaperStyle clothesStyle{"paper_crumpled", "tape5", 0.045f, 154, 12, 3};
@@ -289,7 +289,10 @@ static void ShowPapers(vox::Scene& scene)
     // The hands are next to the last one, a bit lower.
     std::vector<ItemRow> inHands;
     if (equipment.hands) inHands.push_back({{.place = ItemPlace{.type = equipment.hands->type}}, &*equipment.hands});
-    PaperWindow window = CreateItemPaper(scene, "hands", {Paper::Kind::Hands}, handsStyle, {"Hands"}, inHands);
+    PaperTitle title{"Hands"};
+    if (equipment.hands && types.Get(equipment.hands->type).isBulky) // a tool doesn't count
+        title.weight = GetWeightText(GetWeight(types, *equipment.hands)) + " / " + GetWeightText(equipment.maxWeightInHands) + " kg";
+    PaperWindow window = CreateItemPaper(scene, "hands", {Paper::Kind::Hands}, handsStyle, title, inHands);
     window.position = last + glm::ivec2(-GetWindowSize(scene, window).x - gap, 16);
     ShowPaper(scene, window);
 }

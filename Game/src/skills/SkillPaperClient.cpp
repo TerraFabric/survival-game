@@ -12,12 +12,13 @@
 
 #include <string>
 
-static constexpr glm::ivec2 paperPosition(258, 12); // between the tabs of the sheet on the left and the backpack
+static constexpr int margin = 12;    // at the left edge, above the round buttons
+static constexpr int roomBelow = 66; // for these
 static constexpr int paperWidth = 202;
 static constexpr int leftText = 14;
 static constexpr int firstRow = 30;                       // below the title
 static constexpr int rowHeight = paperRowHeight;
-static constexpr int rowsPerSkill = 3;                    // the name, the boxes, and how it grows
+static constexpr int skillHeight = 50;                    // the name, the boxes, and a gap
 static constexpr int belowRows = 10;
 static constexpr int iconWidth = 21;                      // with the space after it
 static constexpr glm::ivec2 boxSize(12, 10);              // one for each level
@@ -68,9 +69,6 @@ static void DrawSkill(vox::Scene& scene, glm::ivec2 row, int width, const SkillT
     row.y += rowHeight;
     DrawLevels(scene, row + left + glm::ivec2(0, 5), skill);
     WriteAtRight(scene, row, width, GetProgressText(skill), softInk);
-
-    row.y += rowHeight;
-    WriteText(scene, Font::Hand, row + left, type.about, softInk);
 }
 
 static void DrawSkills(vox::Scene& scene, glm::ivec2 position, glm::ivec2 size)
@@ -81,17 +79,17 @@ static void DrawSkills(vox::Scene& scene, glm::ivec2 position, glm::ivec2 size)
     const std::vector<SkillType>& types = scene.Get<SkillTypes>().GetAll();
     const std::vector<Skill>& skills = scene.Get<Skills>().list;
     for (std::size_t i = 0; i < types.size() && i < skills.size(); ++i) // none until the server has sent them
-        DrawSkill(scene, position + glm::ivec2(0, firstRow + static_cast<int>(i) * rowsPerSkill * rowHeight), size.x, types[i], skills[i]);
+        DrawSkill(scene, position + glm::ivec2(0, firstRow + static_cast<int>(i) * skillHeight), size.x, types[i], skills[i]);
 }
 
 static void ShowSkills(vox::Scene& scene)
 {
     PaperWindow window;
     window.id = "skills";
-    window.position = paperPosition;
     window.withoutRows = firstRow + belowRows;
-    window.size = {paperWidth, window.withoutRows + static_cast<int>(scene.Get<SkillTypes>().GetAll().size()) * rowsPerSkill * rowHeight};
+    window.size = {paperWidth, window.withoutRows + static_cast<int>(scene.Get<SkillTypes>().GetAll().size()) * skillHeight};
     window.leastSize = window.size;
+    window.position = {margin, scene.Get<vox::Ui>().GetSize().y - roomBelow - window.size.y};
     window.tape = "tape2";
     window.tilt = -0.012f;
     window.draw = [&scene](glm::ivec2 position, glm::ivec2 size) { DrawSkills(scene, position, size); };

@@ -175,17 +175,17 @@ On its right page only what gets used up has a picture and an amount. What only 
 ### Skills
 
 A skill is a block in `skills.json`, and a recipe can name one, with the level that it needs and the experience that it gives. `skills/Skills.h` draws the way:
-`FinishTask` calls `AddExperience`, and `SendSkills` tells only that player. `FindMissing` and `GetSeconds` get the `Skills` too, so both sides agree on what he can make and how long it takes.
+`FinishTask` calls `AddExperience`, and `SendSkills` tells only that player. `TrainStrength` looks at how far each player really walked with a load, and writes `Equipment::maxWeightInHands`. `FindMissing` and `GetSeconds` get the `Skills` too, so both sides agree on what he can make and how long it takes.
 
 What a level changes is written in C++, such as `GetWorkTime`. A new effect needs code, but another recipe for a skill only needs the file.
-`SkillPaperClient.cpp` shows all skills, so a new block in `skills.json` appears there by itself. Its `about` says how the skill grows.
+`SkillPaperClient.cpp` shows all skills, so a new block in `skills.json` appears there by itself.
 
 ## The interface
 
 `vox::Ui` is data of the scene and empty at the start of each frame. Systems draw boxes, images and text into it, in pixels of its own, and what comes later is in front.
 There are no buttons or windows that stay: a function draws something and asks in the same moment if the mouse is on it.
 
-The engine knows nothing about our look. That is in `ui/ArtClient.h`: papers, pictures and handwriting from `assets/ui/notebook.png`, where `notebook.json` says what is where.
+The engine knows nothing about our look. That is in `ui/ArtClient.h`: papers, pictures and handwriting from `assets/ui/notebook.png`, where `notebook.json` says what is where. A text that may be too long for its place is written with `WriteTextInRoom`: it ends with "...", or rolls by.
 The middle of a paper continues without a seam where it starts again, and `fade` is how much of its right and lower edge has gaps, so the middle is seen through them. A new paper needs both, or a resized one shows a line.
 
 Parts that several windows have, such as tabs, round buttons and scrolling, are in `ui/WidgetsClient.h`.

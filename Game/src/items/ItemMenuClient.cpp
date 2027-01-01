@@ -20,6 +20,7 @@
 static constexpr int padding = 12; // left and right of the text
 static constexpr int edge = 6;     // above and below the rows, where the paper is torn
 static constexpr int rowHeight = 18;
+static constexpr int mostTextWidth = 150; // a longer text rolls by while the mouse is on it
 
 static constexpr float menuTilt = 0.03f;
 static constexpr float countMenuTilt = -0.02f;
@@ -118,12 +119,13 @@ static glm::ivec2 GetNoteSize(int width, int rows)
 }
 
 // Returns if the mouse is on it. enabled: or it is pale. open: it has a submenu that is shown now, so it keeps its ring
-static bool DrawOption(vox::Scene& scene, glm::ivec2 position, int width, const std::string& text, bool enabled = true, bool open = false)
+static bool DrawOption(vox::Scene& scene, glm::ivec2 position, int width, const std::string& text, bool enabled = true, bool open = false, float rollSeconds = 0)
 {
     const bool pointed = scene.Get<vox::Ui>().IsMouseOver(position, {width, rowHeight});
     const glm::ivec2 textPosition = position + glm::ivec2(padding, -1);
-    WriteText(scene, Font::Hand, textPosition, text, enabled ? ink : paleInk);
-    if (enabled && (pointed || open)) DrawRing(scene, textPosition, {GetTextWidth(scene, Font::Hand, text), 20});
+    const int room = width - 2 * padding;
+    WriteTextInRoom(scene, Font::Hand, textPosition, room, text, enabled ? ink : paleInk, rollSeconds);
+    if (enabled && (pointed || open)) DrawRing(scene, textPosition, {std::min(GetTextWidth(scene, Font::Hand, text), room), 20});
     return pointed;
 }
 
@@ -224,7 +226,7 @@ static ItemMenu OpenMenu(vox::Scene& scene)
     return {onPaper.IsValid() ? onPaper : ItemRef{FindPointedItem(scene)}, FindPointedStorage(scene), scene.Get<vox::Ui>().GetMouse()};
 }
 
-void UpdateItemMenu(vox::Scene& scene, float)
+void UpdateItemMenu(vox::Scene& scene, float seconds)
 {
     auto& ui = scene.Get<vox::Ui>();
     auto& menu = scene.Get<ItemMenu>();
@@ -239,18 +241,23 @@ void UpdateItemMenu(vox::Scene& scene, float)
         return;
     }
 
-    int width = GetTextWidth(scene, Font::Marker, header) + 2 * padding;
-    for (const MenuOption& option : options) width = std::max(width, GetTextWidth(scene, Font::Hand, GetText(option)) + 2 * padding);
+    int width = GetTextWidth(scene, Font::Marker, header);
+    for (const MenuOption& option : options) width = std::max(width, GetTextWidth(scene, Font::Hand, GetText(option)));
+    width = std::min(width, mostTextWidth) + 2 * padding;
     const glm::ivec2 size = GetNoteSize(width, static_cast<int>(options.size()) + 1);
     const glm::ivec2 position = KeepInWindow(ui, menu.position, size);
     const auto getRow = [&](int option) { return position + glm::ivec2(0, edge + (option + 1) * rowHeight); }; // below the name
 
     DrawNote(scene, position, size, menuTilt);
-    WriteText(scene, Font::Marker, position + glm::ivec2(padding, edge - 1), header, ink);
+    menu.seconds += seconds;
+    WriteTextInRoom(scene, Font::Marker, position + glm::ivec2(padding, edge - 1), width - 2 * padding, header, ink, menu.seconds);
     int pointed = -1;
     for (int i = 0; i < static_cast<int>(options.size()); ++i)
-        if (DrawOption(scene, getRow(i), width, GetText(options[i]), options[i].problem.empty(), menu.openOption == i)) pointed = i;
+        if (DrawOption(scene, getRow(i), width, GetText(options[i]), options[i].problem.empty(), menu.openOption == i, menu.pointedOption == i ? menu.pointedSeconds : 0)) pointed = i;
     ui.ResetTilt();
+
+    menu.pointedSeconds = pointed == menu.pointedOption ? menu.pointedSeconds + seconds : 0;
+    menu.pointedOption = pointed;
 
     // The submenu stays open when the mouse leaves its option, or he couldn't get to it.
     const auto hasSubmenu = [&](int option) { return options[option].count > 1 && options[option].problem.empty(); };

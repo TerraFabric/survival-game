@@ -250,7 +250,7 @@ static void UpdateMakeButton(vox::Scene& scene, glm::ivec2 position, std::uint16
     const bool ordered = IsOrdered(scene, number); // another click would start it again
     const bool enabled = possible && !ordered;
     const bool pointed = scene.Get<vox::Ui>().IsMouseOver(position, buttonSize);
-    const std::string text = ordered ? "MAKING" : "MAKE";
+    const std::string text = ordered ? "CRAFTING" : "CRAFT";
     const int width = GetTextWidth(scene, Font::Marker, text);
     const glm::ivec2 textPosition = position + glm::ivec2((buttonSize.x - width) / 2, 1);
 

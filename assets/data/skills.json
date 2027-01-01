@@ -1,7 +1,10 @@
 {
   "carpentry": {
     "name": "Carpentry",
-    "icon": "icon_carpentry",
-    "about": "grows by making things of wood"
+    "icon": "icon_carpentry"
+  },
+  "strength": {
+    "name": "Strength",
+    "icon": "icon_strength"
   }
 }

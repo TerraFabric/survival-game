@@ -10,7 +10,6 @@ struct SkillType
     std::string id;    // in files
     std::string name;  // for the players
     std::string icon;  // in notebook.json
-    std::string about; // how it grows, in a few words
 };
 
 // Data of the scene, on both sides: all skills from assets/data/skills.json. Works like ItemTypes.

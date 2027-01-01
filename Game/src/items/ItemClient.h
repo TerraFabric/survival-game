@@ -36,6 +36,9 @@ struct ItemMenu
     vox::Entity storage;
     glm::ivec2 position{0}; // its top left corner, in pixels of the ui
     int openOption = -1;    // this one shows how many next to it, such as "Grab 1". -1 for none
+    float seconds = 0;        // since it is open
+    int pointedOption = -1;   // the row with the mouse, and for how long. -1: none
+    float pointedSeconds = 0;
 
     bool IsOpen() const { return item.IsValid() || storage.IsValid(); }
 };

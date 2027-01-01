@@ -1,10 +1,17 @@
 #include "skills/Skills.h"
 
 static constexpr float shortestWorkTime = 0.5f; // at the highest level
+static constexpr float weakestInHands = 14;    // kg, so a log or 4 planks
+static constexpr float strongerWithLevel = 4;  // kg, so two logs at level 4 and three at level 7
 
 float GetWorkTime(int level)
 {
     return 1 - (1 - shortestWorkTime) * static_cast<float>(level) / maxLevel;
+}
+
+float GetMaxWeightInHands(int strength)
+{
+    return weakestInHands + strongerWithLevel * static_cast<float>(strength);
 }
 
 void AddExperience(Skill& skill, float amount)

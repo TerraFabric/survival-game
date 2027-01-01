@@ -17,7 +17,7 @@ class ServerWorld;
 //       SkillsMessage                  ------->    ReceiveSkills: keeps them, and says it
 //                                                  if he reached a new level
 //
-// Nobody else gets to know them.
+// Strength is trained by TrainStrength in SkillServer.cpp instead. Nobody else gets to know his skills.
 
 inline constexpr int maxLevel = 7;
 
@@ -48,6 +48,8 @@ struct SkillsMessage
 
 // Multiply the time of some work with it: 1 at level 0, and half as long at the highest level.
 float GetWorkTime(int level);
+
+float GetMaxWeightInHands(int strength); // kg of something bulky
 
 void AddExperience(Skill& skill, float amount); // may also raise the level, or several
 

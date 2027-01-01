@@ -46,5 +46,9 @@ void DrawRing(vox::Scene& scene, glm::ivec2 position, glm::ivec2 size);
 int GetTextWidth(vox::Scene& scene, Font font, const std::string& text);
 void WriteText(vox::Scene& scene, Font font, glm::ivec2 position, const std::string& text, glm::vec4 color); // only English letters
 
+// The same in limited room. A text that is too long ends with "...". Once rollSeconds is above 0 it rolls by instead, again and again (a marquee).
+// rollSeconds: for how long it does already, such as since the mouse is on it
+void WriteTextInRoom(vox::Scene& scene, Font font, glm::ivec2 position, int room, const std::string& text, glm::vec4 color, float rollSeconds);
+
 // Bright and with a shadow, to be read over the world. position: the middle of its lower edge. solid: 0 can't be seen
 void WriteTextOverWorld(vox::Scene& scene, glm::ivec2 position, const std::string& text, float solid = 1);

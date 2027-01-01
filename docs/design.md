@@ -20,7 +20,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 
 **Taking and using**
 - An item or furniture under the mouse gets a bright outline, and a weaker one when it is too far away to take. Its name is not shown.
-- A right click opens a menu, in the world and in the inventory: Grab, Wear, Open, Equip, Stow, Drop, Take off. What isn't possible is pale and says why. There is no key to pick things up.
+- A right click opens a menu, in the world and in the inventory: Grab, Wear, Open, Equip, Stow, Drop, Take off. What isn't possible is pale and says why. There is no key to pick things up. A row that is too long ends with "..." and rolls by while the mouse is on it.
 - A left click on furniture: he walks there, and the inventory opens with what is inside. A right click opens a menu with Open, which does the same.
 - Grab puts a tool or something bulky into the free hands, and anything else into the first container with room, the backpack before the pockets.
 - Grab on something bulky with a tool in the hands stows the tool first. If it fits nowhere, Grab is pale.
@@ -43,7 +43,9 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 
 **Skills**
 - He gets better at something by doing it, from level 0 to 7, and slowly. Only he knows his own levels.
-- A skill is added when the game has a use for it. So far there is carpentry: making planks and the nailed club gives experience.
+- A skill is added when the game has a use for it. So far there are two.
+- Carpentry: making planks and the nailed club gives experience.
+- Strength: how many bulky things he can carry. It grows when he walks with a heavy load, and the paper of the hands shows how much he has and can carry.
 - A higher level makes the work faster. Some recipes need a level, and are pale without it: "needs Carpentry 1". The notebook shows it too.
 - A new level is a short text above him, or at the lower edge of the window if a paper is there.
 - K, or the third round button, opens a paper with his skills: one box for each level, and the next one fills up while he gets better.
@@ -70,7 +72,8 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 
 | What | Now |
 | --- | --- |
-| The most that he carries in his hands | 14 kg, so 4 planks |
+| The most that he carries in his hands | 14 kg, so 4 planks, and 4 kg more with each level of strength: 2 logs at level 4, 3 at level 7 |
+| Strength grows | from half of what he can carry. Walking one unit with as much as he can carry gives 0.125, so the first level takes about ten minutes |
 | Crate, wardrobe, workbench | 40 kg, 60 kg, 20 kg |
 | Reach | 1.5 for items, 2 for furniture |
 | Grab, stow, equip | 0.5 s, and 1.5 s for something out of the backpack on his back |
@@ -89,7 +92,7 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 - Dedicated servers: a program of its own. Playing alone works too.
 - Later the server chooses the map, and a list of servers shows which map each one plays.
 - Building houses, and moods as in Project Zomboid (moodles).
-- A skill for strength: how many bulky things he can carry. It grows when he walks with a heavy load.
+- Strength will also grow in other ways, as in Project Zomboid, each one when its system exists: running, cutting trees, hitting zombies, and exercises. Exercises come after hunger and tiredness, so that they cost something. Food and tiredness may change how fast it grows.
 - Containers in more things, such as fridges, and cars with several.
 
 ## Suggested, not confirmed
@@ -100,9 +103,8 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 
 ## Order that was suggested
 
-1. Strength
-2. Hunger, thirst and moods
-3. Building
+1. Hunger, thirst and moods
+2. Building
 
 Zombies can come in at any point.
 
