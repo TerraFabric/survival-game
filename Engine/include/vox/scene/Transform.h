@@ -17,14 +17,14 @@ namespace vox
 
         glm::mat4 GetMatrix() const
         {
-            glm::mat4 translation = glm::translate(glm::mat4(1.0f), localPosition);
-            glm::mat4 rotationX = glm::rotate(glm::mat4(1.0f), localRotation.x, glm::vec3(1, 0, 0));
-            glm::mat4 rotationY = glm::rotate(glm::mat4(1.0f), localRotation.y, glm::vec3(0, 1, 0));
-            glm::mat4 rotationZ = glm::rotate(glm::mat4(1.0f), localRotation.z, glm::vec3(0, 0, 1));
-            glm::mat4 rotationMatrix = rotationZ * rotationY * rotationX;
-            glm::mat4 scaleMatrix = glm::scale(glm::mat4(1.0f), glm::vec3(1.0f)); // No scaling for now
+            // There is no scaling for now.
+            glm::mat4 matrix = glm::translate(glm::mat4(1.0f), localPosition);
+            if (localRotation == glm::vec3(0)) return matrix; // most things aren't turned, and this is called very often
 
-            return translation * rotationMatrix * scaleMatrix;
+            // What is written last turns it first: around x, then y, then z
+            matrix = glm::rotate(matrix, localRotation.z, glm::vec3(0, 0, 1));
+            matrix = glm::rotate(matrix, localRotation.y, glm::vec3(0, 1, 0));
+            return glm::rotate(matrix, localRotation.x, glm::vec3(1, 0, 0));
         }
     };
 }

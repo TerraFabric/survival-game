@@ -47,7 +47,7 @@ namespace vox
             vox::Remove<T>(*m_Registry, m_ID);
         }
 
-        inline glm::vec3 GetWorldPosition() const { return glm::vec3(GetWorldMatrix()[3]); } // the last column of the matrix
+        inline glm::vec3 GetWorldPosition() const { return vox::GetWorldPosition(*m_Registry, m_ID); }
         void SetWorldPosition(glm::vec3 position) { vox::SetWorldPosition(*m_Registry, m_ID, position); }
 
         // From here on its Transform is relative to the parent, and it is switched off and destroyed together with it.

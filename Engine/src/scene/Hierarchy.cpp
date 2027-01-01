@@ -101,7 +101,9 @@ namespace vox
 
     glm::vec3 GetWorldPosition(const entt::registry& registry, entt::entity entity)
     {
-        return glm::vec3(GetWorldMatrix(registry, entity)[3]); // the last column says where it is
+        const glm::vec3 position = registry.get<Transform>(entity).localPosition;
+        const Parent* parent = registry.try_get<Parent>(entity);
+        return parent ? glm::vec3(GetWorldMatrix(registry, parent->entity) * glm::vec4(position, 1)) : position; // most have none, and need no matrix
     }
 
     void SetWorldPosition(entt::registry& registry, entt::entity entity, glm::vec3 position)

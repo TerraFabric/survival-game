@@ -58,8 +58,10 @@ static void PrepareBuildings(vox::Scene& scene, float)
 
 vox::Entity FindPointedBlueprint(vox::Scene& scene)
 {
-    if (IsPlacing(scene) || IsMouseOnPaper(scene) || FindPointedItem(scene).IsValid() || FindPointedStorage(scene).IsValid()) return {};
-    return vox::Raycast(scene, scene.Get<vox::MouseRay>(), [](vox::Entity entity) { return entity.Has<Blueprint>(); });
+    if (IsPlacing(scene) || IsMouseOnPaper(scene)) return {};
+    const vox::Entity blueprint = vox::Raycast(scene, scene.Get<vox::MouseRay>(), [](vox::Entity entity) { return entity.Has<Blueprint>(); });
+    if (!blueprint.IsValid()) return {}; // nearly always, so the two questions below are rare
+    return FindPointedItem(scene).IsValid() || FindPointedStorage(scene).IsValid() ? vox::Entity() : blueprint;
 }
 
 // System: an outline around the one that is in the menu, or under the mouse.
