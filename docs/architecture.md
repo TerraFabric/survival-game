@@ -41,8 +41,8 @@ Good to know:
 
 | Library | What | Used by |
 | --- | --- | --- |
-| `engine_core` | scenes, network, collision | both |
-| `engine` | window, input, pictures, assets, and `engine_core` | only the game |
+| `engine_core` | scenes, network, collision, pathfinding | both |
+| `engine` | window, input, pictures, assets, `vox::Ui`, and `engine_core` | only the game |
 
 A header that is only for the game includes `vox/core/ClientOnly.h`. If the server includes it by mistake, the build stops and says so.
 New files in `Engine/src/network` and `Engine/src/physics` go into `engine_core` by themselves. Any other file for it has to be added to `CORE_SOURCES` in `Engine/CMakeLists.txt`.
@@ -60,7 +60,7 @@ The game has the server code too, because playing alone runs a `ServerWorld` ins
 
 ## One folder for each subject
 
-The game is divided by what it is about, such as `player/`, `map/` and `camera/`, and not into client, server and shared.
+The game is divided by what it is about, such as `player/`, `items/` and `task/`, and not into client, server and shared.
 What belongs together changes together, so it should be close together. Each subject adds itself with one function for each side, and that function
 reads like an index of the subject. See [adding-a-subject.md](adding-a-subject.md).
 
@@ -98,6 +98,18 @@ The looks never travel. The game sees a new `Player` and gives it a mesh itself,
 
 Positions arrive 20 times per second, but the game draws more often. So it shows things a little in the past (`delay` in `Replication.cpp`) and glides between two known places.
 
+### What only one player may know
+
+Replication goes to everyone, so a component may only list in `Fields` what everyone may see. `GroundItem` sends its type and count, `Storage` only its type,
+and neither sends what is inside. The rest goes to one player with a message of its own:
+
+| Message | Who gets it |
+| --- | --- |
+| `EquipmentMessage` | each player, what he has himself. Others only see his hands, `HeldItem` |
+| `ContainerMessage` | who looks into that container and is near. The game asks with `LookIntoMessage` |
+
+Both work the same: a system on the server compares the bytes with the last ones it sent, and sends them when they are different.
+
 ### Prediction: our own player doesn't wait
 
 With only replication, our own player would move after the way to the server and back. So the game moves it at once, and corrects it later:
@@ -113,6 +125,49 @@ With only replication, our own player would move after the way to the server and
 
 `MovePlayer` may only use what both sides know, or our player is pulled back all the time. Only movement is predicted. For most other things, waiting for the answer is simpler and not noticeable.
 
+## Items and containers
+
+Three types, all in `items/Item.h` and `items/Equipment.h`:
+
+| Type | What |
+| --- | --- |
+| `Item` | a type, a count, and a `Container` if it has one, such as a backpack. Only data |
+| `Container` | a list of items and the most weight that fits |
+| `Equipment` | what is on the body of a player: his hands, and one item for each `WearSlot` |
+
+An item that lies in the world is an entity with a `GroundItem`, and furniture is an entity with a `Storage`. What all items of one type have in common is in
+`assets/data/items.json`, read into `ItemTypes`. Items travel with the number of their type, so both sides need the same file. Its hash is part of the version, see `GetFullVersion`.
+
+An `ItemPlace` says where an item is: in the hands, worn, in the container of what he wears, or in one of the world. `FindItem`, `TakeOut` and `PutInto`
+in `items/ItemPlaces.h` work with all of them, so a new kind of container needs no new rules. The place also has the type that the player saw there,
+so the server notices when someone else was faster.
+
+The game can use the same rules because it has copies: `Equipment` is data of its scene, and `ContainerMessage` fills the container of its copy of the entity.
+It uses them only to show what is possible. The server checks again.
+
+## Tasks: what takes time
+
+Everything that a player does with items is a task, and `task/Task.h` draws the way of one. The game has the whole `TaskQueue`. The server only knows the `CurrentTask`,
+because what comes next is only a plan, and the player may change it.
+
+- `WalkToTask` is done by the game. It writes into `PlayerIntent` as if someone pressed keys, so prediction and server need nothing new.
+- For all others the game sends a `StartTaskMessage`. The server lets the time run, checks everything **at the end**, and answers with a `TaskEndedMessage`. At the start a check
+  would be worth little: until the end others can take the item.
+- A walking key drops the whole queue.
+
+A new kind of task is a struct in `Task.h`, a place in the lists `Task` and `ServerTask`, an `AllowTask` in `TaskServer.cpp`, a `FinishTask` on the server and a text in `ProgressClient.cpp`.
+
+## The interface
+
+`vox::Ui` is data of the scene and empty at the start of each frame. Systems draw boxes, images and text into it, in pixels of its own, and what comes later is in front.
+There are no buttons or windows that stay: a function draws something and asks in the same moment if the mouse is on it.
+
+The engine knows nothing about our look. That is in `ui/ArtClient.h`: papers, pictures and handwriting from `assets/ui/notebook.png`, where `notebook.json` says what is where.
+
+The state is in the scene too: `Inventory`, `ItemMenu` and `OpenContainer`. While `Inventory::pointed` is true the mouse is on a paper, so the world and the zoom don't react to it.
+
+What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycast`.
+
 ## Who runs when
 
 **A tick of the server**, in `ServerWorld::Update`, every `tickSeconds`:
@@ -124,8 +179,10 @@ With only replication, our own player would move after the way to the server and
 **A frame of the game**, in the order in which `BuildWorld` in `Main.cpp` adds the parts:
 
 1. The network: the own server if we play alone, the `Client`, and the `ClientReplication`
-2. The player: `PreparePlayers`, `ReadPlayerIntent`, `SendInput`, `InterpolatePlayer`
-3. The camera, last, because it follows where our player is now
+2. The player: `PreparePlayers`, `ReadPlayerIntent`, `UpdateTasks`, `SendInput`, `InterpolatePlayer`. The tasks are between the keys and the input, because they also walk
+3. Furniture and items, then the inventory and the menu, which is in front of it
+4. The camera, because it follows where our player is now
+5. What is drawn above our player, such as the progress of a task and notices. Before the camera it would shake while he walks
 
 Then the engine draws the scene.
 
@@ -137,8 +194,9 @@ Colliders are circles and boxes seen from above, with a height. There is no phys
 
 ## Known gaps
 
-- **Everyone gets everything.** Replication has no private components and doesn't leave out what is far away. Don't register anything that a player must not know.
+- **Replication goes to everyone.** It doesn't leave out what is far away. Don't list anything in `Fields` that a player must not know, see [above](#what-only-one-player-may-know).
 - **A player can stay for a while after leaving** when the connection is bad. The goodbye is sent once, and if it is lost, the server waits until ENet gives up. The client has a shorter limit (`EnetConnection.cpp`), the server doesn't yet.
 - **Catching up is visible.** When inputs pile up, the server uses two in one tick, and the others see that player move double for a moment. That is on purpose.
-- **There is no text or interface yet**, no sound, no saving, and only one map.
+- **There is no sound and no saving**, and only one map. Items and furniture are put there by `AddItemsToServer` and `AddStorageToServer`, until there are houses with loot.
+- **Tasks were not tried with a slow connection**, only on one computer.
 - **Nobody has built it on Linux yet.** It should work there, so don't use anything that only Windows has.

@@ -5,61 +5,79 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 
 ## In the game now
 
+**Walking and looking**
 - Players walk on one flat map with one wall, alone or on a server. They are boxes, without a model.
 - The camera follows from above. The middle mouse button turns and tilts it, a click puts it back, and the wheel zooms.
 - W always walks up on the screen, however the camera is turned.
 
-Everything below does not exist in the code yet.
+**Items and containers**
+- There are an axe, a backpack, jeans, nails and planks. One crate and one wardrobe stand there to try containers.
+- A player is no container. He has hands and wears things, and some of those hold items: a backpack, or trousers with pockets. So does furniture.
+- Everyone starts with jeans, or he couldn't take a single nail. A container is full by weight.
+- The hands hold a tool that he uses, or something bulky that he carries. Small things such as nails never go into the hands.
+- Bulky things, such as planks, only go into the hands, never into a container.
+- Nobody sees what is in a container before he opens it and is near.
 
-## Decided
+**Taking and using**
+- An item under the mouse gets a bright outline, and a weaker one when it is too far away to take. Its name is not shown.
+- A right click opens a menu, in the world and in the inventory: Grab, Wear, Equip, Stow, Drop, Take off. What isn't possible is pale and says why. There is no key to pick things up.
+- Grab puts a tool or something bulky into the free hands, and anything else into the first container with room, the backpack before the pockets.
+- Grab on something bulky with a tool in the hands stows the tool first. If it fits nowhere, Grab is pale.
+- Equip frees the hands first: a tool is stowed, and a load goes to the ground.
+- Wear puts what he wore there before on the ground, with everything that is inside. Take off does the same without something new.
+- What he drops lands around his feet, a bit spread out.
 
-**The game**
+**Actions take time**
+- They are a queue, as in Project Zomboid. He walks there by himself. A walking key stops everything, and a new order replaces the old ones.
+- A bar above him shows the progress of the current action, not of the whole queue, with a general text such as "Grabbing".
+- What went wrong is a short text above him, such as "No room". Only he sees it.
+
+**The inventory**
+- Tab or the round button at the bottom left opens it. He can walk while it is open.
+- It is loose papers with tape, and each place has a paper of its own: a lined page for the backpack, crumpled paper for trousers, cardboard for the hands. The menu is a yellow note,
+  and a red pencil goes around what the mouse is on. New windows should follow this look.
+- Items can be dragged between all papers, and to and from the world.
+- The sheet on the left is shared by the ground and all containers around him. Tabs at its edge choose one, and the chosen tab is yellow.
+
+## Chosen while building, not confirmed
+
+Nobody has decided these, they were needed to go on. Change them if they don't feel right. The numbers are in the code, in kg, units and seconds.
+
+| What | Now |
+| --- | --- |
+| The most that he carries in his hands | 14 kg, so 4 planks |
+| Crate, wardrobe | 40 kg, 60 kg |
+| Reach | 1.5 for items, 2 for furniture |
+| Grab, stow, equip | 0.5 s, and 1.5 s for something out of the backpack on his back |
+| Wear and take off, drop | 1.5 s, 0.3 s |
+| Dropped things | join a pile of the same type close by, bulky ones up to 8. Tools and things with a container stay apart |
+| Dragging | moves the whole pile, or as many as fit |
+| Tabs | at most 10, and the inventory always opens on the ground |
+
+## Decided, not built yet
+
 - Multiplayer survival, seen from above at an angle, with the same pixelated look as the game on `old-main`.
 - Dedicated servers: a program of its own. Playing alone works too.
 - Later the server chooses the map, and a list of servers shows which map each one plays.
-
-**What it needs**: items, an inventory with containers and a capacity, crafting with those items, skills that get better and change crafting, actions
-that take time, building houses, and moods as in Project Zomboid (moodles).
-
-**Taking items**
-- A right click on an item in the world opens a menu. The first and only option for now is **Grab**. There is no key to pick things up.
-- An item under the mouse gets a bright outline, and a weaker one when it is too far away to take. Its name is not shown.
-- Grab on something that can be equipped, such as an axe, puts it into the hand and equips it.
-- Grab puts anything else into the first container that has room, and prefers things made for storing, such as a backpack.
-- The goal is a window with the containers, as in Project Zomboid.
-- Large things, such as a plank, can be carried in the hands too.
-- Small loose things always go into a container. Nobody holds 50 nails in the hand.
-
-**How items are stored**
-- An item is data in the list of its container, not an entity. Only an item that lies in the world has an entity, which carries that data.
+- Crafting with items, skills that get better and change crafting, building houses, and moods as in Project Zomboid (moodles).
+- How many bulky things he can carry depends on a skill, strength.
+- Containers in more things, such as fridges, and cars with several.
 
 ## Suggested, not confirmed
 
-- The player is no container. He has slots, such as hands, back and legs, and the things in them store the rest: a backpack, or trousers with pockets.
-  Players start with such trousers, or they couldn't take a single nail.
-- What is in a backpack counts only for the backpack's own limit.
-- A backpack on the ground gets its own option, "Wear". Grab only stores.
-- An option that is not possible is gray and says why, such as "No room".
-- All weights, limits and distances.
-- One component, `Task`, for everything that takes time: taking, crafting, eating, building. The server checks at the start and again at the end.
+- A click on furniture in the world: he walks there and its sheet opens.
+- Crafting, eating and building are tasks too.
 - Moods are calculated from needs such as hunger, and not stored.
-- An interface of our own in the engine, with boxes and pixelated text. Dear ImGui only for tools.
+- Dear ImGui only for tools.
 
 ## Order that was suggested
 
-1. Boxes and text on the screen, in the engine
-2. What is under the mouse: a line from the camera into the world
-3. The right click menu with Grab, and the server part of it
-4. The window with containers. This needs replication that only goes to one player
-5. Actions that take time
-6. Crafting, then skills
-7. Hunger, thirst and moods
-8. Building
+1. Crafting, then skills
+2. Hunger, thirst and moods
+3. Building
 
-Zombies can come in at any point. They were next before the inventory moved ahead.
+Zombies can come in at any point.
 
 ## Open
 
-- Does Grab put a large thing that is no tool into the hands first, or only when no container has room? Suggested: only then.
-- What does Grab do with something for the hand when the hand is full? Suggested: it goes into a container.
-- Are items, recipes and skills read from files, as on `old-main`, or written in C++ at first?
+- Are recipes and skills read from files, as items are and as on `old-main`, or written in C++ at first?
