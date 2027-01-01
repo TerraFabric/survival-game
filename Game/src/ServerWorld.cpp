@@ -14,6 +14,7 @@ ServerWorld::ServerWorld(const vox::ServerConfig& config, const GameData& data)
     : server(config), replication(scene, server)
 {
     scene.Add<ItemTypes>(data.itemTypes);
+    scene.Add<StorageTypes>(data.storageTypes);
     scene.Add<Recipes>(data.recipes);
 
     // Each part of the game adds itself here.

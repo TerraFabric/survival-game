@@ -2,18 +2,27 @@
 
 #include "items/ItemClient.h"
 #include "items/ItemTypes.h"
-#include "shapes/Shapes.h"
+#include "storage/StorageTypes.h"
 #include "ui/ArtClient.h"
 
+#include <vox/assets/Assets.h>
 #include <vox/network/Client.h>
 #include <vox/scene/Components.h>
 
 #include <algorithm>
+#include <memory>
 #include <utility>
+#include <vector>
 
 static constexpr float nearHighlight = 1;
 static constexpr float farHighlight = 0.6f; // he would have to walk there
 static constexpr float openHighlight = 0.6f;
+
+// Data of the scene
+struct StorageMeshes
+{
+    std::vector<std::shared_ptr<const vox::Mesh>> meshes; // in the order of StorageTypes
+};
 
 // System: the replication brings the furniture, but not how it looks and that it is solid.
 static void PrepareStorages(vox::Scene& scene, float)
@@ -21,9 +30,8 @@ static void PrepareStorages(vox::Scene& scene, float)
     for (auto [entity, storage] : scene.Each<Storage>())
     {
         if (entity.Has<vox::MeshRenderer>()) continue; // done
-        const StorageInfo& info = GetInfo(storage.type);
-        entity.Add<vox::MeshRenderer>(CreateBox(info.size, info.color));
-        AddCollider(entity);
+        entity.Add<vox::MeshRenderer>(scene.Get<StorageMeshes>().meshes.at(storage.type));
+        AddCollider(entity, GetStorageType(scene, entity));
     }
 }
 
@@ -87,9 +95,14 @@ static void ReceiveContainer(vox::Scene& scene, const ContainerMessage& message)
     open.known = true;
 }
 
-void AddStorageToClient(vox::Scene& scene)
+void AddStorageToClient(vox::Scene& scene, vox::Assets& assets)
 {
-    for (int i = 0; i < int(StorageType::Count); ++i) CheckPicture(scene, GetInfo(static_cast<StorageType>(i)).icon);
+    auto& meshes = scene.Add<StorageMeshes>().meshes;
+    for (const StorageType& type : scene.Get<StorageTypes>().GetAll())
+    {
+        meshes.push_back(assets.GetMesh(type.mesh));
+        CheckPicture(scene, type.icon); // now, and not when someone opens it
+    }
     scene.Add<OpenContainer>();
     scene.Get<vox::ClientReplication>().Register<Storage>();
     scene.Get<vox::Client>().On<ContainerMessage>([&scene](const ContainerMessage& message) { ReceiveContainer(scene, message); });

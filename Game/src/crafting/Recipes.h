@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+class StorageTypes;
+
 // Making items out of other items. Both sides know all recipes: the game shows what is possible, and the server decides.
 
 // So many of one type
@@ -21,7 +23,7 @@ struct Recipe
     std::string name;              // for the players, in a sentence such as "Make planks"
     std::vector<RecipePart> needs; // used up
     std::string tool;              // he needs something with this use, see ItemType::uses. It isn't used up. Empty: no tool
-    std::string station;           // furniture that he has to be near, see StorageInfo::station. Empty: he makes it by hand
+    std::string station;           // furniture that he has to be near, see StorageType::station. Empty: he makes it by hand
     float seconds = 0;
     std::vector<RecipePart> makes;
 };
@@ -30,7 +32,7 @@ struct Recipe
 class Recipes
 {
 public:
-    Recipes(const std::string& path, const ItemTypes& types); // throws a std::runtime_error that says what is wrong in the file
+    Recipes(const std::string& path, const ItemTypes& items, const StorageTypes& storages); // throws a std::runtime_error that says what is wrong in the file
 
     // A recipe travels as its place in the list, as the number of an item type does.
     const std::vector<Recipe>& GetAll() const { return m_Recipes; }

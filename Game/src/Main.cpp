@@ -78,6 +78,7 @@ static void AddNetwork(vox::Scene& scene, const GameData& data, const std::strin
 static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const GameData& data, const std::string& address, int port)
 {
     scene.Add<ItemTypes>(data.itemTypes);
+    scene.Add<StorageTypes>(data.storageTypes);
     scene.Add<Recipes>(data.recipes);
 
     auto ground = scene.CreateEntity();
@@ -93,7 +94,7 @@ static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const GameData& d
     AddPlayersToClient(scene);
     AddTasksToClient(scene);
     AddItemsToClient(scene, assets);
-    AddStorageToClient(scene); // after the inventory, which knows if the mouse is on the world
+    AddStorageToClient(scene, assets); // after the inventory, which knows if the mouse is on the world
     AddPlayerCamera(scene); // after the players, it follows where ours is now
     AddTaskProgress(scene); // after the camera
     AddNotices(scene); // after the camera, or the text would shake while he walks

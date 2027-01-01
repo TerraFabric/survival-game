@@ -3,6 +3,7 @@
 #include "controls/Controls.h"
 #include "items/ItemTypes.h"
 #include "storage/StorageClient.h"
+#include "storage/StorageTypes.h"
 #include "ui/ArtClient.h"
 
 #include <vox/ui/Ui.h>
@@ -25,7 +26,7 @@ struct Tab
 
 static std::string GetIconName(vox::Scene& scene, vox::Entity container)
 {
-    if (container.Has<Storage>()) return GetInfo(container.Get<Storage>().type).icon;
+    if (container.Has<Storage>()) return GetStorageType(scene, container).icon;
     return GetIconName(scene.Get<ItemTypes>().Get(container.Get<GroundItem>().item.type));
 }
 

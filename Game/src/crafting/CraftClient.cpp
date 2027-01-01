@@ -1,6 +1,7 @@
 #include "crafting/CraftClient.h"
 
 #include "storage/StorageClient.h"
+#include "storage/StorageTypes.h"
 #include "task/TaskClient.h"
 
 #include <algorithm>
@@ -37,7 +38,7 @@ static MissingParts FindMissing(vox::Scene& scene, const Recipe& recipe, const C
     reach.player = {}; // reaches nothing
     std::vector<const Item*> usable = FindUsableItems(reach, 0);
     if (target.material.ground.IsValid()) usable.push_back(FindItem(scene, target.material));
-    const bool goesToStation = target.station.IsValid() && GetInfo(target.station.Get<Storage>().type).station == recipe.station;
+    const bool goesToStation = target.station.IsValid() && GetStorageType(scene, target.station).station == recipe.station;
     return FindMissing(types, recipe, usable, goesToStation || IsAtStation(reach, recipe));
 }
 

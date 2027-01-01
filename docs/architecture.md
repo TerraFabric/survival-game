@@ -136,7 +136,11 @@ Three types, all in `items/Item.h` and `items/Equipment.h`:
 | `Equipment` | what is on the body of a player: his hands, and one item for each `WearSlot` |
 
 An item that lies in the world is an entity with a `GroundItem`, and furniture is an entity with a `Storage`. What all items of one type have in common is in
-`assets/data/items.json`, read into `ItemTypes`. Items travel with the number of their type, so both sides need the same file. The same is true for `Recipes` from `recipes.json`. Both are in `GameData`, and their hashes are part of the version, see `GetFullVersion`.
+`assets/data/items.json`, read into `ItemTypes`. Items travel with the number of their type, so both sides need the same file. The same is true for
+`StorageTypes` from `storages.json`, which has the furniture, and for `Recipes` from `recipes.json`. All are in `GameData`, and their hashes are part of the version, see `GetFullVersion`.
+`ReadDataFile` in `data/DataFile.h` reads such a file: a block for each id.
+
+New furniture is a block in `storages.json` and a model in `assets/storages`. Its `size` has to be there too, because the server doesn't load models.
 
 An `ItemPlace` says where an item is: in the hands, worn, in the container of what he wears, or in one of the world. `FindItem`, `TakeOut` and `PutInto`
 in `items/ItemPlaces.h` work with all of them, so a new kind of container needs no new rules. The place also has the type that the player saw there,
@@ -162,7 +166,7 @@ A new kind of task for the server is a struct in `Task.h`, a place in the lists 
 
 `CraftTask` only says which recipe, and which container is open. `FindUsableItems` and `FindMissing` in `crafting/Recipes.h` are the rule for both sides: the menu shows with them
 what is missing, and the server asks them again before `FinishTask` uses anything up. `OrderCraft` puts what comes before it into the queue: walk, free the hands, take the tool.
-A station is furniture whose `StorageInfo` has a `station`, and a recipe asks for it by that name.
+A station is furniture whose `StorageType` has a `station`, and a recipe asks for it by that name.
 
 ## The interface
 

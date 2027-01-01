@@ -4,12 +4,12 @@
 
 #include <vox/scene/Scene.h>
 
-#include <glm/glm.hpp>
-#include <optional>
+#include <cstdint>
 #include <string>
 #include <vector>
 
 class ServerWorld;
+struct StorageType;
 
 // Containers in the world: furniture such as a crate, and a backpack that lies on the ground. Who looks into one:
 //
@@ -21,33 +21,11 @@ class ServerWorld;
 //
 // So a game doesn't know what is in a container that its player hasn't opened.
 
-enum class StorageType
-{
-    Crate,
-    Wardrobe,
-    Workbench,
-    Count
-};
-
-// What all storages of one type have in common
-struct StorageInfo
-{
-    std::string name;    // for the players
-    std::string icon;    // in notebook.json
-    float maxWeight = 0; // in kg
-    glm::vec3 size{1};
-    glm::vec3 color{1};
-    std::string station = {}; // recipes can ask for this one, see Recipe::station. Empty: nothing is made here
-};
-
-const StorageInfo& GetInfo(StorageType type);
-bool IsStation(const std::string& name); // is there a type for it?
-
 // Component, on both sides: furniture that holds items
 struct Storage
 {
     static constexpr const char* name = "Storage";
-    StorageType type = StorageType::Crate;
+    std::uint16_t type = 0; // see StorageTypes::Get
     Container container; // in a game only right for the one that its player looks into
     void Fields(auto& fields) { fields(type); }
 };
@@ -71,6 +49,8 @@ struct ContainerMessage
 
 inline constexpr float storageReach = 2.0f; // in units. More than itemReach, because he can't stand on furniture
 
+const StorageType& GetStorageType(vox::Scene& scene, vox::Entity storage); // for an entity with a Storage
+
 // A piece of furniture, or something that lies on the ground
 vox::Entity FindThing(vox::Scene& scene, vox::NetworkId id); // not valid if it is gone
 float GetReachOf(vox::Entity thing);                         // how far a player can be from it
@@ -83,7 +63,8 @@ Container* FindContainerInReach(vox::Scene& scene, vox::Entity player, vox::Netw
 
 bool IsStationInReach(vox::Scene& scene, vox::Entity player, const std::string& name);
 
-void AddCollider(vox::Entity storage); // on both sides, or he would walk through it in his own game
+void AddCollider(vox::Entity storage, const StorageType& type); // on both sides, or he would walk through it in his own game
 
+// Both need StorageTypes in the scene.
 void AddStorageToServer(ServerWorld& world);
-void AddStorageToClient(vox::Scene& scene); // the scene needs a vox::Client
+void AddStorageToClient(vox::Scene& scene, vox::Assets& assets); // the scene also needs a vox::Client

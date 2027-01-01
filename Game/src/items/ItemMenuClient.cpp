@@ -5,6 +5,7 @@
 #include "items/ItemTypes.h"
 #include "items/Equipment.h"
 #include "storage/Storage.h"
+#include "storage/StorageTypes.h"
 #include "ui/ArtClient.h"
 
 #include <vox/ui/ScreenPosition.h>
@@ -163,7 +164,7 @@ static void AddCraftOptions(vox::Scene& scene, std::vector<MenuOption>& options,
 static std::vector<MenuOption> GetStorageOptions(vox::Scene& scene, vox::Entity storage)
 {
     std::vector<MenuOption> options{{"Open", 1, [&scene, storage](int) { OrderOpen(scene, storage); }}};
-    const std::string& station = GetInfo(storage.Get<Storage>().type).station;
+    const std::string& station = GetStorageType(scene, storage).station;
     if (!station.empty()) AddCraftOptions(scene, options, {.station = storage}, [&](const Recipe& recipe) { return recipe.station == station; });
     return options;
 }
@@ -196,7 +197,7 @@ struct MenuContent
 static MenuContent GetContent(vox::Scene& scene, const ItemMenu& menu)
 {
     if (const vox::Entity storage = menu.storage; storage.IsValid())
-        return {GetInfo(storage.Get<Storage>().type).name, GetStorageOptions(scene, storage)};
+        return {GetStorageType(scene, storage).name, GetStorageOptions(scene, storage)};
 
     if (menu.item.place && !scene.Get<Inventory>().open) return {};
     const Item* item = FindItem(scene, menu.item);

@@ -3,6 +3,7 @@
 #include "items/ItemTypes.h"
 #include "player/Player.h"
 #include "storage/Storage.h"
+#include "storage/StorageTypes.h"
 
 #include <utility>
 
@@ -38,13 +39,17 @@ static void SendContainers(vox::Scene& scene, vox::Server& server)
     }
 }
 
-static void CreateStorage(vox::Scene& scene, StorageType type, glm::vec3 position, const std::vector<Item>& items)
+static void CreateStorage(vox::Scene& scene, const std::string& id, glm::vec3 position, const std::vector<Item>& items)
 {
+    const auto& types = scene.Get<StorageTypes>();
+    const std::uint16_t number = types.GetNumber(id);
+    const StorageType& type = types.Get(number);
+
     auto entity = scene.CreateEntity();
     entity.Get<vox::Transform>().localPosition = position;
-    auto& storage = entity.Add<Storage>(type, Container{GetInfo(type).maxWeight});
+    auto& storage = entity.Add<Storage>(number, Container{type.holds});
     for (const Item& item : items) Store(scene.Get<ItemTypes>(), storage.container, item);
-    AddCollider(entity);
+    AddCollider(entity, type);
     entity.Add<vox::Networked>();
 }
 
@@ -58,7 +63,7 @@ void AddStorageToServer(ServerWorld& world)
 
     // Until there are houses.
     const auto& types = world.scene.Get<ItemTypes>();
-    CreateStorage(world.scene, StorageType::Crate, {6, 0, 2}, {CreateItem(types, "nails", 200), CreateItem(types, "axe")});
-    CreateStorage(world.scene, StorageType::Wardrobe, {7.5f, 0, 2}, {CreateItem(types, "jeans"), CreateItem(types, "jeans"), CreateItem(types, "backpack")});
-    CreateStorage(world.scene, StorageType::Workbench, {9.5f, 0, 2}, {});
+    CreateStorage(world.scene, "crate", {6, 0, 2}, {CreateItem(types, "nails", 200), CreateItem(types, "axe")});
+    CreateStorage(world.scene, "wardrobe", {7.5f, 0, 2}, {CreateItem(types, "jeans"), CreateItem(types, "jeans"), CreateItem(types, "backpack")});
+    CreateStorage(world.scene, "workbench", {9.5f, 0, 2}, {});
 }

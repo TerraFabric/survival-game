@@ -5,6 +5,7 @@
 #include "items/Equipment.h"
 #include "items/ItemTypes.h"
 #include "storage/StorageClient.h"
+#include "storage/StorageTypes.h"
 #include "ui/ArtClient.h"
 
 #include <vox/ui/Ui.h>
@@ -198,7 +199,7 @@ static std::string GetContainerName(vox::Scene& scene, vox::NetworkId id)
 {
     const vox::Entity thing = FindThing(scene, id);
     if (!thing.IsValid()) return "";
-    if (thing.Has<Storage>()) return GetInfo(thing.Get<Storage>().type).name;
+    if (thing.Has<Storage>()) return GetStorageType(scene, thing).name;
     return scene.Get<ItemTypes>().Get(thing.Get<GroundItem>().item.type).name;
 }
 

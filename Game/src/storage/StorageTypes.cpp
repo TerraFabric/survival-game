@@ -1,0 +1,43 @@
+#include "storage/StorageTypes.h"
+
+#include "data/DataFile.h"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <array>
+#include <stdexcept>
+
+static StorageType ReadStorageType(const std::string& id, const nlohmann::json& json)
+{
+    StorageType type;
+    type.id = id;
+    type.name = json.at("name").get<std::string>(); // "at" throws if it isn't there
+    type.icon = json.at("icon").get<std::string>();
+    type.mesh = json.at("mesh").get<std::string>();
+    const auto size = json.at("size").get<std::array<float, 3>>();
+    type.size = {size[0], size[1], size[2]};
+    type.holds = json.at("holds").get<float>();
+    type.station = json.value("station", ""); // "value" takes the second one if it isn't there
+
+    if (json.at("size").size() != 3 || type.size.x <= 0 || type.size.y <= 0 || type.size.z <= 0) throw std::runtime_error("the size has to be 3 numbers, all more than 0");
+    if (type.holds <= 0) throw std::runtime_error("it has to hold more than 0");
+    return type;
+}
+
+StorageTypes::StorageTypes(const std::string& path)
+{
+    m_Hash = ReadDataFile(path, [this](const std::string& id, const nlohmann::json& json) { m_Types.push_back(ReadStorageType(id, json)); });
+}
+
+std::uint16_t StorageTypes::GetNumber(const std::string& id) const
+{
+    for (std::size_t i = 0; i < m_Types.size(); ++i)
+        if (m_Types[i].id == id) return static_cast<std::uint16_t>(i);
+    throw std::runtime_error("There is no storage \"" + id + "\" in storages.json");
+}
+
+bool StorageTypes::HasStation(const std::string& station) const
+{
+    return std::any_of(m_Types.begin(), m_Types.end(), [&](const StorageType& type) { return type.station == station; });
+}
