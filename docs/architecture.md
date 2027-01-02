@@ -146,7 +146,7 @@ An item that lies in the world is an entity with a `GroundItem`, and furniture i
 `StorageTypes` from `storages.json`, which has the furniture, for `SkillTypes` from `skills.json`, for `NeedTypes` from `needs.json`, and for `Recipes` from `recipes.json`. All are in `GameData`, and their hashes are part of the version, see `GetFullVersion`.
 `ReadDataFile` in `data/DataFile.h` reads such a file: a block for each id.
 
-New furniture is a block in `storages.json` and a model in `assets/storages`. Without `holds` it is no container, such as the well, and then it has to be a `station` or have a `drink`. Furniture with a `drink` is a water source: he can drink there, and as the station "water source" he can also fill bottles. So a new one, such as a sink, needs no code. Its `size` has to be there too, because the server doesn't load models.
+New furniture is a block in `storages.json` and a model in `assets/storages`. Without `holds` it is no container, such as the well, and then it has to be a `station` or have a `drink`. Furniture with a `drink` is a water source: he can drink there, and as the station "water source" he can also fill bottles. So a new one, such as a sink, needs no code. With a `weight` players can carry it away: `storage/Carry.h` draws the way. It stays the same entity and gets a `CarriedBy`, also while someone pushes it. Then `MovePlayer` moves both of them, with `PushFurniture`, so the prediction knows where the furniture stops. Its `size` has to be there too, because the server doesn't load models.
 
 An `ItemPlace` says where an item is: in the hands, worn, in the container of what he wears, or in one of the world. `FindItem`, `TakeOut` and `PutInto`
 in `items/ItemPlaces.h` work with all of them, so a new kind of container needs no new rules. The place also has the type that the player saw there,
@@ -180,7 +180,7 @@ On its right page only what gets used up has a picture and an amount. What only 
 ### Skills
 
 A skill is a block in `skills.json`, and a recipe can name one, with the level that it needs and the experience that it gives. `skills/Skills.h` draws the way:
-`FinishTask` calls `AddExperience`, and `SendSkills` tells only that player. `TrainByMoving` looks at how far each player really walked with a load or ran, for strength and fitness, and writes `Equipment::maxWeightInHands`. `FindMissing` and `GetSeconds` get the `Skills` too, so both sides agree on what he can make and how long it takes.
+`FinishTask` calls `AddExperience`, and `SendSkills` tells only that player. `TrainByMoving` looks at how far each player really walked or ran, for strength, fitness and perception, and writes `Equipment::maxWeightInHands`. `FindMissing` and `GetSeconds` get the `Skills` too, so both sides agree on what he can make and how long it takes.
 
 What a level changes is written in C++, such as `GetWorkTime` and `GetSecondsOfRunning`. A new effect needs code, but another recipe for a skill only needs the file.
 `SkillPaperClient.cpp` shows all skills, so a new block in `skills.json` appears there by itself.
@@ -195,6 +195,24 @@ Food and drinks are items with `eat` or `drink` in `items.json`: how long it tak
 Opening a can and filling a bottle are only recipes, with a text of their own for the menu (`order`) and above the player (`doing`).
 `NeedSignsClient.cpp` shows a sign for each need, so a new block in `needs.json` appears there by itself.
 
+### Building
+
+What can be built is a block in `buildings.json`. `building/Building.h` draws the way from the preview to the `Blueprint`, which replication brings to everyone.
+`FindPlaceProblem` says why something can't be there: the game asks in every frame, and the server when it is placed. Snapping is only in `BuildModeClient.cpp`, because the server just gets a place.
+A wall can have any length, so it has no finished model. `GetBuildingMesh` in `BuildingMeshClient.cpp` puts it together from boards, posts and nails, with the `MeshBuilder` of the engine. Each type has a file with its pieces, such as `assets/buildings/wall.glb`, and their names start with its id, such as `wall_post`. All pieces are made in `tools/blender/building_pieces.blend`. After a change there, save it and run `tools/blender/export_building_pieces.py`. Blueprints have no `Collider`, so `FindPlaceProblem` looks for them itself.
+`UpdateRoom` in `RoomClient.cpp` finds the room of our player in every frame. `PrepareBuildings` gives its walls in front of the camera a low mesh. The server knows nothing about rooms.
+A `BuildTask` ends in `BuildingServer.cpp`: it destroys the `Blueprint` and creates a `Building`. Both sides give that one a `Collider`, or the prediction would walk through it.
+A window or a door has no entity of its own when it is built: its blueprint knows the `wall`, and the `Building` of that wall gets an `opening`. An entity has only one `Collider`, so a wall with a door has one child for each side of it and a `ClosedDoor` in the middle while it is closed, see `UpdateColliders`. `IsOpening` tells the two kinds of types apart.
+`building/Door.h` draws the way of opening a door. `Building::isOpen` is all that travels. The part that turns is only in the game, see `ShowDoors`. A `WalkToTask` looks for its way through closed doors too, with `PathRequest::canPass`, and asks the server to open them when it gets near.
+`GetTypeToTakeApart` says what goes first, the opening or the wall. A `TakeApartTask` has this type with it, so the server notices when someone else was faster.
+`FindMissingToBuild` says what is missing, for the menu and for the server, and `GetNeeds` how much a wall of some length costs. Ask these, and not `BuildingType::needs`.
+
+### What he sees
+
+`UpdateSight` in `sight/SightClient.cpp` sends rays from our player to all sides. Each `Collider` of at least 1.8 units stops them, but not in the window of a wall. `Environment::fieldOfView` gets how far each one came, and the shader makes every pixel darker that they don't reach, or that isn't in front of him.
+`HideUnseenPlayers` asks the same rays for each other player, and switches off his meshes if none reaches him.
+How far to the sides he sees is in `GetSight`, from his perception. The server knows nothing about it, and still sends the places of all players. To stop cheaters it would have to leave out those that a player can't see.
+
 ## The interface
 
 `vox::Ui` is data of the scene and empty at the start of each frame. Systems draw boxes, images and text into it, in pixels of its own, and what comes later is in front.
@@ -204,6 +222,8 @@ The engine knows nothing about our look. That is in `ui/ArtClient.h`: papers, pi
 The middle of a paper continues without a seam where it starts again, and `fade` is how much of its right and lower edge has gaps, so the middle is seen through them. A new paper needs both, or a resized one shows a line.
 
 Parts that several windows have, such as tabs, round buttons and scrolling, are in `ui/WidgetsClient.h`.
+
+The pages of the notebook share `crafting/BookPagesClient.h`: a list on the left, and a title and a button on the right.
 
 A paper that the player can move and resize is a `PaperWindow` in `ui/PaperWindowsClient.h`. Each frame its system calls `ShowPaper` with a name, a usual place and size, and a function that draws it.
 `UpdatePaperWindows` draws them all after that, from the back to the front, at the place that the player chose. Only the paper in front gets the mouse, so the function just asks where the mouse is.
@@ -216,7 +236,7 @@ While he types, `Controls::typing` is true and an `Action` with a key that makes
 The state is in the scene too: `Inventory`, `RecipeBook`, `PaperWindows`, `SkillPaper`, `Searches` and `ItemMenu`. While `IsMouseOnPaper` is true the world and the zoom don't react to the mouse.
 For a left click ask `WasClicked`, which leaves the click to the menu while it is open.
 
-What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycast`.
+What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycast`. While he places something, `IsPlacing` is true and nothing else in the world is under it.
 
 ## Who runs when
 
@@ -229,10 +249,11 @@ What is under the mouse in the world comes from `vox::MouseRay` and `vox::Raycas
 **A frame of the game**, in the order in which `BuildWorld` in `Main.cpp` adds the parts:
 
 1. The network: the own server if we play alone, the `Client`, and the `ClientReplication`
-2. The player: `PreparePlayers`, `ReadPlayerIntent`, `UpdateTasks`, `SendInput`, `InterpolatePlayer`. The tasks are between the keys and the input, because they also walk
-3. The recipe book, the skills and the inventory say which papers they show, and `UpdatePaperWindows` draws them. Then `UpdateSearches`, what he drags and the menu, which are in front of them. Furniture after them: they know if the mouse is on the world
-4. The camera, because it follows where our player is now
-5. What is drawn above our player, such as the progress of a task and notices. Before the camera it would shake while he walks. If a paper is there, `MoveOffPapers` puts it at the lower edge of the window
+2. The player: `PreparePlayers`, `ReadPlayerIntent`, `UpdateTasks`, `UpdateLooking`, `SendInput`, `InterpolatePlayer`. The tasks are between the keys and the input, because they also walk
+3. The recipe book, the skills and the inventory say which papers they show, and `UpdatePaperWindows` draws them. Then `UpdateSearches`, what he drags, `UpdateBuildMode` and the menu, which are in front of them. Furniture after them: they know if the mouse is on the world
+4. `UpdateSight`, after everything that can hide something from him
+5. The camera, because it follows where our player is now
+6. What is drawn above our player, such as the progress of a task and notices. Before the camera it would shake while he walks. If a paper is there, `MoveOffPapers` puts it at the lower edge of the window
 
 Then the engine draws the scene.
 
@@ -241,6 +262,24 @@ Then the engine draws the scene.
 The camera is an entity too, and `vox::Environment` says which one is the main one. The world is drawn into a small picture, gets its edge lines and fog,
 and is made larger for the window. That gives the pixelated look. `Camera::zoom` makes those pixels larger or smaller.
 Colliders are circles and boxes seen from above, with a height. There is no physics engine, because a game seen from above doesn't need one.
+
+`MeshRenderer::color` is multiplied with the colors of a mesh. If its last number is below 1 it is see-through: `DrawSeeThrough` draws these after all others, the furthest one first, and mixes them with what is behind.
+
+`MeshRenderer::shadowMesh` puts another shadow than the mesh would. A wall that is cut off low keeps the shadow of the whole one.
+
+`Environment::fieldOfView` is what someone sees from his place. The shader that adds the edge lines looks up where in the world a pixel is, and makes it darker if he can't see it. So it works for everything that stands there. What has `MeshRenderer::keepsBrightness` stays as it is, such as our own player.
+
+`MeshRenderer::hiddenColor` shows the shape of a thing in one color where something is in front of it. Our own player has one, and what he holds. `DrawHidden` draws these after everything that can hide them, and before the things themselves.
+
+## What takes the time
+
+F1 opens the `DebugMenu`, a window over the game that is drawn with ImGui. Only `DebugMenu.cpp` in the engine knows ImGui. It shows the numbers of the `Profiler`, in milliseconds for each frame.
+
+- Every system is measured by itself, that is why `AddSystem` wants its name. When we play alone, those of the server are below `UpdateNetwork`.
+- To look into one of them, put `vox::ProfileScope scope("Find a path");` at the start of a block.
+- The graphics card works at the same time as the processor, so it has a list of its own, from `GraphicsTimer`.
+- With VSync a frame always lasts as long as the screen needs, and the waiting can show up in "Draw" too. Switch it off in the menu to see how long it really takes.
+- A Debug build is many times slower, mostly in loops over many things. Work for every pixel or every place on the ground belongs in a shader.
 
 ## Known gaps
 

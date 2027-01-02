@@ -6,6 +6,8 @@
 
 #include <vox/scene/Components.h>
 #include <vox/scene/Environment.h>
+#include <vox/scene/Raycast.h>
+#include <vox/ui/Ui.h>
 
 #include <algorithm>
 
@@ -58,10 +60,33 @@ static void ZoomWithWheel(vox::Scene& scene, PlayerCamera& camera, float seconds
     if (glm::abs(left) < 0.002f) camera.zoom = whole; // or it would never quite arrive, and the pixels stay uneven
 }
 
-static void LookAtMyPlayer(vox::Scene& scene, PlayerCamera& camera)
+// How far the mouse is from the middle of the window: 0 until it comes near an edge, and 1 at the edge.
+static float GetEdgePart(vox::Scene& scene)
+{
+    const float start = 0.35f; // of the way to the edge
+    const auto& ui = scene.Get<vox::Ui>();
+    const glm::vec2 place = glm::abs(glm::vec2(ui.GetMouse()) / glm::vec2(glm::max(ui.GetSize(), 1)) * 2.0f - 1.0f);
+    return std::clamp((std::max(place.x, place.y) - start) / (1 - start), 0.0f, 1.0f);
+}
+
+// Where he wants to see more, from our player. 0 if he doesn't hold the key
+static glm::vec2 GetWantedAhead(vox::Scene& scene, const PlayerCamera& camera, const PlayerIntent& intent)
+{
+    const float furthest = 9; // in units
+    const auto mouse = intent.looks ? GetMouseOnGround(scene) : std::nullopt;
+    if (!mouse) return {0, 0};
+    const glm::vec2 way = *mouse - glm::vec2(camera.lookAt.x, camera.lookAt.z); // from the middle of the picture, so it stays the same while the camera moves
+    const float length = glm::length(way);
+    return length < 0.01f ? glm::vec2(0) : way / length * furthest * GetEdgePart(scene);
+}
+
+static void LookAtMyPlayer(vox::Scene& scene, PlayerCamera& camera, float seconds)
 {
     for (auto [entity, transform, intent] : scene.Each<vox::Transform, PlayerIntent>()) // only ours has an intent
-        camera.lookAt = transform.localPosition;
+    {
+        camera.ahead += (GetWantedAhead(scene, camera, intent) - camera.ahead) * (1 - glm::exp(-6 * seconds)); // slower than the angles, or it would be a jump
+        camera.lookAt = transform.localPosition + glm::vec3(camera.ahead.x, 0, camera.ahead.y);
+    }
 }
 
 static void Place(vox::Transform& transform, const PlayerCamera& camera)
@@ -81,10 +106,18 @@ static void UpdatePlayerCamera(vox::Scene& scene, float seconds)
         RotateWithMouse(scene, playerCamera);
         SmoothAngles(playerCamera, seconds);
         ZoomWithWheel(scene, playerCamera, seconds);
-        LookAtMyPlayer(scene, playerCamera);
+        LookAtMyPlayer(scene, playerCamera, seconds);
         Place(transform, playerCamera);
         voxCamera.zoom = playerCamera.zoom;
     }
+}
+
+std::optional<glm::vec2> GetMouseOnGround(vox::Scene& scene)
+{
+    const auto& ray = scene.Get<vox::MouseRay>();
+    if (ray.direction.y >= 0) return {};
+    const glm::vec3 place = ray.origin - ray.direction * (ray.origin.y / ray.direction.y);
+    return glm::vec2(place.x, place.z);
 }
 
 glm::vec2 GetWorldDirection(vox::Scene& scene, glm::vec2 onScreen)
@@ -105,5 +138,5 @@ void AddPlayerCamera(vox::Scene& scene)
     camera.Add<PlayerCamera>();
     scene.Get<vox::Environment>().mainCamera = camera;
 
-    scene.AddSystem(UpdatePlayerCamera);
+    scene.AddSystem("UpdatePlayerCamera", UpdatePlayerCamera);
 }

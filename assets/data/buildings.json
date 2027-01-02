@@ -1,0 +1,54 @@
+{
+  "door": {
+    "name": "Door",
+    "icon": "icon_door",
+    "shape": "door",
+    "size": [1.3, 2, 0.24],
+    "needs": { "plank": 3, "nails": 6 },
+    "comesBack": 0.75,
+    "tools": ["hammering"],
+    "skill": "carpentry",
+    "level": 1,
+    "experience": 20,
+    "seconds": 6
+  },
+  "fence": {
+    "name": "Fence",
+    "icon": "icon_fence",
+    "shape": "fence",
+    "size": [4, 1.1, 0.16],
+    "needs": { "plank": 4, "nails": 8 },
+    "comesBack": 0.75,
+    "tools": ["hammering"],
+    "skill": "carpentry",
+    "experience": 20,
+    "seconds": 6
+  },
+  "wall": {
+    "name": "Wooden wall",
+    "icon": "icon_wall",
+    "shape": "wall",
+    "size": [2, 2.5, 0.2],
+    "needs": { "plank": 6, "nails": 12 },
+    "comesBack": 0.5,
+    "tools": ["hammering"],
+    "skill": "carpentry",
+    "level": 1,
+    "experience": 30,
+    "seconds": 10
+  },
+  "window": {
+    "name": "Window",
+    "icon": "icon_window",
+    "shape": "window",
+    "size": [1, 1, 0.24],
+    "sill": 1,
+    "needs": { "plank": 2, "nails": 4 },
+    "comesBack": 0.5,
+    "tools": ["hammering"],
+    "skill": "carpentry",
+    "level": 1,
+    "experience": 15,
+    "seconds": 5
+  }
+}

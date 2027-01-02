@@ -58,7 +58,13 @@ void ShowHeldItems(vox::Scene& scene, float)
         {
             models[i].SetActive(i < count);
             if (i >= count) continue;
-            models[i].Get<vox::MeshRenderer>().mesh = scene.Get<ItemMeshes>().meshes.at(held.item->type);
+            auto& renderer = models[i].Get<vox::MeshRenderer>();
+            renderer.mesh = scene.Get<ItemMeshes>().meshes.at(held.item->type);
+            if (entity.Has<vox::MeshRenderer>())
+            {
+                renderer.hiddenColor = entity.Get<vox::MeshRenderer>().hiddenColor; // one shape together with him
+                renderer.keepsBrightness = entity.Get<vox::MeshRenderer>().keepsBrightness;
+            }
             PlaceInHands(models[i].Get<vox::Transform>(), scene.Get<ItemTypes>().Get(held.item->type), i);
         }
     }

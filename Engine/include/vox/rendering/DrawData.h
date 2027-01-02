@@ -10,12 +10,16 @@ namespace vox
     struct DrawCall
     {
         const Mesh* mesh;
+        const Mesh* shadowMesh; // often the same one
         glm::mat4 transform;
-        glm::vec3 middle; // a ball around it, in the world
+        glm::vec3 middle; // a ball around its shadowMesh, in the world
         float radius;
         bool edgeLines;
         bool castsShadows;
+        bool keepsBrightness;
         float highlight;
+        glm::vec4 color; // see MeshRenderer
+        glm::vec4 hiddenColor;
     };
 
     // A light in this frame, the same as in mesh.frag. The shader reads the memory as it is, so the order and the sizes matter.

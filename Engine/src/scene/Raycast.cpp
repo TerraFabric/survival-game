@@ -29,13 +29,23 @@ namespace vox
         return enter <= leave ? enter : infinity;
     }
 
+    // Can the line hit it at all? A ball around its place, large enough for its box however it is turned.
+    // Most things are far from the line, and this is much cheaper than their matrix.
+    static bool IsNearLine(const Entity& entity, const Mesh& mesh, const MouseRay& ray)
+    {
+        const float radius = glm::length(mesh.GetMiddle()) + glm::length(mesh.GetSize()) / 2; // GetRadius is smaller than the corners of the box
+        const glm::vec3 way = entity.GetWorldPosition() - ray.origin;
+        const glm::vec3 beside = way - ray.direction * glm::dot(way, ray.direction); // the short way from the line to its place
+        return glm::dot(beside, beside) <= radius * radius;
+    }
+
     Entity Raycast(Scene& scene, const MouseRay& ray, const std::function<bool(Entity)>& counts)
     {
         Entity closest;
         float closestDistance = infinity;
         for (auto [entity, transform, renderer] : scene.Each<Transform, MeshRenderer>())
         {
-            if (!renderer.mesh || !counts(entity)) continue;
+            if (!renderer.mesh || !IsNearLine(entity, *renderer.mesh, ray) || !counts(entity)) continue; // the cheap question first
 
             // Turn the line instead of the box, then the sides of the box are straight.
             const glm::mat4 toBox = glm::inverse(entity.GetWorldMatrix());

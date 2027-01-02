@@ -22,6 +22,7 @@ static constexpr glm::vec4 shadowColor(0, 0, 0, 0.35f);
 // What he is doing, for each kind of task. A new kind needs one too, or it doesn't compile.
 static std::string GetText(vox::Scene&, const WalkToTask&) { return "Walking"; } // not shown now, walking has no progress
 static std::string GetText(vox::Scene&, const OpenTask&) { return "Opening"; }   // neither is this, it is done at once
+static std::string GetText(vox::Scene&, const DoorTask&) { return "Opening"; }   // the same
 static std::string GetText(vox::Scene&, const GrabTask&) { return "Grabbing"; }
 static std::string GetText(vox::Scene&, const TakeTask&) { return "Grabbing"; }
 static std::string GetText(vox::Scene&, const WearTask&) { return "Putting on"; }
@@ -32,6 +33,11 @@ static std::string GetText(vox::Scene&, const EquipTask&) { return "Equipping"; 
 static std::string GetText(vox::Scene& scene, const CraftTask& task) { return scene.Get<Recipes>().Find(task.recipe)->doing; }
 static std::string GetText(vox::Scene& scene, const EatTask& task) { return scene.Get<ItemTypes>().Get(task.item.type).meal->isDrink ? "Drinking" : "Eating"; }
 static std::string GetText(vox::Scene&, const DrinkTask&) { return "Drinking"; }
+static std::string GetText(vox::Scene&, const BuildTask&) { return "Building"; }
+static std::string GetText(vox::Scene&, const TakeApartTask&) { return "Taking apart"; }
+static std::string GetText(vox::Scene&, const PickUpTask&) { return "Picking up"; }
+static std::string GetText(vox::Scene&, const PutDownTask&) { return "Putting down"; }
+static std::string GetText(vox::Scene&, const PushTask&) { return "Taking hold"; }
 
 std::optional<TaskProgress> GetTaskProgress(vox::Scene& scene)
 {
@@ -68,5 +74,5 @@ static void DrawProgress(vox::Scene& scene, float)
 
 void AddTaskProgress(vox::Scene& scene)
 {
-    scene.AddSystem(DrawProgress);
+    scene.AddSystem("DrawProgress", DrawProgress);
 }

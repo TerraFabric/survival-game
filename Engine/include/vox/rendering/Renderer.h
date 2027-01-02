@@ -2,6 +2,7 @@
 
 #include "vox/rendering/DrawData.h"
 #include "vox/rendering/Framebuffer.h"
+#include "vox/rendering/GraphicsTimer.h"
 #include "vox/rendering/LightShadows.h"
 #include "vox/rendering/Mesh.h"
 #include "vox/rendering/Shader.h"
@@ -36,7 +37,8 @@ namespace vox
         void SetSun(const Sun& sun) { m_Sun = sun; }
         void SetSky(glm::vec3 color) { m_Sky = color; }
         void SetFog(const Fog& fog, glm::vec3 from);                      // only for the next Draw. The distance counts from there
-        void AddToDraw(const Mesh& mesh, const glm::mat4& transform, bool edgeLines = true, bool castsShadows = true, float highlight = 0); // the mesh has to exist until Draw
+        void SetFieldOfView(const FieldOfView& view) { m_FieldOfView = &view; } // only for the next Draw, and it has to exist until then
+        void AddToDraw(const MeshRenderer& renderer, const glm::mat4& transform); // its mesh has to exist until Draw
         void AddLight(const Light& light, const glm::mat4& transform);    // the transform says where it is and where it points
         void Draw(glm::ivec2 windowSize);                                 // draws all that was added, and forgets it
 
@@ -46,7 +48,11 @@ namespace vox
     private:
         void DrawShadows(const glm::mat4& toScreen);            // into the shadow map, as the sun sees the world
         void DrawWorld(const glm::mat4& toScreen);              // into the small picture
-        void DrawFinish();                                      // the small picture again, now with the edge lines
+        void DrawMesh(const DrawCall& call);                    // one of them
+        void DrawHidden(const glm::mat4& toScreen);             // the shapes with a hiddenColor, where something is in front of them
+        void DrawSeeThrough(const glm::mat4& toScreen);         // those with a color that is see-through, after all others
+        void SetFinishView(const glm::mat4& toScreen);          // the field of view, for DrawFinish
+        void DrawFinish(const glm::mat4& toScreen);                                  // the small picture again, now with the edge lines
         void DrawToWindow(glm::ivec2 windowSize, float scale);  // the finished picture, enlarged
 
         Camera m_Camera;
@@ -55,20 +61,26 @@ namespace vox
         glm::vec3 m_Sky{0};
         std::optional<Fog> m_Fog;
         glm::vec3 m_FogFrom{0};
+        const FieldOfView* m_FieldOfView = nullptr;
         std::vector<DrawCall> m_DrawCalls;
         std::vector<LightData> m_Lights;
 
         Shader m_ShadowShader;
         Shader m_MeshShader;
+        Shader m_HiddenShader;
         Shader m_FinishShader;
         Shader m_EnlargeShader;
 
         ShadowMap m_ShadowMap; // of the sun
         LightShadows m_LightShadows;
         StorageBuffer m_LightBuffer;
+        StorageBuffer m_RayBuffer; // of the field of view
         Framebuffer m_Picture{Framebuffer::Kind::World};
         Framebuffer m_Finished{Framebuffer::Kind::Color}; // a shader can't read the picture it draws into, so we need two
         Texture m_White; // one pixel, for surfaces without a texture
+        GraphicsTimer m_ShadowTimer{"Shadows"};
+        GraphicsTimer m_WorldTimer{"World"};
+        GraphicsTimer m_FinishTimer{"Edge lines and enlarging"};
         unsigned int m_EmptyVertexArray = 0; // for shapes that the shader makes by itself
     };
 }

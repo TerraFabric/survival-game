@@ -1,5 +1,6 @@
 #pragma once
 
+#include "building/BuildingTypes.h"
 #include "crafting/Recipes.h"
 #include "items/ItemTypes.h"
 #include "needs/NeedTypes.h"
@@ -9,7 +10,7 @@
 #include <string>
 
 // What the game and the server have to agree on.
-inline constexpr const char* gameVersion = "0.26"; // change it when the messages change, so old games can't join
+inline constexpr const char* gameVersion = "0.34"; // change it when the messages change, so old games can't join
 inline constexpr int gamePort = 7777;
 inline constexpr float tickSeconds = 1.0f / 20; // a tick: the server updates the world this often
 
@@ -18,7 +19,7 @@ struct GameData
 {
     explicit GameData(const std::string& folder) // throws if something is wrong in a file
         : needTypes(folder + "/needs.json"), itemTypes(folder + "/items.json", needTypes), storageTypes(folder + "/storages.json", needTypes), skillTypes(folder + "/skills.json"),
-          recipes(folder + "/recipes.json", itemTypes, storageTypes, skillTypes)
+          recipes(folder + "/recipes.json", itemTypes, storageTypes, skillTypes), buildingTypes(folder + "/buildings.json", itemTypes, skillTypes)
     {
     }
 
@@ -26,11 +27,12 @@ struct GameData
     ItemTypes itemTypes;
     StorageTypes storageTypes;
     SkillTypes skillTypes;
-    Recipes recipes; // the last, because they name the others
+    Recipes recipes; // after the others, because they name them
+    BuildingTypes buildingTypes;
 };
 
-// The numbers of item types, storage types, skills, needs and recipes travel, so both sides also need the same files.
+// The numbers of item types, storage types, skills, needs, recipes and buildings travel, so both sides also need the same files.
 inline std::string GetFullVersion(const GameData& data)
 {
-    return std::string(gameVersion) + "-" + data.itemTypes.GetHash() + "-" + data.storageTypes.GetHash() + "-" + data.skillTypes.GetHash() + "-" + data.needTypes.GetHash() + "-" + data.recipes.GetHash();
+    return std::string(gameVersion) + "-" + data.itemTypes.GetHash() + "-" + data.storageTypes.GetHash() + "-" + data.skillTypes.GetHash() + "-" + data.needTypes.GetHash() + "-" + data.recipes.GetHash() + "-" + data.buildingTypes.GetHash();
 }

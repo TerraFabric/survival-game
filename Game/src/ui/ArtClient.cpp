@@ -90,6 +90,11 @@ static const Picture& FindPicture(const Art& art, const std::string& name)
     return found->second;
 }
 
+glm::ivec2 GetPictureSize(vox::Scene& scene, const std::string& name)
+{
+    return FindPicture(scene.Get<Art>(), name).size;
+}
+
 void CheckPicture(vox::Scene& scene, const std::string& name)
 {
     FindPicture(scene.Get<Art>(), name);

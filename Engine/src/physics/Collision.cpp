@@ -67,10 +67,11 @@ namespace vox
         return { center.x + result.x, position.y, center.z + result.y}; // y of the vec2 is z in the world
     }
 
-    std::vector<Obstacle> GetObstacles(Scene& scene)
+    std::vector<Obstacle> GetObstacles(Scene& scene, const std::function<bool(Entity)>& ignores)
     {
         std::vector<Obstacle> obstacles;
-        for (auto [entity, collider] : scene.Each<Collider>()) obstacles.push_back(GetObstacle(entity, collider));
+        for (auto [entity, collider] : scene.Each<Collider>())
+            if (!ignores || !ignores(entity)) obstacles.push_back(GetObstacle(entity, collider));
         return obstacles;
     }
 
@@ -81,13 +82,57 @@ namespace vox
         return true;
     }
 
-    glm::vec3 ResolveCollision(Scene& scene, glm::vec3 position, float radius, float height)
+    // How far it reaches from its center along this way, which has the length 1
+    static float GetExtent(const Obstacle& obstacle, glm::vec2 way)
+    {
+        const Collider& collider = obstacle.collider;
+        if (collider.shape == Collider::Shape::Circle) return collider.radius;
+        return (collider.size.x * glm::abs(glm::dot(obstacle.right, way)) + collider.size.y * glm::abs(glm::dot(obstacle.forward, way))) / 2;
+    }
+
+    // From the circle to the closest place of the box. It is the only way that the sides of the box don't try already
+    static glm::vec2 GetWayToBox(const Obstacle& circle, const Obstacle& box)
+    {
+        const glm::vec2 offset(circle.center.x - box.center.x, circle.center.z - box.center.z);
+        const glm::vec2 local(glm::dot(offset, box.right), glm::dot(offset, box.forward));
+        const glm::vec2 half = box.collider.size * 0.5f;
+        const glm::vec2 away = local - glm::clamp(local, -half, half);
+        return box.right * away.x + box.forward * away.y;
+    }
+
+    bool Overlap(const Obstacle& a, const Obstacle& b)
+    {
+        if (a.center.y >= b.center.y + b.collider.height || b.center.y >= a.center.y + a.collider.height) return false; // above each other
+
+        // Two shapes don't overlap if there is a way along which one ends before the other one starts.
+        const bool aIsBox = a.collider.shape == Collider::Shape::Box;
+        const bool bIsBox = b.collider.shape == Collider::Shape::Box;
+        const glm::vec2 offset(b.center.x - a.center.x, b.center.z - a.center.z);
+        std::vector<glm::vec2> ways;
+        if (aIsBox) ways.insert(ways.end(), {a.right, a.forward});
+        if (bIsBox) ways.insert(ways.end(), {b.right, b.forward});
+        if (!aIsBox && !bIsBox) ways.push_back(offset);
+        if (aIsBox && !bIsBox) ways.push_back(GetWayToBox(b, a));
+        if (!aIsBox && bIsBox) ways.push_back(GetWayToBox(a, b));
+
+        constexpr float tolerance = 0.001f; // or rounding would make neighbors overlap
+        for (const glm::vec2& way : ways)
+        {
+            const float length = glm::length(way);
+            if (length < 0.0001f) continue; // the center is inside
+            const glm::vec2 straight = way / length;
+            if (glm::abs(glm::dot(offset, straight)) > GetExtent(a, straight) + GetExtent(b, straight) - tolerance) return false;
+        }
+        return true;
+    }
+
+    glm::vec3 ResolveCollision(Scene& scene, glm::vec3 position, float radius, float height, const std::function<bool(Entity)>& ignores)
     {
         for (int pass = 0; pass < maxPasses; ++pass)
         {
             const glm::vec3 before = position;
             for (auto [entity, collider] : scene.Each<Collider>())
-                position = MoveOut(GetObstacle(entity, collider), position, radius, height);
+                if (!ignores || !ignores(entity)) position = MoveOut(GetObstacle(entity, collider), position, radius, height);
             if (position == before) break; // no more collisions
         }
         return position;

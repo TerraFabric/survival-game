@@ -1,10 +1,12 @@
 #include "task/TaskClient.h"
 
+#include "building/DoorClient.h"
 #include "items/ItemClient.h"
 #include "player/PlayerClient.h"
 #include "needs/Needs.h"
 #include "notice/NoticeClient.h"
 #include "skills/Skills.h"
+#include "storage/Carry.h"
 #include "storage/Storage.h"
 
 #include <vox/network/Client.h>
@@ -31,28 +33,42 @@ static std::string GetText(TaskResult result)
     case TaskResult::Partly: return "No room for all of them";
     case TaskResult::NoRoom: return "No room";
     case TaskResult::Gone: return "Someone took it";
+    case TaskResult::TooHeavy: return "Too heavy, I can only push it";
     case TaskResult::Missing: return "Something is missing";
     case TaskResult::NotPossible: return "I can't do that";
     }
     return "";
 }
 
+// Only when he walks by himself. With the keys a closed door stops him.
+static void OpenDoorOnWay(vox::Scene& scene, WalkToTask& task, glm::vec3 position)
+{
+    const vox::Entity wall = FindClosedDoorOnWay(scene, position, task.corners);
+    if (!wall.IsValid()) return;
+    const vox::NetworkId id = wall.Get<vox::Networked>().id;
+    if (id != task.askedDoor) AskForDoor(scene, wall, true);
+    task.askedDoor = id;
+}
+
 // Walks as if someone pressed the keys, so the prediction and the server don't notice a difference.
 static TaskState UpdateTask(vox::Scene& scene, vox::Entity player, WalkToTask& task, float seconds)
 {
     const vox::Entity target = FindThing(scene, task.target);
-    if (!target.IsValid())
+    if (!target.IsValid() && !task.place)
     {
         ShowNotice(scene, GetText(TaskResult::Gone));
         return TaskState::Failed;
     }
     const glm::vec3 position = player.Get<Prediction>().movement.position;
+    const glm::vec3 goal = task.place ? *task.place : target.GetWorldPosition();
+    const float stopDistance = task.place ? task.stopDistance : GetReachOf(target) - stopMargin;
 
     task.untilNewPath -= seconds;
     if (task.untilNewPath <= 0)
     {
         task.untilNewPath = newPathSeconds;
-        task.corners = vox::FindPath(scene, {position, target.GetWorldPosition(), playerRadius, playerHeight, GetReachOf(target) - stopMargin});
+        task.askedDoor = 0; // he asks again if it is still closed
+        task.corners = vox::FindPath(scene, {.from = position, .to = goal, .radius = playerRadius, .height = playerHeight, .stopDistance = stopDistance, .canPass = [](vox::Entity thing) { return thing.Has<ClosedDoor>(); }});
         if (task.corners.empty())
         {
             ShowNotice(scene, "I can't get there");
@@ -64,6 +80,7 @@ static TaskState UpdateTask(vox::Scene& scene, vox::Entity player, WalkToTask& t
         task.corners.erase(task.corners.begin());
     if (task.corners.empty()) return TaskState::Done; // the last one is close enough
 
+    OpenDoorOnWay(scene, task, position);
     player.Get<PlayerIntent>().direction = glm::normalize(GetFlatWay(position, task.corners.front()));
     return TaskState::Running;
 }
@@ -72,6 +89,12 @@ static TaskState UpdateTask(vox::Scene& scene, vox::Entity, OpenTask& task, floa
 {
     ShowContainer(scene, task.container);
     return TaskState::Done;
+}
+
+static TaskState UpdateTask(vox::Scene& scene, vox::Entity, DoorTask& task, float)
+{
+    const vox::Entity wall = FindThing(scene, task.wall);
+    return wall.IsValid() && AskForDoor(scene, wall, task.isOpen) ? TaskState::Done : TaskState::Failed;
 }
 
 // All others: the server does them. We ask once, and wait until ReceiveTaskEnded changes the state.
@@ -116,6 +139,7 @@ static void DropTasks(vox::Scene& scene, TaskQueue& queue)
 
 void ReplaceTasks(vox::Scene& scene, std::deque<Task> tasks)
 {
+    LetGoOfPushed(scene); // he needs his hands for something else
     for (auto [entity, queue] : scene.Each<TaskQueue>()) // only our player
     {
         DropTasks(scene, queue);

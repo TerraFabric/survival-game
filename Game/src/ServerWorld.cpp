@@ -1,6 +1,7 @@
 #include "ServerWorld.h"
 
 #include "GameConfig.h"
+#include "building/Building.h"
 #include "map/Map.h"
 #include "needs/Needs.h"
 #include "player/Player.h"
@@ -21,6 +22,7 @@ ServerWorld::ServerWorld(const vox::ServerConfig& config, const GameData& data)
     scene.Add<SkillTypes>(data.skillTypes);
     scene.Add<NeedTypes>(data.needTypes);
     scene.Add<Recipes>(data.recipes);
+    scene.Add<BuildingTypes>(data.buildingTypes);
 
     // Each part of the game adds itself here.
     AddPlayersToServer(*this);
@@ -30,6 +32,7 @@ ServerWorld::ServerWorld(const vox::ServerConfig& config, const GameData& data)
     AddNeedsToServer(*this);
     AddItemsToServer(*this);
     AddStorageToServer(*this);
+    AddBuildingToServer(*this);
 
     BuildMap(scene);
 }

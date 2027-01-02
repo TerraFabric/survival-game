@@ -12,7 +12,7 @@
 // The same as in UpdatePlayers of the server, but from what it told us about our own player
 MoveLimits GetOwnMoveLimits(vox::Scene& scene)
 {
-    return GetMoveLimits(scene, scene.Get<Equipment>(), scene.Get<Moods>(), scene.Get<Skills>());
+    return GetMoveLimits(scene, scene.Get<vox::Client>().GetId(), scene.Get<Equipment>(), scene.Get<Moods>(), scene.Get<Skills>());
 }
 
 // The server is right: we start from its position, and do again the inputs that it didn't know yet.
@@ -41,7 +41,7 @@ void SendInput(vox::Scene& scene, float seconds)
         {
             // The server hasn't answered for a while. We wait, or we would be pulled back a long way.
             if (prediction.inputs.size() >= PlayerInputMessage::maxInputs) break;
-            const PlayerInput input{++prediction.lastInput, intent.direction, intent.wantsToRun};
+            const PlayerInput input{++prediction.lastInput, intent.direction, intent.wantsToRun, intent.looks, intent.angle};
             prediction.inputs.push_back(input);
             prediction.movement = MovePlayer(scene, prediction.movement, input, limits);
         }

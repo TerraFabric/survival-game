@@ -1,10 +1,10 @@
 #include "skills/Skills.h"
 
 static constexpr float shortestWorkTime = 0.5f; // at the highest level
-static constexpr float weakestInHands = 14;     // kg, so a log or 4 planks
-static constexpr float strongerWithLevel = 3;   // kg, a plank. So two logs at level 5 and three at level 10
-static constexpr float shortestRunning = 30;    // seconds
-static constexpr float longerWithLevel = 3;     // seconds. So twice as long at level 10
+static constexpr float normalInHands = 29;      // kg, so two logs, for someone of normal strength
+static constexpr float strongerWithLevel = 3;   // kg, a plank. So one log at level 0 and three at level 10
+static constexpr float normalRunning = 45;      // seconds, for someone of normal fitness
+static constexpr float longerWithLevel = 3;     // seconds. So 30 at level 0 and 60 at level 10
 
 float GetWorkTime(int level)
 {
@@ -13,12 +13,21 @@ float GetWorkTime(int level)
 
 float GetMaxWeightInHands(int strength)
 {
-    return weakestInHands + strongerWithLevel * static_cast<float>(strength);
+    return normalInHands + strongerWithLevel * static_cast<float>(strength - normalLevel);
 }
 
 float GetSecondsOfRunning(int fitness)
 {
-    return shortestRunning + longerWithLevel * static_cast<float>(fitness);
+    return normalRunning + longerWithLevel * static_cast<float>(fitness - normalLevel);
+}
+
+Sight GetSight(int perception)
+{
+    const float more = static_cast<float>(perception - normalLevel); // from -5 to 5
+    return {
+        .angle = glm::radians(160 + 6 * more), // 130 degrees at level 0 and 190 at level 10
+        .elsewhere = 0.8f + 0.01f * more,      // 75 and 85 %
+    };
 }
 
 void AddExperience(Skill& skill, float amount)

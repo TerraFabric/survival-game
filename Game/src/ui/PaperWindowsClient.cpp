@@ -111,6 +111,12 @@ glm::ivec2 GetWindowSize(vox::Scene& scene, const PaperWindow& window)
     return place.size ? FitSize(scene, window, *place.size) : glm::max(window.size, window.leastSize);
 }
 
+// Or something of it would be outside of the window
+static glm::ivec2 GetLeastPosition(const PaperWindow& window)
+{
+    return glm::ivec2(edge) - glm::ivec2(0, window.tabsAbove ? window.tabsAbove->position.y : 0);
+}
+
 static Rectangle GetRectangle(vox::Scene& scene, const PaperWindow& window)
 {
     const glm::ivec2 room = scene.Get<vox::Ui>().GetSize();
@@ -118,7 +124,7 @@ static Rectangle GetRectangle(vox::Scene& scene, const PaperWindow& window)
     const glm::ivec2 size = GetWindowSize(scene, window);
     glm::ivec2 position = place.position.value_or(window.position);
     if (place.position && place.fromRight) position.x = room.x - size.x - position.x;
-    return {glm::max(glm::min(position, room - size - edge), glm::ivec2(edge)), size};
+    return {glm::max(glm::min(position, room - size - edge), GetLeastPosition(window)), size};
 }
 
 static void SetPosition(vox::Scene& scene, const PaperWindow& window, Rectangle rectangle)
@@ -155,7 +161,8 @@ static PaperPart FindPointedPart(vox::Scene& scene, const PaperWindow& window)
     ui.SetTilt(paper.position + paper.size / 2, window.tilt);
     const bool onTape = ui.IsMouseOver(tape.position, tape.size);
     const bool onCorner = ui.IsMouseOver(corner.position, corner.size);
-    const bool inside = ui.IsMouseOver(paper.position, paper.size) || ui.IsMouseOver(paper.position + glm::ivec2(paper.size.x, 0), {tabsWidth, window.tabsHeight});
+    const bool inside = ui.IsMouseOver(paper.position, paper.size) || ui.IsMouseOver(paper.position + glm::ivec2(paper.size.x, 0), {tabsWidth, window.tabsHeight}) ||
+                        (window.tabsAbove && ui.IsMouseOver(paper.position + window.tabsAbove->position, window.tabsAbove->size));
     ui.ResetTilt();
     if (onTape) return PaperPart::Tape;
     if (onCorner) return PaperPart::Corner;
@@ -192,7 +199,7 @@ static void UpdateGrab(vox::Scene& scene)
         windows.places[grab.id].size = paper.size;
     }
     else
-        paper.position = glm::max(glm::min(corner, scene.Get<vox::Ui>().GetSize() - paper.size - edge), glm::ivec2(edge));
+        paper.position = glm::max(glm::min(corner, scene.Get<vox::Ui>().GetSize() - paper.size - edge), GetLeastPosition(*window));
     SetPosition(scene, *window, paper); // also if it only grows, because some belong to the right edge
 }
 

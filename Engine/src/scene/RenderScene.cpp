@@ -1,5 +1,6 @@
 #include "vox/scene/RenderScene.h"
 
+#include "vox/debug/Profiler.h"
 #include "vox/scene/Components.h"
 #include "vox/scene/Environment.h"
 
@@ -7,6 +8,7 @@ namespace vox
 {
     void RenderScene(Scene& scene, Renderer& renderer)
     {
+        ProfileScope scope("Collect");
         const Environment& environment = scene.Get<Environment>();
         const Entity camera = environment.mainCamera;
         if (!camera.IsValid() || !camera.IsEnabled<Camera>()) return;
@@ -15,6 +17,7 @@ namespace vox
 
         renderer.SetSun(environment.sun);
         renderer.SetSky(environment.sky);
+        renderer.SetFieldOfView(environment.fieldOfView);
         if (environment.fog.enabled)
         {
             const Entity from = environment.fog.from;
@@ -25,11 +28,6 @@ namespace vox
             renderer.AddLight(light, entity.GetWorldMatrix());
 
         for (auto [entity, transform, renderable] : scene.Each<Transform, MeshRenderer>())
-        {
-            if (renderable.mesh)
-            {
-                renderer.AddToDraw(*renderable.mesh, entity.GetWorldMatrix(), renderable.edgeLines, renderable.castsShadows, renderable.highlight);
-            }
-        }
+            if (renderable.mesh) renderer.AddToDraw(renderable, entity.GetWorldMatrix());
     }
 }

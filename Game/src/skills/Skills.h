@@ -17,9 +17,10 @@ class ServerWorld;
 //       SkillsMessage                  ------->    ReceiveSkills: keeps them, and says it
 //                                                  if he reached a new level
 //
-// Strength and fitness are trained by TrainByMoving in SkillServer.cpp instead. Nobody else gets to know his skills.
+// Strength, fitness and perception are trained by TrainByMoving in SkillServer.cpp instead. Nobody else gets to know his skills.
 
 inline constexpr int maxLevel = 10;
+inline constexpr int normalLevel = 5; // of skills of the body, such as strength: below it is a weakness, and above it an advantage. Others, such as carpentry, start at 0
 
 // From each level to the next one. The first is from level 0 to 1, and making planks out of a log gives 25.
 inline constexpr std::array<float, maxLevel> experienceForNextLevel = {300, 600, 1200, 2100, 3500, 5500, 8000, 11000, 14000, 17100};
@@ -51,6 +52,14 @@ float GetWorkTime(int level);
 
 float GetMaxWeightInHands(int strength); // kg of something bulky
 float GetSecondsOfRunning(int fitness);  // with full breath and empty hands
+
+// How well someone sees
+struct Sight
+{
+    float angle = 0;     // in front of him, in radians. Near its edges he sees less and less
+    float elsewhere = 0; // how bright the rest is in his picture, from 0 to 1
+};
+Sight GetSight(int perception);
 
 void AddExperience(Skill& skill, float amount); // may also raise the level, or several
 

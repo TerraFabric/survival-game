@@ -135,7 +135,7 @@ namespace vox
         {
             if (!call.castsShadows || glm::distance(call.middle, light.position) > light.range + call.radius) continue;
             if (place.mapCount == 1 && !IsInView(m_Matrices[place.firstMap], call.middle, call.radius)) continue;
-            casters.push_back({call.mesh->GetNumber(), call.transform});
+            casters.push_back({call.shadowMesh->GetNumber(), call.transform});
             close.push_back(&call);
         }
 
@@ -154,8 +154,8 @@ namespace vox
                 {
                     if (!IsInView(m_Matrices[map], call->middle, call->radius)) continue;
                     shader.Set("model", call->transform);
-                    call->mesh->Bind();
-                    glDrawArrays(GL_TRIANGLES, 0, call->mesh->GetVertexCount());
+                    call->shadowMesh->Bind();
+                    glDrawArrays(GL_TRIANGLES, 0, call->shadowMesh->GetVertexCount());
                 }
             }
 
