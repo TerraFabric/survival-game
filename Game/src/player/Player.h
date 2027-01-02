@@ -47,10 +47,12 @@ struct PlayerInput
     std::uint32_t number = 0; // 1, 2, 3 and so on, so both sides know which one they talk about
     glm::vec2 direction{0};   // x and z in the world
     bool wantsToRun = false;
-    void Fields(auto& fields) { fields(number, direction, wantsToRun); }
+    bool looks = false;       // towards the mouse, so he walks slowly in any direction
+    float angle = 0;          // where his front points to, see GetFront
+    void Fields(auto& fields) { fields(number, direction, wantsToRun, looks, angle); }
 };
 
-// Running costs breath, and walking or resting gives it back. On the server a component of each player
+// Running costs breath, and so does carrying furniture that is heavy for him. Walking or resting gives it back. On the server a component of each player
 struct Breath
 {
     float left = 1;            // from 0 to 1
@@ -58,19 +60,28 @@ struct Breath
     void Fields(auto& fields) { fields(left, exhausted); }
 };
 
+// Component of each player on the server: does he look towards the mouse, in his last input?
+struct Looking
+{
+    bool now = false;
+};
+
 // All that changes with every PlayerInput. The game predicts it, and the server decides
 struct Movement
 {
     glm::vec3 position{0};
     Breath breath;
-    void Fields(auto& fields) { fields(position, breath); }
+    float angle = 0; // around y, in radians
+    void Fields(auto& fields) { fields(position, breath, angle); }
 };
 
 // What makes him slower or tired sooner. It doesn't change with every input, so it doesn't travel with it: both sides know it already
 struct MoveLimits
 {
-    float speed = 1;                // the part of the full one that he has now, see MoodEffects::walking
-    float load = 0;                 // the part of what he can carry that is in his hands, see GetLoad
+    float speed = 1;                // the part of the full one that he has now, from his moods and his load
+    float load = 0;                 // the part of what he can carry that is in his hands, see GetLoad. Furniture can be more than 1
+    bool strains = false;           // he carries furniture with more than he can carry easily. That costs breath
+    vox::Entity pushed;             // the furniture that he pushes, see Carry.h. Not valid: none
     float secondsOfRunning = 30;    // with full breath and empty hands, see GetSecondsOfRunning
 };
 
@@ -93,12 +104,14 @@ struct PlayerInputMessage
     void Fields(auto& fields) { fields(inputs); }
 };
 
+glm::vec2 GetFront(float angle); // the way that someone with this angle looks, x and z in the world
+
 vox::Entity FindPlayer(vox::Scene& scene, vox::ClientId id); // not valid if he left
 
 // Where he is after one tick. The game shows the result of this at once, and the server does it again to decide.
 // So it may only use what both of them know, or the player would be pulled back all the time.
 Movement MovePlayer(vox::Scene& scene, Movement movement, const PlayerInput& input, const MoveLimits& limits);
-MoveLimits GetMoveLimits(vox::Scene& scene, const Equipment& equipment, const Moods& moods, const Skills& skills);
+MoveLimits GetMoveLimits(vox::Scene& scene, vox::ClientId player, const Equipment& equipment, const Moods& moods, const Skills& skills);
 bool IsTooHeavyToRun(const MoveLimits& limits);
 
 void AddPlayersToServer(ServerWorld& world);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "vox/rendering/Mesh.h"
+#include "vox/rendering/MeshBuilder.h"
 
 #include <memory>
 #include <string>
@@ -17,4 +18,8 @@ namespace vox
     // Each piece keeps its place in the file, so put it in the middle of the world in Blender.
     using MeshPieces = std::unordered_map<std::string, std::shared_ptr<const Mesh>>;
     std::shared_ptr<MeshPieces> LoadMeshPieces(const std::string& path);
+
+    // The same as pieces for a MeshBuilder
+    using MeshDataPieces = std::unordered_map<std::string, MeshData>;
+    std::shared_ptr<MeshDataPieces> LoadMeshDataPieces(const std::string& path);
 }

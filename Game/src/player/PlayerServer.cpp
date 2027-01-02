@@ -32,6 +32,7 @@ static void CreatePlayer(vox::Scene& scene, vox::ClientId id)
     entity.Add<vox::Networked>();
     entity.Add<InputQueue>();
     entity.Add<Breath>();
+    entity.Add<Looking>();
 }
 
 static void RemovePlayer(vox::Scene& scene, vox::ClientId id)
@@ -63,14 +64,16 @@ static PlayerInput TakeInput(InputQueue& queue)
 }
 
 // Mostly one input per tick, and more only to catch up.
-static void ProcessInputs(vox::Scene& scene, InputQueue& queue, Movement& movement, const MoveLimits& limits)
+static void ProcessInputs(vox::Scene& scene, InputQueue& queue, Movement& movement, Looking& looking, const MoveLimits& limits)
 {
     queue.allowed = std::min(queue.allowed + 1, maxAllowed);
 
     bool first = true;
     while (queue.allowed > 0 && !queue.inputs.empty() && (first || queue.inputs.size() > normalWaiting))
     {
-        movement = MovePlayer(scene, movement, TakeInput(queue), limits);
+        const PlayerInput input = TakeInput(queue);
+        movement = MovePlayer(scene, movement, input, limits);
+        looking.now = input.looks;
         --queue.allowed;
         first = false;
     }
@@ -81,11 +84,12 @@ static void ProcessInputs(vox::Scene& scene, InputQueue& queue, Movement& moveme
 // Moves everyone. The replication tells it to all clients, and here each player hears about himself.
 static void UpdatePlayers(vox::Scene& scene, vox::Server& server)
 {
-    for (auto [entity, transform, player, queue, breath, equipment, moods, skills] : scene.Each<vox::Transform, Player, InputQueue, Breath, Equipment, Moods, Skills>())
+    for (auto [entity, transform, player, queue, breath, looking, equipment, moods, skills] : scene.Each<vox::Transform, Player, InputQueue, Breath, Looking, Equipment, Moods, Skills>())
     {
-        Movement movement{transform.localPosition, breath};
-        ProcessInputs(scene, queue, movement, GetMoveLimits(scene, equipment, moods, skills));
+        Movement movement{transform.localPosition, breath, transform.localRotation.y};
+        ProcessInputs(scene, queue, movement, looking, GetMoveLimits(scene, player.id, equipment, moods, skills));
         transform.localPosition = movement.position;
+        transform.localRotation.y = movement.angle;
         breath = movement.breath;
         server.Send(player.id, PlayerCorrectionMessage{movement, queue.lastProcessed}, vox::Send::Fast);
     }
@@ -100,5 +104,5 @@ void AddPlayersToServer(ServerWorld& world)
         ReceiveInput(world.scene, id, message);
     });
 
-    world.scene.AddSystem([&world](vox::Scene& scene, float) { UpdatePlayers(scene, world.server); });
+    world.scene.AddSystem("UpdatePlayers", [&world](vox::Scene& scene, float) { UpdatePlayers(scene, world.server); });
 }

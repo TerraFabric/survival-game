@@ -14,6 +14,8 @@ struct PlayerIntent
 {
     glm::vec2 direction{0};     // x and z in the world, never longer than 1
     bool wantsToRun = false;
+    bool looks = false;         // towards the mouse, while he holds the key
+    float angle = 0;            // where his front points to, see GetFront
     bool saidTooHeavy = false;  // since he wants to run. So he says it once, and not in every frame
 };
 
@@ -43,6 +45,9 @@ std::optional<glm::ivec2> GetHeadOnScreen(vox::Scene& scene); // of our player, 
 // PlayerIntentClient.cpp
 void ReadPlayerIntent(vox::Scene& scene, float seconds); // system: from the keys to PlayerIntent
 void SayTooHeavy(vox::Scene& scene, float seconds);      // system: why he only walks. After the tasks, they can walk too
+
+// PlayerLookClient.cpp
+void UpdateLooking(vox::Scene& scene, float seconds);    // system: turns him to where he walks, or to the mouse. After the tasks, they can walk too
 
 // PlayerPredictionClient.cpp
 void SendInput(vox::Scene& scene, float seconds);         // system: from PlayerIntent to Prediction and to the server

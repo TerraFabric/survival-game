@@ -22,6 +22,9 @@ namespace vox
         inline const Input& GetInput() const { return m_Input; }
         inline void SwapBuffers() const { glfwSwapBuffers(m_WindowHandle); }
 
+        inline GLFWwindow* GetHandle() const { return m_WindowHandle; } // only for the engine
+        inline void SetWaitsForScreen(bool waits) { glfwSwapInterval(waits ? 1 : 0); } // VSync: one frame for each picture that the screen shows
+
         inline const std::string& GetTitle() const { return m_Title; }
 
         // In pixels. On some screens that is not the size that the window was created with.

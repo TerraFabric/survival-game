@@ -1,5 +1,7 @@
 #include "items/ItemClient.h"
 
+#include "building/BuildingClient.h"
+#include "building/DoorClient.h"
 #include "controls/Controls.h"
 #include "crafting/RecipeBookClient.h"
 #include "needs/NeedSignsClient.h"
@@ -7,6 +9,7 @@
 #include "items/ItemTypes.h"
 #include "items/Equipment.h"
 #include "player/PlayerClient.h"
+#include "storage/Carry.h"
 #include "storage/Storage.h"
 #include "storage/StorageTypes.h"
 #include "task/TaskClient.h"
@@ -70,11 +73,11 @@ Reach GetReach(vox::Scene& scene)
     return {scene, FindOwnPlayer(scene), scene.Get<Equipment>()};
 }
 
-// A wall hides what is behind it, but a player doesn't, or you couldn't point at what is behind your own.
-static bool CanBePointedAt(vox::Entity entity)
+// A wall hides what is behind it, but a player doesn't, or you couldn't point at what is behind your own. A blueprint is see-through.
+bool CanBePointedAt(vox::Entity entity)
 {
     const vox::Entity parent = entity.GetParent();
-    return !entity.Has<Player>() && !(parent.IsValid() && parent.Has<Player>());
+    return !entity.Has<Player>() && !entity.Has<Blueprint>() && !entity.Has<CarriedBy>() && !(parent.IsValid() && parent.Has<Player>());
 }
 
 bool IsMouseOnPaper(vox::Scene& scene)
@@ -90,7 +93,7 @@ bool WasClicked(vox::Scene& scene)
 // Anything with a mesh
 static vox::Entity FindPointed(vox::Scene& scene)
 {
-    if (IsMouseOnPaper(scene)) return {};
+    if (IsMouseOnPaper(scene) || IsPlacing(scene)) return {};
     return vox::Raycast(scene, scene.Get<vox::MouseRay>(), CanBePointedAt);
 }
 
@@ -255,6 +258,7 @@ void AddItemsToClient(vox::Scene& scene, vox::Assets& assets)
     }
 
     scene.Add<ItemMenu>();
+    scene.Add<BuildingPress>();
     scene.Add<Inventory>();
     scene.Add<Equipment>();
     scene.Get<vox::Client>().On<EquipmentMessage>([&scene](const EquipmentMessage& message) {
@@ -264,13 +268,17 @@ void AddItemsToClient(vox::Scene& scene, vox::Assets& assets)
     scene.Get<vox::ClientReplication>().Register<HeldItem>();
 
     // They run in this order.
-    scene.AddSystem(PrepareGroundItems);
-    scene.AddSystem(ShowHeldItems);
-    scene.AddSystem(UpdateInventory);
-    scene.AddSystem(UpdatePaperWindows); // after all that show papers
-    scene.AddSystem(UpdateSearches);     // after the papers, which have the searches
-    scene.AddSystem(UpdateDrag);         // after the papers: the picture at the mouse is in front
-    scene.AddSystem(OpenClickedStorage); // before the menu, which closes with a click
-    scene.AddSystem(UpdateItemMenu); // after the inventory, to be in front of it
-    scene.AddSystem(HighlightPointedItem);
+    scene.AddSystem("PrepareGroundItems", PrepareGroundItems);
+    scene.AddSystem("ShowHeldItems", ShowHeldItems);
+    scene.AddSystem("UpdateInventory", UpdateInventory);
+    scene.AddSystem("UpdatePaperWindows", UpdatePaperWindows); // after all that show papers
+    scene.AddSystem("UpdateSearches", UpdateSearches);     // after the papers, which have the searches
+    scene.AddSystem("UpdateDrag", UpdateDrag);         // after the papers: the picture at the mouse is in front
+    scene.AddSystem("OpenClickedStorage", OpenClickedStorage); // before the menu, which closes with a click
+    scene.AddSystem("ClickBlueprint", ClickBlueprint);     // the same
+    scene.AddSystem("UseDoors", UseDoors);           // the same
+    scene.AddSystem("UpdatePushing", UpdatePushing); // after the doors, which have the same key
+    scene.AddSystem("UpdateBuildMode", UpdateBuildMode);    // the same
+    scene.AddSystem("UpdateItemMenu", UpdateItemMenu); // after the inventory, to be in front of it
+    scene.AddSystem("HighlightPointedItem", HighlightPointedItem);
 }

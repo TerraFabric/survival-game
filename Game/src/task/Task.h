@@ -20,25 +20,35 @@ struct Skills;
 //     CLIENT, TaskClient.cpp                       SERVER, TaskServer.cpp
 //     ReplaceTasks: fills the TaskQueue
 //     UpdateTasks: does the first one.
-//       WalkToTask and OpenTask are done
+//       WalkToTask, OpenTask and DoorTask are done
 //       here, the others are asked for with a
 //       StartTaskMessage               ------->    StartTask: CurrentTask, the time runs
 //                                                  UpdateCurrentTasks: at the end it checks if
 //     on to the next one, or all are   <-------      it is allowed, does it and answers with a
 //       dropped     
 
-// To an item on the ground, or to furniture.
+// To an item on the ground, to furniture, or just to a place.
 struct WalkToTask
 {
     vox::NetworkId target = 0;
     std::vector<glm::vec3> corners; // still to wal, the next one first
     float untilNewPath = 0;         // seconds
+    vox::NetworkId askedDoor = 0;   // the closed one in his way that the server should open, so he doesn't ask in every frame
+    std::optional<glm::vec3> place; // instead of the target
+    float stopDistance = 1.5f;      // only for a place: in units, so close is enough
 };
 
 // He looks into furniture or a backpack on the ground: the inventory opens. Only in the game, the server sends what is inside anyway.
 struct OpenTask
 {
     vox::NetworkId container = 0;
+};
+
+// He opens or closes the door in this wall. Also only in the game: it takes no time, and the server gets a SetDoorMessage.
+struct DoorTask
+{
+    vox::NetworkId wall = 0;
+    bool isOpen = false; // what it should be
 };
 
 struct GrabTask
@@ -146,6 +156,55 @@ struct DrinkTask
     void Fields(auto& fields) { fields(source); }
 };
 
+// He builds what a blueprint shows, out of what he has and what lies around it.
+struct BuildTask
+{
+    static constexpr const char* name = "BuildTask";
+
+    vox::NetworkId blueprint = 0;
+    void Fields(auto& fields) { fields(blueprint); }
+};
+
+// He takes apart a building, or only the window or door in it.
+struct TakeApartTask
+{
+    static constexpr const char* name = "TakeApartTask";
+
+    vox::NetworkId building = 0;
+    std::uint16_t type = 0; // what he saw there, see GetTypeToTakeApart. Or two players who take the same door would also take the wall
+    void Fields(auto& fields) { fields(building, type); }
+};
+
+// He takes furniture into his hands, with everything that is inside. See Carry.h
+struct PickUpTask
+{
+    static constexpr const char* name = "PickUpTask";
+
+    vox::NetworkId furniture = 0;
+    void Fields(auto& fields) { fields(furniture); }
+};
+
+// He takes hold of furniture and pushes it over the ground, until he lets go.
+struct PushTask
+{
+    static constexpr const char* name = "PushTask";
+    static constexpr float seconds = 0.5f;
+
+    vox::NetworkId furniture = 0;
+    void Fields(auto& fields) { fields(furniture); }
+};
+
+// The furniture that he carries stands there then.
+struct PutDownTask
+{
+    static constexpr const char* name = "PutDownTask";
+    static constexpr float seconds = 1;
+
+    glm::vec2 position{0}; // of its middle, x and z in the world
+    float angle = 0;       // around y, in radians
+    void Fields(auto& fields) { fields(position, angle); }
+};
+
 // How long a task of the server takes. The server decides with it, and the game draws the progress.
 template <typename T>
 float GetSeconds(const T&)
@@ -179,11 +238,15 @@ float GetSeconds(vox::Scene&, const Skills&, const Moods&, const T& task)
 float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const CraftTask& task); // the recipe, his level and how he feels say it, see Recipes.cpp
 float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const EatTask& task);   // items.json says it, see ItemPlaces.cpp
 float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const DrinkTask& task); // storages.json says it, see Storage.cpp
+float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const BuildTask& task); // buildings.json says it, see Building.cpp
+float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const TakeApartTask& task); // the same
+float GetSeconds(vox::Scene& scene, const Skills& skills, const Moods& moods, const PickUpTask& task); // storages.json says it, see Carry.cpp
 
 // Exactly one of these. A new king of task is a struct, a place in this list, and an UpdateTask in TaskClient.cpp
 using Task = std::variant<
     WalkToTask,
     OpenTask,
+    DoorTask,
     GrabTask,
     TakeTask,
     WearTask,
@@ -193,7 +256,12 @@ using Task = std::variant<
     EquipTask,
     CraftTask,
     EatTask,
-    DrinkTask
+    DrinkTask,
+    BuildTask,
+    TakeApartTask,
+    PickUpTask,
+    PutDownTask,
+    PushTask
 >;
 
 using ServerTask = std::variant<
@@ -206,7 +274,12 @@ using ServerTask = std::variant<
     EquipTask,
     CraftTask,
     EatTask,
-    DrinkTask
+    DrinkTask,
+    BuildTask,
+    TakeApartTask,
+    PickUpTask,
+    PutDownTask,
+    PushTask
 >;
 
 // How a task of the server ended
@@ -216,6 +289,7 @@ enum class TaskResult
     Partly,         // a part of the pile had no room
     NoRoom,
     Gone,           // someone else took it
+    TooHeavy,       // to pick it up
     Missing,        // a material that was there isn't anymore
     NotPossible     // too far away, or his game asked for something wrong
 };

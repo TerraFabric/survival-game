@@ -2,6 +2,7 @@
 
 #include "items/ItemClient.h"
 #include "items/ItemTypes.h"
+#include "storage/Carry.h"
 #include "storage/StorageTypes.h"
 #include "ui/ArtClient.h"
 
@@ -73,6 +74,7 @@ void AddStorageToClient(vox::Scene& scene, vox::Assets& assets)
     scene.Get<vox::ClientReplication>().Register<Storage>();
     scene.Get<vox::Client>().On<ContainerMessage>([&scene](const ContainerMessage& message) { ReceiveContainer(scene, message); });
 
-    scene.AddSystem(PrepareStorages);
-    scene.AddSystem(HighlightStorage);
+    scene.AddSystem("PrepareStorages", PrepareStorages);
+    AddCarryToClient(scene);
+    scene.AddSystem("HighlightStorage", HighlightStorage);
 }

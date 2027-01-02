@@ -69,7 +69,7 @@ namespace vox
     // This is A*: it always goes on with the square where the way so far, plus a straight line to the goal, is the shortest.
     std::vector<glm::vec3> FindPath(Scene& scene, const PathRequest& request)
     {
-        const std::vector<Obstacle> obstacles = GetObstacles(scene);
+        const std::vector<Obstacle> obstacles = GetObstacles(scene, request.canPass);
         const float squareSize = request.radius * 0.5f; // small enough that he can't jump over a thin wall
         const float stopDistance = std::max(request.stopDistance, squareSize);
 

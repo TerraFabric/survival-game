@@ -31,6 +31,7 @@ namespace vox
             throw std::runtime_error("Failed to initialize GLAD");
         }
 
+        SetWaitsForScreen(true);
         m_Input.Connect(m_WindowHandle);
     }
 

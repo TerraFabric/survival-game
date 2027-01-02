@@ -108,5 +108,5 @@ static void UpdateSkillPaper(vox::Scene& scene, float)
 void AddSkillPaper(vox::Scene& scene)
 {
     scene.Add<SkillPaper>();
-    scene.AddSystem(UpdateSkillPaper);
+    scene.AddSystem("UpdateSkillPaper", UpdateSkillPaper);
 }

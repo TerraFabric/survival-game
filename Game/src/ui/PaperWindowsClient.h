@@ -19,6 +19,12 @@
 
 inline constexpr int paperRowHeight = 20; // the same as the blue lines. Papers only grow by whole rows
 
+struct Rectangle
+{
+    glm::ivec2 position;
+    glm::ivec2 size;
+};
+
 // An open paper, in pixels of the ui
 struct PaperWindow
 {
@@ -28,16 +34,11 @@ struct PaperWindow
     glm::ivec2 leastSize{0};
     int withoutRows = 0;      // how high it would be without any row
     int tabsHeight = 0;       // of the tabs at its right edge. 0: it has none
+    std::optional<Rectangle> tabsAbove; // those above its upper edge, from its corner
     std::string tape;         // its picture
     float tapePlace = 0.5f;   // 0 is at the left edge, 1 at the right one
     float tilt = 0;
     std::function<void(glm::ivec2 position, glm::ivec2 size)> draw;
-};
-
-struct Rectangle
-{
-    glm::ivec2 position;
-    glm::ivec2 size;
 };
 
 // Where the player put a paper. Nothing: where it belongs

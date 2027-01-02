@@ -39,8 +39,8 @@ namespace vox
         glNamedFramebufferTexture(m_ID, GL_COLOR_ATTACHMENT1, m_Normals, 0);
 
         glCreateTextures(GL_TEXTURE_2D, 1, &m_Depth);
-        glTextureStorage2D(m_Depth, 1, GL_DEPTH_COMPONENT24, size.x, size.y);
-        glNamedFramebufferTexture(m_ID, GL_DEPTH_ATTACHMENT, m_Depth, 0);
+        glTextureStorage2D(m_Depth, 1, GL_DEPTH24_STENCIL8, size.x, size.y); // the stencil is for Renderer::DrawHidden
+        glNamedFramebufferTexture(m_ID, GL_DEPTH_STENCIL_ATTACHMENT, m_Depth, 0);
     }
 
     void Framebuffer::Bind() const

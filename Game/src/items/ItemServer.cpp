@@ -162,13 +162,17 @@ static vox::Entity FindPileFor(vox::Scene& scene, const Item& item, glm::vec3 fe
     return {};
 }
 
-void DropAtFeet(vox::Scene& scene, vox::Entity player, Item item)
+void DropAt(vox::Scene& scene, glm::vec3 place, Item item)
 {
-    const glm::vec3 feet = player.GetWorldPosition();
-    if (auto pile = FindPileFor(scene, item, feet); pile.IsValid())
+    if (auto pile = FindPileFor(scene, item, place); pile.IsValid())
         pile.Get<GroundItem>().item.count += item.count;
     else
-        CreateGroundItem(scene, std::move(item), FindDropPosition(scene, feet));
+        CreateGroundItem(scene, std::move(item), FindDropPosition(scene, place));
+}
+
+void DropAtFeet(vox::Scene& scene, vox::Entity player, Item item)
+{
+    DropAt(scene, player.GetWorldPosition(), std::move(item));
 }
 
 void GiveTo(vox::Scene& scene, vox::Entity player, Item item)
@@ -225,7 +229,7 @@ TaskResult FinishTask(vox::Scene& scene, vox::Entity player, const EquipTask& ta
     const Reach reach = GetReach(scene, player);
     const Item* item = FindItem(reach, task.item);
     if (!item) return GetMissing(reach, task.item);
-    if (reach.equipment.hands || !scene.Get<ItemTypes>().Get(item->type).equippable) return TaskResult::NotPossible;
+    if (!HasFreeHands(reach.equipment) || !scene.Get<ItemTypes>().Get(item->type).equippable) return TaskResult::NotPossible;
 
     reach.equipment.hands = TakeOut(reach, task.item, 1);
     return TaskResult::Done;
@@ -267,11 +271,12 @@ void AddItemsToServer(ServerWorld& world)
     world.replication.Register<HeldItem>();
     world.server.OnJoin([&world](vox::ClientId id) { AddEquipment(world.scene, id); }); // after the one in PlayerServer.cpp, which creates him
 
-    world.scene.AddSystem([&world](vox::Scene& scene, float) { SendEquipment(scene, world.server); });
+    world.scene.AddSystem("SendEquipment", [&world](vox::Scene& scene, float) { SendEquipment(scene, world.server); });
 
     // Until there is loot in houses.
     const auto& types = world.scene.Get<ItemTypes>();
     CreateGroundItem(world.scene, CreateItem(types, "axe"), {3, 0, -3});
+    CreateGroundItem(world.scene, CreateItem(types, "stone_hammer"), {4, 0, -3});
     CreateGroundItem(world.scene, CreateItem(types, "nails", 25), {5, 0, -3});
     CreateGroundItem(world.scene, CreateItem(types, "backpack"), {1, 0, -5});
     CreateGroundItem(world.scene, CreateItem(types, "jeans"), {3, 0, -5});

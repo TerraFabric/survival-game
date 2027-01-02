@@ -1,8 +1,10 @@
 #include "storage/Storage.h"
 
 #include "items/ItemTypes.h"
+#include "storage/Carry.h"
 #include "storage/StorageTypes.h"
 #include "task/Task.h"
+#include "building/Building.h"
 
 #include <vox/physics/Collision.h>
 
@@ -24,12 +26,13 @@ vox::Entity FindThing(vox::Scene& scene, vox::NetworkId id)
 
 float GetReachOf(vox::Entity thing)
 {
-    return thing.Has<Storage>() ? storageReach : itemReach;
+    if (thing.Has<Building>()) return buildingReach;
+    return thing.Has<Storage>() || thing.Has<Blueprint>() ? storageReach : itemReach;
 }
 
 bool IsInReach(vox::Entity player, vox::Entity thing)
 {
-    if (!player.IsValid()) return false;
+    if (!player.IsValid() || thing.Has<CarriedBy>()) return false; // nobody opens what someone carries
     return glm::distance(thing.GetWorldPosition(), player.GetWorldPosition()) <= GetReachOf(thing);
 }
 

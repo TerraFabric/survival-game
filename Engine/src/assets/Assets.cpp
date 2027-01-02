@@ -7,7 +7,7 @@
 namespace vox
 {
     Assets::Assets(const std::string& folder)
-        : m_Folder(folder), m_Meshes(LoadMesh), m_Pieces(LoadMeshPieces), m_Textures(LoadTexture)
+        : m_Folder(folder), m_Meshes(LoadMesh), m_Pieces(LoadMeshPieces), m_Data(LoadMeshDataPieces), m_Textures(LoadTexture)
     {
     }
 
@@ -26,6 +26,11 @@ namespace vox
         return std::shared_ptr<const Mesh>(file, found->second.get());
     }
 
+    std::shared_ptr<const MeshDataPieces> Assets::GetMeshData(const std::string& path)
+    {
+        return m_Data.Get(GetFullPath(path));
+    }
+
     std::shared_ptr<const Texture> Assets::GetTexture(const std::string& path)
     {
         return m_Textures.Get(GetFullPath(path));
@@ -35,6 +40,7 @@ namespace vox
     {
         m_Meshes.RemoveUnused();
         m_Pieces.RemoveUnused();
+        m_Data.RemoveUnused();
         m_Textures.RemoveUnused();
     }
 

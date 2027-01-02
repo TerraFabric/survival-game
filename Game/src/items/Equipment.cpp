@@ -7,8 +7,14 @@
 #include <cassert>
 #include <utility>
 
+bool HasFreeHands(const Equipment& equipment)
+{
+    return !equipment.hands && equipment.furnitureWeight == 0;
+}
+
 float GetLoad(const ItemTypes& types, const Equipment& equipment, float mostWeight)
 {
+    if (equipment.furnitureWeight > 0) return equipment.furnitureWeight / mostWeight;
     if (!equipment.hands || !types.Get(equipment.hands->type).isBulky) return 0;
     return GetWeight(types, *equipment.hands) / mostWeight;
 }
@@ -24,6 +30,7 @@ Equipment CreateStartEquipment(const ItemTypes& types)
 static int GetRoomInHands(const ItemTypes& types, const Equipment& equipment, const Item& pile)
 {
     const ItemType& type = types.Get(pile.type);
+    if (equipment.furnitureWeight > 0) return 0;
     if (type.equippable) return equipment.hands ? 0 : 1; // one tool
     if (!type.isBulky) return 0; // nobody holds 50 nails
 

@@ -1,5 +1,6 @@
 #include "GameConfig.h"
 #include "ServerWorld.h"
+#include "building/Building.h"
 #include "map/Map.h"
 #include "controls/Controls.h"
 #include "crafting/RecipeBookClient.h"
@@ -7,6 +8,7 @@
 #include "player/Player.h"
 #include "camera/PlayerCamera.h"
 #include "items/Item.h"
+#include "sight/Sight.h"
 #include "skills/SkillPaperClient.h"
 #include "skills/Skills.h"
 #include "storage/Storage.h"
@@ -68,7 +70,7 @@ static void AddNetwork(vox::Scene& scene, const GameData& data, const std::strin
     else
         client.Connect(address, port);
 
-    scene.AddSystem([last = vox::Client::State::Connecting](vox::Scene& scene, float seconds) mutable {
+    scene.AddSystem("UpdateNetwork", [last = vox::Client::State::Connecting](vox::Scene& scene, float seconds) mutable {
         if (scene.Has<ServerWorld>()) scene.Get<ServerWorld>().Update(seconds);
 
         auto& client = scene.Get<vox::Client>();
@@ -88,6 +90,7 @@ static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const GameData& d
     scene.Add<SkillTypes>(data.skillTypes);
     scene.Add<NeedTypes>(data.needTypes);
     scene.Add<Recipes>(data.recipes);
+    scene.Add<BuildingTypes>(data.buildingTypes);
 
     auto ground = scene.CreateEntity();
     ground.Add<vox::MeshRenderer>(CreateGround());
@@ -107,8 +110,10 @@ static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const GameData& d
     AddRecipeBook(scene); // before the items, they draw all papers and then the menu in front of them
     AddSkillPaper(scene);
     AddNeedSigns(scene);
+    AddBuildingToClient(scene, assets);
     AddItemsToClient(scene, assets);
     AddStorageToClient(scene, assets); // after the inventory, which knows if the mouse is on the world
+    AddSightToClient(scene); // after all that blocks it
     AddPlayerCamera(scene); // after the players, it follows where ours is now
     AddTaskProgress(scene); // after the camera
     AddNotices(scene); // after the camera, or the text would shake while he walks

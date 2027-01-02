@@ -41,11 +41,16 @@ namespace vox
         // '\b' takes the last letter away.
         const std::string& GetTypedText() const { return m_TypedText; }
 
+        // Someone else used it in this frame, such as a window in front of the game. So for the game nothing happened
+        void TakeMouse();
+        void TakeKeys();
+
     private:
         friend class Window;
         void Connect(GLFWwindow* window);
         void Poll(); // starts a new frame
         void SetKey(int key, int action);
+        void Forget(int first, int end); // the keys from first on, without end
 
         GLFWwindow* m_Window = nullptr;
         bool m_Down[int(Key::Count)] = {};
