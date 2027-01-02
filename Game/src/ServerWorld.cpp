@@ -5,6 +5,7 @@
 #include "map/Map.h"
 #include "needs/Needs.h"
 #include "player/Player.h"
+#include "agents/zombie/Zombie.h"
 #include "items/Item.h"
 #include "items/ItemTypes.h"
 #include "skills/Skills.h"
@@ -25,6 +26,7 @@ ServerWorld::ServerWorld(const vox::ServerConfig& config, const GameData& data)
 
     // Each part of the game adds itself here.
     AddPlayersToServer(*this);
+    AddZombiesToServer(*this); // after the players, so they see where he is now
     AddTasksToServer(*this); // after the players, so he is where his last steps brought him
     AddSkillsToServer(*this);
     AddNeedsToServer(*this);

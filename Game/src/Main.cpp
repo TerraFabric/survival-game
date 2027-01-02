@@ -6,6 +6,7 @@
 #include "crafting/RecipeBookClient.h"
 #include "needs/NeedSignsClient.h"
 #include "player/Player.h"
+#include "agents/zombie/Zombie.h"
 #include "camera/PlayerCamera.h"
 #include "items/Item.h"
 #include "sight/Sight.h"
@@ -105,6 +106,7 @@ static void BuildWorld(vox::Scene& scene, vox::Assets& assets, const GameData& d
     AddNetwork(scene, data, address, port); // first, the others need the client
     AddControls(scene);
     AddPlayersToClient(scene);
+    AddZombiesToClient(scene);
     AddTasksToClient(scene);
     AddSkillsToClient(scene);
     AddRecipeBook(scene); // before the items, they draw all papers and then the menu in front of them
