@@ -20,13 +20,13 @@ struct ShownCarried
 static void StartCarrying(vox::Entity furniture)
 {
     furniture.Add<ShownCarried>();
-    furniture.Remove<vox::Collider>(); // or he would push himself away
+    if (!IsPushed(furniture)) furniture.Remove<vox::Collider>(); // or he would push himself away
 }
 
 static void StopCarrying(vox::Scene& scene, vox::Entity furniture)
 {
     furniture.Remove<ShownCarried>();
-    AddCollider(furniture, GetStorageType(scene, furniture));
+    if (!furniture.Has<vox::Collider>()) AddCollider(furniture, GetStorageType(scene, furniture));
     furniture.SetEnabled<vox::MeshRenderer>(true); // it may be off, see SightClient.cpp
     auto& renderer = furniture.Get<vox::MeshRenderer>();
     renderer.color.a = 1;
@@ -48,6 +48,7 @@ static void ShowCarried(vox::Scene& scene, float)
         const vox::Entity player = FindPlayer(scene, furniture.Get<CarriedBy>().player);
         if (!player.IsValid()) continue;
         furniture.Get<vox::Transform>() = GetCarriedPlace(scene, furniture, player.Get<vox::Transform>());
+        if (IsPushed(furniture)) continue; // it stands on the ground as always
         auto& renderer = furniture.Get<vox::MeshRenderer>();
         renderer.hiddenColor = player.Get<vox::MeshRenderer>().hiddenColor; // one shape together with him
         renderer.keepsBrightness = player.Get<vox::MeshRenderer>().keepsBrightness;

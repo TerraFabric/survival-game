@@ -6,6 +6,7 @@
 #include "items/ItemClient.h"
 #include "notice/NoticeClient.h"
 #include "player/Player.h"
+#include "storage/Carry.h"
 #include "storage/Storage.h"
 #include "task/TaskClient.h"
 
@@ -129,7 +130,7 @@ void UseDoors(vox::Scene& scene, float)
 
     vox::Entity wall;
     if (WasClicked(scene)) wall = FindPointedDoor(scene);
-    if (WasPressed(scene, Action::UseDoor)) wall = FindNearestDoor(scene, player);
+    if (WasPressed(scene, Action::UseDoor) && !FindOwnPushed(scene).IsValid()) wall = FindNearestDoor(scene, player);
     if (!wall.IsValid()) return;
 
     const bool isOpen = !wall.Get<Building>().isOpen;

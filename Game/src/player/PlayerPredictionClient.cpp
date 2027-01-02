@@ -12,7 +12,7 @@
 // The same as in UpdatePlayers of the server, but from what it told us about our own player
 MoveLimits GetOwnMoveLimits(vox::Scene& scene)
 {
-    return GetMoveLimits(scene, scene.Get<Equipment>(), scene.Get<Moods>(), scene.Get<Skills>());
+    return GetMoveLimits(scene, scene.Get<vox::Client>().GetId(), scene.Get<Equipment>(), scene.Get<Moods>(), scene.Get<Skills>());
 }
 
 // The server is right: we start from its position, and do again the inputs that it didn't know yet.

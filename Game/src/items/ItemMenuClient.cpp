@@ -176,7 +176,13 @@ static std::vector<MenuOption> GetStorageOptions(vox::Scene& scene, vox::Entity 
     if (GetStorageType(scene, storage).drink) options.push_back({"Drink", 1, [&scene, storage](int) { OrderDrink(scene, storage); }});
     if (GetStorageType(scene, storage).holds > 0) options.push_back({"Open", 1, [&scene, storage](int) { OrderOpen(scene, storage); }});
     if (GetStorageType(scene, storage).weight > 0)
-        options.push_back({"Pick up", 1, [&scene, storage](int) { OrderPickUp(scene, storage); }, scene.Get<Equipment>().furnitureWeight > 0 ? "hands full" : ""});
+    {
+        const auto& equipment = scene.Get<Equipment>();
+        const std::string problem = equipment.furnitureWeight > 0 ? "hands full" : "";
+        const bool isTooHeavy = !CanCarryFurniture(equipment, GetFurnitureWeight(scene, storage)); // from far away we don't know what is inside, and the server says it
+        options.push_back({"Pick up", 1, [&scene, storage](int) { OrderPickUp(scene, storage); }, problem.empty() && isTooHeavy ? "too heavy" : problem});
+        options.push_back({"Push", 1, [&scene, storage](int) { OrderPush(scene, storage); }, problem});
+    }
     const std::string& station = GetStorageType(scene, storage).station;
     if (station.empty()) return options;
     options.push_back({"Recipes", 1, [&scene, storage](int) { OpenRecipeBook(scene, storage); }});

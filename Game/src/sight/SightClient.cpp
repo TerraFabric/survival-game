@@ -53,9 +53,10 @@ static float GetWindowWidth(vox::Scene& scene, vox::Entity entity)
 static std::vector<Blocker> FindBlockers(vox::Scene& scene, glm::vec2 eyes)
 {
     std::vector<Blocker> blockers;
+    const vox::Entity pushed = FindOwnPushed(scene); // he looks past it, or he would see nothing with a wardrobe in front of him
     for (auto [entity, collider] : scene.Each<vox::Collider>())
     {
-        if (collider.height < leastHeight) continue;
+        if (collider.height < leastHeight || entity == pushed) continue;
         const glm::mat4 world = entity.GetWorldMatrix();
         const glm::vec2 size = collider.shape == vox::Collider::Shape::Box ? collider.size : glm::vec2(collider.radius * 2);
         const Blocker whole{glm::vec2(world[3].x, world[3].z) - eyes, {world[0].x, world[0].z}, {world[2].x, world[2].z}, size * 0.5f};
@@ -191,7 +192,7 @@ static void HideUnseenPlayers(vox::Scene& scene, float seconds)
         float& part = entity.Get<Visibility>().part;
         part += std::clamp(wanted - part, -seconds / fadeSeconds, seconds / fadeSeconds);
         SetVisiblePart(entity, part);
-        if (const vox::Entity furniture = FindCarried(scene, player.id); furniture.IsValid()) SetVisiblePart(furniture, part);
+        if (const vox::Entity furniture = FindCarried(scene, player.id); furniture.IsValid() && !IsPushed(furniture)) SetVisiblePart(furniture, part);
     }
 }
 

@@ -126,13 +126,13 @@ namespace vox
         return true;
     }
 
-    glm::vec3 ResolveCollision(Scene& scene, glm::vec3 position, float radius, float height)
+    glm::vec3 ResolveCollision(Scene& scene, glm::vec3 position, float radius, float height, const std::function<bool(Entity)>& ignores)
     {
         for (int pass = 0; pass < maxPasses; ++pass)
         {
             const glm::vec3 before = position;
             for (auto [entity, collider] : scene.Each<Collider>())
-                position = MoveOut(GetObstacle(entity, collider), position, radius, height);
+                if (!ignores || !ignores(entity)) position = MoveOut(GetObstacle(entity, collider), position, radius, height);
             if (position == before) break; // no more collisions
         }
         return position;

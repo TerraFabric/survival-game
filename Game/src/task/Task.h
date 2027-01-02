@@ -35,6 +35,7 @@ struct WalkToTask
     float untilNewPath = 0;         // seconds
     vox::NetworkId askedDoor = 0;   // the closed one in his way that the server should open, so he doesn't ask in every frame
     std::optional<glm::vec3> place; // instead of the target
+    float stopDistance = 1.5f;      // only for a place: in units, so close is enough
 };
 
 // He looks into furniture or a backpack on the ground: the inventory opens. Only in the game, the server sends what is inside anyway.
@@ -183,6 +184,16 @@ struct PickUpTask
     void Fields(auto& fields) { fields(furniture); }
 };
 
+// He takes hold of furniture and pushes it over the ground, until he lets go.
+struct PushTask
+{
+    static constexpr const char* name = "PushTask";
+    static constexpr float seconds = 0.5f;
+
+    vox::NetworkId furniture = 0;
+    void Fields(auto& fields) { fields(furniture); }
+};
+
 // The furniture that he carries stands there then.
 struct PutDownTask
 {
@@ -249,7 +260,8 @@ using Task = std::variant<
     BuildTask,
     TakeApartTask,
     PickUpTask,
-    PutDownTask
+    PutDownTask,
+    PushTask
 >;
 
 using ServerTask = std::variant<
@@ -266,7 +278,8 @@ using ServerTask = std::variant<
     BuildTask,
     TakeApartTask,
     PickUpTask,
-    PutDownTask
+    PutDownTask,
+    PushTask
 >;
 
 // How a task of the server ended
@@ -276,6 +289,7 @@ enum class TaskResult
     Partly,         // a part of the pile had no room
     NoRoom,
     Gone,           // someone else took it
+    TooHeavy,       // to pick it up
     Missing,        // a material that was there isn't anymore
     NotPossible     // too far away, or his game asked for something wrong
 };

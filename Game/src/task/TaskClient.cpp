@@ -6,6 +6,7 @@
 #include "needs/Needs.h"
 #include "notice/NoticeClient.h"
 #include "skills/Skills.h"
+#include "storage/Carry.h"
 #include "storage/Storage.h"
 
 #include <vox/network/Client.h>
@@ -32,6 +33,7 @@ static std::string GetText(TaskResult result)
     case TaskResult::Partly: return "No room for all of them";
     case TaskResult::NoRoom: return "No room";
     case TaskResult::Gone: return "Someone took it";
+    case TaskResult::TooHeavy: return "Too heavy, I can only push it";
     case TaskResult::Missing: return "Something is missing";
     case TaskResult::NotPossible: return "I can't do that";
     }
@@ -59,14 +61,14 @@ static TaskState UpdateTask(vox::Scene& scene, vox::Entity player, WalkToTask& t
     }
     const glm::vec3 position = player.Get<Prediction>().movement.position;
     const glm::vec3 goal = task.place ? *task.place : target.GetWorldPosition();
-    const float reach = task.place ? storageReach : GetReachOf(target);
+    const float stopDistance = task.place ? task.stopDistance : GetReachOf(target) - stopMargin;
 
     task.untilNewPath -= seconds;
     if (task.untilNewPath <= 0)
     {
         task.untilNewPath = newPathSeconds;
         task.askedDoor = 0; // he asks again if it is still closed
-        task.corners = vox::FindPath(scene, {.from = position, .to = goal, .radius = playerRadius, .height = playerHeight, .stopDistance = reach - stopMargin, .canPass = [](vox::Entity thing) { return thing.Has<ClosedDoor>(); }});
+        task.corners = vox::FindPath(scene, {.from = position, .to = goal, .radius = playerRadius, .height = playerHeight, .stopDistance = stopDistance, .canPass = [](vox::Entity thing) { return thing.Has<ClosedDoor>(); }});
         if (task.corners.empty())
         {
             ShowNotice(scene, "I can't get there");
@@ -137,6 +139,7 @@ static void DropTasks(vox::Scene& scene, TaskQueue& queue)
 
 void ReplaceTasks(vox::Scene& scene, std::deque<Task> tasks)
 {
+    LetGoOfPushed(scene); // he needs his hands for something else
     for (auto [entity, queue] : scene.Each<TaskQueue>()) // only our player
     {
         DropTasks(scene, queue);

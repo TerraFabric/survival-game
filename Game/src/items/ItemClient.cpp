@@ -277,6 +277,7 @@ void AddItemsToClient(vox::Scene& scene, vox::Assets& assets)
     scene.AddSystem("OpenClickedStorage", OpenClickedStorage); // before the menu, which closes with a click
     scene.AddSystem("ClickBlueprint", ClickBlueprint);     // the same
     scene.AddSystem("UseDoors", UseDoors);           // the same
+    scene.AddSystem("UpdatePushing", UpdatePushing); // after the doors, which have the same key
     scene.AddSystem("UpdateBuildMode", UpdateBuildMode);    // the same
     scene.AddSystem("UpdateItemMenu", UpdateItemMenu); // after the inventory, to be in front of it
     scene.AddSystem("HighlightPointedItem", HighlightPointedItem);

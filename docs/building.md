@@ -75,7 +75,7 @@ The game runs after each one.
    - What he can't see gets darker: what is behind him, and behind walls. First it was everything outside of his room. **Built.**
 6. **Doors** that open and close, for everyone. **Built.** He opens them by himself only when he walks somewhere on his own. Locks come later.
 7. **Taking apart**, in the menu of a right click. **Built.**
-8. **Moving furniture**: taking it out of a house and into his own. **Built.**
+8. **Moving furniture**: taking it out of a house and into his own. He carries what is light and pushes what is heavy. **Built.**
 9. **Building furniture**, such as a crate and a workbench. Only for someone who is good at it, and expensive: at first everyone moves what is there already.
 
 Not in these steps: floors, roofs and upper floors, zombies that break walls, windows with glass, loot in houses, and saving. Until there is saving, everything that was built is gone when the server stops.

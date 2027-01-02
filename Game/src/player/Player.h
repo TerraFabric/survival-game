@@ -52,7 +52,7 @@ struct PlayerInput
     void Fields(auto& fields) { fields(number, direction, wantsToRun, looks, angle); }
 };
 
-// Running costs breath, and walking or resting gives it back. On the server a component of each player
+// Running costs breath, and so does carrying furniture that is heavy for him. Walking or resting gives it back. On the server a component of each player
 struct Breath
 {
     float left = 1;            // from 0 to 1
@@ -79,7 +79,9 @@ struct Movement
 struct MoveLimits
 {
     float speed = 1;                // the part of the full one that he has now, from his moods and his load
-    float load = 0;                 // the part of what he can carry that is in his hands, see GetLoad
+    float load = 0;                 // the part of what he can carry that is in his hands, see GetLoad. Furniture can be more than 1
+    bool strains = false;           // he carries furniture with more than he can carry easily. That costs breath
+    vox::Entity pushed;             // the furniture that he pushes, see Carry.h. Not valid: none
     float secondsOfRunning = 30;    // with full breath and empty hands, see GetSecondsOfRunning
 };
 
@@ -109,7 +111,7 @@ vox::Entity FindPlayer(vox::Scene& scene, vox::ClientId id); // not valid if he 
 // Where he is after one tick. The game shows the result of this at once, and the server does it again to decide.
 // So it may only use what both of them know, or the player would be pulled back all the time.
 Movement MovePlayer(vox::Scene& scene, Movement movement, const PlayerInput& input, const MoveLimits& limits);
-MoveLimits GetMoveLimits(vox::Scene& scene, const Equipment& equipment, const Moods& moods, const Skills& skills);
+MoveLimits GetMoveLimits(vox::Scene& scene, vox::ClientId player, const Equipment& equipment, const Moods& moods, const Skills& skills);
 bool IsTooHeavyToRun(const MoveLimits& limits);
 
 void AddPlayersToServer(ServerWorld& world);

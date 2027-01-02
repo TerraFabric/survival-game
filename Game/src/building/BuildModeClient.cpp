@@ -237,7 +237,7 @@ static void UpdateFurniturePlace(vox::Scene& scene, BuildMode& mode)
 static void OfferToPlace(vox::Scene& scene, BuildMode& mode)
 {
     const vox::Entity furniture = FindCarried(scene, scene.Get<vox::Client>().GetId());
-    if (!furniture.IsValid()) return;
+    if (!furniture.IsValid() || IsPushed(furniture)) return;
     const glm::ivec2 room = scene.Get<vox::Ui>().GetSize();
     DrawKeySign(scene, {(room.x - keySignStep) / 2, room.y - keySignHeight}, GetStorageType(scene, furniture).icon, Action::Turn, true);
     if (!WasPressed(scene, Action::Turn)) return;

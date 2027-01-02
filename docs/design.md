@@ -67,7 +67,7 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 - A window or a door goes into a wall that is already built, in its middle, and there can be one in each wall. The preview sticks to the wall under the mouse, so R and Alt do nothing. The wall stays whole until it is built.
   A window has no glass yet. One can see through it, but nobody gets through.
 - A door is closed when it is new. A left click on it opens or closes it, and from further away he walks there first. E does it with the nearest one, also while he walks.
-  While it is closed nobody gets through or sees through. While someone stands in it, it doesn't close. It has no lock yet.
+  While it is closed nobody gets through or sees through. While someone or furniture stands in it, it doesn't close. It has no lock yet.
 - With the walking keys a closed door stops him. Only when he walks somewhere by himself, after an order, he opens the doors on his way. They stay open: a door closes only when someone closes it.
 - While he is in a closed room, its walls on the side of the camera are low, 0.5 units, so he sees all of it. Of a door the opening is left with the lower part of the door in it, and of a window nothing. It is only in his own picture: the wall still blocks the way, and its shadow stays whole. From outside a house is whole.
 - A room is closed when walls stand all around it, with doors and windows. It can reach up to 30 units away from him.
@@ -80,7 +80,10 @@ The design of the older game is on the branch `old-main`, in `docs/design.md`. W
 **Moving furniture**
 - He can take a crate, a wardrobe or a workbench to another place, such as out of a house into his own: Pick up in its menu. His hands get free first, and are full while he carries it. It needs no tool and no level. A well stays where it is.
 - It never becomes an item, so he can't drop it, only put it down. Nobody can open or use it while someone carries it.
-- Everything inside comes along and counts with its weight. So it is better to empty it first. He can carry any furniture, but with more than he can carry he gets slower.
+- Everything inside comes along and counts with its weight. So it is better to empty it first. With an effort he can carry up to twice what he carries easily. That is slower and costs breath while he walks, the heavier the more. Without any breath he only creeps, and he has to stand still to get it back. He never drops it. This is only for furniture, not for planks and logs.
+- Anything can be pushed, however heavy, and that costs no breath: Push in the same menu. He walks to the closest side and takes hold of it. Then it moves over the ground with him, also sideways and when he pulls it, and keeps its angle. It stops at walls and furniture, so it has to fit through a door.
+  He is at most half as fast, and slower with more weight. R turns it by 45 degrees if there is room, and E lets go. So does any other order, such as grabbing something.
+  What he pushes doesn't block his own view.
 - While he carries it, a sign shows R: then a preview follows the mouse, as for a blueprint. R turns it, and Alt snaps it to a grid that is fine enough to stand at a wall. A click: he walks there and puts it down. A right click or Esc ends the preview, and he still carries it.
 - If he leaves the game, it stays where he was.
 
@@ -161,7 +164,9 @@ Nobody has decided these, they were needed to go on. Change them if they don't f
 | Materials around a blueprint | on the ground, up to 3 units from its middle |
 | Snapping | an end catches from 1 unit away, and the grid has lines every 2 units. In a gap he has to turn the wall at least roughly that way, by less than 30 degrees |
 | Crate, wardrobe, workbench | hold 40, 60, 20 kg. Weigh 12, 35, 25 kg when they are empty, and picking them up takes 2, 4, 3 s. Putting down takes 1 s |
-| More than he can carry | twice as much makes him half as fast, and 40 % of the speed is always left. That also counts for a log when he is weak |
+| More than he can carry | twice as much makes him half as fast, and 40 % of the speed is always left. That counts for pushing, and for a log when he is weak |
+| Carrying furniture with an effort | up to twice what he can carry. A full breath lasts 45 s just above what is easy and 15 s at twice as much, at fitness 5. Without breath, 30 % of the speed is left |
+| Pushing | half the speed, and with more than he can carry even less: a full wardrobe moves at 0.8 units per second |
 | Grid for furniture | 0.5 units |
 | Reach | 1.5 for items, 2 for furniture, blueprints and doors |
 | Opening a door | at once, and it turns in 0.25 s. When he walks by himself he asks for it from 1.5 units away |

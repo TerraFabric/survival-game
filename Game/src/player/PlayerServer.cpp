@@ -87,7 +87,7 @@ static void UpdatePlayers(vox::Scene& scene, vox::Server& server)
     for (auto [entity, transform, player, queue, breath, looking, equipment, moods, skills] : scene.Each<vox::Transform, Player, InputQueue, Breath, Looking, Equipment, Moods, Skills>())
     {
         Movement movement{transform.localPosition, breath, transform.localRotation.y};
-        ProcessInputs(scene, queue, movement, looking, GetMoveLimits(scene, equipment, moods, skills));
+        ProcessInputs(scene, queue, movement, looking, GetMoveLimits(scene, player.id, equipment, moods, skills));
         transform.localPosition = movement.position;
         transform.localRotation.y = movement.angle;
         breath = movement.breath;

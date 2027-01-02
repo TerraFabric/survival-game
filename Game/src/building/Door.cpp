@@ -3,6 +3,9 @@
 #include "building/Building.h"
 #include "building/BuildingTypes.h"
 #include "player/Player.h"
+#include "storage/Storage.h"
+
+#include <vox/physics/Collision.h>
 
 #include <cmath>
 
@@ -40,5 +43,15 @@ bool IsDoorwayFree(vox::Scene& scene, vox::Entity wall)
 {
     for (auto [entity, player] : scene.Each<Player>())
         if (IsInDoorway(scene, wall, entity.GetWorldPosition())) return false;
+
+    const glm::mat4 world = wall.GetWorldMatrix();
+    vox::Obstacle door;
+    door.collider.shape = vox::Collider::Shape::Box;
+    door.collider.size = {FindDoorType(scene, wall)->size.x, scene.Get<BuildingTypes>().GetAll().at(wall.Get<Building>().type).size.z};
+    door.center = wall.GetWorldPosition();
+    door.right = {world[0].x, world[0].z};
+    door.forward = {world[2].x, world[2].z};
+    for (const vox::Obstacle& furniture : vox::GetObstacles(scene, [](vox::Entity entity) { return !entity.Has<Storage>(); }))
+        if (vox::Overlap(door, furniture)) return false;
     return true;
 }

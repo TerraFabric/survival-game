@@ -35,7 +35,7 @@ struct SetDoorMessage
 bool HasDoor(vox::Scene& scene, vox::Entity wall); // it may be anything, or not valid
 vox::Entity FindClosedDoor(vox::Entity wall);      // its ClosedDoor. Not valid if it is open
 bool IsInDoorway(vox::Scene& scene, vox::Entity wall, glm::vec3 position); // would a player who stands there touch the closed door?
-bool IsDoorwayFree(vox::Scene& scene, vox::Entity wall); // is no player in it? Only then it can close
+bool IsDoorwayFree(vox::Scene& scene, vox::Entity wall); // is no player and no furniture in it? Only then it can close
 
 void AddDoorsToServer(ServerWorld& world);
 void AddDoorsToClient(vox::Scene& scene); // after the systems of the buildings

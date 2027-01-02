@@ -4,6 +4,7 @@
 #include "camera/PlayerCamera.h"
 #include "controls/Controls.h"
 #include "items/ItemClient.h"
+#include "storage/Carry.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,6 +23,7 @@ static bool IsLooking(vox::Scene& scene, bool wasLooking)
 // Nothing if he has no reason to turn
 static std::optional<glm::vec2> GetWantedFront(vox::Scene& scene, const PlayerIntent& intent, glm::vec3 position)
 {
+    if (const vox::Entity furniture = FindOwnPushed(scene); !intent.looks && furniture.IsValid()) return furniture.Get<CarriedBy>().push->offset; // also when he pulls it
     if (!intent.looks) return intent.direction == glm::vec2(0) ? std::nullopt : std::optional(intent.direction);
     const auto mouse = GetMouseOnGround(scene);
     if (!mouse) return {};

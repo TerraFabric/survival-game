@@ -39,5 +39,5 @@ namespace vox
     bool Overlap(const Obstacle& a, const Obstacle& b); // is one of them in the other? Not if they only touch
 
     // Moves the position out of all colliders, and returns the new position
-    glm::vec3 ResolveCollision(Scene& scene, glm::vec3 position, float radius, float height);
+    glm::vec3 ResolveCollision(Scene& scene, glm::vec3 position, float radius, float height, const std::function<bool(Entity)>& ignores = {});
 }
